@@ -2625,5 +2625,6 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   named 50, description 0, why 0, writer line 0 of 394 quotes, direct product page 32, range page only 40, shop page only
   3, no link 31, price fresh 40 (16 own, 24 a line's From), picture 22. The run takes about 2 minutes of its own time.
   Counts differ from the plan's 6 of 36 direct links because the plan counted only the link field; this counts the
-  price line's own page too. Prices read as fresh today because data/prices.json was last written on 6 Nov (24 days):
-  they pass 45 days on 21 Dec.
+  price line's own page too. Corrected by Claude, the orchestrator, the same day: the fresh prices are the
+  entries checked on 17 and 18 Oct (43 and 44 days old on 30 Nov) and 25 Oct, judged by each entry's own date. They pass
+  45 days on 2, 3 and 10 Dec, and those of 15 Oct already have, so without E1 almost no price is fresh by mid-December.
