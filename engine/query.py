@@ -728,6 +728,10 @@ def classify(text: str) -> Routing:
              and not any(s <= m[0] and m[1] <= e for s, e in owners)]
     own_named = [m for m in named if not _in_context(m, context)]
     own_clues = [m for m in clues if not _in_context(m, context)]
+    # A clue word gives way to an animal who owns the product (30 Nov 2026, the 80/20 round): "a bed for my rabbit" is
+    # asked about, not answered with bed frames; a pet's own product found by a clue word stays.
+    if not own_named and own_clues and _animal_owner(aside):
+        own_clues = [m for m in own_clues if m[2].department == "pets"]
     found = [product for _, _, product in _heads(own_named, aside)] if own_named else [p for _, _, p in own_clues]
     names = list(dict.fromkeys(p.name for p in found))
     # A set of pots and pans asks which (18 Oct 2026, the ws-names builder: "a good set of pans for a first flat" had
@@ -916,7 +920,10 @@ _CLUES, _CLUE_INDEX = _keyword_scanner(strong=False)
 # A name followed by these is a requirement ("fragrance-free", "dishwasher-safe"); after these, something not wanted
 # ("headphones, not earbuds", "a kettle instead of a stovetop one").
 _REQUIREMENT_AFTER = re.compile(r"(?:-(?:free|safe|proof|compatible)|\s+free)\b")
-_NOT_WANTED_BEFORE = re.compile(r"\b(?:not|no|without|instead of|rather than|other than|except|never)\s+(?:an?\s+|the\s+|my\s+)?$")
+# Since 30 Nov 2026 (the 80/20 round) also "or just", what the shopper would make do with instead ("sat nav or just
+# phone", "a sat nav or just use my phone" ask for a sat nav).
+_NOT_WANTED_BEFORE = re.compile(r"\b(?:not|no|without|instead of|rather than|other than|except|never"
+                                r"|or just(?:\s+(?:use|get|buy|keep|stick with|go with))?)\s+(?:an?\s+|the\s+|my\s+)?$")
 
 
 def _find_matches(lowered: str, strong: bool) -> list[tuple[int, int, ProductType]]:
@@ -965,13 +972,16 @@ _SEEKING_AFTER = ("buying", "choosing", "getting", "picking", "finding", "purcha
                   "upgrading")
 # Since 16 Oct 2026 (the interview-fixes builder) also what a product is easy, gentle or kind on, or won't dull, blunt or
 # damage, with or without "my" or "the": "cutting board that's easy on knives" or "won't blunt my knives" asks for a
-# cutting board, not for a knife too.
+# cutting board, not for a knife too. Since 30 Nov 2026 (the 80/20 round) also what it connects, syncs or pairs with
+# ("bathroom scales that connect to phone" ask for bathroom scales, not a phone too).
 _CONTEXT_MARKER = re.compile(
     r"\b(?P<word>for|with|without|compatible with|that fits|to fit|fits|fitting)\s+"
     r"(?:(?:my|our|your|his|her|their|a|an|the|this|that)\s+)?"
     r"|\b(?:on|in|into|onto|to|under|inside)\s+(?:my|our|your|his|her|their|a|an|the)\s+"
     r"|\b(?:easy|easier|gentle|gentler|kind|kinder|soft|softer|hard|harsh|rough|safe)\s+(?:on|to)\s+"
     r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?"
+    r"|\b(?:connects?|connected|connecting|syncs?|synced|syncing|pairs?|paired|pairing|links?|linked|linking)\s+"
+    r"(?:up\s+)?(?:to|with)\s+(?:(?:my|our|your|his|her|their|a|an|the)\s+)?"
     r"|\b(?:won['’]?t|will not|doesn['’]?t|does not|don['’]?t|do not|never|without)\s+"
     r"(?:dull|blunt|damage|scratch|ruin|chip|wreck|destroy|hurt)(?:s|ed|ing)?\s+"
     r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?")
@@ -1002,20 +1012,85 @@ _REVERSED = re.compile(r"\b([a-z][a-z'-]*?)(s?)\s+for\s+(?:(?:my|our|your|his|he
                        r"([a-z0-9'-]+(?:\s+[a-z0-9'-]+){0,2})")
 
 
+# Owners (30 Nov 2026, the 80/20 round, PLAN.md WS-1): in "X for my Y", an animal or a young child is who X is for, and
+# X is named with its owner's word as a shop names it: "a bed for my old labrador" is a dog bed, "a feeder for my kitten"
+# a cat feeder, "a carrier for my rabbit" a pet carrier, "a bike for my 5 year old" a kids bike. {an owner's word: the
+# words its products are named with, most specific first}. A small animal's products are a pet's, never one made for
+# dogs or cats ("a bed for my rabbit" isn't the dog bed's "pet bed"). Chosen by Claude, reported to Noemi.
+_DOGS = ("labrador", "labradors", "retriever", "retrievers", "spaniel", "spaniels", "springer", "cockapoo", "cavapoo",
+         "labradoodle", "goldendoodle", "doodle", "poodle", "beagle", "dachshund", "pug", "bulldog", "frenchie",
+         "terrier", "staffie", "staffy", "westie", "schnauzer", "collie", "sheepdog", "husky", "malamute", "alsatian",
+         "greyhound", "whippet", "lurcher", "chihuahua", "yorkie", "pomeranian", "bichon", "cavalier", "corgi",
+         "doberman", "rottweiler", "akita", "shiba", "dalmatian", "vizsla", "weimaraner", "mastiff", "samoyed",
+         "doggy", "doggie", "pooch", "pup", "pups")
+_CATS = ("kitty", "kitties", "moggy", "moggie", "ragdoll", "siamese", "bengal", "sphynx", "shorthair")
+_SMALL_PETS = ("hamster", "hamsters", "gerbil", "gerbils", "rabbit", "rabbits", "bunny", "bunnies", "ferret", "ferrets",
+               "chinchilla", "chinchillas", "rat", "rats", "budgie", "budgies", "parrot", "parrots", "cockatiel",
+               "bird", "birds", "tortoise", "tortoises", "turtle", "turtles", "lizard", "gecko", "snake", "dragon",
+               "hedgehog", "chickens", "hens", "pig", "pigs")
+OWNER_NAMES: dict[str, tuple[str, ...]] = {
+    **{word: ("dog", "puppy", "pet") for word in ("dog", "dogs") + _DOGS},
+    **{word: ("puppy", "dog", "pet") for word in ("puppy", "puppies")},
+    **{word: ("cat", "kitten", "pet") for word in ("cat", "cats") + _CATS},
+    **{word: ("kitten", "cat", "pet") for word in ("kitten", "kittens")},
+    **{word: ("pet",) for word in _SMALL_PETS},
+    **{word: ("baby", "infant", "newborn") for word in ("baby", "babies", "newborn", "newborns", "infant", "infants")},
+    **{word: ("toddler", "kids", "baby", "child", "children's") for word in ("toddler", "toddlers")},
+    **{word: ("kids", "child", "children's", "toddler") for word in ("kid", "kids", "child", "children", "little one",
+                                                                     "little ones", "year old", "year olds")},
+}
+_ANIMAL_OWNERS = frozenset(word for word, names in OWNER_NAMES.items() if "pet" in names)
+_YEAR_OLD = re.compile(r"\b(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[\s-]+"
+                       r"(?:year|yr)s?[\s-]+olds?\b")
+
+
+def _owner_words(words: list[str]) -> list[str]:
+    """The owners among the words of Y in "X for my Y", the last first ("little one", "5 year old" as "year old")."""
+    text = " ".join(words)
+    found = [w for w in reversed(words) if w in OWNER_NAMES]
+    found += [phrase for phrase in ("little ones", "little one") if re.search(rf"\b{phrase}\b", text)]
+    return found + (["year old"] if _YEAR_OLD.search(text) else [])
+
+
+def _name_of(name: str) -> ProductType | None:
+    return _NAME_INDEX.get(name) or _NAME_INDEX.get(name.removesuffix("s"))
+
+
 def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
     """A product named in the other order, "X for my Y" for "Y X" (14 Oct 2026): "a bed for my dog" is a dog bed,
     "toys for my cat" cat toys, "a case for my iphone" an iPhone case, "shoes for running" running shoes; only when "Y X"
     is one of module 1's names. Its span is X's. The longer name wins, as everywhere in module 1 (14 Oct 2026, the
     routing audit): "knife for wood carving" is a "wood carving knife", not a kitchen "carving knife"; then each word of
-    Y alone, the last first ("a lens for my sony camera" is a camera lens)."""
+    Y alone, the last first ("a lens for my sony camera" is a camera lens).
+    Since 30 Nov 2026 (the 80/20 round): X may be two words ("food dispenser for my cat" is a cat food dispenser, "a
+    sleeping bag for my baby" a baby sleeping bag), Y's words in a row are tried too ("camera for my front door that
+    records visitors" is a front door camera), and an owner names X with its own word (OWNER_NAMES)."""
     for m in _REVERSED.finditer(lowered):
-        thing, others = m.group(1), m.group(3).split()
-        for words in [others[i:] for i in range(len(others) - 1)] + [[w] for w in reversed(others)]:
-            for name in (f"{' '.join(words)} {thing}", f"{' '.join(words)} {thing}{m.group(2)}"):
-                product = _NAME_INDEX.get(name) or _NAME_INDEX.get(name.removesuffix("s"))
-                if product is not None:
-                    return m.start(1), m.end(2), product
+        thing, plural, others = m.group(1), m.group(2), m.group(3).split()
+        before = re.search(r"\b([a-z][a-z'-]*)\s+$", lowered[:m.start(1)])
+        things = ([(before.start(1), f"{before.group(1)} {thing}")] if before else []) + [(m.start(1), thing)]
+        runs = [others[i:] for i in range(len(others) - 1)]
+        runs += [others[i:i + size] for size in range(len(others) - 1, 1, -1) for i in range(len(others) - size)]
+        runs += [[w] for w in reversed(others)]
+        for start, x in things:
+            for words in runs:
+                for name in (f"{' '.join(words)} {x}", f"{' '.join(words)} {x}{plural}"):
+                    product = _name_of(name)
+                    if product is not None:
+                        return start, m.end(2), product
+        for owner in _owner_words(others):
+            for start, x in things:
+                for word in OWNER_NAMES[owner]:
+                    product = _name_of(f"{word} {x}") or _name_of(f"{word} {x}{plural}")
+                    if product is None or (word == "pet" and product.name.split()[0] in ("dog", "cat")):
+                        continue
+                    return start, m.end(2), product
     return None
+
+
+def _animal_owner(lowered: str) -> bool:
+    """Whether the request says what it asks for is for an animal, "X for my Y" (OWNER_NAMES)."""
+    return any(owner in _ANIMAL_OWNERS for m in _REVERSED.finditer(lowered) for owner in _owner_words(m.group(3).split()))
 
 
 def _brands_category(lowered: str) -> str | None:

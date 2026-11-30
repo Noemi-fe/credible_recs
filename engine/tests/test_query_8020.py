@@ -372,3 +372,39 @@ def test_their_look_alikes_and_neighbours_stay_as_they_were():
     assert routed("lego storage boxes")[2] != "lego set"
     assert routed("guitar for a beginner")[2] == "guitar"
     assert routed("acoustic guitar under 300")[2] == "guitar"
+
+
+# --- Owners, and clue words that give way (PLAN.md WS-1 item 3) ---
+
+@pytest.mark.parametrize("text, product_type", [
+    ("bed for my old labrador with arthritis", "dog bed"),  # one of the 300: a bed frame, with 3 picks, until now
+    ("a bed for my springer spaniel", "dog bed"),
+    ("harness for my cockapoo", "dog harness"),
+    ("a coat for my whippet", "dog coat"),
+    ("a lead for my puppy", "dog lead"),
+    ("a feeder for my kitten", "automatic pet feeder"),
+    ("food dispenser for my cat", "automatic pet feeder"),
+    ("a carrier for my rabbit", "pet carrier"),
+    ("a bowl for my guinea pig", "pet bowl"),
+    ("a bike for my 5 year old", "balance bike"),
+    ("a sleeping bag for my baby", "baby sleeping bag"),
+    ("camera for my front door that records visitors", "video doorbell"),
+])
+def test_an_owner_names_the_product_it_is_for(text, product_type):
+    assert routed(text)[0] == "ok" and routed(text)[2] == product_type
+
+
+def test_a_clue_word_gives_way_to_an_animal_owner():
+    # "bed" alone is only a clue to a bed frame: for a rabbit, it is asked about.
+    assert routed("a bed for my rabbit")[0] == "clarify"
+    assert routed("a bed for my mum")[2] == "bed frame"  # a person's bed is still a bed
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("sat nav or just phone", "sat nav"),  # one of the 300: the two-product question until now
+    ("a sat nav or just use my phone", "sat nav"),
+    ("bathroom scales that connect to phone", "bathroom scale"),  # one of the 300
+    ("headphones that pair with my iphone", "headphones"),
+])
+def test_what_the_shopper_would_make_do_with_or_connect_to_isnt_asked_for(text, product_type):
+    assert routed(text)[0] == "ok" and routed(text)[2] == product_type
