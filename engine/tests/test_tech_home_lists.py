@@ -32,7 +32,7 @@ PRODUCTS = [
     ("Shokz open run", "headphones", 129.95, "John Lewis"),
     # Running and gym earbuds (18 Oct 2026), under the names writers use.
     ("Powerbeats Pro 2", "earbuds", 179.0, "John Lewis"),
-    ("Soundcore x20’s", "earbuds", 89.99, "soundcore"),
+    ("Soundcore x20’s", "earbuds", 89.99, "Anker"),  # re-read 30 Nov 2026 (E1a)
     ("soundcore sport x20", "earbuds", 89.99, "soundcore"),
     ("Shokz open fit 2 plus", "earbuds", 179.0, "John Lewis"),
     ("Shokz Open Fit Air", "earbuds", 94.0, "John Lewis"),
@@ -115,7 +115,7 @@ LINES = [
     ("Kirby", "vacuum cleaner", 3195.0, "Kirby"),
     ("Linoto", "bed sheets", 191.0, "Linoto"),
     ("JLab", "earbuds", 8.0, "JLab"),
-    ("Anker Soundcore", "bluetooth speaker", 24.99, "soundcore"),
+    ("Anker Soundcore", "bluetooth speaker", 16.99, "Anker"),  # re-read 30 Nov 2026 (E1a, a Cyber Monday sale price)
     # Lines researched in the third pass (18 Oct 2026); a writer's spelling finds its maker's entry.
     ("Thinkpad", "laptop", 1023.0, "Lenovo UK"),
     ("Lenovo", "laptop", 599.0, "Lenovo UK"),

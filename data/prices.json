@@ -18935,6 +18935,10 @@
    "url": "https://www.apple.com/uk/shop/buy-ipad/ipad-pro",
    "checked_on": "2026-11-30",
    "available": true,
+   "sources": [
+    "https://www.apple.com/uk/shop/buy-ipad/ipad-pro",
+    "https://www.apple.com/uk/ipad-pro/"
+   ],
    "note": "price and stock read from the page"
   },
   {
@@ -18967,10 +18971,14 @@
    "product_type": "earbuds",
    "price": 89.99,
    "currency": "GBP",
-   "shop": "soundcore",
+   "shop": "Anker",
    "url": "https://www.anker.com/uk/products/a3968-sport-x20-earbuds",
    "checked_on": "2026-11-30",
    "available": true,
+   "sources": [
+    "https://www.anker.com/uk/products/a3968-sport-x20-earbuds",
+    "https://www.soundcore.com/uk/products/a3968-sport-x20-earbuds"
+   ],
    "note": "price and stock read from the page"
   },
   {
@@ -19019,6 +19027,10 @@
    "url": "https://www.sageappliances.com/en-gb/product/bta720",
    "checked_on": "2026-11-30",
    "available": true,
+   "sources": [
+    "https://www.sageappliances.com/en-gb/product/bta720",
+    "https://www.sageappliances.com/en-gb/shop/toasters"
+   ],
    "note": "price and stock read from the page"
   },
   {
@@ -19079,6 +19091,10 @@
    "url": "https://www.asket.com/en-gb/mens-t-shirt-white",
    "checked_on": "2026-11-30",
    "available": true,
+   "sources": [
+    "https://www.asket.com/en-gb/mens-t-shirt-white",
+    "https://www.asket.com/en-gb/mens/t-shirts"
+   ],
    "note": "price and stock read from the page"
   },
   {
@@ -19091,6 +19107,10 @@
    "url": "https://www.bose.co.uk/c/headphones",
    "checked_on": "2026-11-30",
    "available": true,
+   "sources": [
+    "https://www.bose.co.uk/c/headphones",
+    "https://www.bose.co.uk/en_gb/products/headphones.html"
+   ],
    "note": "from price"
   },
   {
@@ -19103,6 +19123,10 @@
    "url": "https://www.theindependentpharmacy.co.uk/acne/cerave-resurfacing-retinol-serum-30ml",
    "checked_on": "2026-11-30",
    "available": true,
+   "sources": [
+    "https://www.theindependentpharmacy.co.uk/acne/cerave-resurfacing-retinol-serum-30ml",
+    "https://www.cerave.co.uk/skincare/moisturisers/resurfacing-retinol-serum"
+   ],
    "note": "price and stock read from the page"
   },
   {
@@ -19188,6 +19212,270 @@
    "checked_on": "2026-11-30",
    "available": true,
    "note": "price and stock read from the page"
+  },
+  {
+   "product": "Big Agnes Copper Spur tent",
+   "category": "general",
+   "product_type": "tent",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Absolute Snow",
+   "url": "https://www.absolute-snow.co.uk/brands/big-agnes",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "note": "sale, was £549.95; lowest Copper Spur tent on the brand page (UL2 2 Person), complete 25-of-25 listing; from price"
+  },
+  {
+   "product": "Anker Soundcore bluetooth speaker",
+   "category": "general",
+   "product_type": "bluetooth speaker",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Anker",
+   "url": "https://www.anker.com/uk/collections/speakers",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "sources": [
+    "https://www.anker.com/uk/collections/speakers",
+    "https://www.soundcore.com/uk/collections/speakers"
+   ],
+   "note": "sale, was £24.99; lowest of the 9 speakers listed (Select 4 Go); from price"
+  },
+  {
+   "product": "Dell U3225QE",
+   "category": "general",
+   "product_type": "monitor",
+   "price": 742.36,
+   "currency": "GBP",
+   "shop": "Dell UK",
+   "url": "https://www.dell.com/en-gb/shop/monitors/apd/dell-ultrasharp-32-4k-thunderbolt-hub-monitor-u3225qe-800cm-315/u3225qe_monitor/-",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "sources": [
+    "https://www.dell.com/en-gb/shop/monitors/apd/dell-ultrasharp-32-4k-thunderbolt-hub-monitor-u3225qe-800cm-315/u3225qe_monitor/-",
+    "https://www.dell.com/en-uk/shop/U3225QE-monitor/apd/210-BQTK/monitors-monitor-accessories"
+   ],
+   "note": "sale, was £843.60; Dell price on product page, Add to Basket shown; 'estimated value' £843.60"
+  },
+  {
+   "product": "MSR Hubba Hubba tent",
+   "category": "general",
+   "product_type": "tent",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Cotswold Outdoor",
+   "url": "https://www.cotswoldoutdoor.com/brands/msr.html",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "note": "sale, was £560.00; only Hubba Hubba tent on the brand page (LT 2P), complete 24-product listing; from price"
+  },
+  {
+   "product": "Weber kettle barbecue",
+   "category": "kitchen",
+   "product_type": "barbecue",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Weber",
+   "url": "https://www.weber.com/GB/en/charcoal-barbecues/kettle/",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "note": "lowest orderable kettle on the range page (Compact Kettle 47cm); cheaper 25%-off Bar-B-Kettle 47cm is notify-me only; from price"
+  },
+  {
+   "product": "Beauty of Joseon Relief Sun: Rice + Niacinamide (formerly Rice + Probiotics)",
+   "category": "skincare",
+   "product_type": "sunscreen",
+   "price": 10.85,
+   "currency": "GBP",
+   "shop": "Cult Beauty",
+   "url": "https://www.cultbeauty.co.uk/p/beauty-of-joseon-relief-sun-rice-probiotics-spf50-50ml/15443553/",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "sources": [
+    "https://www.cultbeauty.co.uk/p/beauty-of-joseon-relief-sun-rice-probiotics-spf50-50ml/15443553/",
+    "https://beautyofjoseon.com/products/relief-sun-rice-probiotics-spf50-pa-uk"
+   ],
+   "note": "sale, was £15.50; page still titled Rice + Probiotics SPF50+ 50ml (former name); in stock"
+  },
+  {
+   "product": "CeraVe Skin Renewing Night Cream",
+   "category": "skincare",
+   "product_type": "moisturiser",
+   "price": 21.0,
+   "currency": "GBP",
+   "shop": "Lookfantastic",
+   "url": "https://www.lookfantastic.com/p/cerave-skin-renewing-peptide-cream-48g/17642583/",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "sources": [
+    "https://www.lookfantastic.com/p/cerave-skin-renewing-peptide-cream-48g/17642583/",
+    "https://www.cerave.com/skincare/moisturizers/skin-renewing-night-cream"
+   ],
+   "note": "sale, was £30.00; page titled Skin Renewing Peptide Cream 48g; in stock"
+  },
+  {
+   "product": "Beauty of Joseon Revive Eye Serum: Ginseng + Retinal",
+   "category": "skincare",
+   "product_type": "retinoid",
+   "price": 10.5,
+   "currency": "GBP",
+   "shop": "Lookfantastic",
+   "url": "https://www.lookfantastic.com/p/beauty-of-joseon-revive-eye-serum-ginseng-retinal-30ml/14866956/",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "note": "sale, was £15.00; 30ml, in stock"
+  },
+  {
+   "product": "CeraVe Hydrating Cleanser",
+   "category": "skincare",
+   "product_type": "cleanser",
+   "price": 8.53,
+   "currency": "GBP",
+   "shop": "Lookfantastic",
+   "url": "https://www.lookfantastic.com/p/cerave-hydrating-cleanser-with-hyaluronic-acid-for-normal-to-dry-skin-236ml/11798700/",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "sources": [
+    "https://www.lookfantastic.com/p/cerave-hydrating-cleanser-with-hyaluronic-acid-for-normal-to-dry-skin-236ml/11798700/",
+    "https://www.cerave.co.uk/skincare/cleansers/hydrating-cleanser"
+   ],
+   "note": "sale, was £12.50; 236ml size, in stock"
+  },
+  {
+   "product": "KitchenAid Artisan",
+   "category": "kitchen",
+   "product_type": "stand mixer",
+   "price": 349.6,
+   "currency": "GBP",
+   "shop": "KitchenAid UK",
+   "url": "https://www.kitchenaid.co.uk/mixers/medium/859701315000/mixer-tilt-head-4-7l-artisan-5ksm125-almond-cream",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "note": "sale, was £437.00; Artisan tilt-head 4.7L, add to cart"
+  },
+  {
+   "product": "Logitech C920",
+   "category": "general",
+   "product_type": "webcam",
+   "price": 37.99,
+   "currency": "GBP",
+   "shop": "Logitech UK",
+   "url": "https://www.logitech.com/en-gb/shop/p/c920-pro-hd-webcam.960-001055",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "note": "sale, was £84.99; in stock, ready to ship"
+  },
+  {
+   "product": "Laneige Lip Sleeping Mask",
+   "category": "skincare",
+   "product_type": "lip balm",
+   "price": 14.7,
+   "currency": "GBP",
+   "shop": "Lookfantastic",
+   "url": "https://www.lookfantastic.com/p/laneige-lip-sleeping-mask-berry-original-20g/14234447/",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "note": "sale, was £21.00; Berry 20g, in stock"
+  },
+  {
+   "product": "Maelove Glow Maker Vitamin C Serum",
+   "category": "skincare",
+   "product_type": "serum",
+   "price": 22.4,
+   "currency": "GBP",
+   "shop": "Healf",
+   "url": "https://healf.com/en-uk/products/maelove-glow-maker-vitamin-c-serum",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "note": "sale, was £28.00; 30ml, in stock"
+  },
+  {
+   "product": "Razor Kiyo V2",
+   "category": "general",
+   "product_type": "webcam",
+   "price": 109.99,
+   "currency": "GBP",
+   "shop": "Razer UK",
+   "url": "https://www.razer.com/gb-en/streaming-cameras/razer-kiyo-v2",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "note": "sale, was £149.99; page says 'Starting from'; BUY shown"
+  },
+  {
+   "product": "Dr Dennis Gross peel pads",
+   "category": "skincare",
+   "product_type": "exfoliant",
+   "price": 69.75,
+   "currency": "GBP",
+   "shop": "Cult Beauty",
+   "url": "https://www.cultbeauty.co.uk/p/dr-dennis-gross-skincare-alpha-beta-universal-daily-peel-pack-of-30/10891434/",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "note": "sale, was £93.00; Alpha Beta Universal Daily Peel pack of 30; script took another product's £114.75 by mistake"
+  },
+  {
+   "product": "Innersense Pure Harmony Hairbath",
+   "category": "haircare",
+   "product_type": "shampoo",
+   "price": 21.0,
+   "currency": "GBP",
+   "shop": "Cult Beauty",
+   "url": "https://www.cultbeauty.co.uk/p/innersense-pure-harmony-hairbath-various-sizes/13318543/",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "note": "sale, was £28.00; 295ml size, in stock"
+  },
+  {
+   "product": "Logitech lift",
+   "category": "general",
+   "product_type": "mouse",
+   "price": 29.99,
+   "currency": "GBP",
+   "shop": "Logitech",
+   "url": "https://www.logitech.com/en-gb/shop/p/lift-vertical-ergonomic-mouse",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "note": "sale, was £59.99; add to cart"
+  },
+  {
+   "product": "Ole Henriksen banana bright + vitamin C under eye cream",
+   "category": "skincare",
+   "product_type": "eye cream",
+   "price": 26.6,
+   "currency": "GBP",
+   "shop": "Lookfantastic",
+   "url": "https://www.lookfantastic.com/p/ole-henriksen-banana-bright-eye-creme-15ml/14887411/",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "note": "sale, was £38.00; 15ml, in stock"
+  },
+  {
+   "product": "Skinceuticals vitamin C E ferulic acid",
+   "category": "skincare",
+   "product_type": "serum",
+   "price": 135.2,
+   "currency": "GBP",
+   "shop": "Lookfantastic",
+   "url": "https://www.lookfantastic.com/p/skinceuticals-c-e-ferulic-antioxidant-vitamin-c-serum-for-normal-and-dry-skin-30ml/11705727/",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "sources": [
+    "https://www.lookfantastic.com/p/skinceuticals-c-e-ferulic-antioxidant-vitamin-c-serum-for-normal-and-dry-skin-30ml/11705727/",
+    "https://www.lookfantastic.com/p/skinceuticals-c-e-ferulic-antioxidant-vitamin-c-serum-for-normal-dry-skin-30ml/11705727/"
+   ],
+   "note": "sale, was £169.00; 30ml, in stock"
+  },
+  {
+   "product": "Vichy Dercos Selenium Sulfide Anti-Dandruff Shampoo",
+   "category": "haircare",
+   "product_type": "shampoo",
+   "price": 11.55,
+   "currency": "GBP",
+   "shop": "Lookfantastic",
+   "url": "https://www.lookfantastic.com/p/vichy-dercos-anti-dandruff-purifying-scalp-shampoo-for-normal-to-oily-hair-200ml/11091704/",
+   "checked_on": "2026-11-30",
+   "available": true,
+   "note": "sale, was £16.50; 200ml, in stock"
   }
  ]
 }

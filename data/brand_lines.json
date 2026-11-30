@@ -3254,6 +3254,7 @@
   },
   {
    "brand": "Big Agnes Copper Spur",
+   "also_called": ["Copper Spur"],
    "category": "general",
    "product_type": "tent",
    "sells": true,
@@ -3261,15 +3262,15 @@
    "checked_on": "2026-10-18",
    "range_page": "https://www.absolute-snow.co.uk/brands/big-agnes",
    "range_shop": "Absolute Snow",
-   "from_price": 522.45,
+   "from_price": 464.95,
    "from_price_shop": "Absolute Snow",
-   "from_price_url": "https://www.absolute-snow.co.uk/big-agnes-copper-spur-ul2-tents,-bivvys--extensions?v=516392",
-   "from_price_checked_on": "2026-10-18",
-   "note": "From the research findings of 2026-10-18: Big Agnes's Copper Spur range (US maker, no UK store): on bigagnes.com on 18 Oct the current Copper Spur UL tents (HyperBead fabric) UL1 $499.95, UL2 $599.95, UL2 XL, UL3, UL3 XL, UL4 and UL5, plus Bikepack and mtnGLO versions, and one leftover HV UL1 Bikepack. In the UK, Absolute Snow (a UK outdoor shop) is the stockist found: its Big Agnes page lists six tents, the only Copper Spur being the 'Copper Spur UL2 2 Person Ultralight Backpacking Tent' (Lichen Green) at £522.45, was £549.95, 'Pre-order yours today' with Add To Basket. Cotswold's and Ellis Brigham's Big Agnes pages list no tents. From price (two-person): the Copper Spur UL2 at £522.45. The web-search budget ran out, so other UK shops weren't searched.",
-   "also_called": ["Copper Spur"]
+   "from_price_url": "https://www.absolute-snow.co.uk/brands/big-agnes",
+   "from_price_checked_on": "2026-11-30",
+   "note": "From the research findings of 2026-10-18: Big Agnes's Copper Spur range (US maker, no UK store): on bigagnes.com on 18 Oct the current Copper Spur UL tents (HyperBead fabric) UL1 $499.95, UL2 $599.95, UL2 XL, UL3, UL3 XL, UL4 and UL5, plus Bikepack and mtnGLO versions, and one leftover HV UL1 Bikepack. In the UK, Absolute Snow (a UK outdoor shop) is the stockist found: its Big Agnes page lists six tents, the only Copper Spur being the 'Copper Spur UL2 2 Person Ultralight Backpacking Tent' (Lichen Green) at £522.45, was £549.95, 'Pre-order yours today' with Add To Basket. Cotswold's and Ellis Brigham's Big Agnes pages list no tents. From price (two-person): the Copper Spur UL2 at £522.45. The web-search budget ran out, so other UK shops weren't searched."
   },
   {
    "brand": "MSR Hubba Hubba",
+   "also_called": ["Hubba Hubba"],
    "category": "general",
    "product_type": "tent",
    "sells": true,
@@ -3277,12 +3278,11 @@
    "checked_on": "2026-10-18",
    "range_page": "https://www.cotswoldoutdoor.com/brands/msr.html",
    "range_shop": "Cotswold Outdoor",
-   "from_price": 447.95,
+   "from_price": 475.95,
    "from_price_shop": "Cotswold Outdoor",
-   "from_price_url": "https://www.cotswoldoutdoor.com/p/msr-hubba-hubba-nx-tent-D1312362.html",
-   "from_price_checked_on": "2026-10-18",
-   "note": "From the research findings of 2026-10-18: MSR's Hubba Hubba backpacking tents (MSR's European site now redirects to its parent Cascade Designs' address, which answered 'not found', so the range page is Cotswold Outdoor's MSR page: 4 MSR tents on 18 Oct, two of them Hubba Hubbas). Two-person Hubba Hubbas read today: Cotswold's MSR Hubba Hubba NX Tent (sleeps 2, Green) £447.95, RRP £560, 'Low in stock' with Add to basket; Cotswold's Hubba Hubba LT Tent 2P £475.95 (RRP £560); Absolute Snow's Hubba Hubba LT 2P £503.95 and Hubba Hubba 2 Bikepack £557.95. From price: the Hubba Hubba NX at £447.95 (the NX is the earlier version of the two-person Hubba Hubba, low in stock; the next is the LT 2P at £475.95).",
-   "also_called": ["Hubba Hubba"]
+   "from_price_url": "https://www.cotswoldoutdoor.com/brands/msr.html",
+   "from_price_checked_on": "2026-11-30",
+   "note": "From the research findings of 2026-10-18: MSR's Hubba Hubba backpacking tents (MSR's European site now redirects to its parent Cascade Designs' address, which answered 'not found', so the range page is Cotswold Outdoor's MSR page: 4 MSR tents on 18 Oct, two of them Hubba Hubbas). Two-person Hubba Hubbas read today: Cotswold's MSR Hubba Hubba NX Tent (sleeps 2, Green) £447.95, RRP £560, 'Low in stock' with Add to basket; Cotswold's Hubba Hubba LT Tent 2P £475.95 (RRP £560); Absolute Snow's Hubba Hubba LT 2P £503.95 and Hubba Hubba 2 Bikepack £557.95. From price: the Hubba Hubba NX at £447.95 (the NX is the earlier version of the two-person Hubba Hubba, low in stock; the next is the LT 2P at £475.95)."
   },
   {
    "brand": "Nemo Dragonfly",
@@ -3983,14 +3983,14 @@
    "category": "general",
    "product_type": "bluetooth speaker",
    "sells": true,
-   "sources": ["https://www.soundcore.com/uk/collections/speakers", "https://www.soundcore.com/uk/products/select-4-go-a31x1011"],
+   "sources": ["https://www.soundcore.com/uk/collections/speakers", "https://www.soundcore.com/uk/products/select-4-go-a31x1011", "https://www.anker.com/uk/collections/speakers"],
    "checked_on": "2026-10-18",
    "range_page": "https://www.soundcore.com/uk/collections/speakers",
    "range_shop": "soundcore",
-   "from_price": 24.99,
-   "from_price_shop": "soundcore",
-   "from_price_url": "https://www.soundcore.com/uk/products/select-4-go-a31x1011",
-   "from_price_checked_on": "2026-10-18",
+   "from_price": 16.99,
+   "from_price_shop": "Anker",
+   "from_price_url": "https://www.anker.com/uk/collections/speakers",
+   "from_price_checked_on": "2026-11-30",
    "note": "From the research findings of 2026-10-18: soundcore UK ('Bluetooth Speakers - soundcore UK'), 18 Oct 2026, 10 speakers: Select 4 Go £18.96 (was £24.99), soundcore 2 £28.99, soundcore 3 £35.14, Boom Go 3i £37.98, Boom 3i £64.99, Motion+ £69.99, Boom 2 £79.99, Motion X600 £184.21, Boom 2 Plus £199.99, Rave 3S £299.00. The Select 4 Go's own page ('soundcore Select 4 Go | Ultra Portable Bluetooth Speaker, IP67 Waterproof - soundcore UK', read in a browser) shows £24.99 with Add to Cart and Buy Now; the £18.96 needs a £6.03 code (WS24A31X1UKB, 'Ends in 0 Days'), so the from price without a code is £24.99. A single from price is fair: all 10 are Bluetooth speakers and the Select 4 Go is the cheapest."
   },
   {
