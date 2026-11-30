@@ -715,3 +715,65 @@ def test_the_routing_eval_leads_with_the_rules_alone():
     numbers = re.findall(r"(\d+)/(\d+)", first)
     assert [total for _, total in numbers] == ["104", "67"], first
     assert int(numbers[1][0]) >= 65  # the round's acceptance: from 62 to at least 65 of the first 67
+
+
+# --- Finding names (30 Nov 2026): looked up by their first word, as module 1 holds 7,915 names now. One pattern of all of
+# them took about 15 MB to compile when the site starts and was slow to try at every word; the round's target is module 1
+# under 5 MB more memory and 5 ms more a request ---
+
+def _one_pattern_of_all(strong):
+    """The pattern module 1 found names (or clue words) with until 30 Nov 2026, the longest first, and the names."""
+    import re
+
+    from engine.query import name_pattern
+
+    index = {}
+    for product in PRODUCT_TYPES:
+        for word in product.keywords + product.request_names if strong else product.hints:
+            index.setdefault(word, product)
+    alternatives = "|".join(name_pattern(w) for w in sorted(index, key=len, reverse=True))
+    return re.compile(rf"(?=\b((?:{alternatives}))\b)"), list(index)
+
+
+@pytest.mark.parametrize("strong", [True, False])
+def test_the_names_found_are_those_one_pattern_of_all_of_them_found(strong):
+    import re
+
+    from engine.query import _CLUES, _NAMES
+
+    pattern, names = _one_pattern_of_all(strong)
+    texts = [text.lower() for text in _demo_and_example_requests()]
+    for name in names[::7] if strong else names:  # in its forms, glued to what follows, inside longer names
+        letters = name[:-1] if re.search(r"[^aeiou]y$", name) else name
+        texts += [f"a {name} for me", f"best {letters}ies and {name}es", f"{name}s-free {name}-ish", f"{name}x {name}’s"]
+    finder = _NAMES if strong else _CLUES
+    assert [list(finder.spans(t)) for t in texts] == [[m.span(1) for m in pattern.finditer(t)] for t in texts]
+
+
+def test_every_name_starts_with_a_letter_or_a_digit():
+    import re
+
+    # module 1 looks a name up by its first word (engine.query._NameFinder)
+    names = [w for product in PRODUCT_TYPES for w in product.keywords + product.request_names + product.hints]
+    assert [name for name in names if not re.match(r"\w", name)] == []
+
+
+def test_finding_names_takes_little_memory_to_set_up():
+    import re
+    import tracemalloc
+
+    from engine.query import _keyword_scanner
+
+    re.purge()  # else a pattern compiled before would only be looked up
+    tracing = tracemalloc.is_tracing()
+    if not tracing:
+        tracemalloc.start()
+    before = tracemalloc.get_traced_memory()[0]
+    tracemalloc.reset_peak()
+    try:
+        _keyword_scanner(strong=True)
+        peak = tracemalloc.get_traced_memory()[1] - before
+    finally:
+        if not tracing:
+            tracemalloc.stop()
+    assert peak < 4 * 2**20, f"{peak / 2**20:.1f} MB"

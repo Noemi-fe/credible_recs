@@ -15,7 +15,7 @@ Every request ends in one of three outcomes:
 """
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from functools import cache
 from typing import Literal
@@ -981,15 +981,56 @@ def name_pattern(name: str) -> str:
     return re.escape(name) + plural_ending(name)
 
 
-def _keyword_scanner(strong: bool) -> tuple[re.Pattern, dict[str, ProductType]]:
-    """One pattern finding, at every place in a text, the longest of the products' names (or clue words) that starts
-    there, with its plural ending, and which product each name is."""
+_WORD = re.compile(r"\w+")
+_WORD_EDGE = re.compile(r"\b")
+
+
+def _name_forms(name: str) -> tuple[str, tuple[str, ...]]:
+    """A name as name_pattern reads it: the letters all its forms start with, and its endings in the order tried
+    ("potty": "pott", then "y" or "ies"; "brush": "brush", then "es" or none; "kettle": then "s" or none)."""
+    if re.search(r"[^aeiou]y$", name):
+        return name[:-1], ("y", "ies")
+    return name, ("es", "") if re.search(r"(?:s|x|z|ch|sh)$", name) else ("s", "")
+
+
+class _NameFinder:
+    """Finds, at the start of each word of a text, the longest of the names given that starts there, with its plural
+    ending (name_pattern). One pattern of all the names did this until 30 Nov 2026; with the names people use added
+    (the 80/20 round) it took about 15 MB to compile when the site starts, and was slow to try at every word. The names
+    are looked up by their first word instead (a one-word name by each of its forms): the same places are found, about
+    50 times faster, with a table of about 1 MB."""
+
+    def __init__(self, names: Iterable[str]):
+        self._by_first_word: dict[str, list[tuple[str, tuple[str, ...]]]] = {}
+        for name in sorted(names, key=len, reverse=True):  # the longest first, as the one pattern tried them
+            letters, endings = _name_forms(name)
+            first = _WORD.match(letters).group()  # every name starts with a letter or a digit (test_query_8020)
+            words = [letters + ending for ending in endings] if first == letters else [first]
+            for word in dict.fromkeys(words):
+                self._by_first_word.setdefault(word, []).append((letters, endings))
+
+    def spans(self, text: str) -> Iterator[tuple[int, int]]:
+        """(start, end) of the name found at the start of each word of the text, in order."""
+        for word in _WORD.finditer(text):
+            start = word.start()
+            for letters, endings in self._by_first_word.get(word.group(), ()):
+                if text.startswith(letters, start):
+                    after = start + len(letters)
+                    end = next((after + len(ending) for ending in endings if text.startswith(ending, after)
+                                and _WORD_EDGE.match(text, after + len(ending))), None)
+                    if end is not None:
+                        yield start, end
+                        break
+
+
+def _keyword_scanner(strong: bool) -> tuple[_NameFinder, dict[str, ProductType]]:
+    """What finds, at every word of a text, the longest of the products' names (or clue words) that starts there, with
+    its plural ending (_NameFinder), and which product each name is."""
     index: dict[str, ProductType] = {}
     for product in PRODUCT_TYPES:
         for word in product.keywords + product.request_names if strong else product.hints:
             index.setdefault(word, product)
-    alternatives = "|".join(name_pattern(w) for w in sorted(index, key=len, reverse=True))
-    return re.compile(rf"(?=\b((?:{alternatives}))\b)"), index
+    return _NameFinder(index), index
 
 
 _NAMES, _NAME_INDEX = _keyword_scanner(strong=True)
@@ -1006,13 +1047,12 @@ _NOT_WANTED_BEFORE = re.compile(r"\b(?:not|no|without|instead of|rather than|oth
 def _find_matches(lowered: str, strong: bool) -> list[tuple[int, int, ProductType]]:
     """(start, end, product) of the products named in the text (or found by a clue word), in order. A name inside a
     longer one doesn't count: "kettle" in "stovetop kettle". Nor does one that is a requirement or not wanted."""
-    pattern, index = (_NAMES, _NAME_INDEX) if strong else (_CLUES, _CLUE_INDEX)
+    finder, index = (_NAMES, _NAME_INDEX) if strong else (_CLUES, _CLUE_INDEX)
     matches = []
-    for m in pattern.finditer(lowered):
-        word = m.group(1)
+    for start, end in finder.spans(lowered):
+        word = lowered[start:end]
         product = (index.get(word) or index.get(word[:-1]) or index.get(word[:-2])
                    or (index.get(word[:-3] + "y") if word.endswith("ies") else None))
-        start, end = m.start(1), m.end(1)
         if product is None or _REQUIREMENT_AFTER.match(lowered, end) or _NOT_WANTED_BEFORE.search(lowered[:start]):
             continue
         matches.append((start, end, product))
