@@ -24,7 +24,8 @@ from pydantic import Field, model_validator
 
 from engine.config import (
     CONDITION_PRODUCT_TYPES, CONDITION_SUBREDDITS, GENERAL_DEPARTMENTS, HARMFUL_KNIVES, INGREDIENTS, MORE_PRODUCT_TYPES,
-    PRODUCT_FACTS_BY_TYPE, SECOND_TYPO_MIN, SUBREDDITS, SUGGESTIONS_SHOWN, THREAD_CATEGORIES, TYPE_ASKED_WORDS,
+    PRODUCT_FACTS_BY_TYPE, PRODUCT_TYPE_SHOWN, SECOND_TYPO_MIN, SUBREDDITS, SUGGESTIONS_SHOWN, THREAD_CATEGORIES,
+    TYPE_ASKED_WORDS,
 )
 from engine.ingredients import (
     TYPE_OWN_INGREDIENT, blanked, find_ingredients, forms_named, ingredient_type_name, ingredients_of_type,
@@ -1770,12 +1771,14 @@ def suggestions_for(text: str, routing: Routing) -> list[str]:
 
 def _chosen_kind(text: str) -> Routing | None:
     """The routing of a request that starts with one of module 1's kinds and a colon, as a "did you mean" button writes
-    it ("Impact driver: impact driver or drill driver"): that kind, the rest of the request read for its budget and
-    needs as ever. None for any other request ("note: kettle that lasts")."""
+    it ("Impact driver: impact driver or drill driver"; a kind the site writes with capitals as it writes it, "Wi-Fi
+    router"): that kind, the rest of the request read for its budget and needs as ever. None for any other request
+    ("note: kettle that lasts")."""
     m = re.match(r"\s*([^:]{2,60}?)\s*:\s*\S", text)
     if m is None:
         return None
     name = m.group(1).lower().replace("’", "'")
+    name = next((kind for kind, shown in PRODUCT_TYPE_SHOWN.items() if shown.lower() == name), name)
     product = next((p for p in PRODUCT_TYPES if p.name == name), None)
     if product is None:
         return None

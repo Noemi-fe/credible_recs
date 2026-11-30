@@ -1554,7 +1554,7 @@ details[open] > summary .icon { transform: rotate(180deg); }
     const kinds = (query.suggestions || []).slice(0, 3);
     const box = notice("question", LABELS.clarifyHeading, query.question, !kinds.length && LABELS.clarifyHint);
     if (kinds.length) box.lastChild.append(el("ul", { class: "chips suggestions" }, ...kinds.map((kind) => {
-      const label = kind.length < 3 ? kind.toUpperCase() : kind[0].toUpperCase() + kind.slice(1);
+      const label = kind[0].toUpperCase() + kind.slice(1);
       return el("li", {}, searchChip((label + ": " + request).slice(0, SETTINGS.maxChars), null, label));
     })), el("p", {}, LABELS.clarifyHintButtons));
     return box;

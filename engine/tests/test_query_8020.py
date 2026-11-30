@@ -671,6 +671,16 @@ def test_a_kind_chosen_with_a_button_is_that_kind_with_the_requests_own_words():
     assert routed("Hair dryer: Dyson or Shark?") == ("ok", "general", "hair dryer", "beauty")
 
 
+def test_a_kind_chosen_as_the_site_writes_it_is_that_kind():
+    from engine.config import PRODUCT_TYPE_SHOWN
+    from engine.query import _chosen_kind
+
+    # every kind the site writes with capitals ("IPL device", "TV", "Wi-Fi router"), as its button writes it
+    chosen = {kind: _chosen_kind(f"{shown}: something better than what I have").product_type
+              for kind, shown in PRODUCT_TYPE_SHOWN.items()}
+    assert chosen == {kind: kind for kind in PRODUCT_TYPE_SHOWN}
+
+
 def test_a_colon_after_words_that_name_no_kind_changes_nothing():
     assert routed("note: kettle that lasts") == routed("kettle that lasts")
     assert routed("my budget: £50, a toaster") == ("ok", "kitchen", "toaster", None)
@@ -694,6 +704,16 @@ def test_the_answer_carries_the_suggestions_only_when_the_buttons_are_on(monkeyp
     assert "suggestions" not in web.answer_json(clear)["query"]
 
 
+def test_a_button_shows_its_kind_as_the_site_writes_it(monkeypatch):
+    # the kinds shown with capitals (config.PRODUCT_TYPE_SHOWN): "IPL device", not "Ipl device"
+    from engine import web
+    from engine.pipeline import PipelineResult
+
+    monkeypatch.setattr(web, "DID_YOU_MEAN_BUTTONS", True)
+    shown = web.answer_json(PipelineResult(parse_query("hair removal at home", model=None)))["query"]["suggestions"]
+    assert shown == ["IPL device"]
+
+
 def test_the_page_draws_the_buttons_with_the_new_hint_only_when_there_are_suggestions():
     from pathlib import Path
 
@@ -701,6 +721,7 @@ def test_the_page_draws_the_buttons_with_the_new_hint_only_when_there_are_sugges
     assert 'clarifyHint: "Add the answer to your request and search again.",' in page  # the old hint stays
     assert 'clarifyHintButtons: "Tap the one you mean, or add a few words to your request and search again.",' in page
     assert "query.suggestions" in page
+    assert "toUpperCase()" in page and "kind.length" not in page  # capitals come from the server ("TV", "IPL device")
 
 
 # --- The routing eval's headline (PLAN.md WS-1 item 8): the rules alone, as the live site runs module 1 ---
