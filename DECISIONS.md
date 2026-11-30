@@ -2601,6 +2601,51 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   under the heavy lock).
 - 6 Nov 2026, "up to 73" deployed as revision 00083 at 3 GiB (merge 8ba0055). No threads were waiting to be pulled, and
   the live site answered at once. The 2 GiB step's 2-day clock restarts from this deploy.
+
+- 30 Nov 2026, E0 `endstate-scorecard` (Claude, Sonnet builder; not pushed, not merged, not deployed): no change to
+  answers. Added eval/end_state.py, eval/end_state/requests.jsonl (her 15 examples verbatim and 45 specific requests
+  Claude wrote across 17 departments, none from the hold-out or eval/everyday) and engine/tests/test_end_state_eval.py
+  (32 tests, made-up products and text). It runs every request through eval/everyday.py's offline runner on the frozen
+  library (network blocked, rules alone) and scores the top 3 picks of each answer: model, description, why, writer line,
+  link, price (fresh = checked within 45 days of --as-of, default today in UTC) and picture, plus the request's outcome
+  (3 picks, 1 or 2, reading, question, no picks). One table: all, her 15, Claude's 45. Per-request results (names and
+  counts only, no quote text) go to data/eval/end_state/results.jsonl, which .gitignore already covers. Rules for the
+  counts: a "direct" link is https, not Reddit's, not a search page and holds none of AFFILIATE_LINK_MARKERS; it is the
+  pick's own link or its own price's page, a line's range page and a line's From-price shop page are counted apart;
+  "In short" is counted apart and never as a description; a line pick (the pipeline's line_keys, which answer_json does
+  not carry) with no model titled or named and no any_model_note scores "neither"; a "why" must name the next pick
+  ("versus"), except on the last pick shown; a writer line must be on every shown quote and downside. **The fields
+  later workstreams must fill, in answer_json's answer["picks"][i]:** `description` (E3: {"text", "source",
+  "checked_on"} or a string), `why` (E4: {"text", "versus": next pick's product_key, null on the last}), `writer_line`
+  (E4: a string on each dict in pick["quotes"] and pick["downsides"], never a username) and `any_model_note` (E2: the
+  honest "any model in the line" sentence on a line pick that names no model; a named model stays in pick["model"] or
+  pick["line"] as today). They are listed once, in FUTURE_FIELDS at the top of eval/end_state.py. Link, price, picture
+  and "In short" already exist. Baseline (frozen library, rules alone, prices judged as of 30 Nov): 31 of 60 get 3
+  picks, 10 get 1 or 2, 7 reading, 10 questions (5 of her 15), 2 no picks; of 106 picks scored, 60 are lines, model
+  named 50, description 0, why 0, writer line 0 of 394 quotes, direct product page 32, range page only 40, shop page only
+  3, no link 31, price fresh 40 (16 own, 24 a line's From), picture 22. The run takes about 2 minutes of its own time.
+  Counts differ from the plan's 6 of 36 direct links because the plan counted only the link field; this counts the
+  price line's own page too. Corrected by Claude, the orchestrator, the same day: the fresh prices are the
+  entries checked on 17 and 18 Oct (43 and 44 days old on 30 Nov) and 25 Oct, judged by each entry's own date. They pass
+  45 days on 2, 3 and 10 Dec, and those of 15 Oct already have, so without E1 almost no price is fresh by mid-December.
+
+## 30 Nov 2026, E1a first import (branch e1a-buy-data; Claude, the import builder; not pushed, deployed or merged)
+- Imported 213 findings (the pilot, the full search and the price refresh) with `python -m engine.buyable import --write`: 51 price entries, 56 product pages, 6 brand-line entries (11 images kept, 1 at a smaller size), nothing already there. Only checked findings went in: a page needs right product, UK and clean direct link all "yes", a price needs price_ok, a status becomes "unsure" when status_ok is "no", an image needs image_ok. One decided exception: the Peak Design packing cubes image, served from the maker's own Shopify CDN for the maker's own page, was kept. A Haiku finding was used only where the Sonnet one had no usable page.
+- Price refresh: 42 findings read sold_new; 18 whose price moved more than 20% are held for the other checker. Of the other 24, a random sample of 15 was fetched again. 14 matched (same product; price the same within 2% where the page showed one; 3 pages showed no price, left as they were). 1 was wrong: Sage Barista Express now shows 499.95 against 629.95 stored, so it was left out. Fewer than 2 wrong, so the other 23 went in.
+- The 9 stored pages the refresh script flagged as showing another product were fetched. None is confirmed to show another product, so none was removed. Henry (HVR160), Prequel Gleanser, IKEA linen duvet cover (Rundhagtorn, linen and cotton), OXO pull-out scale and Nitecore NU25 MCT are the same product named differently. Kose Speedy oil cleanser: Amazon refused (HTTP 503), unsure. Das keyboard (the maker's range listing), Venta Airwasher (a humidifier listing that names no single Airwasher) and Ryobi 18V inflator (a listing that includes 18V inflators) are category pages, not another product. All 9 are left for a look.
+- Importer refusals: 3 findings had no source left once their unchecked pages were dropped (numbuzin No.5+ serum, Living Proof dry shampoo line, Urban Decay All Nighter line). 4 prices were left for a look because the shop is not named in the lists (ocado.com, yesstyle.com, carhartt.com, garmin.com).
+- Tests changed because the import moved their pinned values to the newly read ones: T14 laptop 2095.0 to 1696.99 (Lenovo UK); Bose bluetooth speaker from 104.99 John Lewis to 99.95 Bose; Bose QuietComfort headphones line 189.95 to 179.95; Demeyere sauteuse price checked_on now 30 Nov.
+- Scorecard on the frozen library, 106 picks, before to after: direct product page 32 to 36, range page only 40 to 39, price fresh 40 (16 own, 24 From) to 43 (19 own, 24 From), picture 22 to 23.
+- Also updated: test_general_data_round's four check-day assertions now accept 30 Nov 2026 beside 18 Oct (entries re-read the same facts on the new day). Full suite after: 2 failed (the known on-demand fixed-clock tests), 7522 passed.
+
+### 30 Nov 2026, E1a import redone (same branch, new commit; the coordinator's work-list check)
+- The first import lost 14 pictures and put some shop pages over maker pages: a refresh finding re-recorded the page it read with no image, the importer added it as a newer entry and the lookup prefers the newest. Fix: data files reset to main and re-imported from import-2.jsonl, where each refresh finding keeps the product's stored own page (for a line, its stored page entry) and stored maker image, price_url is the page the price was read on, and sources list both. found-refresh-2.jsonl (21 prices read from saved page text) was added except Sage Barista Express (rejected by the sample) and Bose QuietComfort Ultra Headphones (its price page is a headphones category listing). Nothing on an Amazon domain went in (none was found).
+- Result: 71 price entries, 76 pages, 9 brand-line entries, 37 images. Over the 450 picks: models with their own page 137 to 167 (166 less Venta), lines with a range page 124 to 126, prices fresh on 30 Nov 119 to 157, on 4 Dec 7 to 64, pictures 103 to 115. No pick lost a picture and no maker page was replaced.
+- Data fix: the Venta Airwasher page entry (a humidifier category listing for a named product, breaking the direct-links rule) was removed. Its availability entry stays.
+- Tests updated to new values (sale prices of 30 Nov will lapse): Logitech C920 84.99 to 37.99, Razer Kiyo V2 149.99 to 109.99, Dell U3225QE 853.2 to 742.36, Big Agnes Copper Spur line from 522.45 to 464.95, MSR Hubba Hubba line 447.95 to 475.95, the line from-price check day (now 18 Oct or 30 Nov), Anker Soundcore speaker line 24.99 to 16.99 (shop Anker), Soundcore x20 shop Anker, eye cream 38 to 26.6 (so its budget test is now under £25, and its name checks compare sets because a newer entry has the same name). The earlier updates (T14, Bose, Demeyere day, check-day assertions) stand. Full suite: 2 failed, the known on-demand tests.
+
+## 30 Nov 2026, WS-2 upkeep (branch upkeep-8020, the 80/20 round)
+
 - 30 Nov 2026, the 80/20 round's upkeep (WS-2, branch upkeep-8020; Claude, the builder: Noemi's decisions of 30 Nov and
   Claude's calls, reported to her; not pushed, not merged, not deployed). Her decisions, built: (1) no blanket re-read
   of kept comments, no trickle and no age lapse (config.LIBRARY_VERIFY_READS 0 and a new switch,

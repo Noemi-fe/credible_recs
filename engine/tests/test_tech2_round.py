@@ -76,11 +76,11 @@ def test_a_webcam_request_is_searched_in_it_and_stays_inside_the_decided_ones():
 
 # (name as the answer shows it, product type, price in pounds, shop as shown)
 PRICED = [
-    ("Logitech C920", "webcam", 84.99, "Logitech UK"),
+    ("Logitech C920", "webcam", 37.99, "Logitech UK"),  # re-read 30 Nov 2026 (E1a, a Cyber Monday sale price)
     ("Logitech Streamcam", "webcam", 139.99, "Logitech UK"),
-    ("Razor Kiyo V2", "webcam", 149.99, "Razer UK"),  # a writers' misspelling finds Razer's own entry
+    ("Razor Kiyo V2", "webcam", 109.99, "Razer UK"),  # re-read 30 Nov 2026 (E1a, a Cyber Monday sale price)  # a writers' misspelling finds Razer's own entry
     ("Obsbot meet 2 4K", "webcam", 128.99, "Scan"),
-    ("Dell U3225QE", "monitor", 853.2, "Dell UK"),
+    ("Dell U3225QE", "monitor", 742.36, "Dell UK"),  # re-read 30 Nov 2026 (E1a, a Cyber Monday sale price)
     ("M27up", "monitor", 298.99, "Scan"),  # writers' bare model: the entry's other name
     ("Venu 4", "smartwatch", 379.0, "John Lewis"),
     ("Garmin Venu 3S", "smartwatch", 379.99, "John Lewis"),

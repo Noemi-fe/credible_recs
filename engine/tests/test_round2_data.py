@@ -79,8 +79,9 @@ def test_the_eye_creams_entries_are_named_as_its_maker_spells_it():
     prices, pages = load_prices(), load_product_pages()
     assert [p.product for p in prices if "henricksen" in p.product.lower()] == []
     assert [p.product for p in pages if "henricksen" in p.product.lower()] == []
-    assert [p.product for p in prices if "banana bright" in p.product.lower()] == [EYE_CREAM]
-    assert [p.product for p in pages if "banana bright" in p.product.lower()] == [EYE_CREAM]
+    # the 30 Nov 2026 re-read (E1a) added a newer entry under the same name
+    assert {p.product for p in prices if "banana bright" in p.product.lower()} == {EYE_CREAM}
+    assert {p.product for p in pages if "banana bright" in p.product.lower()} == {EYE_CREAM}
 
 
 def test_a_writers_slip_is_shown_as_the_makers_name_and_finds_its_price_and_page():
@@ -92,9 +93,9 @@ def test_a_writers_slip_is_shown_as_the_makers_name_and_finds_its_price_and_page
     name = maker_spelling(EYE_CREAM_SLIP, "skincare", makers, curated)
     assert name == EYE_CREAM
     price = find_price(name, "skincare", prices, currency="GBP", product_type="eye cream")
-    assert price is not None and (price.price, price.shop) == (38.0, "Lookfantastic")
+    assert price is not None and (price.price, price.shop) == (26.6, "Lookfantastic")  # a sale, re-read 30 Nov 2026 (E1a); £38 before
     assert counts_as_sold(find_availability(name, "skincare", prices, product_type="eye cream")) is True
-    assert check_price(price, Budget(max=35, currency="GBP"), TODAY).status == "over"  # a £35 budget leaves it out
+    assert check_price(price, Budget(max=25, currency="GBP"), TODAY).status == "over"  # a £25 budget leaves it out (was £35 at £38)
     assert check_price(price, Budget(max=40, currency="GBP"), TODAY).status == "within"
     page = find_page([name], "skincare", "eye cream", pages)
     assert page is not None and "lookfantastic.com" in page.page
@@ -119,11 +120,11 @@ def test_an_answer_shows_the_eye_cream_under_its_makers_name_with_its_price(tmp_
     result = answer("eye cream", eye_cream_library(tmp_path))
     picks = {pick.name: pick for pick in result.answer.picks}
     assert EYE_CREAM in picks and EYE_CREAM_SLIP not in picks
-    assert picks[EYE_CREAM].price.amount == 38.0 and picks[EYE_CREAM].availability.available is True
+    assert picks[EYE_CREAM].price.amount == 26.6 and picks[EYE_CREAM].availability.available is True
 
 
-def test_a_35_pound_budget_still_leaves_the_eye_cream_out(tmp_path):
-    result = answer("eye cream under £35", eye_cream_library(tmp_path))
+def test_a_25_pound_budget_leaves_the_eye_cream_out(tmp_path):
+    result = answer("eye cream under £25", eye_cream_library(tmp_path))
     assert EYE_CREAM not in shown(result) and EYE_CREAM_SLIP not in shown(result)
     assert EYE_CREAM in result.left_out_over_budget
 

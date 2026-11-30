@@ -32,7 +32,7 @@ PRODUCTS = [
     ("Shokz open run", "headphones", 129.95, "John Lewis"),
     # Running and gym earbuds (18 Oct 2026), under the names writers use.
     ("Powerbeats Pro 2", "earbuds", 179.0, "John Lewis"),
-    ("Soundcore x20’s", "earbuds", 89.99, "soundcore"),
+    ("Soundcore x20’s", "earbuds", 89.99, "Anker"),  # re-read 30 Nov 2026 (E1a)
     ("soundcore sport x20", "earbuds", 89.99, "soundcore"),
     ("Shokz open fit 2 plus", "earbuds", 179.0, "John Lewis"),
     ("Shokz Open Fit Air", "earbuds", 94.0, "John Lewis"),
@@ -77,7 +77,7 @@ PRODUCTS = [
     ("JBL clip", "bluetooth speaker", 39.99, "John Lewis"),
     ("Amia", "office chair", 717.6, "Hunts Office"),
     ("Tresanti", "standing desk", 279.99, "Costco UK"),
-    ("T14", "laptop", 2095.0, "Lenovo UK"),
+    ("T14", "laptop", 1696.99, "Lenovo UK"),  # re-read 30 Nov 2026 (E1a)
     ("Legion 5 Pro", "laptop", 1980.0, "Lenovo UK"),
     ("Aeron office chair line", "office chair", 1219.0, "Herman Miller"),
 ]
@@ -90,7 +90,7 @@ LINES = [
     ("LG", "tv", 159.0, "John Lewis"),
     ("Samsung", "tv", 249.0, "John Lewis"),
     ("JBL", "bluetooth speaker", 39.99, "John Lewis"),
-    ("Bose", "bluetooth speaker", 104.99, "John Lewis"),
+    ("Bose", "bluetooth speaker", 99.95, "Bose"),  # re-read 30 Nov 2026 (E1a)
     ("Anker", "power bank", 24.99, "Anker"),
     ("Logitech", "mouse", 9.99, "John Lewis"),
     ("MacBook Air", "laptop", 1299.0, "John Lewis"),
@@ -101,8 +101,8 @@ LINES = [
     ("Keychron", "keyboard", 49.99, "Keychron UK"),
     ("Bose", "headphones", 189.95, "Bose"),
     # A line of a brand with an entry of its own (18 Oct 2026): "Bose QuietComfort headphones line".
-    ("Bose QuietComfort", "headphones", 189.95, "Bose"),
-    ("Bose Quiet Comfort", "headphones", 189.95, "Bose"),
+    ("Bose QuietComfort", "headphones", 179.95, "Bose"),  # re-read 30 Nov 2026 (E1a)
+    ("Bose Quiet Comfort", "headphones", 179.95, "Bose"),  # re-read 30 Nov 2026 (E1a)
     # Lines researched on 18 Oct 2026 (the round's second pass); a writer's spelling finds its maker's entry.
     ("Ducky", "keyboard", 24.95, "Overclockers UK"),
     ("Das", "keyboard", 72.0, "The Keyboard Company"),
@@ -115,7 +115,7 @@ LINES = [
     ("Kirby", "vacuum cleaner", 3195.0, "Kirby"),
     ("Linoto", "bed sheets", 191.0, "Linoto"),
     ("JLab", "earbuds", 8.0, "JLab"),
-    ("Anker Soundcore", "bluetooth speaker", 24.99, "soundcore"),
+    ("Anker Soundcore", "bluetooth speaker", 16.99, "Anker"),  # re-read 30 Nov 2026 (E1a, a Cyber Monday sale price)
     # Lines researched in the third pass (18 Oct 2026); a writer's spelling finds its maker's entry.
     ("Thinkpad", "laptop", 1023.0, "Lenovo UK"),
     ("Lenovo", "laptop", 599.0, "Lenovo UK"),
