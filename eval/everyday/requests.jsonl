@@ -1,0 +1,300 @@
+{"request": "best robot hoover for pet hair", "department": "home", "expected_kind_claude": "robot vacuum"}
+{"request": "cordles vacum cleaner for a small flat under £250", "department": "home", "expected_kind_claude": "cordless vacuum", "also_right_kinds_claude": ["vacuum cleaner"]}
+{"request": "Dyson or Shark?", "department": "home", "expected_kind_claude": "cordless vacuum"}
+{"request": "which mattress for a bad back", "department": "home", "expected_kind_claude": "mattress"}
+{"request": "something to stop condensation and damp in my bedroom", "department": "home", "expected_kind_claude": "dehumidifier"}
+{"request": "air purifier for allergies", "department": "home", "expected_kind_claude": "air purifier"}
+{"request": "good quality memory foam pillow for side sleepers", "department": "home", "expected_kind_claude": "pillow"}
+{"request": "cooling bedsheets for hot sleepers", "department": "home", "expected_kind_claude": "bed sheets"}
+{"request": "weighted blanket for anxiety, not too hot", "department": "home", "expected_kind_claude": "weighted blanket"}
+{"request": "steam mop for tile floors", "department": "home", "expected_kind_claude": "steam mop"}
+{"request": "a decent iron that doesnt leak", "department": "home", "expected_kind_claude": "steam iron"}
+{"request": "tumble drier that wont shrink clothes", "department": "home", "expected_kind_claude": "tumble dryer"}
+{"request": "standing fan thats actually quiet", "department": "home", "expected_kind_claude": "fan"}
+{"request": "blackout curtains for a baby room", "department": "home", "expected_kind_claude": "blackout curtains"}
+{"request": "what vaccum should i get for hardwood floors", "department": "home", "expected_kind_claude": "vacuum cleaner"}
+{"request": "sofa that will survive two cats", "department": "home", "expected_kind_claude": "sofa"}
+{"request": "smart plug that works with alexa", "department": "home", "expected_kind_claude": "smart plug"}
+{"request": "LED desk lamp for reading in bed", "department": "home", "expected_kind_claude": "reading lamp"}
+{"request": "best air fryer for a family of 4", "department": "kitchen", "expected_kind_claude": "air fryer"}
+{"request": "nespresso or dolce gusto", "department": "kitchen", "expected_kind_claude": "coffee pod machine"}
+{"request": "non stick frying pan that lasts", "department": "kitchen", "expected_kind_claude": "frying pan"}
+{"request": "good chefs knife under $100", "department": "kitchen", "expected_kind_claude": "chef's knife", "also_right_kinds_claude": ["chef knife"]}
+{"request": "stand mixer for bread dough", "department": "kitchen", "expected_kind_claude": "stand mixer"}
+{"request": "blender that can crush ice and make smoothies", "department": "kitchen", "expected_kind_claude": "blender"}
+{"request": "slow cooker for 6 people", "department": "kitchen", "expected_kind_claude": "slow cooker"}
+{"request": "4 slice toaster uk", "department": "kitchen", "expected_kind_claude": "toaster"}
+{"request": "kettle with temperature control for tea", "department": "kitchen", "expected_kind_claude": "kettle", "also_right_kinds_claude": ["electric kettle"]}
+{"request": "a pressure cooker thats not scary", "department": "kitchen", "expected_kind_claude": "pressure cooker"}
+{"request": "dutch oven for sourdough", "department": "kitchen", "expected_kind_claude": "dutch oven"}
+{"request": "best rice cooker for sushi rice", "department": "kitchen", "expected_kind_claude": "rice cooker"}
+{"request": "food processor for making hummus", "department": "kitchen", "expected_kind_claude": "food processor"}
+{"request": "cast iron skillet", "department": "kitchen", "expected_kind_claude": "cast iron skillet"}
+{"request": "knife sharpener for dummies", "department": "kitchen", "expected_kind_claude": "knife sharpener"}
+{"request": "bean to cup coffee machine under £400", "department": "kitchen", "expected_kind_claude": "bean to cup machine", "also_right_kinds_claude": ["espresso machine"]}
+{"request": "tupperware that doesnt stain or smell", "department": "kitchen", "expected_kind_claude": "food storage containers"}
+{"request": "good chopping board that wont blunt knives", "department": "kitchen", "expected_kind_claude": "chopping board", "also_right_kinds_claude": ["cutting board"]}
+{"request": "noise cancelling headphones for the tube", "department": "tech", "expected_kind_claude": "noise cancelling headphones", "also_right_kinds_claude": ["headphones"]}
+{"request": "airpods or sony wf-1000xm5", "department": "tech", "expected_kind_claude": "wireless earbuds", "also_right_kinds_claude": ["earbuds"]}
+{"request": "laptop for uni, battery that lasts all day", "department": "tech", "expected_kind_claude": "laptop"}
+{"request": "cheap tablet for my mum, shes 70", "department": "tech", "expected_kind_claude": "tablet"}
+{"request": "best budget phone under £200", "department": "tech", "expected_kind_claude": "smartphone"}
+{"request": "4k monitor for photo editing", "department": "tech", "expected_kind_claude": "monitor"}
+{"request": "mechanical keyboard that isnt too loud", "department": "tech", "expected_kind_claude": "mechanical keyboard", "also_right_kinds_claude": ["keyboard"]}
+{"request": "wireless mouse for macbook", "department": "tech", "expected_kind_claude": "wireless mouse", "also_right_kinds_claude": ["mouse"]}
+{"request": "portable bluetooth speaker for the beach", "department": "tech", "expected_kind_claude": "bluetooth speaker"}
+{"request": "soundbar for a small tv", "department": "tech", "expected_kind_claude": "soundbar"}
+{"request": "power bank for long flights", "department": "tech", "expected_kind_claude": "power bank"}
+{"request": "router for a big house with dead spots", "department": "tech", "expected_kind_claude": "wifi mesh router"}
+{"request": "kindle or kobo", "department": "tech", "expected_kind_claude": "e-reader"}
+{"request": "webcam for zoom calls", "department": "tech", "expected_kind_claude": "webcam"}
+{"request": "smartwatch for android", "department": "tech", "expected_kind_claude": "smartwatch"}
+{"request": "what tv should i buy for a bright living room", "department": "tech", "expected_kind_claude": "tv"}
+{"request": "external hard drive for backing up photos", "department": "tech", "expected_kind_claude": "external hard drive"}
+{"request": "gaming headset with a good mic", "department": "tech", "expected_kind_claude": "gaming headset"}
+{"request": "automatic food dispenser for cats", "department": "pets", "expected_kind_claude": "automatic cat feeder"}
+{"request": "cat litter that doesnt smell", "department": "pets", "expected_kind_claude": "cat litter"}
+{"request": "no pull harness for my puppy", "department": "pets", "expected_kind_claude": "dog harness"}
+{"request": "self cleaning litter box", "department": "pets", "expected_kind_claude": "automatic litter box"}
+{"request": "something to stop my puppy chewing everything", "department": "pets", "expected_kind_claude": "dog chew toy"}
+{"request": "water fountain for my cat", "department": "pets", "expected_kind_claude": "pet water fountain"}
+{"request": "bed for my old labrador with arthritis", "department": "pets", "expected_kind_claude": "orthopaedic dog bed"}
+{"request": "best dog food for sensitive stomachs", "department": "pets", "expected_kind_claude": "dog food"}
+{"request": "scratching post that cats actually use", "department": "pets", "expected_kind_claude": "cat scratching post"}
+{"request": "gps tracker for my cat", "department": "pets", "expected_kind_claude": "pet gps tracker"}
+{"request": "car seat cover for dogs", "department": "pets", "expected_kind_claude": "dog car seat cover"}
+{"request": "crate for a labrador pup", "department": "pets", "expected_kind_claude": "dog crate"}
+{"request": "flea treatment for cats", "department": "pets", "expected_kind_claude": "flea treatment"}
+{"request": "pet hair remover for sofas", "department": "pets", "expected_kind_claude": "pet hair remover"}
+{"request": "dog coat for winter, short coated dog", "department": "pets", "expected_kind_claude": "dog coat"}
+{"request": "retractable lead or normal lead", "department": "pets", "expected_kind_claude": "dog lead"}
+{"request": "cat tree for a maine coon", "department": "pets", "expected_kind_claude": "cat tree"}
+{"request": "slow feeder bowl for a greedy dog", "department": "pets", "expected_kind_claude": "slow feeder bowl"}
+{"request": "best pushchair for newborn and toddler", "department": "baby", "expected_kind_claude": "stroller"}
+{"request": "car seat isofix from birth", "department": "baby", "expected_kind_claude": "car seat"}
+{"request": "baby monitor with no wifi", "department": "baby", "expected_kind_claude": "baby monitor"}
+{"request": "diaper pail that doesnt smell", "department": "baby", "expected_kind_claude": "nappy bin"}
+{"request": "baby carrier for a 3 month old", "department": "baby", "expected_kind_claude": "baby carrier"}
+{"request": "high chair that cleans easily", "department": "baby", "expected_kind_claude": "high chair"}
+{"request": "breast pump for working mum", "department": "baby", "expected_kind_claude": "breast pump"}
+{"request": "sleep sack for winter", "department": "baby", "expected_kind_claude": "baby sleeping bag"}
+{"request": "travel cot for holidays", "department": "baby", "expected_kind_claude": "travel cot"}
+{"request": "bottle that helps with colic", "department": "baby", "expected_kind_claude": "baby bottle"}
+{"request": "bottle warmer or not needed?", "department": "baby", "expected_kind_claude": "bottle warmer"}
+{"request": "play mat for tummy time", "department": "baby", "expected_kind_claude": "play mat"}
+{"request": "toddler bike for 2 year old", "department": "baby", "expected_kind_claude": "balance bike"}
+{"request": "kids lunch box leak proof", "department": "baby", "expected_kind_claude": "lunch box"}
+{"request": "nappies for sensitive skin", "department": "baby", "expected_kind_claude": "nappies"}
+{"request": "baby bath seat", "department": "baby", "expected_kind_claude": "baby bath"}
+{"request": "night light for toddler", "department": "baby", "expected_kind_claude": "night light"}
+{"request": "school backpack for 5 year old", "department": "baby", "expected_kind_claude": "kids backpack", "also_right_kinds_claude": ["backpack"]}
+{"request": "runnin shoes for flat feet", "department": "fitness", "expected_kind_claude": "running shoes"}
+{"request": "adjustable dumbbells for home", "department": "fitness", "expected_kind_claude": "adjustable dumbbells", "also_right_kinds_claude": ["dumbbells"]}
+{"request": "yoga mat that doesnt slip", "department": "fitness", "expected_kind_claude": "yoga mat"}
+{"request": "foam roller for sore legs", "department": "fitness", "expected_kind_claude": "foam roller"}
+{"request": "treadmill for a small flat", "department": "fitness", "expected_kind_claude": "treadmill"}
+{"request": "resistance bands set", "department": "fitness", "expected_kind_claude": "resistance bands"}
+{"request": "gym bags", "department": "fitness", "expected_kind_claude": "gym bag"}
+{"request": "protein shaker that doesnt leak", "department": "fitness", "expected_kind_claude": "shaker bottle"}
+{"request": "smart watch for running with gps", "department": "fitness", "expected_kind_claude": "running watch", "also_right_kinds_claude": ["smartwatch"]}
+{"request": "weight bench foldable", "department": "fitness", "expected_kind_claude": "weight bench"}
+{"request": "indoor bike for spin at home", "department": "fitness", "expected_kind_claude": "exercise bike"}
+{"request": "skipping rope for boxing", "department": "fitness", "expected_kind_claude": "skipping rope"}
+{"request": "swimming goggles that dont leak", "department": "fitness", "expected_kind_claude": "swimming goggles"}
+{"request": "sports bra for large chest high impact", "department": "fitness", "expected_kind_claude": "sports bra"}
+{"request": "pull up bar no screws", "department": "fitness", "expected_kind_claude": "pull up bar"}
+{"request": "massage gun worth it?", "department": "fitness", "expected_kind_claude": "massage gun"}
+{"request": "kettlebell 16kg", "department": "fitness", "expected_kind_claude": "kettlebell"}
+{"request": "cycling helmet commuting", "department": "fitness", "expected_kind_claude": "bike helmet"}
+{"request": "waterproof hiking boots for wide feet", "department": "outdoor", "expected_kind_claude": "hiking boots"}
+{"request": "2 man tent for backpacking", "department": "outdoor", "expected_kind_claude": "backpacking tent", "also_right_kinds_claude": ["tent"]}
+{"request": "carry-on bag that fits ryanair free size", "department": "outdoor", "expected_kind_claude": "carry-on suitcase"}
+{"request": "sleeping bag for 0 degrees", "department": "outdoor", "expected_kind_claude": "sleeping bag"}
+{"request": "rain jacket that actually stays waterproof", "department": "outdoor", "expected_kind_claude": "rain jacket"}
+{"request": "daypack 25 litre", "department": "outdoor", "expected_kind_claude": "daypack", "also_right_kinds_claude": ["backpack"]}
+{"request": "head torch rechargeable", "department": "outdoor", "expected_kind_claude": "head torch", "also_right_kinds_claude": ["headlamp"]}
+{"request": "travel adapter for europe and us", "department": "outdoor", "expected_kind_claude": "travel adapter"}
+{"request": "packing cubes", "department": "outdoor", "expected_kind_claude": "packing cubes"}
+{"request": "sleeping mat for side sleepers", "department": "outdoor", "expected_kind_claude": "sleeping pad"}
+{"request": "camping stove light", "department": "outdoor", "expected_kind_claude": "camping stove"}
+{"request": "water bottle that keeps drinks cold 24h", "department": "outdoor", "expected_kind_claude": "insulated water bottle", "also_right_kinds_claude": ["water bottle"]}
+{"request": "trekking poles", "department": "outdoor", "expected_kind_claude": "trekking poles"}
+{"request": "neck pillow for long flights", "department": "outdoor", "expected_kind_claude": "travel pillow"}
+{"request": "portable water filter", "department": "outdoor", "expected_kind_claude": "water filter"}
+{"request": "bike lock thats hard to cut", "department": "outdoor", "expected_kind_claude": "bike lock"}
+{"request": "binoculars for birdwatching", "department": "outdoor", "expected_kind_claude": "binoculars"}
+{"request": "dry bag for kayak", "department": "outdoor", "expected_kind_claude": "dry bag"}
+{"request": "warm winter coat for women", "department": "clothing", "expected_kind_claude": "winter coat"}
+{"request": "jeans that fit tall guys", "department": "clothing", "expected_kind_claude": "jeans"}
+{"request": "white trainers for work", "department": "clothing", "expected_kind_claude": "white sneakers"}
+{"request": "merino base layer", "department": "clothing", "expected_kind_claude": "base layer"}
+{"request": "chelsea boots mens that last", "department": "clothing", "expected_kind_claude": "chelsea boots", "also_right_kinds_claude": ["boots"]}
+{"request": "wool socks that dont itch", "department": "clothing", "expected_kind_claude": "wool socks", "also_right_kinds_claude": ["socks"]}
+{"request": "a good plain t shirt", "department": "clothing", "expected_kind_claude": "t-shirt"}
+{"request": "leather wallet slim", "department": "clothing", "expected_kind_claude": "wallet"}
+{"request": "belt for my dad for christmas", "department": "clothing", "expected_kind_claude": "belt"}
+{"request": "raincoat for kids", "department": "clothing", "expected_kind_claude": "kids raincoat", "also_right_kinds_claude": ["rain jacket"]}
+{"request": "black work shoes for standing all day", "department": "clothing", "expected_kind_claude": "work shoes"}
+{"request": "swimwear that supports a big bust", "department": "clothing", "expected_kind_claude": "swimsuit"}
+{"request": "down jacket light", "department": "clothing", "expected_kind_claude": "down jacket"}
+{"request": "thermal leggings", "department": "clothing", "expected_kind_claude": "thermal leggings", "also_right_kinds_claude": ["base layer"]}
+{"request": "backpack for work laptop", "department": "clothing", "expected_kind_claude": "laptop backpack", "also_right_kinds_claude": ["backpack"]}
+{"request": "leather handbag that lasts", "department": "clothing", "expected_kind_claude": "handbag"}
+{"request": "shoes for plantar fasciitis", "department": "clothing", "expected_kind_claude": "orthopaedic shoes"}
+{"request": "slippers for my gran, she has bad feet", "department": "clothing", "expected_kind_claude": "slippers"}
+{"request": "foundation for oily skin full coverage", "department": "beauty", "expected_kind_claude": "foundation"}
+{"request": "mascara that doesnt smudge", "department": "beauty", "expected_kind_claude": "mascara"}
+{"request": "long lasting red lipstick", "department": "beauty", "expected_kind_claude": "lipstick"}
+{"request": "hair removal at home", "department": "beauty", "expected_kind_claude": "epilator"}
+{"request": "electric razor for sensitive skin", "department": "beauty", "expected_kind_claude": "electric shaver"}
+{"request": "dupe for charlotte tilbury pillow talk", "department": "beauty", "expected_kind_claude": "lipstick"}
+{"request": "setting spray that works", "department": "beauty", "expected_kind_claude": "setting spray"}
+{"request": "good eyeliner for hooded eyes", "department": "beauty", "expected_kind_claude": "eyeliner"}
+{"request": "brow pencil for sparse brows", "department": "beauty", "expected_kind_claude": "brow pencil"}
+{"request": "perfume for summer", "department": "beauty", "expected_kind_claude": "perfume"}
+{"request": "deodorant that actually works for heavy sweating", "department": "beauty", "expected_kind_claude": "deodorant"}
+{"request": "nail polish that doesnt chip", "department": "beauty", "expected_kind_claude": "nail polish"}
+{"request": "makeup brushes for beginners", "department": "beauty", "expected_kind_claude": "makeup brushes"}
+{"request": "concealer for dark circles", "department": "beauty", "expected_kind_claude": "concealer"}
+{"request": "blush for pale skin", "department": "beauty", "expected_kind_claude": "blush"}
+{"request": "beard trimmer", "department": "beauty", "expected_kind_claude": "beard trimmer"}
+{"request": "razor for women legs", "department": "beauty", "expected_kind_claude": "razor"}
+{"request": "at home laser hair removal ipl", "department": "beauty", "expected_kind_claude": "ipl hair removal"}
+{"request": "moisturiser for dry skin", "department": "skincare", "expected_kind_claude": "moisturiser"}
+{"request": "sunscreen that wont make me look like a ghost", "department": "skincare", "expected_kind_claude": "sunscreen"}
+{"request": "retinol for beginners", "department": "skincare", "expected_kind_claude": "retinol", "also_right_kinds_claude": ["retinoid"]}
+{"request": "vit c serum under £20", "department": "skincare", "expected_kind_claude": "vitamin c serum", "also_right_kinds_claude": ["serum"]}
+{"request": "gentle cleanser for acne", "department": "skincare", "expected_kind_claude": "cleanser"}
+{"request": "something for dark spots", "department": "skincare", "expected_kind_claude": "dark spot serum"}
+{"request": "eye cream for puffy eyes", "department": "skincare", "expected_kind_claude": "eye cream"}
+{"request": "pimple patches", "department": "skincare", "expected_kind_claude": "pimple patches", "also_right_kinds_claude": ["spot treatment"]}
+{"request": "niacinamide serum", "department": "skincare", "expected_kind_claude": "niacinamide serum", "also_right_kinds_claude": ["serum"]}
+{"request": "toner for oily skin", "department": "skincare", "expected_kind_claude": "toner"}
+{"request": "exfoliating acid for blackheads", "department": "skincare", "expected_kind_claude": "exfoliant"}
+{"request": "face mask for dry skin", "department": "skincare", "expected_kind_claude": "face mask"}
+{"request": "micellar water for sensitive eyes", "department": "skincare", "expected_kind_claude": "micellar water", "also_right_kinds_claude": ["cleanser"]}
+{"request": "lip mask overnight", "department": "skincare", "expected_kind_claude": "lip mask", "also_right_kinds_claude": ["lip balm"]}
+{"request": "body sunscreen for kids", "department": "skincare", "expected_kind_claude": "body sunscreen", "also_right_kinds_claude": ["sunscreen"]}
+{"request": "hyaluronic acid serum", "department": "skincare", "expected_kind_claude": "hyaluronic acid serum"}
+{"request": "something to help with redness and rosacea", "department": "skincare", "expected_kind_claude": "rosacea cream"}
+{"request": "cheap dupe for the ordinary", "department": "skincare", "expected_kind_claude": "face serum"}
+{"request": "shampoo for dandruff", "department": "haircare", "expected_kind_claude": "anti-dandruff shampoo", "also_right_kinds_claude": ["shampoo"]}
+{"request": "curly hair gel that doesnt go crunchy", "department": "haircare", "expected_kind_claude": "curl gel"}
+{"request": "heat protectant spray", "department": "haircare", "expected_kind_claude": "heat protectant"}
+{"request": "hairdryer thatll not fry my hair", "department": "haircare", "expected_kind_claude": "hair dryer"}
+{"request": "dyson airwrap alternative", "department": "haircare", "expected_kind_claude": "hair styler"}
+{"request": "leave in conditioner for frizzy hair", "department": "haircare", "expected_kind_claude": "leave-in conditioner"}
+{"request": "purple shampoo for blonde hair", "department": "haircare", "expected_kind_claude": "purple shampoo"}
+{"request": "hair oil for thinning hair", "department": "haircare", "expected_kind_claude": "hair oil"}
+{"request": "something to stop hair falling out", "department": "haircare", "expected_kind_claude": "hair loss treatment"}
+{"request": "silk pillowcase", "department": "haircare", "expected_kind_claude": "silk pillowcase"}
+{"request": "straightener for thick hair", "department": "haircare", "expected_kind_claude": "hair straightener"}
+{"request": "scalp scrub", "department": "haircare", "expected_kind_claude": "scalp scrub"}
+{"request": "dry shampoo for dark hair", "department": "haircare", "expected_kind_claude": "dry shampoo"}
+{"request": "bond repair treatment", "department": "haircare", "expected_kind_claude": "bond repair"}
+{"request": "hair mask for bleached hair", "department": "haircare", "expected_kind_claude": "hair mask"}
+{"request": "brush for detangling kids hair", "department": "haircare", "expected_kind_claude": "detangling brush"}
+{"request": "wide tooth comb for curls", "department": "haircare", "expected_kind_claude": "wide tooth comb"}
+{"request": "sulphate free shampoo for coloured hair", "department": "haircare", "expected_kind_claude": "sulfate-free shampoo", "also_right_kinds_claude": ["shampoo"]}
+{"request": "cordless drill for a beginner", "department": "tools", "expected_kind_claude": "cordless drill", "also_right_kinds_claude": ["drill"]}
+{"request": "impact driver or drill driver", "department": "tools", "expected_kind_claude": "impact driver"}
+{"request": "socket set decent quality", "department": "tools", "expected_kind_claude": "socket set"}
+{"request": "jigsaw for diy", "department": "tools", "expected_kind_claude": "jigsaw"}
+{"request": "workbench for garage", "department": "tools", "expected_kind_claude": "workbench"}
+{"request": "toolbox that wont break", "department": "tools", "expected_kind_claude": "toolbox"}
+{"request": "laser level", "department": "tools", "expected_kind_claude": "laser level"}
+{"request": "stud finder", "department": "tools", "expected_kind_claude": "stud finder"}
+{"request": "pressure washer for patio", "department": "tools", "expected_kind_claude": "pressure washer"}
+{"request": "circular saw for decking", "department": "tools", "expected_kind_claude": "circular saw"}
+{"request": "spirit level", "department": "tools", "expected_kind_claude": "spirit level"}
+{"request": "multimeter for home use", "department": "tools", "expected_kind_claude": "multimeter"}
+{"request": "step ladder", "department": "tools", "expected_kind_claude": "step ladder"}
+{"request": "wd40 alternative", "department": "tools", "expected_kind_claude": "lubricant spray"}
+{"request": "paint for kitchen cupboards", "department": "tools", "expected_kind_claude": "cabinet paint"}
+{"request": "sander for furniture", "department": "tools", "expected_kind_claude": "orbital sander"}
+{"request": "wet and dry vac", "department": "tools", "expected_kind_claude": "wet and dry vacuum"}
+{"request": "soldering iron for beginners", "department": "tools", "expected_kind_claude": "soldering iron"}
+{"request": "dash cam front and rear", "department": "car", "expected_kind_claude": "dash cam"}
+{"request": "jump starter for diesel", "department": "car", "expected_kind_claude": "jump starter"}
+{"request": "car vacuum cordless", "department": "car", "expected_kind_claude": "car vacuum"}
+{"request": "tyre inflator", "department": "car", "expected_kind_claude": "tyre inflator"}
+{"request": "phone holder for car", "department": "car", "expected_kind_claude": "car phone mount"}
+{"request": "car seat covers for leather", "department": "car", "expected_kind_claude": "seat covers"}
+{"request": "winter tyres for a golf", "department": "car", "expected_kind_claude": "winter tyres"}
+{"request": "car polish for dark paint", "department": "car", "expected_kind_claude": "car wax"}
+{"request": "windscreen wipers that dont streak", "department": "car", "expected_kind_claude": "wiper blades"}
+{"request": "roof box", "department": "car", "expected_kind_claude": "roof box"}
+{"request": "obd2 scanner", "department": "car", "expected_kind_claude": "obd2 reader"}
+{"request": "car battery charger", "department": "car", "expected_kind_claude": "battery charger"}
+{"request": "sat nav or just phone", "department": "car", "expected_kind_claude": "sat nav"}
+{"request": "floor mats for a tesla model 3", "department": "car", "expected_kind_claude": "car floor mats"}
+{"request": "best car cover", "department": "car", "expected_kind_claude": "car cover"}
+{"request": "engine oil 5w30", "department": "car", "expected_kind_claude": "engine oil"}
+{"request": "acoustic guitar for beginner", "department": "hobbies", "expected_kind_claude": "acoustic guitar"}
+{"request": "digital piano under £500", "department": "hobbies", "expected_kind_claude": "digital piano"}
+{"request": "sewing machine for a beginner", "department": "hobbies", "expected_kind_claude": "sewing machine"}
+{"request": "film camera 35mm", "department": "hobbies", "expected_kind_claude": "film camera"}
+{"request": "mirrorless camera for travel", "department": "hobbies", "expected_kind_claude": "mirrorless camera"}
+{"request": "fountain pen for left handed", "department": "hobbies", "expected_kind_claude": "fountain pen"}
+{"request": "watercolour paints", "department": "hobbies", "expected_kind_claude": "watercolour paints"}
+{"request": "3d printer for beginners", "department": "hobbies", "expected_kind_claude": "3d printer"}
+{"request": "board game for 2 players", "department": "hobbies", "expected_kind_claude": "board game"}
+{"request": "telescope for kids", "department": "hobbies", "expected_kind_claude": "telescope"}
+{"request": "knitting needles", "department": "hobbies", "expected_kind_claude": "knitting needles"}
+{"request": "drawing tablet", "department": "hobbies", "expected_kind_claude": "drawing tablet"}
+{"request": "ukulele", "department": "hobbies", "expected_kind_claude": "ukulele"}
+{"request": "cricut or silhouette", "department": "hobbies", "expected_kind_claude": "cutting machine"}
+{"request": "turntable for vinyl", "department": "hobbies", "expected_kind_claude": "turntable"}
+{"request": "lego set for adults", "department": "hobbies", "expected_kind_claude": "lego set"}
+{"request": "jigsaw puzzle 1000 pieces", "department": "hobbies", "expected_kind_claude": "jigsaw puzzle"}
+{"request": "ergonomic office chair for long hours", "department": "office", "expected_kind_claude": "office chair"}
+{"request": "standing desk electric", "department": "office", "expected_kind_claude": "standing desk"}
+{"request": "monitor arm", "department": "office", "expected_kind_claude": "monitor arm"}
+{"request": "good notebook for uni", "department": "office", "expected_kind_claude": "notebook"}
+{"request": "laptop stand", "department": "office", "expected_kind_claude": "laptop stand"}
+{"request": "noise cancelling headphones for open office", "department": "office", "expected_kind_claude": "headphones"}
+{"request": "printer that doesnt waste ink", "department": "office", "expected_kind_claude": "printer"}
+{"request": "pens that dont smudge for lefties", "department": "office", "expected_kind_claude": "pens"}
+{"request": "desk for small room", "department": "office", "expected_kind_claude": "desk"}
+{"request": "footrest", "department": "office", "expected_kind_claude": "footrest"}
+{"request": "wrist rest for keyboard", "department": "office", "expected_kind_claude": "wrist rest"}
+{"request": "calculator for engineering degree", "department": "office", "expected_kind_claude": "scientific calculator"}
+{"request": "planner 2027", "department": "office", "expected_kind_claude": "planner"}
+{"request": "whiteboard for home", "department": "office", "expected_kind_claude": "whiteboard"}
+{"request": "paper shredder", "department": "office", "expected_kind_claude": "paper shredder"}
+{"request": "backpack for students", "department": "office", "expected_kind_claude": "backpack"}
+{"request": "blood pressure monitor for home", "department": "health", "expected_kind_claude": "blood pressure monitor"}
+{"request": "digital thermometer for kids", "department": "health", "expected_kind_claude": "thermometer"}
+{"request": "tens machine for period pain", "department": "health", "expected_kind_claude": "tens machine"}
+{"request": "pulse oximeter", "department": "health", "expected_kind_claude": "pulse oximeter"}
+{"request": "bathroom scales that connect to phone", "department": "health", "expected_kind_claude": "smart scales"}
+{"request": "electric toothbrush for sensitive gums", "department": "health", "expected_kind_claude": "electric toothbrush"}
+{"request": "heating pad for back pain", "department": "health", "expected_kind_claude": "heating pad"}
+{"request": "ear wax removal kit", "department": "health", "expected_kind_claude": "ear wax remover"}
+{"request": "posture corrector", "department": "health", "expected_kind_claude": "posture corrector"}
+{"request": "vitamin d tablets", "department": "health", "expected_kind_claude": "supplement (out of scope)"}
+{"request": "sleep tracker ring", "department": "health", "expected_kind_claude": "smart ring"}
+{"request": "humidifier for a blocked nose", "department": "health", "expected_kind_claude": "humidifier"}
+{"request": "knee brace for running", "department": "health", "expected_kind_claude": "knee brace"}
+{"request": "water flosser", "department": "health", "expected_kind_claude": "water flosser"}
+{"request": "sunrise alarm clock", "department": "health", "expected_kind_claude": "wake-up light"}
+{"request": "eye mask for sleeping", "department": "health", "expected_kind_claude": "sleep mask"}
+{"request": "magnesium for sleep", "department": "health", "expected_kind_claude": "supplement (out of scope)"}
+{"request": "lawn mower for a small garden", "department": "garden", "expected_kind_claude": "lawn mower"}
+{"request": "robot lawn mower", "department": "garden", "expected_kind_claude": "robot lawn mower"}
+{"request": "garden hose that doesnt kink", "department": "garden", "expected_kind_claude": "garden hose"}
+{"request": "secateurs", "department": "garden", "expected_kind_claude": "secateurs"}
+{"request": "raised bed", "department": "garden", "expected_kind_claude": "raised garden bed"}
+{"request": "compost bin", "department": "garden", "expected_kind_claude": "compost bin"}
+{"request": "bbq for a small patio", "department": "garden", "expected_kind_claude": "barbecue"}
+{"request": "hedge trimmer cordless", "department": "garden", "expected_kind_claude": "hedge trimmer"}
+{"request": "patio heater", "department": "garden", "expected_kind_claude": "patio heater"}
+{"request": "garden chairs that last", "department": "garden", "expected_kind_claude": "garden chairs"}
+{"request": "strimmer", "department": "garden", "expected_kind_claude": "string trimmer"}
+{"request": "solar lights", "department": "garden", "expected_kind_claude": "solar garden lights"}
+{"request": "greenhouse small", "department": "garden", "expected_kind_claude": "greenhouse"}
+{"request": "bird feeder squirrel proof", "department": "garden", "expected_kind_claude": "bird feeder"}
+{"request": "leaf blower quiet", "department": "garden", "expected_kind_claude": "leaf blower"}
+{"request": "fire pit", "department": "garden", "expected_kind_claude": "fire pit"}
+{"request": "pond pump", "department": "garden", "expected_kind_claude": "pond pump"}
+{"request": "weed killer safe for pets", "department": "garden", "expected_kind_claude": "weed killer"}
