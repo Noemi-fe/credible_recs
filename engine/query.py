@@ -860,12 +860,22 @@ def _kind_a_need_names(lowered: str) -> Routing | None:
 # mixer's own name, so the request had been asked about as a kitchen product. {the request's words for it: (the
 # product's name, its category, its department)}, longest first. A product type of its own, found in threads by its
 # name, as one the open model names (engine/query_model.py); not one of module 1's types, whose names the reading AI's
-# instructions list.
+# instructions list. Since 30 Nov 2026 (the 80/20 round, PLAN.md WS-1) also the routing eval's long tail, look-alikes
+# of the curling iron, the jacket, the mouse and the bicycle: an eyelash curler, a life jacket, a mouse mat and a bike
+# pump, read in their department's communities as the open model's products are (the site's model is off, D4). Not
+# types of their own: no kinds beyond what the 300 everyday requests need (Noemi's cost rule 3).
 LONG_TAIL_PRODUCTS: dict[str, tuple[str, str, str | None]] = {
-    phrase: ("mixer tap", "general", "home")
-    for phrase in ("kitchen mixer tap", "mixer tap", "kitchen tap", "basin mixer tap", "basin mixer", "basin tap",
-                   "bath mixer tap", "bath mixer", "bath tap", "bathroom tap", "monobloc tap", "pull out tap",
-                   "pull-out tap", "kitchen faucet", "bathroom faucet", "faucet")
+    **{phrase: ("mixer tap", "general", "home")
+       for phrase in ("kitchen mixer tap", "mixer tap", "kitchen tap", "basin mixer tap", "basin mixer", "basin tap",
+                      "bath mixer tap", "bath mixer", "bath tap", "bathroom tap", "monobloc tap", "pull out tap",
+                      "pull-out tap", "kitchen faucet", "bathroom faucet", "faucet")},
+    **{phrase: ("eyelash curler", "general", "beauty") for phrase in ("eyelash curler", "lash curler")},
+    **{phrase: ("life jacket", "general", "outdoor")
+       for phrase in ("life jacket", "lifejacket", "life vest", "buoyancy aid", "pfd")},
+    **{phrase: ("mouse mat", "general", "tech")
+       for phrase in ("mouse mat", "mousemat", "mouse pad", "mousepad", "desk mat")},
+    **{phrase: ("bike pump", "general", "outdoor")
+       for phrase in ("bike pump", "bicycle pump", "track pump", "cycle pump")},
 }
 
 

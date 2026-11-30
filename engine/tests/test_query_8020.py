@@ -511,3 +511,30 @@ LOOSE_PHRASINGS = [
 @pytest.mark.parametrize("text, product_type", LOOSE_PHRASINGS)
 def test_the_25_loose_phrasings_find_the_kind_a_person_expects(text, product_type):
     assert routed(text)[0] == "ok" and routed(text)[2] == product_type
+
+
+# --- The routing eval's long tail (PLAN.md WS-1: the rules alone from 62 to at least 65 of its 67 cases) ---
+
+@pytest.mark.parametrize("text, expected", [
+    ("eyelash curler that doesn't pinch", ("ok", "general", "eyelash curler", "beauty")),
+    ("lash curler", ("ok", "general", "eyelash curler", "beauty")),
+    ("life jacket for paddle boarding", ("ok", "general", "life jacket", "outdoor")),
+    ("buoyancy aid for kayaking", ("ok", "general", "life jacket", "outdoor")),
+    ("a mouse mat that's huge", ("ok", "general", "mouse mat", "tech")),
+    ("mousepad for gaming", ("ok", "general", "mouse mat", "tech")),
+    ("bike pump that fits presta valves", ("ok", "general", "bike pump", "outdoor")),
+    ("track pump", ("ok", "general", "bike pump", "outdoor")),
+])
+def test_a_long_tail_product_is_placed_by_the_rules_in_its_department(text, expected):
+    assert routed(text) == expected
+
+
+def test_a_long_tail_product_reads_its_departments_communities():
+    assert parse_query("bike pump", model=None).subreddits == list(GENERAL_DEPARTMENTS["outdoor"]["communities"])
+
+
+def test_the_kinds_around_the_long_tail_are_still_themselves():
+    assert routed("curling iron for long hair")[2] == "curling iron"
+    assert routed("rain jacket for hiking")[2] == "rain jacket"
+    assert routed("gaming mouse")[2] == "mouse"
+    assert routed("road bike under 1000")[2] == "bicycle"

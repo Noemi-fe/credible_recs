@@ -392,12 +392,15 @@ class FakeModel:
 
 
 def test_a_product_no_type_lists_is_placed_in_the_department_the_model_names():
-    model = FakeModel({"category": "beauty", "product": "eyelash curler"})
-    query = parse_query("eyelash curler that doesn't pinch", model=model)
+    # Changed on purpose 30 Nov 2026 (the 80/20 round, PLAN.md WS-1): the rules place an eyelash curler now
+    # (LONG_TAIL_PRODUCTS), so the model is never asked about it; tweezers, which nothing lists, take its place. Was:
+    # "eyelash curler that doesn't pinch", the model answering "eyelash curler" in "beauty".
+    model = FakeModel({"category": "beauty", "product": "tweezers"})
+    query = parse_query("tweezers that actually grip", model=model)
     assert (query.status, query.category, query.product_type, query.department) == (
-        "ok", "general", "eyelash curler", "beauty")
+        "ok", "general", "tweezers", "beauty")
     assert query.subreddits == list(GENERAL_DEPARTMENTS["beauty"]["communities"])
-    assert model.asked == ["eyelash curler that doesn't pinch"]
+    assert model.asked == ["tweezers that actually grip"]
 
 
 def test_a_product_the_rules_know_by_name_is_routed_as_the_rules_route_it_whatever_the_department():
