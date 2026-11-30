@@ -2601,3 +2601,46 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   under the heavy lock).
 - 6 Nov 2026, "up to 73" deployed as revision 00083 at 3 GiB (merge 8ba0055). No threads were waiting to be pulled, and
   the live site answered at once. The 2 GiB step's 2-day clock restarts from this deploy.
+- 30 Nov 2026, the 80/20 round's upkeep (WS-2, branch upkeep-8020; Claude, the builder: Noemi's decisions of 30 Nov and
+  Claude's calls, reported to her; not pushed, not merged, not deployed). Her decisions, built: (1) no blanket re-read
+  of kept comments, no trickle and no age lapse (config.LIBRARY_VERIFY_READS 0 and a new switch,
+  LIBRARY_VERIFY_AGE_LAPSE, False): a kept comment loses its words only when a check finds it deleted or removed, keeps
+  only what it still says when one finds it edited, and goes when its page is unreadable twice a week apart; it is never
+  dropped for not being re-read (engine/verify.py, check-live in engine/library.py, the pre-check's reports). (2) The
+  check before a quote is shown stays (a pass on Reddit's embed page from the last 48 hours); the plan reads ahead only
+  the quotes answers show (READ_AHEAD_TIERS 1, PLAN_FALLBACK_TIER_DAYS None) and works out that tier alone, the job's
+  Bright Data step reads for those quotes only, and any other quote is checked as its answer is made. (3) Writer
+  profiles never run out (PROFILE_KEEP_DAYS None, engine/profiles.py): each reading keeps its date, and `warm` asks only
+  writers never looked up unless given --refresh-before. (4) Her promise, one line on the How page where it explains
+  where threads come from, the address in plain text with no link (engine/how_page.py, REMOVAL_CONTACT). Wording
+  PROPOSED, for her yes before the deploy: 3a and 3b as she decided, 3c as proposed and the contact line, with the How
+  page's HTML comment and DEPLOY.md's reading-ahead sums. Claude's calls: the plan worked out every other day
+  (READ_AHEAD_PLAN_DAYS 2). The job still starts daily, because the bucket's 2-day rule, the bundle's 48-hour reads and
+  Bright Data's 40-hour checks all assume a run a day: on the day between, engine.precheck.keep_plan_run records the
+  site's reads, writes the record and the plan back (the comments found edited listed afresh) and runs the Bright Data
+  step; a plan written before the last deploy (CREDIBLE_RECS_DEPLOYED_AT, from deploy.sh) is worked out again at once;
+  the thin answers' list for backfill stays as the last plan left it. ON_DEMAND_GUARD_FREE_SECONDS from 50,000 to 15,000
+  (visitors used about 3,300 seconds in November; the guard holds back about 11,600 seconds where it held about 46,600,
+  and backfill's share becomes 46,000, half the month). deploy.sh deploys the site with CREDIBLE_RECS_QUERY_MODEL=off
+  (D4, for her answer), as the plan job always ran. Measured on the frozen library of 30 Nov, offline with the network
+  blocked: the plan's dry run lists 6,136 comments answers show from 566 requests, about 3,682 reads a day where the 25
+  Oct rules came to about 10,000, and none lapses for age (8.1 minutes on Noemi's computer; the day between took 6
+  seconds, Bright Data off); a made-up record with the bucket's outcomes of 30 Nov (59 removed, 129 edited, 2,223
+  unreadable twice) drops the same 2,411 comments and 3,652 items on main and on the branch, and with no other read at
+  all main would also drop 38,178 comments for age, the branch none; the 99 demo and interviewee answers are identical
+  to the fresh-profile answers of the upkeep check (99 of 99, rules alone and with the open model: 285 picks, 3
+  questions, 842 quotes, 2,583 high and 1,577 medium voices, scores summing to 2,580), where main on today's clock gives
+  94 of 99 different (45 with different picks or order, 33 picks swapped out in 32 answers, high voices 794);
+  eval/everyday.py, rules alone: the same outcomes as its baseline (113 with 3 picks, 109 of them right, 4 confidently
+  wrong), no request lost or gained its right picks, and 39 answers' picks changed, back to the writers' full standing;
+  eval/run_eval.py: every number as its baseline of 30 Nov except shown quotes, 253 where they were 225, every one
+  verified (the 15 ingredient-led requests show 62 products with evidence of the ingredient where they showed 37, and 6
+  of the 15 first-reading requests give 3 picks where 1 did). Tests changed on purpose, each with a dated note:
+  test_fallback_tiers.py, test_read_ahead_capacity.py, test_precheck_plan.py, test_precheck_verify.py,
+  test_precheck_bright_data_memory.py, test_verify.py, test_unreadable_twice.py, test_verify_order_and_lapses.py,
+  test_how_page.py, test_profiles.py, test_profiles_refresh.py and test_on_demand_backfill.py (the new values, never
+  loosened), with test_cloudrun.py's comment; 41 new tests in engine/tests/test_upkeep_8020.py. The whole suite, run
+  with the branch's last commit in place: 7,537 passed and 3 failed, the three known of 30 Nov (two on-demand tests with
+  a fixed clock and the gold case test_real_gold_threads_saved_to_the_library_load_back), where main had 7,492 passed
+  and the same 3 (2 min 49 s under the heavy lock); without that commit the ten test files that read the deploy files
+  all pass too (333 passed).
