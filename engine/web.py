@@ -98,8 +98,11 @@ The JSON for /api/answer (200):
                 "ingredient_led": bool,       true when the request names ingredients and no product type
                 "forms": [...],               the forms an ingredient-led request names ("salicylic acid wash":
                                               ["cleanser"]); [] for any other request (Noemi, 13 Oct 2026)
-                "department": "tech" | null}, the general category's department (config.GENERAL_DEPARTMENTS, 14 Oct
+                "department": "tech" | null,  the general category's department (config.GENERAL_DEPARTMENTS, 14 Oct
                                               2026), which the page shows above the answer; null for the others
+                "suggestions": [...]},        for a question, up to 3 kinds the request may mean, for the "did you
+                                              mean" buttons (30 Nov 2026); only when config.DID_YOU_MEAN_BUTTONS is
+                                              on (off until Noemi's yes on their wording), and only when there are some
       "answer": null when status isn't "ok", else engine.answer.answer_to_dict(...):
                 {"category", "product_type",
                  "picks": [{"rank", "product_key", "name", "reason", "support",
@@ -361,7 +364,7 @@ from engine import feedback, how_page, pair_test
 from engine.answer import answer_to_dict, quotes_to_check, unverified_claims
 from engine.config import (ANSWER_DEADLINE_SECONDS, ANSWERS_KEPT_BYTES, ANSWERS_KEPT_TYPES, BRAND_PICK_MODEL,
                            BUSY_MAX_QUEUE_SECONDS, BUSY_MAX_WAITING, BUSY_RETRY_AFTER_SECONDS, CACHE_MAX_AGE_HOURS,
-                           DEFAULT_REGION,
+                           DEFAULT_REGION, DID_YOU_MEAN_BUTTONS,
                            FEEDBACK_MAX_BODY_BYTES, FEEDBACK_MAX_COMMENT_CHARS,
                            LEFT_OUT_NAMES_SHOWN, PAIR_TEST_MAX_WHY_CHARS,
                            PICKS_SHOWN, RATE_LIMIT_ANSWERS, RATE_LIMIT_FEEDBACK, RATE_LIMIT_PAIRS,
@@ -878,7 +881,8 @@ def answer_json(result: PipelineResult, region: str = DEFAULT_REGION) -> dict:
         "query": {"status": query.status, "category": query.category, "product_type": query.product_type,
                   "question": query.question, "message": query.message,
                   "ingredients": list(query.constraints.ingredients), "ingredient_led": query.ingredient_led,
-                  "forms": list(query.constraints.forms), "department": query.department},
+                  "forms": list(query.constraints.forms), "department": query.department}
+                 | ({"suggestions": list(query.suggestions)} if DID_YOU_MEAN_BUTTONS and query.suggestions else {}),
         "answer": answer_to_dict(result.answer) if result.answer is not None else None,
         "threads_used": list(result.threads_used),
         # Names, a few of them for the page's footnote to give as examples (Noemi asked what its numbers count, 12 Oct

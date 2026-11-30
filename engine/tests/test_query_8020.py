@@ -614,3 +614,90 @@ def test_two_kinds_named_so_leave_the_question():
 ])
 def test_a_product_no_kind_names_is_still_its_own(text, category, product, expected):
     assert asked(text, category, product) == expected
+
+
+# --- "Did you mean" (PLAN.md WS-1 item 7, wording 3e): up to three kinds for a question, shown as buttons only once
+# Noemi says yes (config.DID_YOU_MEAN_BUTTONS stays off until then). ---
+
+def suggested(text):
+    query = parse_query(text, model=None)
+    assert query.status == "clarify", text
+    return query.suggestions
+
+
+def test_a_question_about_two_products_suggests_both():
+    assert suggested("impact driver or drill driver") == ["impact driver", "drill"]  # one of the 300
+
+
+def test_brands_suggest_the_kinds_they_make_the_most_named_first():
+    assert suggested("Dyson or Shark?") == ["hair dryer", "vacuum cleaner", "robot vacuum"]  # one of the 300
+
+
+@pytest.mark.parametrize("text, kinds", [
+    ("something to feed the cat while im away", ["automatic pet feeder", "pet bowl"]),  # "feed": a feeder's word
+    ("a water bowl that keeps moving", ["pet bowl", "pet water fountain"]),  # both words in their names
+    ("hair removal at home", ["ipl device"]),  # one of the 300: "hair" and "home" say nothing alone
+])
+def test_a_questions_words_suggest_the_kinds_named_with_them(text, kinds):
+    assert suggested(text) == kinds
+
+
+@pytest.mark.parametrize("text", [
+    "something nice for my mum",  # a gift's question asks what they like
+    "a present for my dad under £50",
+    "redness and rosacea",  # one of the 300: no kind is named so
+    "something over £50 for the garden",  # "over" and "50" name nothing ("over ear headphones", "spf 50")
+    "best label maker",  # "maker" ends the names of 23 kinds
+    "a light for reading in bed",  # "reading" alone: a code reader's word, in no category the question has
+    "a thing to keep my coffee hot",  # "coffee" says what for: a coffee grinder isn't meant
+    "hair toner for brassy hair",  # the skin's toner is no haircare product
+    "guitar strings for an acoustic",  # the rules set "guitar" aside: strings aren't a guitar
+])
+def test_no_kind_is_suggested_from_words_that_name_none(text):
+    assert suggested(text) == []
+
+
+def test_a_clear_answer_and_a_polite_no_suggest_nothing():
+    assert parse_query("air fryer for a family of four", model=None).suggestions == []
+    assert parse_query("vitamin d tablets", model=None).suggestions == []
+
+
+def test_a_kind_chosen_with_a_button_is_that_kind_with_the_requests_own_words():
+    # A button writes the kind before the request: "Impact driver: impact driver or drill driver under £150".
+    query = parse_query("Impact driver: impact driver or drill driver under £150", model=None)
+    assert (query.status, query.product_type, query.constraints.budget.max) == ("ok", "impact driver", 150)
+    assert routed("Automatic pet feeder: something to feed the cat while im away") == (
+        "ok", "general", "automatic pet feeder", "pets")
+    assert routed("Hair dryer: Dyson or Shark?") == ("ok", "general", "hair dryer", "beauty")
+
+
+def test_a_colon_after_words_that_name_no_kind_changes_nothing():
+    assert routed("note: kettle that lasts") == routed("kettle that lasts")
+    assert routed("my budget: £50, a toaster") == ("ok", "kitchen", "toaster", None)
+
+
+def test_the_buttons_stay_off_until_her_yes():
+    from engine import config
+
+    assert config.DID_YOU_MEAN_BUTTONS is False
+
+
+def test_the_answer_carries_the_suggestions_only_when_the_buttons_are_on(monkeypatch):
+    from engine import web
+    from engine.pipeline import PipelineResult
+
+    result = PipelineResult(parse_query("impact driver or drill driver", model=None))
+    assert "suggestions" not in web.answer_json(result)["query"]  # off: the answer is exactly as it was
+    monkeypatch.setattr(web, "DID_YOU_MEAN_BUTTONS", True)
+    assert web.answer_json(result)["query"]["suggestions"] == ["impact driver", "drill"]
+    clear = PipelineResult(parse_query("air fryer", model=None))
+    assert "suggestions" not in web.answer_json(clear)["query"]
+
+
+def test_the_page_draws_the_buttons_with_the_new_hint_only_when_there_are_suggestions():
+    from pathlib import Path
+
+    page = (Path(__file__).resolve().parents[1] / "templates" / "search.html").read_text(encoding="utf-8")
+    assert 'clarifyHint: "Add the answer to your request and search again.",' in page  # the old hint stays
+    assert 'clarifyHintButtons: "Tap the one you mean, or add a few words to your request and search again.",' in page
+    assert "query.suggestions" in page

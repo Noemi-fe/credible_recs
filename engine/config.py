@@ -3556,3 +3556,8 @@ KINDS_ADDED_30_NOV += ("watercolour paints", "knitting needles", "cutting machin
 # The second typo pass (engine.query.correct_typos_again): a word this long or longer may be mended when the first pass
 # leaves a request without a product ("fyer" in "air fyer"; the first pass mends words of 5 letters or more).
 SECOND_TYPO_MIN = 4  # PROPOSED
+# "Did you mean" (PLAN.md WS-1 item 7, wording 3e for Noemi's yes, D3): under a question, up to SUGGESTIONS_SHOWN
+# kinds to tap (engine.query.suggestions_for), and the hint "Tap the one you mean, or add a few words to your request
+# and search again." Off until her yes: the site's answers then carry no suggestions and its hint is the old one.
+DID_YOU_MEAN_BUTTONS = False  # PROPOSED
+SUGGESTIONS_SHOWN = 3  # PROPOSED

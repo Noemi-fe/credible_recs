@@ -400,17 +400,12 @@ def _place(routing) -> tuple[str | None, str | None]:
     return routing.category, routing.department
 
 
-# Word endings that make one word of another ("feeds", "feeding" and "feeder" are one word, "feed").
-_ENDINGS = re.compile(r"(?:ings|ing|ers|er|es|ed|s)$")
-
-
 def _same_word(a: str, b: str) -> bool:
-    """Whether two words are one word, a plural or another ending aside ("feeds" and "feeder"), keeping 3 letters."""
-    def stem(word: str) -> str:
-        bare = _ENDINGS.sub("", word)
-        return bare if len(bare) >= 3 else word
+    """Whether two words are one word, a plural or another ending aside ("feeds" and "feeder"), keeping 3 letters
+    (engine.query.word_stem)."""
+    from engine.query import word_stem  # here: engine.query imports this module
 
-    return a == b or a in (b + "s", b + "es") or b in (a + "s", a + "es") or stem(a) == stem(b)
+    return a == b or a in (b + "s", b + "es") or b in (a + "s", a + "es") or word_stem(a) == word_stem(b)
 
 
 def _backed(name: str, lowered: str) -> bool:

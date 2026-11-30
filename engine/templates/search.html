@@ -65,6 +65,8 @@ const LABELS = {
   done: "Done.",  // read out by screen readers only, when an answer has been drawn
   clarifyHeading: "One question first",
   clarifyHint: "Add the answer to your request and search again.",
+  // Under "did you mean" buttons (30 Nov 2026, wording 3e)
+  clarifyHintButtons: "Tap the one you mean, or add a few words to your request and search again.",
   // On-demand reading (14 Oct 2026; wording decided by Claude): an answer about a product we haven't read Reddit about
   // yet. The sentence itself comes from the server (when to check back); these frame it.
   onDemandHeading: "Reading Reddit for you",
@@ -396,6 +398,7 @@ button { font: inherit; color: inherit; }
 .notice p { margin: 0; }
 .notice p + p { margin-top: 6px; }
 .notice .actions { margin-top: 12px; }
+.notice .suggestions { margin: 10px 0; }
 .notice.honest { background: var(--warn-soft); border-color: transparent; }
 .notice.honest > .icon { color: var(--warn); }
 .notice.error { background: var(--bad-soft); border-color: transparent; }
@@ -1118,9 +1121,9 @@ details[open] > summary .icon { transform: rotate(180deg); }
       el("ul", { class: "chips" }, ...recent.map((text) => el("li", {}, searchChip(text, icon("clock"))))));
   }
 
-  /** A chip that searches for its text. */
-  function searchChip(text, mark) {
-    const chip = el("button", { type: "button", class: "chip" }, mark, el("span", {}, text));
+  /** A chip that searches for its text (shown, or its label). */
+  function searchChip(text, mark, label = text) {
+    const chip = el("button", { type: "button", class: "chip" }, mark, el("span", {}, label));
     chip.addEventListener("click", () => { input.value = text; search(text, true); });
     return chip;
   }
@@ -1546,6 +1549,17 @@ details[open] > summary .icon { transform: rotate(180deg); }
       el("div", {}, heading && el("h2", {}, heading), ...lines.filter(Boolean).map((line) => el("p", {}, line))));
   }
 
+  /** Module 1's question; since 30 Nov 2026 a button for each kind suggested, searching "Kind: request". */
+  function clarifyNotice(query, request) {
+    const kinds = (query.suggestions || []).slice(0, 3);
+    const box = notice("question", LABELS.clarifyHeading, query.question, !kinds.length && LABELS.clarifyHint);
+    if (kinds.length) box.lastChild.append(el("ul", { class: "chips suggestions" }, ...kinds.map((kind) => {
+      const label = kind.length < 3 ? kind.toUpperCase() : kind[0].toUpperCase() + kind.slice(1);
+      return el("li", {}, searchChip((label + ": " + request).slice(0, SETTINGS.maxChars), null, label));
+    })), el("p", {}, LABELS.clarifyHintButtons));
+    return box;
+  }
+
   /** An error in the page's own words, with "Try again" when trying again could help. */
   function errorNotice(code, request) {
     const box = notice("error", null, errorText(code));
@@ -1640,7 +1654,7 @@ details[open] > summary .icon { transform: rotate(180deg); }
 
   function answerParts(data, request) {
     const query = data.query;
-    if (query.status === "clarify") return [notice("question", LABELS.clarifyHeading, query.question, LABELS.clarifyHint)];
+    if (query.status === "clarify") return [clarifyNotice(query, request)];
     if (query.status === "out_of_scope") return [notice("question", null, query.message)];
     const answer = data.answer;
     // The answer's own title since 13 Oct 2026 ("Top picks: salicylic acid products"); built here for older answers.

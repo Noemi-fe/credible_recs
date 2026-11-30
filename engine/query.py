@@ -24,7 +24,7 @@ from pydantic import Field, model_validator
 
 from engine.config import (
     CONDITION_PRODUCT_TYPES, CONDITION_SUBREDDITS, GENERAL_DEPARTMENTS, HARMFUL_KNIVES, INGREDIENTS, MORE_PRODUCT_TYPES,
-    PRODUCT_FACTS_BY_TYPE, SECOND_TYPO_MIN, SUBREDDITS, THREAD_CATEGORIES, TYPE_ASKED_WORDS,
+    PRODUCT_FACTS_BY_TYPE, SECOND_TYPO_MIN, SUBREDDITS, SUGGESTIONS_SHOWN, THREAD_CATEGORIES, TYPE_ASKED_WORDS,
 )
 from engine.ingredients import (
     TYPE_OWN_INGREDIENT, blanked, find_ingredients, forms_named, ingredient_type_name, ingredients_of_type,
@@ -97,6 +97,9 @@ class ParsedQuery(Record):
     # The general category's department (14 Oct 2026; config.GENERAL_DEPARTMENTS: "tech" for headphones), shown on the
     # page; None for the other categories, and for a general product whose department isn't known.
     department: str | None = None
+    # For a question, up to config.SUGGESTIONS_SHOWN kinds the request may mean (30 Nov 2026, the 80/20 round:
+    # suggestions_for), most likely first, for the "did you mean" buttons; [] for any other outcome.
+    suggestions: list[str] = []
 
     @model_validator(mode="after")
     def _fits_its_outcome(self) -> "ParsedQuery":
@@ -702,6 +705,7 @@ class Routing:
     question: str | None = None
     message: str | None = None
     several: bool = False  # a question because the request names two products: the open model is never asked
+    options: tuple[str, ...] = ()  # those two products' kinds, the first named first (30 Nov 2026: suggestions_for)
     clues: tuple[str, ...] = ()  # the clue words that alone placed the product ("pot"), when no product name did
     department: str | None = None  # the general category's department (config.GENERAL_DEPARTMENTS)
 
@@ -766,10 +770,11 @@ def classify(text: str) -> Routing:
     # no saved thread of its own; never in place of another product the request names.
     if set(names) <= _SET_MEMBERS and _COOKWARE_SET.search(aside):
         return Routing("clarify", question=SEVERAL_QUESTION.format(first="frying pan", second="saucepan"),
-                       several=True)
+                       several=True, options=("frying pan", "saucepan"))
 
     if len(names) > 1:
-        return Routing("clarify", question=SEVERAL_QUESTION.format(first=names[0], second=names[1]), several=True)
+        return Routing("clarify", question=SEVERAL_QUESTION.format(first=names[0], second=names[1]), several=True,
+                       options=(names[0], names[1]))
     if names:
         product = next(p for p in found if p.name == names[0])
         hints = () if own_named else tuple(h for h in product.hints if _mentions_any(aside, (h,)))
@@ -1580,6 +1585,164 @@ def correct_typos_again(text: str) -> tuple[str, Routing] | None:
 _DEFAULT = object()  # parse_query's model: the open model when this machine has it (engine.query_model)
 
 
+# --- "Did you mean" (30 Nov 2026, the 80/20 round, PLAN.md WS-1 item 7; chosen by Claude, reported to Noemi; the
+# buttons wait for her yes on wording 3e, config.DID_YOU_MEAN_BUTTONS). A question keeps being asked, with up to
+# config.SUGGESTIONS_SHOWN kinds the request may mean to tap. A button searches its kind followed by the request,
+# "Automatic pet feeder: something to feed the cat while im away", so the request's budget and needs still count. ---
+
+# Word endings that make one word of another ("feeds", "feeding" and "feeder" are one word, "feed").
+_ENDINGS = re.compile(r"(?:ings|ing|ers|er|es|ed|s)$")
+
+
+def word_stem(word: str) -> str:
+    """A word without an ending that makes another word of it, keeping 3 letters ("feeds", "feeder": "feed")."""
+    bare = _ENDINGS.sub("", word)
+    return bare if len(bare) >= 3 else word
+
+
+# Words that never suggest a kind, though some kinds' names hold them: what a request says of price, size, quantity or
+# who and how ("over" in "over ear headphones", "under" in "under desk treadmill"), and the request's grammar.
+_NOT_SUGGESTING = frozenset("""
+a an the my our your his her their its this that these those it i im i'm me we you they he she him them us
+for to of in on at by with without from into onto about around over under above below than then and or but nor so
+is are was were be been being am do does did done have has had will would could should can may might must shall
+what which who whom whose how when where why if as not no yes any some more most less least very really just only
+also too much many few lot lots best good great nice decent cheap cheapest budget quality top new old big small
+get buy buying bought need needs needed want wants wanted looking look find found recommend recommendation
+recommendations recommended suggest suggestion suggestions help please idea ideas thing like likes love loves
+keep keeps kept stop stops make makes made use used using work works go goes going while away time
+dupe dupes alternative alternatives vs versus
+""".split())
+
+
+def _request_stems(lowered: str) -> set[str]:
+    """The stems of a request's words that may name a product: not its grammar, not words that name no kind of product
+    (engine.query_model.NO_PRODUCT_WORDS: "hair", "home", "cat"), not numbers."""
+    from engine.query_model import NO_PRODUCT_WORDS  # here: engine.query_model imports this module
+
+    words = re.findall(r"[a-z][a-z'-]*", lowered.replace("’", "'"))
+    return {word_stem(w) for w in words if w not in _NOT_SUGGESTING and w not in NO_PRODUCT_WORDS and len(w) >= 3}
+
+
+# A word that ends the names of more kinds than this says too little of which to suggest them ("maker", "knife", "case").
+_FEW_KINDS = 8
+
+
+@cache
+def _kinds_by_head() -> dict[str, tuple[int, ...]]:
+    """{a word's stem: the kinds (by their place in PRODUCT_TYPES) one of whose names ends with the word}, made once."""
+    by_head: dict[str, set[int]] = {}
+    for i, product in enumerate(PRODUCT_TYPES):
+        for name in product.keywords + product.request_names:
+            words = re.findall(r"[a-z][a-z'-]*", name)
+            if words:
+                by_head.setdefault(word_stem(words[-1]), set()).add(i)
+    return {stem: tuple(sorted(kinds)) for stem, kinds in by_head.items()}
+
+
+def _most_held(stems: set[str], product: ProductType) -> int:
+    """The most of these stems one of a kind's names holds (worked out for the few kinds a question may mean only: a
+    table of every name's stems would hold 2 MB more)."""
+    return max(len(stems & {word_stem(w) for w in re.findall(r"[a-z][a-z'-]*", name)})
+               for name in product.keywords + product.request_names)
+
+
+@cache
+def _kinds_by_brand() -> dict[tuple[str, ...], frozenset[str]]:
+    """{a brand's plain words: the kinds of module 1 its lines are of} (data/brand_lines.json), but brands that are
+    everyday words too (config.EVERYDAY_BRAND_WORDS, _NOT_SUGGESTING: "away" in "while im away" is no luggage brand) or
+    shorter than 4 letters; nothing when the list can't be read."""
+    from engine.config import EVERYDAY_BRAND_WORDS
+
+    kinds = {product.name for product in PRODUCT_TYPES}
+    try:
+        from engine.brand_lines import load_brand_lines  # here: engine.brand_lines imports this module
+
+        lines = load_brand_lines()
+    except Exception:
+        return {}
+    found: dict[tuple[str, ...], set[str]] = {}
+    for line in lines:
+        for name in (line.brand, *line.also_called):
+            words = tuple(re.findall(r"[a-z0-9]+", name.lower().replace("'", "").replace("’", "")))
+            if words and line.product_type in kinds and not set(words) <= _NOT_SUGGESTING and not (
+                    len(words) == 1 and (words[0] in EVERYDAY_BRAND_WORDS or len(words[0]) < 4)):
+                found.setdefault(words, set()).add(line.product_type)
+    return {words: frozenset(names) for words, names in found.items()}
+
+
+def suggestions_for(text: str, routing: Routing) -> list[str]:
+    """Up to config.SUGGESTIONS_SHOWN kinds a request that gets a question may mean, most likely first:
+    1. the two products it names, when it is asked which ("impact driver or drill driver"), and only those;
+    2. the kinds the brands it names make, the most named first, by the brand-lines list ("Dyson or Shark?": a hair
+       dryer, made by both, then a vacuum cleaner and a robot vacuum);
+    3. the kinds one of whose names ends with one of its words, a plural or another ending aside, a word few kinds'
+       names end with ("something to feed the cat while im away": the automatic pet feeder and the pet bowl, whose
+       "cat feeder" and "slow feeder" end with "feeder"; "maker", which ends the names of 23 kinds, suggests none):
+       those of the question's category or department (hair tools are beauty's for a haircare question), else those
+       one of whose names holds two of its words ("water bowl": the pet bowl and the pet water fountain); those holding
+       the most of its words, then those whose own name holds one, first. Not a word in the middle of a name, which
+       says what the product is for ("coffee" in "coffee grinder" for "a thing to keep my coffee hot"), nor one word
+       alone outside the question's category or department ("reading" in a code reader's name), nor one the rules set
+       aside ("guitar" in "guitar strings"). Words that name no kind of product ("hair", "home", "cat") and what a
+       request says of price or size ("over", "50") count for nothing.
+    None for a gift's question (it asks what they like), or when nothing the request says names a kind."""
+    lowered = text.lower()
+    if routing.options:
+        return list(routing.options)[:SUGGESTIONS_SHOWN]  # the question asks which of these two
+    if _mentions_any(lowered, GIFT_WORDS):
+        return []
+    found = []
+    words = " " + " ".join(re.findall(r"[a-z0-9]+", lowered.replace("'", "").replace("’", ""))) + " "
+    by_brand: dict[str, int] = {}
+    for brand, kinds in _kinds_by_brand().items():
+        if f" {' '.join(brand)} " in words:
+            for kind in kinds:
+                by_brand[kind] = by_brand.get(kind, 0) + 1
+    order = {product.name: i for i, product in enumerate(PRODUCT_TYPES)}
+    found += sorted(by_brand, key=lambda kind: (-by_brand[kind], order[kind]))
+    aside = lowered
+    for start, end in set_aside_stretches(lowered):  # "guitar" in "guitar strings" is no guitar, as module 1 reads it
+        aside = aside[:start] + " " * (end - start) + aside[end:]
+    stems = _request_stems(aside)
+    by_head = _kinds_by_head()
+    heads = {stem for stem in stems if 0 < len(by_head.get(stem, ())) <= _FEW_KINDS}
+    held = {i: _most_held(stems, PRODUCT_TYPES[i]) for i in set().union(*(by_head[stem] for stem in heads))}
+
+    def placed(i: int) -> bool:
+        kind = PRODUCT_TYPES[i]
+        if routing.category == "haircare" and kind.department == "beauty":
+            return True  # hair tools are beauty's ("hair removal at home": the IPL device)
+        return routing.category is not None and kind.category == routing.category and (
+            routing.department is None or kind.department == routing.department)
+
+    held = {i: count for i, count in held.items() if placed(i)} or {i: c for i, c in held.items() if c >= 2}
+    if held:
+        most = max(held.values())
+
+        def own(i: int) -> bool:
+            return bool(stems & {word_stem(w) for w in PRODUCT_TYPES[i].name.split()})
+
+        found += [PRODUCT_TYPES[i].name for i in sorted((i for i in held if held[i] == most),
+                                                        key=lambda i: (not own(i), i))]
+    return list(dict.fromkeys(found))[:SUGGESTIONS_SHOWN]
+
+
+def _chosen_kind(text: str) -> Routing | None:
+    """The routing of a request that starts with one of module 1's kinds and a colon, as a "did you mean" button writes
+    it ("Impact driver: impact driver or drill driver"): that kind, the rest of the request read for its budget and
+    needs as ever. None for any other request ("note: kettle that lasts")."""
+    m = re.match(r"\s*([^:]{2,60}?)\s*:\s*\S", text)
+    if m is None:
+        return None
+    name = m.group(1).lower().replace("’", "'")
+    product = next((p for p in PRODUCT_TYPES if p.name == name), None)
+    if product is None:
+        return None
+    return Routing("ok", product.category, product.name, product.subreddits or SUBREDDITS[product.category],
+                   department=product.department)
+
+
 # Money in words (18 Oct 2026, the ws-names builder, from the 16 Oct understanding review's U9: "less than a tenner" and
 # "about forty quid" gave no budget, so their answers ignored it): written in figures before the budget is read
 # (engine.query_rules.parse_budget, whose rules don't change), so "a tenner" is £10, "a fiver" £5, "forty quid" 40
@@ -1629,7 +1792,11 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
 
     original, text = text, correct_typos(text)
     found = find_ingredients(text)
-    routing, led = _with_ingredients(text, classify(text), found)
+    chosen = _chosen_kind(text)
+    if chosen is not None:  # "Automatic pet feeder: something to feed the cat", as a "did you mean" button writes it
+        routing, led, model = chosen, False, None
+    else:
+        routing, led = _with_ingredients(text, classify(text), found)
     if routing.status == "clarify" and not routing.several and not led:  # the second typo pass
         again = correct_typos_again(text)
         if again is not None:
@@ -1671,7 +1838,8 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
     if routing.status == "clarify":
         # Kept so that, once the shopper answers, what they already said isn't lost.
         return ParsedQuery(text=original, status="clarify", category=routing.category, constraints=constraints,
-                           question=routing.question, department=routing.department)
+                           question=routing.question, department=routing.department,
+                           suggestions=suggestions_for(text, routing))
     return ParsedQuery(
         text=original,
         status="ok",
