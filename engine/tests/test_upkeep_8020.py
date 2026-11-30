@@ -4,8 +4,9 @@ Her decisions, built here:
 1. No blanket re-read of the library's kept comments (config.LIBRARY_VERIFY_READS 0, no trickle) and no age lapse: a
    kept comment loses its words only when a check finds it deleted or removed, keeps only what it still says when one
    finds it edited, and goes when its page is unreadable twice a week apart. It is never dropped for not being re-read.
-2. The check before a quote is shown stays (a pass on Reddit's embed page from the last 48 hours), and only the quotes
-   answers show are read ahead: any other quote is checked as its answer is made.
+2. The check before a quote is shown stays (a pass on Reddit from the last 48 hours: its embed page, or a read through
+   Bright Data when the embed page can't show the comment), and only the quotes answers show are read ahead: any other
+   quote is checked as its answer is made.
 3. Writers' profiles never expire (config.PROFILE_KEEP_DAYS None): each reading keeps its date, and `warm` asks only
    the writers never looked up, unless it is given a refresh time.
 4. Her promise to take out a comment its writer asks about: one plain line on the How page, the address in plain text.
