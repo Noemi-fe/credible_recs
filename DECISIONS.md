@@ -2601,3 +2601,66 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   under the heavy lock).
 - 6 Nov 2026, "up to 73" deployed as revision 00083 at 3 GiB (merge 8ba0055). No threads were waiting to be pulled, and
   the live site answered at once. The 2 GiB step's 2-day clock restarts from this deploy.
+
+## 30 Nov 2026, WS-1 understand-8020: module 1 understands loose requests (Claude; not pushed, merged or deployed)
+- Noemi's answers of 30 Nov carried out (D4: the open model stays off on the site; D8: "we are not a pharmacist"); the
+  rest are Claude's technical calls, reported to her.
+- What changed, in PLAN.md's order. (1) 60 kinds added (446 to 506), each in a department the site has: 49 new and
+  narrower kinds the 300 everyday requests ask about, reading only communities she has decided (her example, "automatic
+  food dispenser for cats", is the automatic pet feeder, split from the pet bowl); then, each in a commit of its own so
+  it can be dropped, 4 comfort kinds (D8: heating pad, sleep mask, knee brace, posture corrector) and 7 kinds whose
+  natural communities she hasn't decided (D7, below). The extraction instructions are unchanged. (2) About 3,600 names
+  people use for 435 kinds ("lappy", "tellie", "robot hoover"), reviewed by Claude from a helper's 3,942: 182 left out
+  as another product (a padel bat), dated or brand-like (ps3, wii) or a need rather than a kind (bean to cup), and 97
+  written "X for Y". They are read by module 1 only, so the answers' own words for each kind are unchanged. (3) Owners
+  ("a bed for my old labrador" is a dog bed, not a bed frame), "or just" and "connects to". (4) A second typo pass when
+  the first finds nothing, never into a word people write (1,135 dictionary words frequent in the frozen library; no
+  comment text kept). (5) A table of 10 needs only one kind meets ("condensation and damp" is a dehumidifier), and the
+  polite no for devices that measure or treat a condition, treatments and supplements in a dose's form (D8); the routing
+  eval's long tail (eyelash curler, life jacket, mouse mat, bike pump) placed by the rules. (6) The open model's answer
+  maps to an existing kind by its names and never invents a duplicate. (7) "Did you mean" suggestions, up to 3, and
+  their buttons, named as the site writes each kind ("IPL device"), behind config.DID_YOU_MEAN_BUTTONS, off until her
+  yes on wording 3e: until then the site's answers and page are as they were. (8) The routing eval opens with the rules
+  alone. Last, names are found by their first word instead of one pattern of all 7,915: the same matches, and module 1
+  is faster.
+- D7, for her: watercolour paints (r/watercolor), knitting needles (r/knitting), a cutting machine (r/cricut), a lego
+  set (r/lego), a calculator (r/calculators), a pond pump (r/ponds) and a ukulele (r/ukulele). Until she decides, each
+  reads only communities she has decided (r/BuyItForLife and r/Frugal; r/Guitar for the ukulele, r/gardening and
+  r/HomeImprovement for the pond pump), so they will mostly stay thin. The brief said such a kind "is not used"; PLAN.md
+  says it is read in its department's general communities. Claude followed PLAN.md, in commit ca75684, which can be
+  dropped on its own.
+- Measured on the frozen library of 30 Nov, rules alone as on the site. Everyday (300): questions 65 to 5 (target 10 or
+  fewer); with the plan's expected kinds, confident wrong 4 to 0 and right 3-pick answers 109 to 115 (targets 0 and
+  115); by Claude's labels alone 3 and 112, the 3 a broader kind than the label (a dog bed for an orthopaedic dog bed, a
+  suitcase for a carry-on suitcase, a serum for a dark spot serum); none of the right 3-pick answers lost; the right
+  kind 183 to 244 of 300, though 48 former questions now wait for reading ("not read yet": the frozen library has no
+  threads for their kinds). The same with the open model on: questions 18 to 5, nothing lost. The 99 demo and
+  interviewee requests: 93 with 3 picks, 3 with 1 or 2, 3 questions, as before. Routing eval, rules alone: 62/67 to
+  66/67 on the first 67 (target 65), 89/104 to 93/104 on all. eval/run_eval.py, against main's run the same evening:
+  every metric equal (module 1 30/30, 25/25 and 25/25; the blind test 10 of 10 with 3 picks, every shown quote verified,
+  253 of 253), the needs set's first-reading threads about the need 132 to 134 of 240; one ingredient answer differs
+  only because this branch doesn't have E1a's prices of 30 Nov yet (on main a vitamin C serum now £22.40 leaves "under
+  £20"). Module 1: 0.14 ms a request against main's 0.40 (target: no more than 5 ms slower), 2.1 MB more memory by
+  Python's count and about 1 MB more resident (target: under 5 MB). eval/latency.py (22 requests, a quieter machine than
+  the baseline's): warm cached p50 and p95 0.44 and 1.42 s, uncached 1.75 and 3.07 s, first ask 2.07 and 3.13 s
+  (baseline 0.87 and 2.47, 2.08 and 4.06, 2.89 and 6.36).
+- End-state scorecard (E0) on the branch merged with today's main: questions 10 to 8 (her 15: 5 to 4, "automatic food
+  dispenser for cats" now the automatic pet feeder, waiting for reading), reading 7 to 9, the rest unchanged. 7 of the 8
+  left ask for kinds none of the 300 needs (a leather skirt, glass straws, a key tracker), so none was added (her cost
+  rule 3). The eighth shows a gap the next round can close: "usb c charger for a laptop and phone" asks which to start
+  with, because "for my X and Y" reads Y as a second product.
+- 9 answers kept their kind and changed their picks (5 of the 300, 4 of the 99). 8 change the same way on main's code
+  run tonight, so the date or the shared cache moved them, not this branch. The ninth is "cooling bedsheets for hot
+  sleepers", which main misread as "cooking".
+- Tests changed on purpose, each with a dated note: test_web (403 to 463 types), test_extract (the new kinds aren't in
+  the instructions), test_query_model and test_routing_round_two (a scalp scrub and a sheet mask are the rules' now;
+  dark spots are a serum), test_sources (purple is part of purple shampoo's name), test_query_appliances ("tosater" is a
+  toaster), test_general_engine (a lego set is a product) and test_query_general (an eyelash curler is the rules'). 401
+  new tests (engine/tests/test_query_8020.py, engine/tests/test_product_types_names.py). The whole suite at 757b4eb: 3
+  failed, the known three (the gold-thread case and the two on-demand tests with a fixed clock), 7,893 passed, in 176
+  seconds under the heavy lock.
+- Found on the way: eval/run_eval.py puts no checkout first on its path, so run from a worktree it imports the main
+  checkout's engine through the editable install and writes the main checkout's eval/metrics.json. Run it with
+  PYTHONPATH set to the worktree. It also checks the quotes it shows live, through Reddit's embed page: this branch's
+  two runs read about 180 comment pages (the round's baseline run about 390), the only reads of any paid or limited
+  source here.
