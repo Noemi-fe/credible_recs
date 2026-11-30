@@ -24,7 +24,7 @@ from pydantic import Field, model_validator
 
 from engine.config import (
     CONDITION_PRODUCT_TYPES, CONDITION_SUBREDDITS, GENERAL_DEPARTMENTS, HARMFUL_KNIVES, INGREDIENTS, MORE_PRODUCT_TYPES,
-    PRODUCT_FACTS_BY_TYPE, SUBREDDITS, THREAD_CATEGORIES, TYPE_ASKED_WORDS,
+    PRODUCT_FACTS_BY_TYPE, SECOND_TYPO_MIN, SUBREDDITS, THREAD_CATEGORIES, TYPE_ASKED_WORDS,
 )
 from engine.ingredients import (
     TYPE_OWN_INGREDIENT, blanked, find_ingredients, forms_named, ingredient_type_name, ingredients_of_type,
@@ -1360,6 +1360,148 @@ def correct_typos(text: str) -> str:
     return re.sub(r"[A-Za-z]+", fix, text)
 
 
+# The second typo pass (30 Nov 2026, the 80/20 round, PLAN.md WS-1): only for a request the first pass leaves without a
+# product, into the long words (5 letters or more) of every type's names, from a word of config.SECOND_TYPO_MIN letters
+# or more, with one letter wrong, missing or added, or two letters next to each other swapped ("kettel"). A word is
+# mended only when mending it alone finds a product one of whose names holds the mended word: "mattres for a bad back"
+# is a mattress, and "back" never becomes "black". Chosen by Claude, reported to Noemi. On every type's own name with one
+# letter of its longest word dropped, swapped or wrong (30 Nov 2026), 80%, 85% and 85% of the requests are understood
+# (36%, 6% and 38% before), and the demo and example requests route as before.
+def _swapped_apart(a: str, b: str) -> bool:
+    """Whether two letters next to each other, swapped, turn a into b ("kettel", "kettle")."""
+    if len(a) != len(b) or a == b:
+        return False
+    differ = [i for i, (x, y) in enumerate(zip(a, b)) if x != y]
+    return len(differ) == 2 and differ[1] == differ[0] + 1 and a[differ[0]] == b[differ[1]] and a[differ[1]] == b[
+        differ[0]]
+
+
+# English words people write (in the threads of the frozen library of 30 Nov 2026, 5 times or more) that the second
+# pass would otherwise mend into a word of a type's names ("back" into "black", "tens" into "tents"): never mended.
+# Words of /usr/share/dict/words with plain endings, chosen by a script once; no comment's text is kept.
+_REAL_WORDS_AGAIN = frozenset("""
+accept adapted aeon aero aire alex america americas ample analogy angel angle angled ankle anole apply apron
+ascent auction babied back backing backs baggy bakes balanced band bands bangs banks bans bashing basin basis
+bath bathe batters batting battle beach beaches bead beaker bear beard bears beast beaten beats beech beets
+bells belly bench bending bends bent benton beside beta bets better betty bill bills bind birks bitch bites
+bitter black bladed blame bland blank blanks blaze bleach bleeding blend blends blinding blink block blush
+blushers boar board boats boils bolster bolts bonding bonds bones boobs books boos boost boosted boosts boot
+boots booty boring borrow bottled bounce bounced bounces bowers boxer brad braid brain brake brakes bran brands
+braze break breasted breed brewed brittle broad bronze bronzed brush brushed budge build bully bumble bummer
+bunch bunches burger burned burrow burton bush bushes buster buttery caddy cages cakes calibrate calling camber
+came camel camp cane canon cares caring carried carries cats causes cellar certain chai chain chains chair champ
+chance chang changed changer changers chapping char charged charges charming cheat cheesy chews chili chill chin
+chipping choke choking chopped chose chucked clasp clean cleaned cleans cleanse cleansed cleanses clearing
+clears clever click clicks clipped clock clone close closer closes cloths clove clump clutter coach coals coast
+coiling colid color comb combs comfortably commute compete completed concealed concern condensed conditioned
+connection connector contained contract convert converted cooled copper cords core cores corns corps costing
+costs cots cough counted couple coupler couples cove crack craze creak cream creams creamy create creates cries
+crock crocs crows cruise crushed crushes cures curled curry cuter dairy daisy danner decking designed detailed
+dicing diffuse diffused dispense ditch diva dive diver divine doable done doubled doubly drank dressed dressy
+dried drier dries drive driven drives drove drugs drunk dryer duet dying eager ease eaten edge edged edges
+elevate enter eraser exact exfoliated expect export fading fair fairly fancy father fats feathered feeling
+fender fenders file files filet filing finer fingers fired firing fist fixer fixes flak flame flaps flash flashy
+flask flaws flesh flips floats flood flooding floss flour flows flush folded font format former fragranced
+framed framer fraying freezes fried fringe frost froze full funny gain gamer games gates gats genre getting gill
+glass glassy globe gloss glossy glows grabs grail grainy grams grant grasp grass grate grated grates greater
+grinded gross guess gust halfway handy hanes hanks hardness harman hart hated haters hating headed heading
+healed healing healthy hear heard hearing hears hearty heat heather hiding highlighted holes homes hones hood
+hoods hopes hoping horse horses hose house housed houses howdy hubby hurting hydra iconic impart inclined
+insulate insulted integrate integrates ions jacked join juice juicy jumped kernel kick kicks killed knifes
+knitter lacks laser lasers lash lashes late later latter lauder launch lawyer layer leach leader leaks leans
+leaps lease least leds lends lengthy letter level lever levers lifer lightning liked liking line linea linear
+lined linen liner lines lining linked liquidy listing liter lived loaded loaders loads loafer loaner longer
+looks loosen looser lose louder lover loving lumen machined macro maintained make makes marker markers marking
+marks masking mass massaged maxing mazing meal measured median mental message meteor meter micro micron milder
+miles milled mince minced mister mite miter mites mixed mixer mixes modes monkey mont moose moss mous mouses
+mousse movers moves mowed nice nigh nina noisy nose olympia opened paces packed packet pain pains paint painters
+pairs palate pallet pamper panel pans pant pants para park parker parking parks part parting partly parts past
+paste pasty pata patched patchy path patrol paying peeled peppers persona petal petty phillips phono picker
+picking picks piles pinch pint pitch pitched pivot place placed places plaid plan plane planer planes planet
+plank planned plans plant plants plaster plasters plate platter platy played plumps plus point pointer points
+pointy polished poof poplar popped poppy pores ports poses pots potter potty powdered powdery power powers
+practiced prayer pretty price pride prima prime print printed prints prize prob probs produces professor prone
+prose proto prove pucks puddle puff puffs pulse punchy pups pure puree purge purified putty quart quarts quiet
+quit races racking rage ragged rained raise raises rang ranger ranks rating ratio raving razer reamer receive
+received reclined reclines recover remove removed removes resets retin revere reversed ricer rider riders rigged
+rigs rise rises rising river rivers robes rocked rocket rocks roles rolled romand root roper roses rouge route
+routes rover rubbed rubbery ruby ruining rusts sacks saddle safely sage sale sales salomon salon salvage sand
+sanded sands satin satiny saute save saver savers sawing scale scaling scalp scalps scaly scanned scar scare
+scarring scars scary scene scoot scrap scratched scratches scream screaming scree sealed seals seam seams
+searing sears seas seater sebum seed seeing seep seeping self sell seller sellers selling senior sent server
+serves serviced sets settle settling shade shake shaken shakes shaking shall shame shape shapes shaping share
+shared shares sharing sharpened shave shaved shaves sheen sheep sheer shelf shell shelly shes shift shifts shill
+shipping shirt shocks shoot shooters shops short shot shots shout shove shoved shoving showed shows shredded
+shuffle sick siding silicon simmer sing sits sitting skilled skirt skirts slate slats sleek sleeker sleepy
+sleeved slice sliced slices slick slider sling slipped slippery slipping slippy slit slower slung small smarter
+smell smoke smoked smokes smoky smoldering snacks sneak soaks sock soon soot sort sorts sourced space spaced
+spaces spade spare spares sparking speak speedy spell spend spent spewing spice spicy spike spine spit spite
+spoke sport sporty spots sprayed springy squad squeak squeaks squeezed squish stack stacks stag stain stair
+stairs stake stale stan stank star stare staring start started state stead steak steal stealing steam steamed
+steaming steep steeper steeping steer stem sticky stiffer still sting stink stinks stir stock stocks stole stone
+stood store storing stove straightened strain strains strand strands strap straw stray streak stringy strip
+strop structure stuck stuffed stumble styled suave sucks suffer suite suites swaddled swaddlers swatch swears
+sweated sweats sweep sweeping sweet swell swing table tack tail tale tales talks tangled tangly tasks tasted
+tees tended tends tens tensor tenth tents term tested tests texts textured thanks them there thermo thorough
+though threw thrown tied tiers ties tiles tilted tilts time timer times tinder tines tingle tinned tints tired
+tires titles tits tommy tone toned toner tones tons topped touch touches towel tower toying trace tracked
+trailer trailing train trained trans trap traps tread tret trial trick trickers tries trimmed trip trips trough
+truck trucking trucks tumbled tuning types unlike vanish wager waist waited waiting waking walled warmed washed
+washes wasted wasting watched water watery wedged weigh weighed weighs welding wether while whine whisk whose
+wicker wider widow winner wipe wiped wipes wires wishing witch wives woolen wright write
+""".split())
+
+
+@cache
+def _second_vocabulary() -> dict[str, tuple[str, ...]]:
+    """Every type's long name words (5 letters or more, letters only), by first letter. Not the names people use
+    (request_names): slang close to everyday words ("barby", "smalls") would take them ("baby", "smells")."""
+    words = {w for p in PRODUCT_TYPES for k in p.keywords for w in re.findall(r"[a-z]+", k) if len(w) >= 5}
+    by_letter: dict[str, list[str]] = {}
+    for word in sorted(words):
+        by_letter.setdefault(word[0], []).append(word)
+    return {letter: tuple(found) for letter, found in by_letter.items()}
+
+
+@cache
+def _name_words(product_type: str) -> frozenset[str]:
+    """The words of a type's own name and of all its names."""
+    product = next((p for p in PRODUCT_TYPES if p.name == product_type), None)
+    names = (product.name, *product.keywords, *product.request_names) if product else ()
+    return frozenset(w for name in names for w in re.findall(r"[a-z]+", name))
+
+
+def _mends_again(text: str) -> list[tuple[int, int, str]]:
+    """The second pass's possible mends, (start, end, the word mended): a word not known as it is (_VOCABULARY,
+    _REAL_WORDS, _REAL_WORDS_AGAIN), whose fix is unambiguous and keeps its first letter. Never a word into its own plural or singular
+    ("stand" isn't "stands" misspelt), but a missing "s" of a double one ("mattres")."""
+    vocabulary = _second_vocabulary()
+    mends = []
+    for match in re.finditer(r"[A-Za-z]+", text):
+        lowered = match.group(0).lower()
+        if (len(lowered) < SECOND_TYPO_MIN or lowered in _VOCABULARY or lowered in _REAL_WORDS
+                or lowered in _REAL_WORDS_AGAIN):
+            continue
+        candidates = {v for v in vocabulary.get(lowered[0], ()) if v != lowered
+                      and (one_edit_apart(lowered, v) or _swapped_apart(lowered, v))
+                      and (not _plural_of(lowered, v) or (v == lowered + "s" and lowered.endswith("s")))}
+        if len(candidates) == 1:
+            mends.append((match.start(), match.end(), candidates.pop()))
+    return mends
+
+
+def correct_typos_again(text: str) -> tuple[str, Routing] | None:
+    """The second typo pass (see above): the request with one word mended, and where it is routed, when mending that word
+    alone finds a product one of whose names holds it; None when no mend does, or mends of two words find two."""
+    found: dict[str, tuple[str, Routing]] = {}
+    for start, end, word in _mends_again(text):
+        mended = text[:start] + word + text[end:]
+        routing = classify(mended)
+        if routing.status == "ok" and word in _name_words(routing.product_type):
+            found.setdefault(routing.product_type, (mended, routing))
+    return next(iter(found.values())) if len(found) == 1 else None
+
+
 _DEFAULT = object()  # parse_query's model: the open model when this machine has it (engine.query_model)
 
 
@@ -1413,6 +1555,11 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
     original, text = text, correct_typos(text)
     found = find_ingredients(text)
     routing, led = _with_ingredients(text, classify(text), found)
+    if routing.status == "clarify" and not routing.several and not led:  # the second typo pass
+        again = correct_typos_again(text)
+        if again is not None:
+            text, found = again[0], find_ingredients(again[0])
+            routing, led = _with_ingredients(text, again[1], found)
     model = default_query_model() if model is _DEFAULT else model
     if led or model is None:
         pass  # an ingredient-led request is placed by the rules: the open model is never asked about it

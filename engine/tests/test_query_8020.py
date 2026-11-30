@@ -408,3 +408,31 @@ def test_a_clue_word_gives_way_to_an_animal_owner():
 ])
 def test_what_the_shopper_would_make_do_with_or_connect_to_isnt_asked_for(text, product_type):
     assert routed(text)[0] == "ok" and routed(text)[2] == product_type
+
+
+# --- The second typo pass (PLAN.md WS-1 item 4): only when the first finds no product ---
+
+@pytest.mark.parametrize("text, product_type", [
+    ("kettel that lasts", "electric kettle"),  # swapped letters
+    ("blendre for smoothies", "blender"),
+    ("air fyer for a family of four", "air fryer"),  # a dropped letter in a short word
+    ("pressure washr for the patio", "pressure washer"),
+    ("dehumidifer for the bedroom", "dehumidifier"),
+    ("hedge trimmar", "hedge trimmer"),  # a wrong letter
+    ("mattres for a bad back", "mattress"),  # the missing "s" of a double one
+])
+def test_a_typo_the_first_pass_misses_is_mended_when_nothing_else_is_found(text, product_type):
+    assert routed(text)[0] == "ok" and routed(text)[2] == product_type
+
+
+def test_the_second_typo_pass_mends_only_the_word_that_finds_the_product():
+    from engine.query import correct_typos_again
+
+    assert correct_typos_again("mattres for a bad back")[0] == "mattress for a bad back"  # "back" isn't "black"
+    assert correct_typos_again("something for my new puppy") is None
+
+
+def test_the_second_typo_pass_never_runs_when_a_product_is_found_and_never_guesses():
+    assert routed("a toaster to match my kettel")[2] == "toaster"  # the toaster is found: the first answer stands
+    assert routed("gift for my dad who likes gadgets")[0] == "clarify"
+    assert routed("something for my new puppy")[0] == "clarify"

@@ -3553,3 +3553,6 @@ KINDS_ADDED_30_NOV += ("heating pad", "knee brace", "sleep mask", "posture corre
 # department's general ones, and will mostly stay thin. A commit of their own, so they can be dropped.
 KINDS_ADDED_30_NOV += ("watercolour paints", "knitting needles", "cutting machine", "lego set", "calculator",  # PROPOSED
                        "pond pump", "ukulele")
+# The second typo pass (engine.query.correct_typos_again): a word this long or longer may be mended when the first pass
+# leaves a request without a product ("fyer" in "air fyer"; the first pass mends words of 5 letters or more).
+SECOND_TYPO_MIN = 4  # PROPOSED

@@ -180,7 +180,9 @@ def test_appliances_are_searched_by_the_words_people_put_in_titles():
 @pytest.mark.parametrize("text, product_type", [
     ("microwve that heats evenly", "microwave"),
     ("blendr for smoothies", "blender"),
-    ("best tosater for a small kitchen", None),  # two letters swapped: not one wrong letter
+    # Changed on purpose 30 Nov 2026 (the 80/20 round, PLAN.md WS-1 item 4): two letters swapped are forgiven too now,
+    # by the second typo pass, when nothing else is found. Was: None ("two letters swapped: not one wrong letter").
+    ("best tosater for a small kitchen", "toaster"),
 ])
 def test_one_wrong_letter_in_an_appliance_is_forgiven(text, product_type):
     assert parse_query(text).product_type == product_type
