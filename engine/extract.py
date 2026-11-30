@@ -65,6 +65,7 @@ from engine.config import (
     EVIDENCE_TAGS,
     EXTRACT_MAX_COMMENTS,
     EXTRACT_STILL_CURRENT as STILL_CURRENT,
+    LIBRARY_UNREADABLE_LAPSE_DAYS,
     LIBRARY_VERIFY_DAYS,
     MENTION_CATEGORIES,
     QUOTE_MAX_WORDS,
@@ -369,7 +370,9 @@ def _named_in_unreadable_comment(mention: ExtractedMention, comments: dict, drop
     comment was deleted or removed, the product is named only in text that is gone: nothing can check it, and the
     deletion rule says gone text isn't used. So too when a slimmed thread no longer keeps its words: `dropped` (the
     thread's whole_thread.dropped) says when that is because it was found edited on Reddit, or wasn't verified there in
-    time, after slimming kept it (15 Oct 2026: else a stub verification left looked like one slimming did).
+    time, after slimming kept it (15 Oct 2026: else a stub verification left looked like one slimming did), or, since
+    30 Nov 2026, its page on Reddit showed no comment twice (until then that was kept as not verified in time, and such
+    a drop still says so).
     """
     above = comments.get(comments[mention.comment_id].parent_id)
     if mention.refers_to == "earlier" and above is not None:
@@ -380,6 +383,10 @@ def _named_in_unreadable_comment(mention: ExtractedMention, comments: dict, drop
     if why == "changed":
         return (f"comment {mention.comment_id} takes its product from comment {above.id}, which was edited on Reddit "
                 f"since it was read (its words were dropped from the library), so the product can't be checked")
+    if why == "unreadable":
+        return (f"comment {mention.comment_id} takes its product from comment {above.id}, whose page on Reddit showed "
+                f"no comment twice, at least {LIBRARY_UNREADABLE_LAPSE_DAYS} days apart (its words were dropped from the "
+                f"library), so the product can't be checked")
     if why == "expired":
         return (f"comment {mention.comment_id} takes its product from comment {above.id}, which wasn't verified on "
                 f"Reddit within {LIBRARY_VERIFY_DAYS} days (its words were dropped from the library), so the product "

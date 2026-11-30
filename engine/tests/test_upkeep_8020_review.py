@@ -10,6 +10,8 @@ confirmed each finding. Each test here failed before its fix.
    that no longer runs, its sentence on kept comments left out the page unreadable twice, and the README credited every
    shown quote's check to Reddit's embed page (a check through Bright Data counts too) and said a deleted comment is
    never quoted (until a check finds it gone, its last pass counts for 48 hours).
+3. A comment that lost its words for a page unreadable twice was kept as "expired", so `extract check` said a reply's
+   source "wasn't verified on Reddit within 30 days", a rule that no longer runs. It has its own reason now.
 
 Made-up threads, pages and Google: no test reads data/ or reaches the network.
 """
@@ -26,8 +28,10 @@ from engine.tests.test_how_page import EXAMPLE, get_how, text_of
 from engine.tests.test_live_check import Clock
 from engine.tests.test_precheck_plan import BUCKET, a_checker, the_plan
 from engine.tests.test_precheck_plan import plan_run as a_plan_run
-from engine.tests.test_verify import day, slimmed_library
-from engine.verify import LEDGER_NAME, Ledger
+from engine.tests.test_verify import day, extraction_of, slimmed_library, thread_of
+from engine.extract import check_extraction
+from engine.models import Thread
+from engine.verify import LEDGER_NAME, Ledger, apply_checks
 
 RECORD = f"live_check/{LEDGER_NAME}"
 REPO = Path(__file__).resolve().parents[2]
@@ -169,3 +173,37 @@ def test_the_readme_counts_bright_datas_checks_and_claims_no_more_than_the_check
     sentence = sentence[:sentence.index(".") + 1]
     assert "Bright Data" in sentence and "48 hours" in sentence and "once a check finds" in sentence
     assert "own embed page from the last 48 hours" not in text and "is never quoted" not in text
+
+
+# --- 3. A page unreadable twice is its own reason ---
+
+def rejected(root) -> dict[str, str]:
+    return {m.comment_id: why for m, why in check_extraction(extraction_of(root), thread_of(root)).rejected}
+
+
+def test_a_reply_whose_source_was_unreadable_twice_says_so_not_a_30_day_rule(tmp_path):
+    root = slimmed_library(tmp_path)
+    ledger = Ledger()
+    ledger.record("s4source", day(3), "unreadable")  # the comment s5reply takes its product from
+    ledger.record("s4source", day(11), "unreadable")  # a week on: it goes at the next deploy
+    assert apply_checks(root, ledger, now=day(12)).dropped == {"unreadable": 1}
+    assert thread_of(root).whole_thread.dropped == {"s4source": "unreadable"}
+    why = rejected(root)["s5reply"]
+    assert "s4source" in why and f"twice, at least {config.LIBRARY_UNREADABLE_LAPSE_DAYS} days apart" in why
+    assert "within" not in why and "30 days" not in why
+
+
+def test_a_source_dropped_as_expired_before_30_nov_still_says_the_30_days(tmp_path):
+    # Drops made before the change (an "expired" source: unread too long, or unreadable twice from 25 Oct) keep the
+    # message they had: the library's threads aren't rewritten.
+    root = slimmed_library(tmp_path)
+    ledger = Ledger()
+    ledger.record("s4source", day(3), "unreadable")
+    ledger.record("s4source", day(11), "unreadable")
+    apply_checks(root, ledger, now=day(12))
+    path = root / "threads" / f"{thread_of(root).id}.json"
+    thread = thread_of(root)
+    older = thread.model_copy(update={"whole_thread": thread.whole_thread.model_copy(update={
+        "dropped": {"s4source": "expired"}})})
+    path.write_text(Thread.model_validate(older.model_dump()).model_dump_json(), encoding="utf-8")
+    assert f"wasn't verified on Reddit within {config.LIBRARY_VERIFY_DAYS} days" in rejected(root)["s5reply"]

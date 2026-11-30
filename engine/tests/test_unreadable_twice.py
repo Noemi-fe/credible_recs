@@ -123,8 +123,10 @@ def test_a_comment_unreadable_twice_loses_its_words_and_mentions_at_the_next_dep
     assert items_of(extraction_of(root), "s1kept") == []
     assert comment(root, "s12note").status == "ok"
     assert result.dropped == {"unreadable": 1}
-    # it is still on Reddit as far as we know: like an expired comment, it leaves the thread's stub with what it named
-    assert thread_of(root).whole_thread.dropped.get("s1kept") == "expired"
+    # it is still on Reddit as far as we know: like an expired comment, it leaves the thread's stub with what it named.
+    # Changed on purpose 30 Nov 2026 (the review of the 80/20 round): its own reason, "unreadable", where it was kept as
+    # "expired", so `extract check` says what happened to it (with no age lapse, "expired" would always mislead).
+    assert thread_of(root).whole_thread.dropped.get("s1kept") == "unreadable"
 
 
 def test_a_passing_read_after_the_second_unreadable_one_saves_the_comment(tmp_path):

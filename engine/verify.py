@@ -509,8 +509,9 @@ def _applied(thread: Thread, raw: dict, stamps: dict, drops: dict, types,
                 names[comment.id] = found
             if why in ("changed", "expired", "unreadable"):  # a verification's reason (WholeThread.dropped); "not used"
                 # has none: engine.ethics's removals leave a stub like slimming's (15 Oct 2026). Unreadable twice is
-                # "expired" there: not verified in time, and as far as we know still on Reddit (25 Oct 2026).
-                gone_why[comment.id] = "changed" if why == "changed" else "expired"
+                # its own reason since 30 Nov 2026 (the review of the 80/20 round; "expired" from 25 Oct), so `extract
+                # check` says what happened: with no age lapse, "not verified in time" would never be true.
+                gone_why[comment.id] = why
             name = comment.author.name if comment.author is not None else None
             if name in kept_since and comment.created_at < min(first_seen.get(name, kept_since[name]),
                                                               kept_since[name]):

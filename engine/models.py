@@ -147,7 +147,9 @@ class WholeThread(Record):
     quoted_elsewhere: list[str] = []
     # {comment id: why it lost its words after it was slimmed}: "changed", found edited on Reddit, or "expired", not
     # verified there in time (engine.verify.apply_checks), so a reply taking its product from it says so (15 Oct 2026).
-    dropped: dict[Id, Literal["changed", "expired"]] = {}
+    # "unreadable" since 30 Nov 2026: its page on Reddit showed no comment twice, LIBRARY_UNREADABLE_LAPSE_DAYS apart
+    # (kept as "expired" from 25 Oct 2026, when that rule came, until then).
+    dropped: dict[Id, Literal["changed", "expired", "unreadable"]] = {}
 
 
 def quote_fingerprint(quote: str) -> str:

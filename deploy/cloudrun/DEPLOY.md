@@ -234,9 +234,12 @@ as its verification, so the next deploy keeps it), and says what Reddit shows of
 
     .venv/bin/python -m engine.library restore-words --backup ~/credible-recs-backups/library-before-slim-20261014-2211.tgz --dry-run <thread>:<comment> ...
 
-`extract check` names a reply whose product source lost its words: "which was edited on Reddit since it was read" or
-"which wasn't verified on Reddit within 30 days" for a source verification dropped (since 15 Oct 2026; earlier drops
-say "whose words aren't kept in the library", as a source slimming didn't keep would, which no thread has).
+`extract check` names a reply whose product source verification dropped (since 15 Oct 2026): "which was edited on Reddit
+since it was read", or, since 30 Nov 2026, "whose page on Reddit showed no comment twice, at least 7 days apart". A
+source dropped before 30 Nov 2026 for want of a read in time, or for a page unreadable twice (from 25 Oct, when that was
+kept as the same reason), says "which wasn't verified on Reddit within 30 days"; no kept comment goes for age since
+then. Earlier drops say "whose words aren't kept in the library", as a source slimming didn't keep would, which no
+thread has.
 
 ### The commands it runs, in order
 
