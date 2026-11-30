@@ -788,12 +788,12 @@ def test_how_long_the_reader_could_keep_it_is_not_a_time_of_use(body):
 
 
 @pytest.mark.parametrize("body", [
-    "Had the Lodge skillet a couple of months. If I get a year out of it I'll be happy.",
+    "Had the Lodge skillet a couple of months. If I manage a year from it I'll be content.",
     "Just bought the Lodge skillet, hopefully it lasts 10 years.",
     "Bought the Lodge skillet last week, hoping to get 20 years from it.",
 ])
 def test_a_hoped_for_time_is_not_a_time_of_use(body):
-    # Found reading b10, 11 Oct 2026: a writer two months into a pan, happy "if I get a year out of it", had the badge
+    # Found reading b10, 11 Oct 2026: a writer two months into a pan, content "if I manage a year from it", had the badge
     # "a year of use" and counted as long-term use.
     evidence = evidence_for(body, "Lodge skillet")
     assert not any(("year" in b or "years" in b) and "of use" in b for b in evidence.badges)

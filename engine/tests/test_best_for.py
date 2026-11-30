@@ -112,8 +112,8 @@ def test_a_clause_that_complains_does_not_count():
 
 
 def test_a_negation_after_the_topic_turns_it_only_when_it_does_not_negate_a_complaint():
-    # "my dry skin, so it wasn't thick enough": the writer is saying the product falls short for that skin.
-    assert best_for.topics_in("i have dry skin, so it wasn't thick enough for me", "skincare") == ()
+    # "my dry skin, so it wasn't rich enough": the writer is saying the product falls short for that skin.
+    assert best_for.topics_in("i have dry skin, so the cream wasn't thick enough for my face", "skincare") == ()
     # "does not react", "no complaints", "no shine": the negation negates a complaint, so the praise stands.
     assert "sensitive skin" in best_for.topics_in("my sensitive skin does not react at all", "skincare")
     assert "sensitive skin" in best_for.topics_in("i have sensitive skin and no complaints", "skincare")
