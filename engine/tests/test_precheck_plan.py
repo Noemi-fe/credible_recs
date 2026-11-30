@@ -62,11 +62,12 @@ def test_the_plan_lists_the_answers_comments_likeliest_first_and_the_job_reads_n
     plan = the_plan(google)
     expected = precheck.comments_to_check([REQUEST], library_dir=lib,
                                           checker=LiveChecker(cache_dir=tmp_path / "empty", fetch=never_read))
-    assert plan.answers == tuple(c.url for c in expected) and plan.verify == ()
+    shown = tuple(c.url for c in expected if c.tier == 0)  # the quotes answers show alone since 30 Nov 2026
+    assert plan.answers == shown and plan.verify == ()
     assert plan.written_at == clock.now
     assert not google.asked("POST", BUNDLE_NAME)  # the site writes the bundle: the job never does
     said = capsys.readouterr().out
-    assert f"Plan for the site: {len(expected):,} answers' comments" in said
+    assert f"Plan for the site: {len(shown):,} comments answers show" in said
 
 
 def test_a_comment_the_site_found_deleted_drops_out_and_the_next_in_line_is_listed(tmp_path):
@@ -99,7 +100,9 @@ def test_the_reads_the_site_shared_are_recorded_a_page_with_no_comment_too(tmp_p
     links = {c.id: c.url for c in thread_of(root).comments}
     site_read(google, clock, {links["s1kept"]: (timedelta(hours=2), ZOJI),
                               links["s2agree"]: (timedelta(hours=30), None)})  # older than an unreadable check is used
-    plan_run(tmp_path, google, clock, root, requests=())
+    # A budget for kept comments, as `--verify 20` gives: none by default since 30 Nov 2026 (config.LIBRARY_VERIFY_READS
+    # 0, Noemi's decision: no blanket re-read), when the plan lists none (engine/tests/test_upkeep_8020.py).
+    plan_run(tmp_path, google, clock, root, requests=(), verify_limit=20)
     record = Ledger.loads(google.objects[(BUCKET, f"live_check/{LEDGER_NAME}")][1])
     assert record.get("s1kept").passed == day(10) - timedelta(hours=2)
     assert record.get("s2agree").outcome == "unreadable"  # tried again only after LIBRARY_VERIFY_RETRY_DAYS

@@ -26,58 +26,77 @@ site a plan: a job is billed for its whole run, and two thirds of the old daily 
     wrote (another writer's, say a second server during a deploy, is read in first); read by the site as it gets ready
     (its disk starts empty at every restart), by the daily job as it starts, and by deploy.sh (15 Oct 2026: the text
     a comment found edited keeps).
-  - `live_check/plan.json`: what the site should read ahead, from the daily job: the links of the comments answers would
-    show or hold next in line, likeliest first; the links of the slimmed library's kept comments due to be verified;
-    those of the kept comments found edited, read again like answers' comments until a deploy applies them (15 Oct
-    2026); and the job's checks through Bright Data. The site asks for its version at most once an hour (a small
-    metadata read) and downloads it only when it changed.
+  - `live_check/plan.json`: what the site should read ahead, from the job (worked out every other day since 30 Nov
+    2026, and written again as it is on the day between): the links of the comments answers would show, likeliest
+    first (since 30 Nov 2026, Noemi's decision; until then those next in line too); the links of the slimmed library's
+    kept comments due to be verified (none since 30 Nov 2026: no blanket re-read); those of the kept comments found
+    edited, read again like answers' comments until a deploy applies them (15 Oct 2026); and the job's checks through
+    Bright Data (the day between writes it without them: their words are kept 48 hours at most, and the site took them
+    in when the plan came). The site asks for its version at most once an hour (a small metadata read) and downloads it
+    only when it changed.
   - `live_check/verified.json`: the verification record (below).
   - `live_check/bright_data.json` (14 Oct 2026): the threads the job's Bright Data step couldn't read lately, since each
     of its runs starts with an empty disk: for each, when, Bright Data's status and error ("ready: dead_page: Page not
     reachable"), whether the post itself is gone, and then the ids of the comments that needed it. Ids, dates and
     Bright Data's words only, a few dozen entries (under 25 KB for 100). Written by the job after each thread that fails
-    and at the end of every run that holds any (so the 2-day rule never removes it while the job runs), read as it
-    starts.
+    and at the end of every run that holds any, the day between's included (so the 2-day rule never removes it while the
+    job runs), read as it starts.
   Private: uniform bucket-level access, public access prevention, readable and writable only by the project's compute
   service account (the site and the jobs run as it). In europe-west1. Every object is deleted once it is 2 days old
   (deploy/cloudrun/live_cache_lifecycle.json; Google runs these deletions about once a day, so one can stay up to a day
   longer, unused; each is written again every day or hour, so it goes only if what writes it stops), and soft delete is
   off, so nothing deleted is kept. No check older than 48 hours is ever written into the bundle, copied out of it or used.
-- **The pre-check** (Cloud Run job `credible-recs-precheck`): the site's own image, running
-  `python -m engine.precheck --plan --minutes 30`, started by Cloud Scheduler (`credible-recs-precheck-daily`) at 4 am UK
-  time; since 14 Oct 2026 it reads nothing on Reddit's embed page itself. It reads the bundle, records in the
-  verification record what each of the site's reads of a kept comment said, works out the comments answers would show
-  (2,260 from 439 requests on a copy of 14 Oct 2026's library, slimmed: the whole plan run took 2.1 minutes on Noemi's
-  computer; the old run's working out took 84 s on Cloud Run for 1,967) and the kept comments due (earliest deadline first, ties by use, at most 4,500 a day since 25 Oct 2026, 3,000 before: config.LIBRARY_VERIFY_READS, the answers'
-  own left out), and writes the record and the plan. Then, for the comments whose embed page shows no comment ("Not
-  supported comment", about 1 in 8; Noemi, 13 Oct 2026: "Use Bright Data"), it reads their threads through Bright
-  Data, within 30 records a run (the most useful threads first), starting nothing 30 minutes after it started, and
-  writes the plan again with a check for each comment it found there. A thread Bright Data couldn't read is left for 7
-  days (config.PRECHECK_BRIGHT_DATA_SKIP_DAYS), so the next run's records go to the next threads (until 14 Oct 2026's
-  evening each run chose, and failed on, the same two); one whose post is gone (removed, deleted, its page no longer
-  there) holds comments that can't be verified that way: they are taken as unverifiable for 30 days (no record spent on
-  them again), and the plan reads what answers show instead. The report names each thread that couldn't be read, with
-  Bright Data's status and error. It needs the Bright Data key, the Secret
-  Manager secret `bright-data-key` (below; there since 14 Oct 2026): deployed without it, the job runs with this step
-  off. The site never calls Bright Data. Cloud Run stops a run at 55 minutes (45 until 14 Oct 2026's evening, when a
-  Bright Data job, waited for up to 20 minutes since, had been cut off at 10). Its report (counts and times, never a
-  comment's words) is in the job's logs.
+- **The pre-check** (Cloud Run job `credible-recs-precheck`): the site's own image, running `python -m engine.precheck
+  --plan --minutes 30`, started by Cloud Scheduler (`credible-recs-precheck-daily`) at 4 am UK time; since 14 Oct 2026
+  it reads nothing on Reddit's embed page itself. Since 30 Nov 2026 (Claude's call, the 80/20 round) it works the plan
+  out every other day (config.READ_AHEAD_PLAN_DAYS: when the plan in the bucket is two days old, less half a day for the
+  clock changes, was written before the last deploy, CREDIBLE_RECS_DEPLOYED_AT, or isn't there). On the day between it
+  works nothing out: it records the site's reads of the last 48 hours in the verification record and writes the record
+  and the plan back as they are, the kept comments found edited listed afresh, so the bucket's 2-day rule never removes
+  them (engine.precheck.keep_plan_run); its Bright Data step (below) still runs every day, on the plan's own links,
+  since a check through Bright Data lasts 48 hours and is read again after 40 (config.PRECHECK_BRIGHT_DATA_FRESH_HOURS,
+  which assumes a run a day), and its records are capped a run. The list of thin answers it gives on-demand reading's
+  backfill (below) stays as the last plan run left it on the day between: the keep-warm ping queues from it as before,
+  and a product read on demand that day has its quotes checked as its answers are made until the next plan lists them.
+  The 48-hour rule doesn't depend on the plan's age: it is kept where a quote is shown. On the days it works the plan
+  out, it reads the bundle, records in the verification record what each of the site's reads of a kept comment said,
+  works out the comments answers would show (2,260 from 439 requests on a copy of 14 Oct 2026's library, slimmed: the
+  whole plan run took 2.1 minutes on Noemi's computer; the old run's working out took 84 s on Cloud Run for 1,967; since
+  30 Nov 2026 only the quotes answers show: 6,136 comments from 566 requests on the frozen library of 30 Nov 2026,
+  worked out in 8.1 minutes on Noemi's computer) and the kept comments due (none since 30 Nov 2026,
+  config.LIBRARY_VERIFY_READS 0; until then the earliest deadline first, ties by use, at most 4,500 a day from 25 Oct
+  2026, 3,000 before, the answers' own left out), and writes the record and the plan. Then, for the comments whose embed
+  page shows no comment ("Not supported comment", about 1 in 8; Noemi, 13 Oct 2026: "Use Bright Data"), it reads their
+  threads through Bright Data, within 30 records a run (the most useful threads first), starting nothing 30 minutes
+  after it started, and writes the plan again with a check for each comment it found there. A thread Bright Data
+  couldn't read is left for 7 days (config.PRECHECK_BRIGHT_DATA_SKIP_DAYS), so the next run's records go to the next
+  threads (until 14 Oct 2026's evening each run chose, and failed on, the same two); one whose post is gone (removed,
+  deleted, its page no longer there) holds comments that can't be verified that way: they are taken as unverifiable for
+  30 days (no record spent on them again), and the plan reads what answers show instead. The report names each thread
+  that couldn't be read, with Bright Data's status and error. It needs the Bright Data key, the Secret Manager secret
+  `bright-data-key` (below; there since 14 Oct 2026): deployed without it, the job runs with this step off. The site
+  never calls Bright Data. Cloud Run stops a run at 55 minutes (45 until 14 Oct 2026's evening, when a Bright Data job,
+  waited for up to 20 minutes since, had been cut off at 10). Its report (counts and times, never a comment's words) is
+  in the job's logs.
 - **The site's reads ahead** (engine/read_ahead.py, 14 Oct 2026): at each keep-warm ping (every 5 minutes, below) the
-  site reads the plan's comments that are due: an answer's comment (the first two tiers: shown and next in line) once its
-  last read is 40 hours old (so its check never runs out at 48 hours), or that has none; since 25 Oct 2026 the last two
-  tiers (the products behind the picks and those after them) are listed one day in five each ("fallback" in the plan) and
-  read when they have no read in the last 48 hours; a comment to verify not read in the last 48 hours. At most 48 a ping
-  (40 until 25 Oct 2026), 8 at once (4 until 15 Oct 2026), none starting 6 seconds after the ping began (5 until 25 Oct),
-  never a read that would wait for Reddit's allowance, and none while Reddit says fewer than 100 reads are left in its 10
-  minutes (120 until 25 Oct; those are visitors' answers'). Each ping's counts are in the site's logs ("Reading ahead:
-  ...").
+  site reads the plan's comments that are due: an answer's comment (since 30 Nov 2026 the quotes answers show; until
+  then those next in line too) once its last read is 40 hours old (so its check never runs out at 48 hours), or that has
+  none; from 25 Oct to 30 Nov 2026 the last two tiers (the products behind the picks and those after them) were listed
+  one day in five each ("fallback" in the plan) and read when they had no read in the last 48 hours; a comment to verify
+  not read in the last 48 hours (none listed since 30 Nov 2026). Any other quote is checked as its answer is made. At
+  most 48 a ping (40 until 25 Oct 2026), 8 at once (4 until 15 Oct 2026), none starting 6 seconds after the ping began
+  (5 until 25 Oct), never a read that would wait for Reddit's allowance, and none while Reddit says fewer than 100 reads
+  are left in its 10 minutes (120 until 25 Oct; those are visitors' answers'). Each ping's counts are in the site's logs
+  ("Reading ahead: ...").
 - **The verification record** (`live_check/verified.json`, in the same bucket): for each comment the slimmed library
   keeps, its latest read on Reddit (when, and what it said: passing, deleted, removed, edited or unreadable) and its
   last passing read. Ids, dates and outcomes only, never a comment's words (about 1 MB for 10,000 comments). Written by
-  the daily job from the reads the site shared (each is in the bundle for 48 hours, so a run a day sees every one), and
-  read by deploy.sh before it bundles the library. Like every object in the bucket it is deleted once 2 days old, but
-  it is written again every day: it goes only if the job stops for two days, and then the library's own dates (as of
-  the last deploy) are the record, so nothing unverified is ever kept longer, only verified comments are read again.
+  the daily job from the reads the site shared (each is in the bundle for 48 hours, so a run a day sees every one; the
+  day between the plans included), and read by deploy.sh before it bundles the library. Like every object in the
+  bucket it is deleted once 2 days old, but it is written again every day: it goes only if the job stops for two days,
+  and then the library's own dates (as of the last deploy) are the record. Since 30 Nov 2026 no kept comment goes for
+  age, so what such a gap loses is what the checks found since the last deploy: a comment found deleted then keeps its
+  words in the image until a check finds it again (it is never shown either way, its check failing).
 - **On-demand reading's bucket** (`credible-picks-on-demand`, CREDIBLE_RECS_ON_DEMAND_BUCKET; 14 Oct 2026, Noemi's plan,
   part 3; engine/on_demand.py): two objects. `on_demand/queue.json`, the requests the library couldn't answer yet: for
   each, only the product type module 1 understood, its category and subreddits and up to 3 of its need words (never
@@ -102,9 +121,12 @@ site a plan: a job is billed for its whole run, and two thirds of the old daily 
   CREDIBLE_RECS_FEEDBACK_REPO, CREDIBLE_RECS_LIVE_CACHE_BUCKET, CREDIBLE_RECS_ON_DEMAND_BUCKET and
   CREDIBLE_RECS_ON_DEMAND_JOB (`projects/credible-picks/locations/europe-west1/jobs/credible-recs-reader`, the job it
   starts; without it the site queues nothing); the secret HF_TOKEN. The site reads ahead when it has the live checks'
-  bucket. The pre-check job reads
-  CREDIBLE_RECS_LIVE_CACHE_BUCKET, CREDIBLE_RECS_ON_DEMAND_BUCKET, CREDIBLE_RECS_PRECHECK_BRIGHT_DATA ("off" when it was
-  deployed without the Bright Data key) and the secret BRIGHT_DATA_API_KEY; the reading job
+  bucket. Since 30 Nov 2026 the site also reads CREDIBLE_RECS_QUERY_MODEL=off: it understands requests by module 1's
+  rules alone, as the live site most likely did already (its logs show the open model never loads). The pre-check job
+  reads CREDIBLE_RECS_LIVE_CACHE_BUCKET, CREDIBLE_RECS_ON_DEMAND_BUCKET, CREDIBLE_RECS_PRECHECK_BRIGHT_DATA ("off" when
+  it was deployed without the Bright Data key), CREDIBLE_RECS_QUERY_MODEL=off, CREDIBLE_RECS_DEPLOYED_AT (when deploy.sh
+  deployed it, in UTC, since 30 Nov 2026: a plan written before then is worked out again) and the secret
+  BRIGHT_DATA_API_KEY; the reading job
   CREDIBLE_RECS_ON_DEMAND_BUCKET and the secret GEM_API_KEY.
 
 ## Who reads ahead (14 Oct 2026, the free-tier redesign)
@@ -159,18 +181,24 @@ visitors' own reads cover the answers.
 ## The slimmed library (Noemi, 13 Oct 2026: "Keep only comments we use")
 
 Each extracted thread keeps its title and only the comments answers use (`python -m engine.library slim`,
-engine/slim.py); every other comment keeps its id, date, score and replies, never its words or writer. Each kept
-comment must be verified on Reddit (its embed page, free) within 30 days, or it loses its words and its mentions
-(engine/verify.py). The library is baked into the image, and the checks happen in the cloud, so the two meet at each
-deploy:
+engine/slim.py); every other comment keeps its id, date, score and replies, never its words or writer. Until 30 Nov
+2026 each kept comment had to be verified on Reddit (its embed page, free) within 30 days, or it lost its words and its
+mentions. Since then (Noemi's decision, the 80/20 round) there is no blanket re-read and no age lapse: a kept comment
+is checked whenever an answer is about to show it (the 48-hour check, read ahead for the quotes answers show), and it
+loses its words only when a check finds it deleted or removed, keeps only what it still says when one finds it edited,
+and goes when its page is unreadable twice a week apart (engine/verify.py). It is never dropped for not being re-read.
+The library is baked into the image, and the checks happen in the cloud, so the two meet at each deploy:
 
-1. every day the pre-check job lists in its plan the kept comments with the earliest deadlines (4,500; 3,000 until 25 Oct 2026), the site reads them
-   over the day (its reads ahead), and the next run records what each read said in `live_check/verified.json`;
+1. the site's checks (its reads ahead and its checks as answers are made) go into the bucket's bundle, and every day
+   the pre-check job records what each said about a kept comment in `live_check/verified.json` (until 30 Nov 2026 the
+   plan also listed the kept comments with the earliest deadlines for the site to read, 4,500 a day, 3,000 until 25
+   Oct 2026; config.LIBRARY_VERIFY_READS is 0 since);
 2. `deploy.sh` copies that record to a temporary file (`gcloud storage cp`) and runs
    `python -m engine.library apply-checks --ledger <it>` before bundling: each passing comment gets its date, and a
-   comment found deleted or edited, or not verified within 30 days, loses its words and its mentions, in
-   data/library on this computer; the image built next holds the result. With no record yet (before the pre-check's
-   first run), this computer's checks of the last 48 hours and the 30-day deadline are applied alone.
+   comment found deleted, removed or edited, or unreadable twice a week apart, loses its words and its mentions, in
+   data/library on this computer (none for its age since 30 Nov 2026: config.LIBRARY_VERIFY_AGE_LAPSE); the image
+   built next holds the result. With no record yet (before the pre-check's first run), this computer's checks of the
+   last 48 hours are applied alone.
    Since 15 Oct 2026 (Noemi's decision 3: a comment edited on Reddit keeps Reddit's current text and only the items
    whose quotes are still found in it word for word) it copies the site's reads of the last 48 hours too, the bundle
    (`live_check/bundle.json`), into the same temporary folder, and passes it (`--bundle <it>`): a comment found edited
@@ -181,14 +209,16 @@ deploy:
    comments found edited for the site to read again every 40 hours, like answers' comments, until a deploy applies
    them (`live_check/plan.json`'s "edited").
 
-So deploy at least every couple of weeks: the image keeps what the last deploy applied, and a comment the pre-check
-finds deleted is dropped from the image at the next deploy (until then answers never show it: every quote shown is
-checked live within 48 hours). After a data round, once the new threads' extractions are final, slim them
-(`python -m engine.library slim`; `--dry-run` first says what it would do): a thread not slimmed yet stays whole and
-under the whole-thread rules (read again monthly through Bright Data, its text removed at 37 days if not).
+So deploy every couple of weeks: the image keeps what the last deploy applied, and a comment the checks find deleted is
+dropped from the image at the next deploy (until then answers never show it: every quote shown is checked live within 48
+hours). Since 30 Nov 2026 nothing goes for age, so this is no hard deadline: a deploy that comes later only drops later
+what the checks found. After a data round, once the new threads' extractions are final, slim them (`python -m
+engine.library slim`; `--dry-run` first says what it would do): a thread not slimmed yet stays whole and under the
+whole-thread rules (read again monthly through Bright Data, its text removed at 37 days if not).
 
-To catch up by hand (say the pre-check stopped for a while): run it on this computer (without --plan it reads Reddit
-itself, at Reddit's pace) with a bigger verification budget, then apply its record (it is kept in .cache/verified.json):
+To read kept comments again by hand (none is read for its own sake since 30 Nov 2026, but one can be): run it on this
+computer (without --plan it reads Reddit itself, at Reddit's pace) with a verification budget, then apply its record (it
+is kept in .cache/verified.json):
 
     .venv/bin/python -m engine.precheck --limit 0 --verify 2000
     .venv/bin/python -m engine.library apply-checks
@@ -625,6 +655,21 @@ memory work (6 Nov 2026) the ping's GiB-seconds are 187,488 (52%), and 124,992 (
 vCPU-seconds are unchanged (102,300, 43%; 152,300 with on-demand reading's, 63%), and so are Bright Data's 930 records a
 month.
 
+Reading ahead and the pre-check from 30 Nov 2026 (the 80/20 round: Noemi's decisions on re-reading and reading ahead,
+Claude's call on the plan's days; the WS-2 builder). On the frozen library of 30 Nov 2026 (`python -m engine.precheck
+--plan --dry-run`: 566 requests, 561 answered) the plan lists 6,136 comments, only the quotes answers show, each read
+again every 40 hours: about 3,682 reads a day, 27% of the ping's 13,824. The 25 Oct rules came to about 10,000 a day on
+the same library (the upkeep audit's 559 requests: the first two tiers, 7,938 comments, every 40 hours, about 4,760; the
+last two, 3,680, one day in five, about 740; and 4,500 kept comments), so reading ahead reads about two thirds less. Its
+limits are unchanged (48 a ping in 6 seconds, the ping billed 7 seconds), so the sums above stay its ceiling. A quote in
+line behind a pick that fails its check is checked as its answer is made, a few seconds more on the rare answer that
+needs one. The pre-check works the plan out every other day, for the shown tier alone: on Noemi's computer that dry run
+took 8.1 minutes (all four tiers took about a third longer on 114 of the requests, 291 s against 215 s), and the day
+between took 6 seconds. On Cloud Run the job billed about 2,170 vCPU-seconds a day in November (about 36 minutes, 29 of
+them working out: the upkeep audit), $1.12 of CPU and $0.26 of memory a month; worked out every other day and a quarter
+faster, it should bill about half that (an estimate: Cloud Monitoring will say after the deploy). Bright Data's step
+still runs every day, within its 30 records a run, for the quotes answers show only.
+
 The site's memory (5 Nov 2026, Noemi: "Let's do A"). From 15 Oct 2026 the site ran at 4 GiB, a stopgap. The work below
 was written to bring it back to 2 GiB, and after two independent reviews deploy.sh asks for 3 GiB for the first deploy of this
 code (`--memory 3Gi`, 6 Nov 2026, not deployed yet), with 2 GiB to follow once Cloud Monitoring shows room (the paragraph
@@ -815,7 +860,9 @@ busier (90,325 s, so 92,000 is 90.7% there) and the last 7 a little quieter (95,
 round of 6 Nov 2026 this table took October's sums, where the pre-check ran only 19 days: 89.6%, 79.6% and 65.0%.) The
 pre-check's daily time is growing (about 1,100 s a day in late October, about 1,700 in early November), and a busier
 month (the last 30 days, 7 Oct to 6 Nov, with their deploys, would leave the reader about 65,650 s) is the free-tier
-guard's to catch (On-demand reading, above): past visitors' first 50,000 seconds, and for every backfill read, it reads
+guard's to catch (On-demand reading, above): past visitors' first 15,000 seconds (50,000 until 30 Nov 2026, when
+visitors had used about 3,300 a month and the 50,000 held back from the guard's projection blocked December's
+backfill), and for every backfill read, it reads
 the month so far and stops reading while the projection is at 90% of either part. Nothing caps the site's own answers,
 as before the doubling: a month with the site's traffic tripled for its last 10 days would pass the free tier with or
 without on-demand reading. The guard sees this project only; the billing account

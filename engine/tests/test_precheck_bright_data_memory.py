@@ -87,7 +87,9 @@ def test_a_batch_bright_data_couldnt_read_is_reported_and_each_thread_asked_on_i
 
 def test_a_thread_that_failed_is_left_for_a_week_so_the_budget_moves_on(tmp_path):
     lib, google, clock = library(tmp_path), FakeGoogle(buckets=(BUCKET,)), Clock()
-    unreadable_bundle(google, clock, ["z1aaaa", "z2aaaa"])  # in 1kett01 (10 records) and 1kett02 (11)
+    # Changed on purpose 30 Nov 2026: d2aaaa, where it was z2aaaa, since the plan reads ahead only the quotes answers
+    # show (Noemi's decision) and z2aaaa is next in line, so Bright Data is no longer spent on it.
+    unreadable_bundle(google, clock, ["z1aaaa", "d2aaaa"])  # in 1kett01 (10 records) and 1kett02 (11)
     probe = FakeBrightData(clock)
     a_plan_run(tmp_path, google, clock, lib, probe, "probe", bright_data_records=12, dry_run=True)
     a_plan_run(tmp_path, google, clock, lib, probe, "probe", bright_data_records=12)
@@ -96,15 +98,15 @@ def test_a_thread_that_failed_is_left_for_a_week_so_the_budget_moves_on(tmp_path
     bright = FakeBrightData(clock, fails_for={chosen: failed()})
     for name in ("live_check/" + PLAN_NAME, MEMORY):
         google.objects.pop((BUCKET, name), None)
-    unreadable_bundle(google, clock, ["z1aaaa", "z2aaaa"])  # the probe's reads gone too: the scene as it was
+    unreadable_bundle(google, clock, ["z1aaaa", "d2aaaa"])  # the probe's reads gone too: the scene as it was
     a_plan_run(tmp_path, google, clock, lib, bright, "day 1", bright_data_records=12)
     assert bright.asked == [chosen] and set(the_memory(google)) == {chosen}
     clock.now += timedelta(days=1)
-    unreadable_bundle(google, clock, ["z1aaaa", "z2aaaa"])
+    unreadable_bundle(google, clock, ["z1aaaa", "d2aaaa"])
     a_plan_run(tmp_path, google, clock, lib, bright, "day 2", bright_data_records=12)  # an empty disk again
     assert bright.asked == [chosen, other]  # the budget went to the next thread
     clock.now += timedelta(days=config.PRECHECK_BRIGHT_DATA_SKIP_DAYS)
-    unreadable_bundle(google, clock, ["z1aaaa", "z2aaaa"])
+    unreadable_bundle(google, clock, ["z1aaaa", "d2aaaa"])
     a_plan_run(tmp_path, google, clock, lib, bright, "a week on", bright_data_records=12)
     assert bright.asked[-1] == chosen  # asked again a week after it failed
 

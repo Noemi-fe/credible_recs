@@ -12,7 +12,7 @@ read comes a week later, and a passing read in between starts over). Made-up thr
 
 from datetime import timedelta
 
-from engine import config, precheck
+from engine import config, precheck, verify
 from engine.tests.test_slim import KEPT
 from engine.tests.test_verify import comment, day, extraction_of, items_of, slimmed_library, thread_of
 from engine.verify import Ledger, LedgerEntry, apply_checks
@@ -185,10 +185,14 @@ def test_a_run_reading_the_unreadable_page_a_second_time_lapses_it_at_once(tmp_p
     assert "s13care" not in again.asked  # nothing more is spent on it
 
 
-def test_the_deadline_still_drops_a_comment_whose_page_was_unreadable_once(tmp_path):
+def test_a_comment_whose_page_was_unreadable_once_stays_and_only_the_deadline_could_drop_it(tmp_path, monkeypatch):
     root = slimmed_library(tmp_path)
     ledger = Ledger()
     ledger.record("s1kept", day(20), "unreadable")
+    # Changed on purpose 30 Nov 2026 (Noemi's decision): no age lapse, so one unreadable read proves nothing and the
+    # comment stays. With the lapse on (config.LIBRARY_VERIFY_AGE_LAPSE), as before: the deadline decides.
+    assert apply_checks(root, ledger, now=day(config.LIBRARY_VERIFY_DAYS + 1), dry_run=True).dropped == {}
+    monkeypatch.setattr(verify, "LIBRARY_VERIFY_AGE_LAPSE", True)
     result = apply_checks(root, ledger, now=day(config.LIBRARY_VERIFY_DAYS + 1))
     assert result.dropped == {"expired": len(KEPT)}  # as before: one unreadable read proves nothing, the deadline decides
 

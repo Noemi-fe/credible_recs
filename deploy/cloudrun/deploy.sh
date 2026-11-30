@@ -2,7 +2,8 @@
 # Builds and deploys the site to Google Cloud Run in Noemi's project (deploy/cloudrun/DEPLOY.md), with the daily
 # pre-check of the quotes answers show (engine/precheck.py, Noemi's decision of 13 Oct 2026: "check ahead") as a Cloud
 # Run job on the same image, and the private bucket the job and the site share through. Since 14 Oct 2026 (the
-# free-tier redesign) the job works out what to read and leaves the site a plan there (live_check/plan.json, daily);
+# free-tier redesign) the job works out what to read and leaves the site a plan there (live_check/plan.json; worked
+# out every other day since 30 Nov 2026, kept as it is on the day between);
 # the site reads ahead at Cloud Scheduler's keep-warm ping (engine/read_ahead.py) and writes what it read to the
 # bucket's bundle (live_check/bundle.json, at most hourly). Run from the repository's root after committing:
 #     sh deploy/cloudrun/deploy.sh
@@ -109,9 +110,11 @@ fi
 #    Then the library as the daily pre-check last verified it (Noemi, 13 Oct 2026: "Keep only comments we use"): the job
 #    reads the comments the slimmed threads keep on Reddit's embed page and records each read (when, and what it said:
 #    ids, dates and outcomes, no words) in the bucket's live_check/verified.json. Applied here, before bundling, so the
-#    image built next reflects it: each passing comment gets its date, and one found deleted or edited, or not verified
-#    within 30 days, loses its words and its mentions (engine/verify.py). With no record yet, this machine's checks of
-#    the last 48 hours and the 30-day deadline are applied alone. A library not slimmed yet is left as it is.
+#    image built next reflects it: each passing comment gets its date, and one found deleted, removed or edited, or
+#    unreadable twice a week apart, loses its words and its mentions (engine/verify.py). Since 30 Nov 2026 (Noemi's
+#    decision 1) none goes for not being re-read: there is no 30-day deadline, and the record holds what the checks
+#    before quotes are shown found. With no record yet, this machine's checks of the last 48 hours are applied alone. A
+#    library not slimmed yet is left as it is.
 #    Since 15 Oct 2026 (Noemi's decision 3: a comment found edited keeps Reddit's current text and the items still found
 #    in it word for word) the site's reads of the last 48 hours come too, the bucket's live_check/bundle.json (what
 #    Reddit's embed page showed of each comment read, for 48 hours at most): its text is what such a comment keeps.
@@ -136,12 +139,16 @@ fi
 rm -rf "$READS_DIR"
 BUNDLE="$(mktemp -d)/bundle"
 .venv/bin/python -m deploy.cloudrun.make_context "$BUNDLE"
+#    The site runs with the open model off (CREDIBLE_RECS_QUERY_MODEL=off; 30 Nov 2026, the 80/20 round, D4): it matches
+#    what most likely runs now, since the live site's logs show the model never loads, so it understands requests by
+#    its rules alone (engine/query.py), as the plan job always has. Inferred from the logs, not confirmed: the next
+#    build's log says whether the model is in the image.
 $GCLOUD run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --source "$BUNDLE" \
     --allow-unauthenticated --memory 3Gi --cpu 1 --cpu-boost --max-instances 1 --min-instances 0 \
     --execution-environment gen2 \
     --concurrency 8 --timeout 300 \
     --startup-probe "httpGet.path=/ready,httpGet.port=8080,periodSeconds=3,timeoutSeconds=2,failureThreshold=80" \
-    --set-env-vars "^;^CREDIBLE_RECS_ALLOWED_HOSTS=${HOSTS};CREDIBLE_RECS_GOATCOUNTER=noemix;CREDIBLE_RECS_FEEDBACK_REPO=Noemix/credible-recs-feedback;CREDIBLE_RECS_LIVE_CACHE_BUCKET=${BUCKET}${ON_DEMAND_SITE_VARS}" \
+    --set-env-vars "^;^CREDIBLE_RECS_ALLOWED_HOSTS=${HOSTS};CREDIBLE_RECS_GOATCOUNTER=noemix;CREDIBLE_RECS_FEEDBACK_REPO=Noemix/credible-recs-feedback;CREDIBLE_RECS_LIVE_CACHE_BUCKET=${BUCKET};CREDIBLE_RECS_QUERY_MODEL=off${ON_DEMAND_SITE_VARS}" \
     --set-secrets "HF_TOKEN=hf-token:latest" --quiet
 rm -rf "$(dirname "$BUNDLE")"
 
@@ -174,26 +181,37 @@ if [ "$PRECHECK_BRIGHT_DATA" = on ]; then
         --member "serviceAccount:$RUNNER" --role roles/secretmanager.secretAccessor >/dev/null
 fi
 IMAGE="$($GCLOUD run services describe "$SERVICE" --region "$REGION" --project "$PROJECT" --format='value(spec.template.spec.containers[0].image)')"
+#    Since 30 Nov 2026 (Claude's call, the 80/20 round) the job works the plan out every other day (config.
+#    READ_AHEAD_PLAN_DAYS), and on the day between keeps it as it is, writing it back with the verification record so
+#    the bucket's 2-day rule never removes them; its Bright Data step still runs every day (engine/precheck.py,
+#    plan_due and keep_plan_run). A plan written before this deploy is worked out again at the next run, since the
+#    library and the code may have changed: the job is told when it was deployed (CREDIBLE_RECS_DEPLOYED_AT, in UTC).
+DEPLOYED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 $GCLOUD run jobs deploy "$JOB" --project "$PROJECT" --region "$REGION" --image "$IMAGE" \
     --command python --args=-m,engine.precheck,--plan,--minutes,${PRECHECK_MINUTES} \
     --tasks 1 --max-retries 0 --task-timeout 55m --memory 2Gi --cpu 1 \
-    --set-env-vars "CREDIBLE_RECS_LIVE_CACHE_BUCKET=${BUCKET}${ON_DEMAND_PRECHECK_VARS},CREDIBLE_RECS_PRECHECK_BRIGHT_DATA=${PRECHECK_BRIGHT_DATA},CREDIBLE_RECS_QUERY_MODEL=off" \
+    --set-env-vars "CREDIBLE_RECS_LIVE_CACHE_BUCKET=${BUCKET}${ON_DEMAND_PRECHECK_VARS},CREDIBLE_RECS_PRECHECK_BRIGHT_DATA=${PRECHECK_BRIGHT_DATA},CREDIBLE_RECS_QUERY_MODEL=off,CREDIBLE_RECS_DEPLOYED_AT=${DEPLOYED_AT}" \
     "$PRECHECK_SECRETS" --quiet
 $GCLOUD run jobs add-iam-policy-binding "$JOB" --project "$PROJECT" --region "$REGION" \
     --member "serviceAccount:$RUNNER" --role roles/run.invoker >/dev/null
 #    And on-demand reading's job on the same image (on_demand.sh), which the site may start.
 #    6 Nov 2026 (Noemi's doubling of on-demand reading, option A): before a backfill read, and before any reading past
-#    visitors' first 50,000 seconds of the month, the reading job asks Cloud Monitoring what Cloud Run has used this
-#    month (engine/free_tier.py), with its own service account, so that account may read Cloud Monitoring (read only).
-#    Adding a binding that is there already changes nothing; --condition=None keeps it unconditional. Without it the
-#    guard can't read and says no: visitors' first 50,000 seconds still read, nothing past them and no backfill.
+#    visitors' first 15,000 seconds of the month (50,000 until 30 Nov 2026, config.ON_DEMAND_GUARD_FREE_SECONDS), the
+#    reading job asks Cloud Monitoring what Cloud Run has used this month (engine/free_tier.py), with its own service
+#    account, so that account may read Cloud Monitoring (read only). Adding a binding that is there already changes
+#    nothing; --condition=None keeps it unconditional. Without it the guard can't read and says no: visitors' first
+#    15,000 seconds still read, nothing past them and no backfill.
 if [ "$ON_DEMAND" = on ]; then
     $GCLOUD projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$RUNNER" \
         --role roles/monitoring.viewer --condition=None >/dev/null
 fi
 if [ "$ON_DEMAND" = on ]; then on_demand_job; fi
 
-# 5. Once a day at 4 am UK time, when the site is quietest, Cloud Scheduler starts the job.
+# 5. Once a day at 4 am UK time, when the site is quietest, Cloud Scheduler starts the job. It still starts every day
+#    since 30 Nov 2026, when the plan began to be worked out every other day: the day between takes the site's reads of
+#    the last 48 hours into the verification record, writes the plan back, so the bucket's 2-day rule never removes it,
+#    and runs the Bright Data step; and a calendar's "every other day" would run two days running at the end of each
+#    odd-length month.
 if $GCLOUD scheduler jobs describe "$SCHEDULE" --project "$PROJECT" --location "$REGION" >/dev/null 2>&1; then
     VERB=update
 else

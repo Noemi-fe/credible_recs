@@ -20,9 +20,16 @@
   says what Google Cloud Run's request logs keep and that feedback is kept privately (it had said no IP addresses were
   kept and that the site ran on Hugging Face); a quote's check is from the 48 hours before its answer, usually made ahead
   of time (it had said "just before" it is shown); each kept comment is read again within its days (it had said whole
-  threads are read again); a product sold only outside the UK is shown with its note (it had said it is left out).
+  threads are read again; changed again on 30 Nov 2026, below); a product sold only outside the UK is shown with its
+  note (it had said it is left out).
   17 Oct 2026 (the converge round; wording PROPOSED, for Noemi): a remembered answer is shown only while every check it
   shows is under 48 hours old (engine/web.py _keep_seconds), as well as for a day at most.
+  30 Nov 2026 (Noemi's decisions, the 80/20 round; wording PROPOSED, for her yes before the deploy): a kept comment is
+  checked again whenever an answer is about to show it (it had said each is read again at least every 30 days, and that
+  one not checked in that time loses its words: no kept comment goes for age now); her promise to take out a comment its
+  writer asks about, one line in the threads section, the address in plain text with no link (filled from
+  engine/how_page.py, REMOVAL_CONTACT); and where a writer's account age and karma come from, read once and kept with
+  its date (writers' profiles no longer run out).
 -->
 {{search_page_style}}
 <style>
@@ -105,8 +112,9 @@ h3.group { font-size: 12.5px; font-weight: 650; text-transform: uppercase; lette
   <ul>
     <li>Before a quote is shown, we read that comment again on Reddit itself, usually ahead of time: an answer only uses checks from the last {{config:CACHE_MAX_AGE_HOURS}} hours, and is shown for a day at most, and only while every check it shows is under {{config:CACHE_MAX_AGE_HOURS}} hours old; then it is made again, with fresh checks. If the comment was deleted, removed or edited so the quote isn't there any more, or if Reddit can't be reached to check it, the quote is never shown, and that comment's opinion no longer counts.</li>
     <li>When answers are made without that live check (in our offline tests), they only use threads we have re-read on Reddit in the last {{config:LIVE_CHECK_SHOWN_DAYS}} days.</li>
-    <li>We keep only the comments answers use, and read each one again on Reddit at least every {{config:LIBRARY_VERIFY_DAYS}} days. One deleted or removed since, or one we couldn't check in that time, loses its words and no longer counts; one edited keeps only what it still says.</li>
+    <li>We keep only the comments answers use, and each one is checked on Reddit again whenever an answer is about to show it, as described above. One we find deleted or removed loses its words and no longer counts, and one edited keeps only what it still says.</li>
   </ul>
+  <p>If you wrote a comment we quote and would like it taken out, write to {{removal_contact}} and it will be removed.</p>
 </section>
 
 <section class="step" aria-labelledby="finding">
@@ -123,7 +131,7 @@ h3.group { font-size: 12.5px; font-weight: 650; text-transform: uppercase; lette
 
 <section class="step" aria-labelledby="voices">
   <h2 id="voices">Who counts as a credible voice</h2>
-  <p>For each comment we look at who wrote it and how other people reacted to it, and count good signs and red flags.</p>
+  <p>For each comment we look at who wrote it and how other people reacted to it, and count good signs and red flags. A writer’s account age and karma come from the same services’ record of public Reddit posts: we read them once and keep that reading, with its date.</p>
   <div class="signs">
     <div class="box good"><h3>Good signs</h3>{{good_signs}}</div>
     <div class="box red"><h3>Red flags</h3>{{red_flags}}</div>

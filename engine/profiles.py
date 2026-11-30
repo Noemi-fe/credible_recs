@@ -19,26 +19,29 @@ The archive's account numbers are recalculated now and then, not live: one check
 in 2025, so karma and counts can be months old, and accounts newer than the last update aren't found at all. A
 writer the archive doesn't know is left as is: no sign for or against them.
 
-Where the numbers live (Noemi, 9 Oct 2026): with the library, in data/library/profiles.json (ProfileStore), kept
-for LIBRARY_REFRESH_DAYS like the library itself, then asked for again. They are public account numbers, not the
-archived text the 48-hour deletion rule is about. Writers no longer in the library are dropped from it at each
-`warm`, and a writer the archive no longer knows (a deleted account) is stored as unknown, so nothing about them is
-kept. The thread files stay exactly as Parse gave them. Answers (engine.pipeline) read the store, then the 48-hour
-cache, and never wait on Arctic Shift (StoredProfiles); `warm` fills both ahead of time.
+Where the numbers live (Noemi, 9 Oct 2026): with the library, in data/library/profiles.json (ProfileStore), each with
+the date it was looked up. Until 30 Nov 2026 they were kept for LIBRARY_REFRESH_DAYS like the library itself, then asked
+for again; since then (Noemi's decision, the 80/20 round: config.PROFILE_KEEP_DAYS None) a reading never runs out. They
+are public account numbers, not the archived text the 48-hour deletion rule is about. Writers no longer in the library
+are dropped from it at each `warm`, and a writer the archive no longer knows (a deleted account) is stored as unknown,
+so nothing about them is kept. The thread files stay exactly as Parse gave them. Answers (engine.pipeline) read the
+store, then the 48-hour cache, and never wait on Arctic Shift (StoredProfiles); `warm` fills both ahead of time.
 
 When Arctic Shift is busy or down: the writers it can't answer for are left as they were and counted, and the rest
 are still tried; after 3 failures in a row (PROFILE_FAILURES_IN_A_ROW_TO_STOP) it stops asking. A run never crashes.
 
 Cost: free, but slow on purpose: 1 call per writer, plus 1 per 100 comments for flairs, 10 seconds apart.
 
-Refreshing the store (25 Oct 2026, the verify2 builder): an entry older than LIBRARY_REFRESH_DAYS is MISSING, and a
-writer who is MISSING is, for module 5, a writer the archive doesn't know: no standing for or against them, no flair. Not
-dropped and not kept, but neutral, and it changes answers a good deal (on the 278-request sweep with every profile expired,
-77 of 219 answers' picks changed and the high-credibility voices behind the picks fell from 2,501 to 699). The library's
-profiles were all looked up on 9 to 16 Oct, so they expire on 9 to 16 Nov. `warm` asks the writers of the comments answers
-quote first (--quoted), then the stalest first (writers never looked up come last: they are neutral already), in
-chunks (--limit), and saves what it has found every SAVE_EVERY writers, so a run that is stopped loses little and the next carries on where it stopped. It is
-paced at ArcticShiftClient's 10 seconds a call, one call per writer and one per 100 comments' flairs.
+Refreshing the store (25 Oct 2026, the verify2 builder): until 30 Nov 2026 an entry older than LIBRARY_REFRESH_DAYS was
+MISSING, and a writer who is MISSING is, for module 5, a writer the archive doesn't know: no standing for or against
+them, no flair. Not dropped and not kept, but neutral, and it changes answers a good deal (on the 278-request sweep with
+every profile expired, 77 of 219 answers' picks changed and the high-credibility voices behind the picks fell from 2,501
+to 699). Since 30 Nov 2026 (Noemi's decision) no entry expires (config.PROFILE_KEEP_DAYS None): a writer keeps the
+standing of their last reading, and `warm` asks only the writers never looked up, unless it is given --refresh-before.
+It asks the writers of the comments answers quote first (--quoted), then the stalest first (writers never looked up come
+last: they are neutral already), in chunks (--limit), and saves what it has found every SAVE_EVERY writers, so a run
+that is stopped loses little and the next carries on where it stopped. It is paced at ArcticShiftClient's 10 seconds a
+call, one call per writer and one per 100 comments' flairs.
 
 Command line:
     python -m engine.profiles warm <threads folder> [--limit N] [--quoted FILE] [--refresh-before TIME]
@@ -49,8 +52,8 @@ Command line:
         --quoted FILE asks the writers of the comments in FILE first (one comment link or id a line; `python
         eval/sweep.py quoted <sweep.jsonl> <FILE>` lists the comments a sweep's answers quote), the stalest first.
         --refresh-before TIME (a date or an ISO time) asks again every writer looked up before TIME, though the store
-        still holds them: a refresh ahead of the 30 days. It ends when every entry is newer than TIME, so run it over
-        and over (--limit) with the same TIME.
+        still holds them: since 30 Nov 2026 the only way a stored writer is asked again. It ends when every entry is
+        newer than TIME, so run it over and over (--limit) with the same TIME.
 """
 
 import math
@@ -66,7 +69,7 @@ import json
 from datetime import timedelta
 
 from engine.arctic_shift import FLAIR_BATCH, MISSING, RETRY_PAUSE, ArcticShiftClient, ArcticShiftError
-from engine.config import LIBRARY_REFRESH_DAYS, PROFILE_FAILURES_IN_A_ROW_TO_STOP
+from engine.config import PROFILE_FAILURES_IN_A_ROW_TO_STOP, PROFILE_KEEP_DAYS
 from engine.extract import ExtractionError, load_checked
 from engine.gold import GoldSetError, load_threads
 from engine.models import Author, Comment, Thread
@@ -128,16 +131,18 @@ def look_up(client: ArcticShiftClient, names: Iterable[str], progress: Callable[
 # --- Kept with the library ---
 
 class ProfileStore:
-    """Writers' numbers and comments' flairs, kept in one file next to the library for LIBRARY_REFRESH_DAYS.
+    """Writers' numbers and comments' flairs, kept in one file next to the library, each with the date it was looked up.
 
     {"writers": {name in lowercase: {"stats": numbers or null, "checked_at": when}}, "flairs": {comment id:
     {"flair": text or null, "checked_at": when}}}. null stats means the archive didn't know the writer. An entry
-    older than LIBRARY_REFRESH_DAYS counts as missing, so it is asked for again.
+    older than `keep_days` counts as missing, so it is asked for again; with None (config.PROFILE_KEEP_DAYS since 30 Nov
+    2026, Noemi's decision) none does.
     """
 
-    def __init__(self, path: Path, clock=None):
+    def __init__(self, path: Path, clock=None, keep_days: int | None = PROFILE_KEEP_DAYS):
         self.path = Path(path)
         self._clock = clock or (lambda: datetime.now(UTC))
+        self.keep_days = keep_days
         data = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
         self.writers: dict[str, dict] = data.get("writers", {})
         self.flairs: dict[str, dict] = data.get("flairs", {})
@@ -209,9 +214,13 @@ class ProfileStore:
     def _fresh(self, entry: dict | None, name: str):
         if entry is None:
             return MISSING
-        if self._clock() - datetime.fromisoformat(entry["checked_at"]) > timedelta(days=LIBRARY_REFRESH_DAYS):
+        if self._too_old(datetime.fromisoformat(entry["checked_at"])):
             return MISSING
         return entry[name]
+
+    def _too_old(self, when: datetime) -> bool:
+        """Whether a reading looked up `when` counts as missing: never with keep_days None (since 30 Nov 2026)."""
+        return self.keep_days is not None and self._clock() - when > timedelta(days=self.keep_days)
 
 
 class CompactProfileStore(ProfileStore):
@@ -225,8 +234,8 @@ class CompactProfileStore(ProfileStore):
     entry of any other shape, such as a writer with other numbers or one with no date, is kept as it was read and
     behaves as it always did, a missing date included."""
 
-    def __init__(self, path: Path, clock=None):
-        super().__init__(path, clock)  # reads the file the plain way first, then packs it and lets go of the dicts
+    def __init__(self, path: Path, clock=None, keep_days: int | None = PROFILE_KEEP_DAYS):
+        super().__init__(path, clock, keep_days)  # reads the file the plain way first, then packs it, drops the dicts
         self._stats_keys: tuple[str, ...] = ()
         for entry in self.writers.values():
             if isinstance(entry.get("stats"), dict):
@@ -281,7 +290,7 @@ class CompactProfileStore(ProfileStore):
         if not isinstance(entry, tuple):
             return super()._fresh(entry, name)
         when, value = self._unpacked(entry, name)
-        if self._clock() - when > timedelta(days=LIBRARY_REFRESH_DAYS):
+        if self._too_old(when):
             return MISSING
         return value
 
@@ -314,11 +323,12 @@ class StoredProfiles:
 
 
 def as_if_expired(profiles: StoredProfiles) -> StoredProfiles:
-    """The same store once every entry has passed LIBRARY_REFRESH_DAYS, with no 48-hour cache to fall back on: every
-    writer is MISSING, so answers see none of them (25 Oct 2026, the verify2 builder: what the library's profiles will do
-    to answers on 9 to 16 Nov, measured by `eval/sweep.py answer ... --profiles-expired`). The store is only read."""
-    later = datetime.now(UTC) + timedelta(days=LIBRARY_REFRESH_DAYS * 100)
-    return StoredProfiles(ProfileStore(profiles.store.path, clock=lambda: later))
+    """The same store as if every entry had run out, with no 48-hour cache to fall back on: every writer is MISSING, so
+    answers see none of them (25 Oct 2026, the verify2 builder: what the library's profiles would have done to answers
+    on 9 to 16 Nov, measured by `eval/sweep.py answer ... --profiles-expired`). Since 30 Nov 2026 no entry runs out by
+    itself (config.PROFILE_KEEP_DAYS None), so it keeps none here: a measure, not a forecast. The store is only read."""
+    later = datetime.now(UTC) + timedelta(days=1)
+    return StoredProfiles(ProfileStore(profiles.store.path, clock=lambda: later, keep_days=0))
 
 
 # --- At answer time: the cache only ---
@@ -517,8 +527,9 @@ def warm(threads_dir: Path, client: ArcticShiftClient, limit: int | None = None,
     longer in the folder are dropped from it. The writers are asked in order (_quoted_first_then_stalest): those of the
     comments in `quoted` (comment ids) first, then the stalest; with a store the answers are saved every SAVE_EVERY
     writers, and with a `limit` the flairs looked up are those of the writers asked this run. With `refresh_before`, a
-    writer looked up before that time is asked again though the store still holds them (an entry that has not run out
-    yet): a refresh ahead of the 30 days, which ends when every entry is newer than that time.
+    writer looked up before that time is asked again though the store still holds them: since 30 Nov 2026 (no entry runs
+    out, config.PROFILE_KEEP_DAYS) the only way a stored writer is asked again, and it ends when every entry is newer
+    than that time.
     """
     quoted = set(quoted or ())
     writers = writers_with_kept_mentions(threads_dir)
@@ -604,7 +615,9 @@ def warm(threads_dir: Path, client: ArcticShiftClient, limit: int | None = None,
     say(f"Found in the archive: {result.found} of {covered} ({result.unknown} unknown to it, {result.failed} failed).")
     if result.stopped:
         say(f"Stopped asking after {PROFILE_FAILURES_IN_A_ROW_TO_STOP} failures in a row: Arctic Shift may be busy or down. Run warm again later.")
-    kept = f"Kept with the library for {LIBRARY_REFRESH_DAYS} days." if store is not None else "The answers stay in the cache for 48 hours."
+    kept = ("The answers stay in the cache for 48 hours." if store is None
+            else "Kept with the library, each with the date it was looked up." if store.keep_days is None
+            else f"Kept with the library for {store.keep_days} days.")
     say(f"Done: {_plural(client.calls - calls_before, 'Arctic Shift call')} in {_duration(time.monotonic() - started)}. {kept}")
     return result
 

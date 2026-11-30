@@ -226,8 +226,16 @@ PARSE_CALLS_PER_MINUTE = 5
 CACHE_MAX_AGE_HOURS = 48
 
 # The library: saved threads that answers are prepared from (Noemi, 7 Oct 2026). It is refreshed this often,
-# and each refresh drops comments deleted or removed on Reddit since the last one.
+# and each refresh drops comments deleted or removed on Reddit since the last one. Since 30 Nov 2026 it is about whole
+# threads only (engine.library refresh): writers' profiles have their own setting, PROFILE_KEEP_DAYS, below.
 LIBRARY_REFRESH_DAYS = 30
+# How long a writer's profile (account age, karma, contributions, flairs: engine/profiles.py) counts after it was looked
+# up on Arctic Shift. None: it never runs out, and each reading keeps its date (Noemi's decision of 30 Nov 2026, the
+# 80/20 round: "stop the 30-day expiry of writer profiles"; until then LIBRARY_REFRESH_DAYS, 30, after which the writer
+# counted as unknown to the archive and answers lost their standing signs). `python -m engine.profiles warm` asks only
+# writers never looked up, unless --refresh-before is given. PROPOSED (her decision, built by the WS-2 builder, for her
+# yes at the deploy).
+PROFILE_KEEP_DAYS = None
 
 # How the library is built (Noemi, 7 Oct 2026). Per product type: a mix of thread kinds, each feeding a different
 # step (advice -> the picks, long-term use -> evidence strength, warnings -> the skip-these list and downsides).
@@ -664,6 +672,26 @@ READ_AHEAD_KEEP = 100
 READ_AHEAD_AGAIN_HOURS = 40
 PLAN_RELOAD_SECONDS = 3600
 BUNDLE_SHARE_SECONDS = 3600
+# Which of the answers' tiers the plan lists for reading ahead (engine/precheck.py: 0 shown, 1 next in line, 2 behind
+# the picks, 3 next after those): the first READ_AHEAD_TIERS. 1 since 30 Nov 2026 (Noemi's decision, the 80/20 round:
+# read ahead only the quotes answers show; any other quote is checked as its answer is made, a few seconds more on the
+# rare answer that needs one): on the frozen library of 30 Nov 6,136 comments (566 requests), each read every
+# READ_AHEAD_AGAIN_HOURS, about 3,700 reads a day, where tiers 0 and 1 every 40 hours (about 4,760) and the last two one
+# day in five (about 740) came to about 5,500, besides the kept comments (LIBRARY_VERIFY_READS). Until then 2 (and the
+# last two through PLAN_FALLBACK_TIER_DAYS). The plan run works out only these tiers, so the job's working out is
+# shorter too (about a quarter, measured on 114 requests). PROPOSED (her decision, built by the WS-2 builder).
+READ_AHEAD_TIERS = 1
+# How often the daily job works the plan out again (Claude's call, 30 Nov 2026, the 80/20 round; reported to Noemi):
+# every READ_AHEAD_PLAN_DAYS days. The 48-hour rule is kept where a quote is shown (its check, read ahead every
+# READ_AHEAD_AGAIN_HOURS or at answer time), never by the plan's age, so a plan two days old reads ahead the same
+# quotes. The job still starts every day: on the day between it works nothing out, takes the site's reads into the
+# verification record, writes the record and the plan again as they are (the kept comments found edited listed afresh),
+# so the bucket's 2-day rule never removes them, and runs Bright Data's step on the plan's own links, whose checks last
+# 48 hours and are read again after PRECHECK_BRIGHT_DATA_FRESH_HOURS (engine.precheck.keep_plan_run). A plan written
+# before the last deploy is worked out again at once. 1 is the daily plan of before. The job cost about $1.12 of CPU and
+# $0.26 of memory a month of the free pot (the upkeep audit of 30 Nov: about 29 minutes of working out and 3 of Bright
+# Data a run), most of it the working out, which now runs every other day. PROPOSED.
+READ_AHEAD_PLAN_DAYS = 2
 # The daily plan run (`--plan`): a run starts no Bright Data read this many minutes after it started (working out the
 # answers takes a few), so with the job's 45-minute timeout its worst month stays well inside the jobs' free tier.
 PRECHECK_PLAN_MINUTES = 30
@@ -746,7 +774,17 @@ ARCHIVE_TEXT_KEPT_DAYS = LIVE_CHECK_ALL_DAYS + 7
 # A kept comment not verified on Reddit within this many calendar days (since its last passing read; never verified:
 # since its thread was read from the archive) loses its words and its mentions. 30, as the monthly check above, inside
 # Noemi's "about 37 days": the week left over covers a missed run or a deploy a few days late.
+# Since 30 Nov 2026 that lapse is off (LIBRARY_VERIFY_AGE_LAPSE, below), so this is only the deadline that orders kept
+# comments for verification, should any be read again (LIBRARY_VERIFY_READS).
 LIBRARY_VERIFY_DAYS = 30
+# Whether a kept comment not verified within LIBRARY_VERIFY_DAYS loses its words (at a deploy's apply-checks, and at
+# check-live). False since 30 Nov 2026 (Noemi's decision, the 80/20 round: "focus on providing better recs ... instead
+# of focusing on making sure the quotes are rechecked every 30 days"): a kept comment loses its words only when a check
+# finds it deleted or removed, keeps only what it still says when one finds it edited, and goes when its page is
+# unreadable twice a week apart (LIBRARY_UNREADABLE_LAPSE_DAYS). It is never dropped for not being re-read. A quote is
+# still shown only with a passing check from the last 48 hours. True brings the 30-day lapse back. PROPOSED (her
+# decision, built by the WS-2 builder).
+LIBRARY_VERIFY_AGE_LAPSE = False
 # The kept comments verified longest ago that the daily plan asks the site to read (engine/read_ahead.py), after the
 # comments answers would show. 400 a run of the daily job on 13 Oct 2026 (about 26 minutes of its run); 3,000 a day
 # since 14 Oct 2026, when the site took the reads over (each about a tenth of a second of its time). Sized on a copy of
@@ -760,7 +798,13 @@ LIBRARY_VERIFY_DAYS = 30
 # had 10% to spare and a week's outage would cost about 2,200 comments by 22 Nov, ten days about 10,400. At 4,500 a day,
 # with reading ahead's capacity to match (below) and the answers' last two tiers read less often (PLAN_FALLBACK_TIER_DAYS),
 # a ten-day outage loses nothing. It is the plan's list, oldest deadline first; the site reads what Reddit's limits allow.
-LIBRARY_VERIFY_READS = 4500
+#
+# 0 since 30 Nov 2026 (Noemi's decision, the 80/20 round: stop the blanket re-read, and no trickle): no kept comment is
+# read again for its own sake. A kept comment is read when an answer is about to show it (the plan's shown quotes, or at
+# answer time), and one found edited is read again until a deploy keeps what it still says (outside this budget, as
+# before). About 4,500 reads a day freed. PROPOSED (her decision, built by the WS-2 builder; 1,000 would be the trickle
+# she was offered).
+LIBRARY_VERIFY_READS = 0
 # A kept comment verified within this many days isn't read again by that pass (the comments answers show still are,
 # daily): with a library smaller than its budget, it doesn't spend reads verifying again what is a few days old.
 LIBRARY_VERIFY_AGAIN_DAYS = 7
@@ -779,7 +823,10 @@ LIBRARY_UNREADABLE_LAPSE_DAYS = 7
 # again every READ_AHEAD_AGAIN_HOURS (25 Oct 2026, the review's option (h); about 1,260 reads a day freed). A quote still
 # needs a passing check from the last 48 hours to be shown: one that has none is checked at answer time, as for any quote
 # not read ahead. The first two tiers (shown, next in line) are unchanged.
-PLAN_FALLBACK_TIER_DAYS = 5
+# None since 30 Nov 2026 (Noemi's decision, the 80/20 round: read ahead only the quotes answers show, READ_AHEAD_TIERS):
+# the plan lists no fallback, and each such quote is checked as its answer is made. PROPOSED (built by the WS-2
+# builder).
+PLAN_FALLBACK_TIER_DAYS = None
 # LIVE_CHECK_ROUNDS (3), how many times an answer was written again after the live check dropped comments, is gone
 # (12 Oct 2026): an answer written after the third round was shown with its new quotes unchecked. It is now written
 # again until every quote it shows has passed (engine.pipeline._check_live).
@@ -2338,11 +2385,11 @@ ON_DEMAND_QUEUE_FRESH_SECONDS = 60
 # picks: the daily pre-check lists them, at most ON_DEMAND_BACKFILL_CANDIDATES product types), in an order seeded by the
 # day they were listed, never one read in the last ON_DEMAND_READ_AGAIN_DAYS. Visitors always come first, and backfill
 # never takes what they need:
-# - visitors' first ON_DEMAND_GUARD_FREE_SECONDS of the month (the month's time before the doubling) never wait for the
-#   free-tier guard, and backfill's seconds never count against them;
+# - visitors' first ON_DEMAND_GUARD_FREE_SECONDS of the month (until 30 Nov 2026 the month's time before the doubling)
+#   never wait for the free-tier guard, and backfill's seconds never count against them;
 # - backfill reads for at most ON_DEMAND_BACKFILL_SECONDS a month (half the month, and never into visitors' first
-#   50,000: its last read starts only while a whole run, ON_DEMAND_LEASE_MINUTES, still fits), paced evenly: never more
-#   than its share of the days gone, so a busy end of month still has room;
+#   ON_DEMAND_GUARD_FREE_SECONDS: its last read starts only while a whole run, ON_DEMAND_LEASE_MINUTES, still fits),
+#   paced evenly: never more than its share of the days gone, so a busy end of month still has room;
 # - it starts only while the day's Gemini calls leave enough for ON_DEMAND_BACKFILL_VISITOR_REQUESTS visitors' requests
 #   as well as its own;
 # - it stops while the bundle holds ON_DEMAND_BACKFILL_BUNDLE_THREADS threads or more not baked in yet (half the bundle's
@@ -2355,7 +2402,13 @@ ON_DEMAND_QUEUE_FRESH_SECONDS = 60
 # first seconds, all reading for ON_DEMAND_GUARD_REST_HOURS (never past the month's end). Fix round, 6 Nov 2026 (the
 # cost review): each try starts the paid job, so a failed reading no longer rests reading only an hour, and backfill
 # tries again a day later, not 6 hours.
-ON_DEMAND_GUARD_FREE_SECONDS = 50_000
+# 15,000 since 30 Nov 2026 (Claude's call, the 80/20 round; was 50,000): visitors used about 3,300 seconds of reading in
+# November, and what was left of their 50,000 (46,629 seconds on 30 Nov, the upkeep audit), held back in the guard's
+# projection, blocked December's backfill. 15,000 is still four times what they used: the guard holds back about 11,600
+# seconds for them where it held about 46,600, so about 35,000 more seconds of the month fit its projection. It costs
+# nothing unless visitors really ask that much, and every read past it still asks the guard. Backfill's share,
+# ON_DEMAND_BACKFILL_SECONDS below, is then half the month, 46,000 (42,000 until then). PROPOSED.
+ON_DEMAND_GUARD_FREE_SECONDS = 15_000
 ON_DEMAND_BACKFILL_SECONDS = min(ON_DEMAND_MONTH_SECONDS // 2, ON_DEMAND_MONTH_SECONDS - ON_DEMAND_GUARD_FREE_SECONDS)
 ON_DEMAND_BACKFILL_VISITOR_REQUESTS = 20
 ON_DEMAND_BACKFILL_BUNDLE_THREADS = 150

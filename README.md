@@ -40,10 +40,9 @@ return a full top three, and no logged run has shown a quote that fails the word
 
 Threads come from the Arctic Shift archive (2,500 of them, about half from its published history files) and Bright
 Data (126); the first 20 came through the Parse reddit.com API. These are third-party services; the project does not
-use Reddit's Data API. Every comment the library keeps is read again on Reddit's own embed page at least every 30 days,
-and a quote is shown only with a passing check from the last 48 hours, so deleted, removed and edited comments drop
-out. Reddit text stays off this repository; only links, ids and labels
-are tracked here.
+use Reddit's Data API. A quote is shown only with a passing check on Reddit’s own embed page from the last 48 hours,
+so a deleted, removed or edited comment is never quoted. Reddit text stays off this repository; only links, ids and
+labels are tracked here.
 
 ## Run it locally
 

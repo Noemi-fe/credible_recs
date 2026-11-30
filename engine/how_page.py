@@ -178,6 +178,10 @@ PUBLIC_SITE = ("<p>To stop anyone flooding the site, our server counts each addr
                "memory only: it never writes them down.</p>")
 # A product sold only outside the UK (Noemi, 15 Oct 2026, evening) stays in answers with this note; an example day.
 NOT_IN_UK_EXAMPLE_DAY = "15 Oct 2026"
+# Her promise (Noemi's decision 4 of 30 Nov 2026, the 80/20 round): a writer who would like a comment we quote taken out
+# writes to this address, and it is removed. Plain text on purpose, with no link, as she wrote it; filled in here because
+# the template holds no digits.
+REMOVAL_CONTACT = "n.ferrarese20 [at] gmail.com"
 
 # On-demand reading (14 Oct 2026; wording decided by Claude): on the live site, a request about a product we haven't
 # read about yet is noted for the reading job (engine/on_demand.py). The page says so only where it happens.
@@ -304,6 +308,7 @@ def page(metrics_path: Path = METRICS_FILE, counter: str = "", public: bool = Fa
         "page_link_example": answer.PRODUCT_LINK.format(shop="John Lewis"),
         # A product sold only outside the UK (Noemi, 15 Oct 2026, evening): shown with this note, not left out.
         "not_in_uk_example": answer.AVAILABILITY_NOT_IN_UK.format(date=NOT_IN_UK_EXAMPLE_DAY),
+        "removal_contact": REMOVAL_CONTACT,  # her promise to take a comment out (30 Nov 2026): plain text, no link
     }
     return fill(TEMPLATE.read_text(encoding="utf-8"), texts, slots)
 

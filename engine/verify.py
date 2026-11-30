@@ -12,54 +12,63 @@ read says (outcome):
     changed     it is there, but a quote is no longer found: it was edited
     unreadable  the embed page showed no comment ("Not supported comment", about 1 kept comment in 20 on 13 Oct 2026)
 
-The rule (config.LIBRARY_VERIFY_DAYS, 30 days, within Noemi's "about 37 days"). A kept comment that is
+The rule. A kept comment that is
 - found deleted or removed becomes a stub, as Reddit shows it ("[deleted]" or "[removed]", no writer);
-- found edited, or not verified within LIBRARY_VERIFY_DAYS (counted from its last passing read; for a comment never
-  verified, from the day the thread was read from the archive), keeps only its shape ("not_kept": no words, no writer;
-  what it named is kept as the thread's other dropped comments' is, since it may well still be on Reddit);
+- found edited keeps only its shape ("not_kept": no words, no writer; what it named is kept as the thread's other
+  dropped comments' is, since it may well still be on Reddit), or what it still says (below);
 and in every case it loses its mentions: each item of the extraction pointing to it (product mentions, notes, care
 tips, agreements) is removed from the extraction file, so none of its words stays anywhere in the library. An
 unreadable page proves nothing either way: the comment just isn't verified by it (the pre-check verifies those answers
-show through Bright Data instead: Noemi's "Use Bright Data" decision), and its words go only when the deadline passes.
-So a page Reddit redesigns can never wipe the library in one go. Since 25 Oct 2026 (the review docs/verify-bfs-2026-10-25.md,
-option (i)) a second unreadable read, at least config.LIBRARY_UNREADABLE_LAPSE_DAYS (7) after the first with no passing read
-between, makes the comment lapse at the next deploy as an expired one does, instead of holding a read every 10 days (every
-40 hours when an answer uses it) until its deadline: such a page is probably a comment gone from Reddit (Ledger.lapsed).
+show through Bright Data instead: Noemi's "Use Bright Data" decision). So a page Reddit redesigns can never wipe the
+library in one go.
+No age lapse since 30 Nov 2026 (Noemi's decision, the 80/20 round; config.LIBRARY_VERIFY_AGE_LAPSE): a kept comment is
+never dropped for not being re-read. Until then one not verified within config.LIBRARY_VERIFY_DAYS (30 days, counted
+from its last passing read; for a comment never verified, from the day the thread was read from the archive) kept only
+its shape, as an edited one does ("expired"); the switch brings that back. A quote is still shown only with a passing
+check from the last 48 hours (engine/live_check.py), so a comment its writer deleted is never shown either way.
+Since 25 Oct 2026 (the review docs/verify-bfs-2026-10-25.md, option (i)) a second unreadable read, at least
+config.LIBRARY_UNREADABLE_LAPSE_DAYS (7) after the first with no passing read between, makes the comment lapse at the
+next deploy, keeping only its shape, instead of holding a read every 10 days (every 40 hours when an answer uses it)
+until its deadline: such a page is probably a comment gone from Reddit (Ledger.lapsed). That stays after 30 Nov 2026:
+it is what a check found, not an age.
 
 Edited comments keep what still verifies (Noemi's decision 3 of 15 Oct 2026). A comment found edited keeps Reddit's
-current text, and only the items whose quotes are still found in it word for word (and that the extraction's checks
-kept before); the rest go, as before. Its current text is the one a read showed, never words from anywhere else: the
-text of the read that found it edited, or of a newer read, as this machine's checks or the bucket's bundle hold it
-(`reads`: the site's reads of the last 48 hours, which deploy.sh fetches next to the record and deletes once applied).
-Without such a read (none of the last 48 hours, or the record knows a newer one whose text isn't at hand), or with no
-item left, it goes as before. Its verified_at is the read's, so the 30-day deadline counts from it, and its `edited`
-says how the read was made: "embed" (the embed page, whose formatting is read as plain words: answers never widen its
-quotes, engine/answer.py) or "bright_data" (as written). A reply that takes its product from such a comment (refers_to)
-follows the same rule: its item stays only while the comment above keeps an item of the same product (module 4's
-names), so still says it word for word; a comment nothing points to any more loses its words, as slimming would have
-it. The daily plan lists such comments to be read again like answers' comments (every 40 hours, engine/read_ahead.py)
-until a deploy applies them, so a read with their current text is always in the bundle (engine/precheck.py). A read
-whose text holds the very words the library holds, formatting aside (a link's address, bold and italics, punctuation
-and spacing: same_words), isn't an edit at all: it verifies the comment whole, which keeps its words and items (until
-15 Oct 2026 the embed page's formatting was read as spaces, and such reads stay in the bundle for 48 hours).
+current text, and only the items whose quotes are still found in it word for word (and that the extraction's checks kept
+before); the rest go, as before. Its current text is the one a read showed, never words from anywhere else: the text of
+the read that found it edited, or of a newer read, as this machine's checks or the bucket's bundle hold it (`reads`: the
+site's reads of the last 48 hours, which deploy.sh fetches next to the record and deletes once applied). Without such a
+read (none of the last 48 hours, or the record knows a newer one whose text isn't at hand), or with no item left, it
+goes as before. Its verified_at is the read's (a deadline, when there is one, counts from it), and its `edited` says how
+the read was made: "embed" (the embed page, whose formatting is read as plain words: answers never widen its quotes,
+engine/answer.py) or "bright_data" (as written). A reply that takes its product from such a comment (refers_to) follows
+the same rule: its item stays only while the comment above keeps an item of the same product (module 4's names), so
+still says it word for word; a comment nothing points to any more loses its words, as slimming would have it. The daily
+plan lists such comments to be read again like answers' comments (every 40 hours, engine/read_ahead.py) until a deploy
+applies them, so a read with their current text is always in the bundle (engine/precheck.py). A read whose text holds
+the very words the library holds, formatting aside (a link's address, bold and italics, punctuation and spacing:
+same_words), isn't an edit at all: it verifies the comment whole, which keeps its words and items (until 15 Oct 2026 the
+embed page's formatting was read as spaces, and such reads stay in the bundle for 48 hours).
 
 Where the reads come from:
 - the daily pre-check (engine/precheck.py: a Cloud Run job): the comments answers would show, then the kept comments
-  verified longest ago, within config.LIBRARY_VERIFY_READS a day. Since 14 Oct 2026 (the free-tier redesign) the job
-  lists them in its plan and the site reads them over the day (engine/read_ahead.py); the job's next run records what
-  each read said, from the bundle the site shares (each read is in it for 48 hours, a page with no comment included).
+  verified longest ago, within config.LIBRARY_VERIFY_READS a day (0 since 30 Nov 2026, Noemi's decision: no blanket
+  re-read, so a kept comment is read when an answer is about to show it). Since 14 Oct 2026 (the free-tier redesign)
+  the job lists them in its plan and the site reads them over the day (engine/read_ahead.py); the job's next run
+  records what each read said, from the bundle the site shares (each read is in it for 48 hours, a page with no comment
+  included).
   Every read is recorded in the verification record
   (Ledger): each kept comment's latest read (when, and its outcome) and its last pass. Ids, dates and outcomes only,
   never anyone's words, so it outlives the 48-hour checks: it is kept in the live checks' bucket next to their bundle
-  (live_check/verified.json, written again every run, so the bucket's 2-day rule only removes it if the job stops) and
+  (live_check/verified.json, written again every run, the day between two plans included, so the bucket's 2-day rule
+  only removes it if the job stops) and
   on the machine that ran it (.cache/verified.json);
 - the checks made on this machine in the last 48 hours (.cache/live_check: a pre-check run here, or answers' own).
 - the site's reads of the last 48 hours, from the bucket's bundle (15 Oct 2026; `--bundle FILE`): what each read said,
   recorded like this machine's, and the text a comment found edited keeps.
 The library is baked into the site's image when it is deployed from Noemi's computer, so the reads are applied there
 before each deploy (deploy/cloudrun/deploy.sh fetches the bucket's record and bundle): `python -m engine.library
-apply-checks` stamps each passing comment's verified_at and drops what failed or ran out. check-live applies the
-deadline too.
+apply-checks` stamps each passing comment's verified_at and drops what a check found gone, edited or unreadable twice
+(and, with config.LIBRARY_VERIFY_AGE_LAPSE, what ran out). check-live applies the deadline too, when there is one.
 
     python -m engine.library apply-checks [--ledger FILE]... [--checks DIR] [--bundle FILE] [--dry-run] [--library DIR]
 """
@@ -71,7 +80,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from engine.config import LIBRARY_UNREADABLE_LAPSE_DAYS, LIBRARY_VERIFY_DAYS
+from engine.config import LIBRARY_UNREADABLE_LAPSE_DAYS, LIBRARY_VERIFY_AGE_LAPSE, LIBRARY_VERIFY_DAYS
 from engine.extract import Extraction, check_extraction, extracted_dir
 from engine.match_products import known_aliases, same_product
 from engine.models import Thread
@@ -311,16 +320,20 @@ class ApplyResult:
 
 def expired(comment, thread: Thread, now: datetime) -> bool:
     """Whether a kept comment has gone more than LIBRARY_VERIFY_DAYS calendar days without a passing read (a comment
-    never verified: since its thread was read)."""
+    never verified: since its thread was read), with the age lapse on (LIBRARY_VERIFY_AGE_LAPSE): never since 30 Nov
+    2026, Noemi's decision."""
+    if not LIBRARY_VERIFY_AGE_LAPSE:
+        return False
     since = comment.verified_at or thread.collected_at
     return (now.date() - since.date()).days > LIBRARY_VERIFY_DAYS
 
 
 def apply_checks(folder: Path, ledger: Ledger, now: datetime | None = None, dry_run: bool = False,
                  reads=()) -> ApplyResult:
-    """Applies the record's reads to the library's slimmed threads (see the module's docstring), then the deadline.
-    Whole threads (not extracted yet, or gold-set threads) are never touched. With `dry_run`, counts and writes
-    nothing. The thread file is written first, then the extraction, each whole. `reads`: the live checkers
+    """Applies the record's reads to the library's slimmed threads (see the module's docstring), then the deadline when
+    there is one (LIBRARY_VERIFY_AGE_LAPSE: none since 30 Nov 2026). Whole threads (not extracted yet, or gold-set
+    threads) are never touched. With `dry_run`, counts and writes nothing. The thread file is written first, then the
+    extraction, each whole. `reads`: the live checkers
     (engine.live_check.LiveChecker; Reddit is never read here) whose reads of the last 48 hours give a comment found
     edited its current text (this machine's checks, the bucket's bundle: Noemi's decision 3 of 15 Oct 2026); with none,
     such a comment goes as before."""
@@ -353,7 +366,8 @@ def apply_checks(folder: Path, ledger: Ledger, now: datetime | None = None, dry_
                         texts[comment.id] = found
             elif entry is not None and ledger.lapsed(comment.id) and (verified is None or entry.at > verified):
                 drops[comment.id] = "unreadable"  # its page showed no comment twice, a week apart (25 Oct 2026)
-            elif expired(comment.model_copy(update={"verified_at": verified}), thread, now):
+            elif LIBRARY_VERIFY_AGE_LAPSE and expired(comment.model_copy(update={"verified_at": verified}), thread,
+                                                      now):
                 drops[comment.id] = "expired"
         for comment_id in drops:
             stamps.pop(comment_id, None)
@@ -523,8 +537,8 @@ def _applied(thread: Thread, raw: dict, stamps: dict, drops: dict, types,
 
 
 def expire(folder: Path, now: datetime | None = None, dry_run: bool = False) -> ApplyResult:
-    """The deadline alone (check-live runs it): kept comments not verified within LIBRARY_VERIFY_DAYS lose their words
-    and mentions."""
+    """The deadline alone (check-live runs it): with the age lapse on (LIBRARY_VERIFY_AGE_LAPSE), kept comments not
+    verified within LIBRARY_VERIFY_DAYS lose their words and mentions. Off since 30 Nov 2026: nothing goes for age."""
     return apply_checks(folder, Ledger(), now, dry_run)
 
 
@@ -682,12 +696,19 @@ def report(result: ApplyResult) -> str:
              f"Found edited on Reddit: {result.edited} kept Reddit's current text, with the {result.items_after_edit} "
              f"item(s) still found in it word for word.",
              f"Words and mentions dropped: deleted on Reddit: {d.get('deleted', 0)}, removed on Reddit: "
-             f"{d.get('removed', 0)}, edited: {d.get('changed', 0)}, not verified within {LIBRARY_VERIFY_DAYS} days: "
-             f"{d.get('expired', 0)}, unreadable twice, at least {LIBRARY_UNREADABLE_LAPSE_DAYS} days apart: "
-             f"{d.get('unreadable', 0)}, no longer used: {d.get('not used', 0)} (items removed from the extractions: "
-             f"{result.items_removed})."]
+             f"{d.get('removed', 0)}, edited: {d.get('changed', 0)}, {_for_age(d.get('expired', 0))}, unreadable "
+             f"twice, at least {LIBRARY_UNREADABLE_LAPSE_DAYS} days apart: {d.get('unreadable', 0)}, no longer used: "
+             f"{d.get('not used', 0)} (items removed from the extractions: {result.items_removed})."]
     if result.dry_run:
         lines.append("Dry run: nothing written.")
     for thread_id, why in result.problems.items():
         lines.append(f"  not applied, {why}: {thread_id}")
     return "\n".join(lines)
+
+
+def _for_age(expired: int) -> str:
+    """The report's words for the comments dropped for age: none since 30 Nov 2026 (Noemi's decision), unless the age
+    lapse is turned back on (LIBRARY_VERIFY_AGE_LAPSE)."""
+    if LIBRARY_VERIFY_AGE_LAPSE or expired:
+        return f"not verified within {LIBRARY_VERIFY_DAYS} days: {expired}"
+    return "none for age (a kept comment goes only when a check finds it gone, edited or unreadable twice)"

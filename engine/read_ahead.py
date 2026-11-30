@@ -8,17 +8,19 @@ reading's job that was 88% of the jobs' free tier, still short of reads. The sit
 request, and Cloud Scheduler's keep-warm ping asks it every 5 minutes anyway. So the daily job now only works out what
 to read (`python -m engine.precheck --plan`), and the site reads it, a few comments at each ping.
 
-- The plan (live_check/plan.json, in the live checks' bucket, written by the daily job): the comments answers would
-  show or hold next in line, likeliest to be shown first; the comments the slimmed library keeps that are due to be
-  verified (engine/verify.py), longest unverified first; and the checks the job made through Bright Data (comments the
+- The plan (live_check/plan.json, in the live checks' bucket, written by the job: worked out every other day since 30
+  Nov 2026, and written again as it is on the day between, engine.precheck.keep_plan_run): the comments answers would
+  show, likeliest to be shown first (since 30 Nov 2026, Noemi's decision: until then those next in line too); the
+  comments the slimmed library keeps that are due to be verified (engine/verify.py), longest unverified first (none
+  since 30 Nov 2026: config.LIBRARY_VERIFY_READS is 0); and the checks the job made through Bright Data (comments the
   embed page can't show). Links and those checks only. The site asks for its version at most once an hour
   (config.PLAN_RELOAD_SECONDS), downloads it only when it changed, and takes its checks into its folder.
 - At each ping the site reads the plan's comments that are due, in the plan's order: an answer's comment whose last
-  read is config.READ_AHEAD_AGAIN_HOURS old, or that has none, so its check never runs out at 48 hours (the answers' first
-  two tiers: shown and next in line; since 25 Oct 2026 the last two, the products behind the picks and those after them,
-  are listed apart, one day in config.PLAN_FALLBACK_TIER_DAYS, and read when they have no read in the last 48 hours, like
-  a kept comment to verify: about 1,260 reads a day freed, and a quote of theirs that is shown anyway is checked at answer
-  time, as the rule always said); a kept comment
+  read is config.READ_AHEAD_AGAIN_HOURS old, or that has none, so its check never runs out at 48 hours (since 30 Nov
+  2026 the quotes answers show alone, config.READ_AHEAD_TIERS, and any other quote is checked as its answer is made;
+  until then the answers' first two tiers, shown and next in line, and from 25 Oct 2026 the last two, the products
+  behind the picks and those after them, listed apart, one day in config.PLAN_FALLBACK_TIER_DAYS, and read when they
+  had no read in the last 48 hours, like a kept comment to verify: none are listed since 30 Nov 2026); a kept comment
   found edited on Reddit, the same way, until a deploy has applied it (15 Oct 2026, Noemi's decision 3: it keeps
   Reddit's current text and the items still found in it, taken from the bundle, which so always holds a read of it);
   a comment to verify that hasn't been read in the last 48 hours (the job records the read, and lists it again only

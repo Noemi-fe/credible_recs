@@ -133,7 +133,9 @@ def test_the_report_counts_and_never_shows_a_comments_words(tmp_path):
                           now=day(10))
     said = precheck.verify_report(reading)
     assert "9 kept comments" in said and "1 deleted" in said and ZOJI not in said
-    assert f"within {config.LIBRARY_VERIFY_DAYS} days" in said
+    # 30 Nov 2026 (Noemi): no kept comment lapses for age (config.LIBRARY_VERIFY_AGE_LAPSE); until then each was to be
+    # verified within config.LIBRARY_VERIFY_DAYS days.
+    assert "none lapses for age" in said and f"within {config.LIBRARY_VERIFY_DAYS} days" not in said
 
 
 def test_the_record_is_shared_through_the_bucket_and_starts_the_next_run(tmp_path, capsys):
@@ -208,12 +210,14 @@ def test_the_command_refuses_a_verification_budget_that_isnt_a_number(capsys):
 
 # --- The values ---
 
-def test_the_daily_budget_verifies_a_library_of_10000_kept_comments_well_within_the_deadline():
-    # Sized on 13 Oct 2026's slimmed library (about 10,200 kept comments, about 1,150 of them read every day as the
-    # comments answers show): the rest are read at least every LIBRARY_VERIFY_DAYS minus a week of margin.
-    rest = 10_200 - 1_150
-    assert rest / config.LIBRARY_VERIFY_READS <= config.LIBRARY_VERIFY_DAYS - 7
-    assert config.LIBRARY_VERIFY_RETRY_DAYS * 2 < config.LIBRARY_VERIFY_DAYS  # an unreadable page gets two more tries
+def test_no_kept_comment_is_read_for_its_own_sake_and_none_has_a_deadline():
+    # Changed on purpose 30 Nov 2026 (Noemi's decision): no blanket re-read and no age lapse, and a kept comment is
+    # read when an answer is about to show it. Until then the daily budget, sized on 13 Oct 2026's slimmed library
+    # (about 10,200 kept comments, about 1,150 of them read every day as the comments answers show), read the rest at
+    # least every LIBRARY_VERIFY_DAYS minus a week of margin.
+    assert config.LIBRARY_VERIFY_READS == 0 and config.LIBRARY_VERIFY_AGE_LAPSE is False
+    # Should the deadline come back, an unreadable page still gets two more tries within it.
+    assert config.LIBRARY_VERIFY_RETRY_DAYS * 2 < config.LIBRARY_VERIFY_DAYS
 
 
 def test_no_verification_read_starts_after_the_runs_minutes(tmp_path):

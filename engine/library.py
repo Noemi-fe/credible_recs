@@ -42,12 +42,14 @@ Six jobs:
   Gold-set threads and threads not extracted yet stay whole, under the rules above.
 - apply-checks (engine/verify.py): each comment a slimmed thread keeps is verified on Reddit's embed page by the daily
   pre-check (engine/precheck.py, which records each read: when, and what it said); this applies those reads before a
-  deploy: passing comments get their date, and a comment found deleted or edited, or not verified within
-  LIBRARY_VERIFY_DAYS (30), loses its words and its mentions; since Noemi's decision 3 of 15 Oct 2026 one found edited
-  keeps Reddit's current text, as a read of the last 48 hours showed it (this machine's, or the site's from the
-  bucket's bundle, --bundle), and the items still found in it word for word. check-live and refresh never read a
-  slimmed thread again (no Bright Data record, no Parse credit); check-live applies the 30-day deadline to its
-  comments.
+  deploy: passing comments get their date, and a comment found deleted, removed or edited, or unreadable twice a week
+  apart, loses its words and its mentions; since Noemi's decision 3 of 15 Oct 2026 one found edited keeps Reddit's
+  current text, as a read of the last 48 hours showed it (this machine's, or the site's from the bucket's bundle,
+  --bundle), and the items still found in it word for word. Since 30 Nov 2026 (Noemi's decision, the 80/20 round) no
+  kept comment goes for not being re-read (config.LIBRARY_VERIFY_AGE_LAPSE: until then, one not verified within
+  LIBRARY_VERIFY_DAYS, 30, lost its words too). check-live and refresh never read a slimmed thread again (no Bright
+  Data record, no Parse credit); check-live applied the 30-day deadline to its comments, and does again only with that
+  switch on.
 
 What is saved:
 - Threads as fetched, but a deleted or removed comment only as a stub: its status, "[deleted]" or "[removed]"
@@ -107,7 +109,8 @@ Command line:
                                                apply the kept comments' reads on Reddit (the pre-check's record in
                                                FILE, this machine's .cache/verified.json and the checks of the last
                                                48 hours in DIR, .cache/live_check by default, and the site's in the
-                                               bucket's bundle FILE) and the 30-day deadline
+                                               bucket's bundle FILE); the 30-day deadline only with
+                                               config.LIBRARY_VERIFY_AGE_LAPSE (off since 30 Nov 2026)
     python -m engine.library restore-words --backup PATH [--dry-run] [--library DIR] <thread>:<comment> ...
                                                give back their words, from the backup made before slimming (a folder
                                                or its .tgz), to kept comments verification dropped, when Reddit's
@@ -136,6 +139,7 @@ from engine.config import (
     LIBRARY_READER,
     LIBRARY_REFRESH_DAYS,
     LIBRARY_THREADS_PER_PRODUCT,
+    LIBRARY_VERIFY_AGE_LAPSE,
     LIBRARY_VERIFY_DAYS,
     LIVE_CHECK_ALL_DAYS,
     LIVE_CHECK_CREDIT_RESERVE,
@@ -522,8 +526,8 @@ class LiveCheckResult:
     replies_kept: int = 0  # Bright Data: readable replies to replies kept as they were (it never returns them)
     text_removed: list[str] = field(default_factory=list)  # archive threads whose text was removed (retention)
     waiting: int = 0  # threads read from the archive and never checked live, after the run
-    # Slimmed threads (13 Oct 2026): never read again here; their kept comments not verified within
-    # LIBRARY_VERIFY_DAYS lose their words and mentions (engine.verify.expire).
+    # Slimmed threads (13 Oct 2026): never read again here; with LIBRARY_VERIFY_AGE_LAPSE (off since 30 Nov 2026) their
+    # kept comments not verified within LIBRARY_VERIFY_DAYS lose their words and mentions (engine.verify.expire).
     comments_expired: int = 0
 
 
@@ -571,8 +575,10 @@ def check_live(
 
     Slimmed threads (engine/slim.py; Noemi, 13 Oct 2026: "Keep only comments we use") are never read again here, so no
     Bright Data record or Parse credit is spent on them: the comments they keep are verified one by one through Reddit's
-    embed page by the daily pre-check (engine/precheck.py, engine/verify.py). Their retention is per comment: a kept
-    comment not verified within LIBRARY_VERIFY_DAYS (30) loses its words and its mentions (engine.verify.expire).
+    embed page by the daily pre-check (engine/precheck.py, engine/verify.py). Their retention is per comment: since 30
+    Nov 2026 (Noemi's decision) a kept comment goes only when a check finds it gone, edited or unreadable twice (applied
+    at a deploy); with LIBRARY_VERIFY_AGE_LAPSE on, one not verified within LIBRARY_VERIFY_DAYS (30) loses its words and
+    its mentions here too (engine.verify.expire).
     """
     now = now or datetime.now(UTC)
     if reader is None:
@@ -596,7 +602,7 @@ def check_live(
             result.text_removed.append(thread.id)
         if thread.read_from == "arctic_shift" and thread.last_checked_live() is None:
             result.waiting += 1
-    if ARCHIVE_TEXT_RETENTION:
+    if ARCHIVE_TEXT_RETENTION and LIBRARY_VERIFY_AGE_LAPSE:  # no kept comment goes for age since 30 Nov 2026
         from engine.verify import expire  # here: engine.verify reads the library through engine.slim
 
         result.comments_expired = expire(folder, now).dropped.get("expired", 0)
