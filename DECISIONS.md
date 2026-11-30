@@ -2721,3 +2721,11 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   failed (2 min 52 s): the three known of 30 Nov, and E0's test_the_default_results_path_is_ignored_by_git, which fails
   here only because this worktree's data/eval is a link to the main checkout's and git won't look past a link (with the
   link set aside, E0's 32 tests pass).
+- 30 Nov 2026 (Claude, the orchestrator, on the same branch; not pushed, not merged, not deployed): the one flaw the
+  builder left, Bright Data's memory (live_check/bright_data.json, the threads it couldn't read lately), fixed as the
+  verification record was. A failed read of it from the bucket (a failed call, a timeout, no access token) looked like
+  "none yet", so the run wrote back only the troubles it met itself and the threads the bucket's remembered were asked
+  again, each costing records (never a quote: a gone post's comments still fail their checks). load_bright_data_memory
+  now tells the two apart (Bucket.lookup, then that version read), and save_bright_data_memory never writes over the
+  bucket's when it couldn't be read, and says so. Three tests in engine/tests/test_precheck_bright_data_memory.py, all
+  failing before the fix. The whole suite under the heavy lock: 7,586 passed and 4 failed (the same four as above).

@@ -12,6 +12,7 @@ Made-up threads, pages and Google: no test reaches the network.
 
 import json
 from datetime import timedelta
+from types import SimpleNamespace
 
 from engine import config, precheck
 from engine.bright_data import BrightDataError
@@ -21,6 +22,7 @@ from engine.tests.fake_google import FakeGoogle
 from engine.tests.test_live_check import Clock
 from engine.tests.test_precheck import COMMENTS, REQUEST, library
 from engine.tests.test_precheck_bright_data import EmbedPage, FakeBrightData, live_checker, url_of
+from engine.tests.test_upkeep_8020_review import ReadsFail, minutes_go_by
 
 BUCKET = "credible-test-checks"
 MEMORY = f"live_check/{precheck.BRIGHT_DATA_MEMORY_NAME}"
@@ -192,3 +194,63 @@ def test_the_records_stay_within_their_sums_and_a_failure_costs_nothing_more_for
     assert 31 * config.PRECHECK_BRIGHT_DATA_RECORDS <= config.BRIGHT_DATA_MONTHLY_RECORDS / 5
     assert config.PRECHECK_BRIGHT_DATA_SKIP_DAYS >= 7
     assert config.PRECHECK_BRIGHT_DATA_GONE_DAYS >= config.LIBRARY_VERIFY_DAYS
+
+
+# --- A memory the bucket couldn't give (30 Nov 2026, the review of the 80/20 round) ---
+# As with the verification record (engine.precheck.read_record): a failed read of the bucket's memory (a failed call, a
+# timeout, no access token) looked like "there is none yet", so the run wrote back only the troubles it met itself, and
+# the threads the bucket's remembered were asked again, each costing records. A memory that couldn't be read is now
+# never written over the bucket's.
+
+def a_memory(google, clock):
+    """The bucket's memory before the run: a thread that failed yesterday. Its version and content, as the bucket holds
+    them."""
+    old = precheck.BrightDataMemory({"9old01": precheck.Trouble(clock.now - timedelta(days=1), False, "failed",
+                                                                "crawl_failed")})
+    google.put(BUCKET, MEMORY, old.dumps(clock.now))
+    return google.objects[(BUCKET, MEMORY)]
+
+
+def a_job(tmp_path, request, clock):
+    return SimpleNamespace(bucket=Bucket(BUCKET, request=request, clock=lambda: clock.now.timestamp()),
+                           cache_dir=tmp_path / "live_check")
+
+
+def test_a_memory_the_bucket_couldnt_give_is_never_written_over_it(tmp_path):
+    google, clock = FakeGoogle(buckets=(BUCKET,)), Clock()
+    before = a_memory(google, clock)
+    job = a_job(tmp_path, ReadsFail(google, precheck.BRIGHT_DATA_MEMORY_NAME), clock)
+    memory = precheck.load_bright_data_memory(job)
+    assert memory.entries == {} and memory.unread
+    memory.record("1kett01", clock.now, failed())
+    clock.now += timedelta(minutes=5)  # the bucket's rest after the failed call is over, as in a real run
+    precheck.save_bright_data_memory(job, memory, clock.now)
+    assert google.objects[(BUCKET, MEMORY)] == before
+
+
+def test_with_no_memory_yet_or_one_read_the_run_writes_it(tmp_path):
+    google, clock = FakeGoogle(buckets=(BUCKET,)), Clock()
+    job = a_job(tmp_path, google, clock)
+    memory = precheck.load_bright_data_memory(job)
+    assert not memory.unread  # the bucket answered that there is none: nothing to lose
+    memory.record("1kett01", clock.now, failed())
+    precheck.save_bright_data_memory(job, memory, clock.now)
+    assert set(the_memory(google)) == {"1kett01"}
+    memory = precheck.load_bright_data_memory(job)
+    assert not memory.unread and set(memory.entries) == {"1kett01"}
+    memory.record("1kett02", clock.now, failed())
+    precheck.save_bright_data_memory(job, memory, clock.now)
+    assert set(the_memory(google)) == {"1kett01", "1kett02"}
+
+
+def test_a_plan_day_that_couldnt_read_the_memory_leaves_the_buckets_as_it_was(tmp_path, monkeypatch, capsys):
+    lib, google, clock = library(tmp_path), FakeGoogle(buckets=(BUCKET,)), Clock()
+    before = a_memory(google, clock)
+    unreadable_bundle(google, clock, ["z1aaaa", "d2aaaa"])
+    bright = FakeBrightData(clock, fails_for={"1kett01": failed(), "1kett02": failed()})
+    minutes_go_by(monkeypatch, clock, "load_bright_data_memory", minutes=2)
+    a_plan_run(tmp_path, ReadsFail(google, precheck.BRIGHT_DATA_MEMORY_NAME), clock, lib, bright, "day 1",
+               bright_data_records=100)
+    assert bright.asked  # Bright Data was asked, and couldn't read
+    assert google.objects[(BUCKET, MEMORY)] == before
+    assert "Bright Data's memory couldn't be read" in capsys.readouterr().out

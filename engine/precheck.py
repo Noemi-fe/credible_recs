@@ -622,6 +622,7 @@ class BrightDataMemory:
     def __init__(self, entries: dict[str, Trouble] | None = None):
         self.entries: dict[str, Trouble] = dict(entries or {})
         self.held = bool(self.entries)  # it held entries when it was read: written again even if they all went
+        self.unread = False  # the bucket's couldn't be read: then this one is never written over it (30 Nov 2026)
 
     def lasts(self, trouble: Trouble) -> timedelta:
         return timedelta(days=PRECHECK_BRIGHT_DATA_GONE_DAYS if trouble.gone else PRECHECK_BRIGHT_DATA_SKIP_DAYS)
@@ -686,10 +687,17 @@ def _brief(text) -> str | None:
 
 
 def load_bright_data_memory(checker) -> BrightDataMemory:
-    """The memory from the bucket (the daily job), else from beside this machine's checks (.cache/)."""
+    """The memory from the bucket (the daily job), else from beside this machine's checks (.cache/). Since 30 Nov 2026
+    (the review of the 80/20 round, as read_record does for the verification record) "there is none yet" is told apart
+    from "the bucket couldn't give it" (a failed call, a timeout, no access token): then the run starts with an empty
+    memory and never writes it back (save_bright_data_memory), so the threads the bucket's remembers stay left alone."""
     bucket = getattr(checker, "bucket", None)
     if bucket is not None:
-        return BrightDataMemory.loads(bucket.get(BRIGHT_DATA_MEMORY_NAME))
+        answered, generation = bucket.lookup(BRIGHT_DATA_MEMORY_NAME)
+        data = bucket.get(BRIGHT_DATA_MEMORY_NAME, generation) if answered and generation is not None else None
+        memory = BrightDataMemory.loads(data)
+        memory.unread = not answered or (generation is not None and data is None)
+        return memory
     try:
         return BrightDataMemory.loads((Path(checker.cache_dir).parent / BRIGHT_DATA_MEMORY_NAME).read_bytes())
     except OSError:
@@ -698,12 +706,17 @@ def load_bright_data_memory(checker) -> BrightDataMemory:
 
 def save_bright_data_memory(checker, memory: BrightDataMemory, now: datetime) -> None:
     """The memory written back, its entries over their days left out: to the bucket every run that has any (so the
-    bucket's 2-day rule never removes it while the job runs), else beside this machine's checks."""
+    bucket's 2-day rule never removes it while the job runs), else beside this machine's checks. Never to the bucket
+    when the bucket's couldn't be read (load_bright_data_memory)."""
     memory.prune(now)
     if not memory.entries and not memory.held:
         return
     bucket = getattr(checker, "bucket", None)
     if bucket is not None:
+        if memory.unread:
+            print("Bright Data's memory couldn't be read from the bucket, so it isn't written back this run: the "
+                  "bucket's stays as it was.")
+            return
         bucket.put(BRIGHT_DATA_MEMORY_NAME, memory.dumps(now))
     else:
         local = Path(checker.cache_dir).parent / BRIGHT_DATA_MEMORY_NAME
