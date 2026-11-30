@@ -120,7 +120,8 @@ def test_shown_products_have_a_uk_price_or_where_they_are_sold():
     for name, product_type, amount, shop in PRODUCTS_SOLD_IN_THE_UK:
         entry = find_availability(name, "general", prices, product_type)
         assert entry is not None and entry.available is True and entry.shop == shop, name
-        assert entry.checked_on == ROUND, name
+        # Read again on 30 Nov 2026 (E1a) for some: the same facts, a newer day.
+        assert entry.checked_on in (ROUND, date(2026, 11, 30)), name
         price = find_price(name, "general", prices, "GBP", product_type)
         assert (price.price if price else None) == amount, name
 
@@ -282,7 +283,8 @@ def test_the_second_halfs_products_have_a_uk_price():
     for name, product_type, amount, shop in PRODUCTS_SOLD_IN_THE_UK_2:
         entry = find_availability(name, "general", prices, product_type)
         assert entry is not None and entry.available is True and entry.shop == shop, name
-        assert entry.checked_on == ROUND, name
+        # Read again on 30 Nov 2026 (E1a) for some: the same facts, a newer day.
+        assert entry.checked_on in (ROUND, date(2026, 11, 30)), name
         price = find_price(name, "general", prices, "GBP", product_type)
         assert (price.price if price else None) == amount, name
 
@@ -330,8 +332,8 @@ LINES_SOLD_IN_THE_UK_3 = [
     (["Bosch"], "drill", "Bosch", 87.11, "Bosch DIY UK"),
     (["Western Mountaineering", "WM"], "sleeping bag", "Western Mountaineering", 439.99, "Ultralight Outdoor Gear"),
     (["Enlightened Equipment", "EE"], "sleeping bag", "Enlightened Equipment", 219.99, "Ultralight Outdoor Gear"),
-    (["Big Agnes Copper Spur", "Copper Spur"], "tent", "Big Agnes Copper Spur", 522.45, "Absolute Snow"),
-    (["MSR Hubba Hubba", "Hubba Hubba"], "tent", "MSR Hubba Hubba", 447.95, "Cotswold Outdoor"),
+    (["Big Agnes Copper Spur", "Copper Spur"], "tent", "Big Agnes Copper Spur", 464.95, "Absolute Snow"),  # re-read 30 Nov 2026 (E1a, a Cyber Monday sale price)
+    (["MSR Hubba Hubba", "Hubba Hubba"], "tent", "MSR Hubba Hubba", 475.95, "Cotswold Outdoor"),
     (["Nemo Dragonfly"], "tent", "Nemo Dragonfly", 455.95, "Absolute Snow"),
     (["Bugaboo Donkey"], "stroller", "Bugaboo Donkey", 972.0, "Bugaboo UK"),
     (["Silver Cross"], "stroller", "Silver Cross", 195.0, "Silver Cross"),
@@ -374,7 +376,9 @@ def test_the_new_threads_lines_have_a_uk_from_price():
             assert line is not None and line.brand == brand and line.sells, (name, product_type)
             assert line.range_page and line.range_page in line.sources, (name, product_type)
             assert (line.from_price, line.from_price_shop) == (amount, shop), (name, product_type)
-            assert line.from_price_url in line.sources and line.from_price_checked_on == ROUND, (name, product_type)
+            assert line.from_price_url in line.sources, (name, product_type)
+            # re-read on 30 Nov 2026 (E1a) for some lines
+            assert line.from_price_checked_on in (ROUND, date(2026, 11, 30)), (name, product_type)
 
 
 def test_the_new_threads_products_have_a_uk_price():
@@ -382,7 +386,8 @@ def test_the_new_threads_products_have_a_uk_price():
     for name, product_type, amount, shop in PRODUCTS_SOLD_IN_THE_UK_3:
         entry = find_availability(name, "general", prices, product_type)
         assert entry is not None and entry.available is True and entry.shop == shop, name
-        assert entry.checked_on == ROUND, name
+        # Read again on 30 Nov 2026 (E1a) for some: the same facts, a newer day.
+        assert entry.checked_on in (ROUND, date(2026, 11, 30)), name
         price = find_price(name, "general", prices, "GBP", product_type)
         assert (price.price if price else None) == amount, name
 
@@ -453,7 +458,8 @@ def test_the_finishing_rounds_products_have_a_uk_price():
     for name, product_type, amount, shop in PRODUCTS_SOLD_IN_THE_UK_4:
         entry = find_availability(name, "general", prices, product_type)
         assert entry is not None and entry.available is True and entry.shop == shop, name
-        assert entry.checked_on == ROUND, name
+        # Read again on 30 Nov 2026 (E1a) for some: the same facts, a newer day.
+        assert entry.checked_on in (ROUND, date(2026, 11, 30)), name
         price = find_price(name, "general", prices, "GBP", product_type)
         assert (price.price if price else None) == amount, name
 
