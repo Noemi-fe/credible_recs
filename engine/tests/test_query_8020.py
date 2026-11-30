@@ -389,6 +389,8 @@ def test_their_look_alikes_and_neighbours_stay_as_they_were():
     ("a bike for my 5 year old", "balance bike"),
     ("a sleeping bag for my baby", "baby sleeping bag"),
     ("camera for my front door that records visitors", "video doorbell"),
+    ("a feeder for the garden birds", "bird feeder"),  # a name first, with its owner's word written in the plural
+    ("feeders for the birds", "bird feeder"),
 ])
 def test_an_owner_names_the_product_it_is_for(text, product_type):
     assert routed(text)[0] == "ok" and routed(text)[2] == product_type

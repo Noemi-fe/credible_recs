@@ -1136,7 +1136,9 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
     Y alone, the last first ("a lens for my sony camera" is a camera lens).
     Since 30 Nov 2026 (the 80/20 round): X may be two words ("food dispenser for my cat" is a cat food dispenser, "a
     sleeping bag for my baby" a baby sleeping bag), Y's words in a row are tried too ("camera for my front door that
-    records visitors" is a front door camera), and an owner names X with its own word (OWNER_NAMES)."""
+    records visitors" is a front door camera), and an owner names X with its own word (OWNER_NAMES). Y's last word
+    is tried in the singular too, before any owner's word: "a feeder for the garden birds" is a bird feeder, never a
+    pet's feeder."""
     for m in _REVERSED.finditer(lowered):
         thing, plural, others = m.group(1), m.group(2), m.group(3).split()
         before = re.search(r"\b([a-z][a-z'-]*)\s+$", lowered[:m.start(1)])
@@ -1146,7 +1148,8 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
         runs += [[w] for w in reversed(others)]
         for start, x in things:
             for words in runs:
-                for name in (f"{' '.join(words)} {x}", f"{' '.join(words)} {x}{plural}"):
+                one = words[:-1] + [words[-1][:-1]] if re.search(r"[^s']s$", words[-1]) else words
+                for name in dict.fromkeys(f"{' '.join(w)} {x}{p}" for w in (words, one) for p in ("", plural)):
                     product = _name_of(name)
                     if product is not None:
                         return start, m.end(2), product
