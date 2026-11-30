@@ -298,7 +298,9 @@ The project number is `NUMBER` below (`gcloud projects describe credible-picks -
    (`gcloud run deploy credible-recs --source <bundle> ...`).
 4. The job, on the image the site now runs (create or update), running the plan (14 Oct 2026), allowed to read the
    Bright Data key (when its secret isn't there: no grant, `CREDIBLE_RECS_PRECHECK_BRIGHT_DATA=off` and
-   `--clear-secrets` instead of `--set-secrets`):
+   `--clear-secrets` instead of `--set-secrets`), and told when it was deployed (CREDIBLE_RECS_DEPLOYED_AT, in UTC,
+   since 30 Nov 2026: run it right after the site's deploy, so a plan written before that is worked out again at the
+   next run, as deploy.sh does):
 
        gcloud secrets add-iam-policy-binding bright-data-key --project credible-picks \
            --member serviceAccount:RUNNER --role roles/secretmanager.secretAccessor
@@ -307,7 +309,7 @@ The project number is `NUMBER` below (`gcloud projects describe credible-picks -
        gcloud run jobs deploy credible-recs-precheck --project credible-picks --region europe-west1 --image "$IMAGE" \
            --command python --args=-m,engine.precheck,--plan,--minutes,30 \
            --tasks 1 --max-retries 0 --task-timeout 55m --memory 2Gi --cpu 1 \
-           --set-env-vars CREDIBLE_RECS_LIVE_CACHE_BUCKET=credible-picks-live-checks,CREDIBLE_RECS_ON_DEMAND_BUCKET=credible-picks-on-demand,CREDIBLE_RECS_PRECHECK_BRIGHT_DATA=on,CREDIBLE_RECS_QUERY_MODEL=off \
+           --set-env-vars CREDIBLE_RECS_LIVE_CACHE_BUCKET=credible-picks-live-checks,CREDIBLE_RECS_ON_DEMAND_BUCKET=credible-picks-on-demand,CREDIBLE_RECS_PRECHECK_BRIGHT_DATA=on,CREDIBLE_RECS_QUERY_MODEL=off,CREDIBLE_RECS_DEPLOYED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
            --set-secrets BRIGHT_DATA_API_KEY=bright-data-key:latest
        gcloud run jobs add-iam-policy-binding credible-recs-precheck --project credible-picks --region europe-west1 \
            --member serviceAccount:RUNNER --role roles/run.invoker

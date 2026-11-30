@@ -17,6 +17,8 @@ confirmed each finding. Each test here failed before its fix.
 5. A trickle of kept comments' re-reads (LIBRARY_VERIFY_READS) or the fallback tiers (PLAN_FALLBACK_TIER_DAYS), both
    off now, make lists that are per day, which a day between would only repeat: with either on, the plan is worked out
    every day.
+6. DEPLOY.md's by-hand command for the job left out CREDIBLE_RECS_DEPLOYED_AT, so a deploy made from it would keep a
+   plan written before it.
 
 Made-up threads, pages and Google: no test reads data/ or reaches the network.
 """
@@ -31,6 +33,7 @@ from engine import config, precheck
 from engine.parse_reddit import parse_thread_url
 from engine.tests.fake_google import FakeGoogle
 from engine.tests.test_how_page import EXAMPLE, get_how, text_of
+from engine.tests.test_cloudrun import DEPLOY_SH, _command
 from engine.tests.test_live_check import Clock
 from engine.read_ahead import PLAN_NAME, plan_bytes, read_plan
 from engine.tests.test_pipeline import REQUEST
@@ -299,3 +302,22 @@ def test_the_job_asked_for_a_trickle_works_the_plan_out_on_what_would_be_the_day
     precheck.main(["--plan"])
     precheck.main(["--plan", "--verify", "1000"])
     assert ran == ["kept", 1000]
+
+
+# --- 6. The deploy by hand sets what deploy.sh sets ---
+
+def settings_of(command: str) -> set[str]:
+    """The names a `gcloud ... --set-env-vars` command sets."""
+    values = command.split("--set-env-vars", 1)[1].split()[0]
+    return set(re.findall(r"(CREDIBLE_RECS_[A-Z_]+)=", values))
+
+
+def test_deploy_md_sets_the_job_every_setting_deploy_sh_sets_the_deploy_time_included():
+    script = DEPLOY_SH.read_text(encoding="utf-8")
+    by_script = settings_of(_command(script, '$GCLOUD run jobs deploy "$JOB"'))
+    on_demand = script.split("ON_DEMAND_PRECHECK_VARS=", 1)[1].split("\n")[0]  # added to the job's when it is on
+    by_script |= set(re.findall(r"(CREDIBLE_RECS_[A-Z_]+)=", on_demand))
+    by_hand = settings_of(_command((DEPLOY_SH.parent / "DEPLOY.md").read_text(encoding="utf-8"),
+                                   "gcloud run jobs deploy credible-recs-precheck"))
+    assert "CREDIBLE_RECS_DEPLOYED_AT" in by_script
+    assert by_script <= by_hand, by_script - by_hand
