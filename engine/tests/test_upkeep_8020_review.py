@@ -12,6 +12,11 @@ confirmed each finding. Each test here failed before its fix.
    never quoted (until a check finds it gone, its last pass counts for 48 hours).
 3. A comment that lost its words for a page unreadable twice was kept as "expired", so `extract check` said a reply's
    source "wasn't verified on Reddit within 30 days", a rule that no longer runs. It has its own reason now.
+4. On the day between, Bright Data's capped records went to the cheapest threads, not to picks' own quotes first, as
+   on a plan day: the plan now carries each link's rank (its tier, section and first-request flag) to the day between.
+5. A trickle of kept comments' re-reads (LIBRARY_VERIFY_READS) or the fallback tiers (PLAN_FALLBACK_TIER_DAYS), both
+   off now, make lists that are per day, which a day between would only repeat: with either on, the plan is worked out
+   every day.
 
 Made-up threads, pages and Google: no test reads data/ or reaches the network.
 """
@@ -23,9 +28,13 @@ from pathlib import Path
 from urllib.parse import quote as url_quote
 
 from engine import config, precheck
+from engine.parse_reddit import parse_thread_url
 from engine.tests.fake_google import FakeGoogle
 from engine.tests.test_how_page import EXAMPLE, get_how, text_of
 from engine.tests.test_live_check import Clock
+from engine.read_ahead import PLAN_NAME, plan_bytes, read_plan
+from engine.tests.test_pipeline import REQUEST
+from engine.tests.test_precheck import library
 from engine.tests.test_precheck_plan import BUCKET, a_checker, the_plan
 from engine.tests.test_precheck_plan import plan_run as a_plan_run
 from engine.tests.test_verify import day, extraction_of, slimmed_library, thread_of
@@ -207,3 +216,86 @@ def test_a_source_dropped_as_expired_before_30_nov_still_says_the_30_days(tmp_pa
         "dropped": {"s4source": "expired"}})})
     path.write_text(Thread.model_validate(older.model_dump()).model_dump_json(), encoding="utf-8")
     assert f"wasn't verified on Reddit within {config.LIBRARY_VERIFY_DAYS} days" in rejected(root)["s5reply"]
+
+
+# --- 4. The day between ranks Bright Data's reads as the plan day does ---
+
+def bright_data_given(monkeypatch) -> list[list]:
+    """The candidates each run gives Bright Data's step, in order (the step itself does nothing here)."""
+    given = []
+
+    def step(candidates, *args, **kwargs):
+        given.append(list(candidates))
+        return precheck.BrightDataReading(off=True)
+
+    monkeypatch.setattr(precheck, "verify_through_bright_data", step)
+    return given
+
+
+def thread_order(candidates, lib) -> list[str]:
+    """The order Bright Data's step reads their threads in (precheck._value_order, with each thread's cost)."""
+    by_thread = {}
+    for candidate in candidates:
+        by_thread.setdefault(parse_thread_url(candidate.url)[1], []).append(candidate)
+    costs = {post_id: precheck._records_estimate(lib, post_id) for post_id in by_thread}
+    return sorted(by_thread, key=lambda post_id: precheck._value_order(by_thread[post_id], costs[post_id]))
+
+
+def test_the_day_between_gives_bright_data_the_plans_ranking_picks_own_quotes_first(tmp_path, monkeypatch):
+    lib, google, clock = library(tmp_path), FakeGoogle(buckets=(BUCKET,)), Clock()
+    given = bright_data_given(monkeypatch)
+    a_plan_run(tmp_path, google, clock, lib)
+    plan = the_plan(google)
+    clock.now += timedelta(hours=24)
+    assert precheck.keep_plan_run(lib, a_checker(tmp_path, google, clock), plan, bright_data=lambda: None) == 0
+    plan_day, day_between = given
+    rank = lambda c: (c.url, c.tier, c.section, c.first)  # noqa: E731
+    assert {c.section for c in plan_day} == {0, 1}  # a pick's own quotes, and the answer's other quotes
+    assert [rank(c) for c in day_between] == [rank(c) for c in plan_day]
+    assert thread_order(day_between, lib) == thread_order(plan_day, lib)
+    assert the_plan(google).ranks == plan.ranks  # written back with the plan, for the site's next plan read
+
+
+def test_a_plan_keeps_each_links_rank_and_an_older_plan_reads_without_them():
+    when = Clock().now
+    ranked = read_plan(plan_bytes(["https://www.reddit.com/r/Coffee/comments/1kett01/k/c1/",
+                                   "https://www.reddit.com/r/Coffee/comments/1kett01/k/c2/"], [], {}, when,
+                                  ranks=[(0, 0, True), (0, 1, False)]))
+    assert ranked.ranks == ((0, 0, True), (0, 1, False))
+    older = read_plan(plan_bytes(["https://www.reddit.com/r/Coffee/comments/1kett01/k/c1/"], [], {}, when))
+    assert older.ranks == ()
+    mismatched = read_plan(plan_bytes(["https://www.reddit.com/r/Coffee/comments/1kett01/k/c1/"], [], {}, when,
+                                      ranks=[(0, 0, True), (0, 1, False)]))
+    assert mismatched.ranks == () and len(mismatched.answers) == 1  # ranks that don't fit the links are left out
+
+
+# --- 5. A list that is per day needs a plan every day ---
+
+def a_plan_of(hours_ago: float, clock):
+    return read_plan(plan_bytes([], [], {}, clock.now - timedelta(hours=hours_ago)))
+
+
+def test_with_the_fallback_tiers_or_a_trickle_on_the_plan_is_worked_out_every_day(monkeypatch):
+    clock = Clock()
+    yesterdays = a_plan_of(24, clock)
+    assert not precheck.plan_due(yesterdays, clock.now)  # as built: every other day
+    assert precheck.plan_due(yesterdays, clock.now, verify_limit=1_000)  # the trickle she was offered
+    monkeypatch.setattr(precheck, "PLAN_FALLBACK_TIER_DAYS", 5)
+    assert precheck.plan_due(yesterdays, clock.now)
+
+
+def test_the_job_asked_for_a_trickle_works_the_plan_out_on_what_would_be_the_day_between(tmp_path, monkeypatch):
+    google, clock = FakeGoogle(buckets=(BUCKET,)), Clock()
+    ran = []
+    monkeypatch.setattr(precheck, "requests_to_check", lambda: [REQUEST])
+    monkeypatch.setattr(precheck.on_demand, "precheck_types", lambda environ, library_dir: [])
+    monkeypatch.setattr(precheck, "checker_from_env", lambda **settings: a_checker(tmp_path, google, clock))
+    monkeypatch.setattr(precheck.pipeline, "cached_profiles", lambda: None)
+    monkeypatch.setattr(precheck, "bright_data_from_env", lambda *args: None)
+    monkeypatch.setattr(precheck, "plan_run", lambda *args, **kwargs: ran.append(kwargs.get("verify_limit")) or 0)
+    monkeypatch.setattr(precheck, "keep_plan_run", lambda *args, **kwargs: ran.append("kept") or 0)
+    monkeypatch.delenv("CREDIBLE_RECS_DEPLOYED_AT", raising=False)
+    google.put(BUCKET, f"live_check/{PLAN_NAME}", plan_bytes([], [], {}, clock.now - timedelta(hours=24)))
+    precheck.main(["--plan"])
+    precheck.main(["--plan", "--verify", "1000"])
+    assert ran == ["kept", 1000]

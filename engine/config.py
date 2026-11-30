@@ -687,8 +687,10 @@ READ_AHEAD_TIERS = 1
 # quotes. The job still starts every day: on the day between it works nothing out, takes the site's reads into the
 # verification record, writes the record and the plan again as they are (the kept comments found edited listed afresh),
 # so the bucket's 2-day rule never removes them, and runs Bright Data's step on the plan's own links, whose checks last
-# 48 hours and are read again after PRECHECK_BRIGHT_DATA_FRESH_HOURS (engine.precheck.keep_plan_run). A plan written
-# before the last deploy is worked out again at once. 1 is the daily plan of before. The job cost about $1.12 of CPU and
+# 48 hours and are read again after PRECHECK_BRIGHT_DATA_FRESH_HOURS (engine.precheck.keep_plan_run), on the plan's
+# links in the plan day's order (its ranks: a pick's own quotes first). A plan written before the last deploy is worked
+# out again at once, and every plan is while it holds a list that is per day (a trickle of LIBRARY_VERIFY_READS, or
+# PLAN_FALLBACK_TIER_DAYS; both off now). 1 is the daily plan of before. The job cost about $1.12 of CPU and
 # $0.26 of memory a month of the free pot (the upkeep audit of 30 Nov: about 29 minutes of working out and 3 of Bright
 # Data a run), most of it the working out, which now runs every other day. PROPOSED.
 READ_AHEAD_PLAN_DAYS = 2
@@ -804,6 +806,9 @@ LIBRARY_VERIFY_AGE_LAPSE = False
 # answer time), and one found edited is read again until a deploy keeps what it still says (outside this budget, as
 # before). About 4,500 reads a day freed. PROPOSED (her decision, built by the WS-2 builder; 1,000 would be the trickle
 # she was offered).
+# A trickle needs a plan every day: the site reads each listed comment once, so a day between would list the same ones
+# again and verify nothing new. With this above 0 (or `--verify N` given) the job works the plan out daily, as before
+# 30 Nov 2026 (engine.precheck.plan_due; the branch's review, 30 Nov 2026).
 LIBRARY_VERIFY_READS = 0
 # A kept comment verified within this many days isn't read again by that pass (the comments answers show still are,
 # daily): with a library smaller than its budget, it doesn't spend reads verifying again what is a few days old.
@@ -825,7 +830,8 @@ LIBRARY_UNREADABLE_LAPSE_DAYS = 7
 # not read ahead. The first two tiers (shown, next in line) are unchanged.
 # None since 30 Nov 2026 (Noemi's decision, the 80/20 round: read ahead only the quotes answers show, READ_AHEAD_TIERS):
 # the plan lists no fallback, and each such quote is checked as its answer is made. PROPOSED (built by the WS-2
-# builder).
+# builder). Its lists are per day (each comment on its day), so with it set again the job works the plan out every day,
+# as before 30 Nov 2026 (engine.precheck.plan_due; the branch's review, 30 Nov 2026).
 PLAN_FALLBACK_TIER_DAYS = None
 # LIVE_CHECK_ROUNDS (3), how many times an answer was written again after the live check dropped comments, is gone
 # (12 Oct 2026): an answer written after the third round was shown with its new quotes unchecked. It is now written

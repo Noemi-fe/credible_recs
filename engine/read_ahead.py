@@ -84,13 +84,19 @@ class Plan:
     # site reads a listed one that has no read in the last 48 hours, as it does a kept comment to verify. Empty in an
     # older plan, which lists every tier among the answers'.
     fallback: tuple[str, ...] = ()
+    # Each answer link's rank, in the same order (30 Nov 2026, the review of the 80/20 round): its tier, its section (0
+    # a pick's own quote, 1 the answer's others) and whether it is a first request's (engine.precheck.Candidate), so the
+    # day between gives Bright Data's capped records to the same threads first as the plan day. The site doesn't use
+    # them. Empty in an older plan.
+    ranks: tuple[tuple[int, int, bool], ...] = ()
 
 
 def plan_bytes(answers: list[str], verify: list[str], checks: dict, now: datetime, edited: list[str] = (),
-               fallback: list[str] = ()) -> bytes:
+               fallback: list[str] = (), ranks: list[tuple[int, int, bool]] = ()) -> bytes:
     """A plan as the job writes it to the bucket."""
     return json.dumps({"written_at": now.isoformat(), "answers": list(answers), "verify": list(verify),
-                       "checks": checks, "edited": list(edited), "fallback": list(fallback)},
+                       "checks": checks, "edited": list(edited), "fallback": list(fallback),
+                       "ranks": [[tier, section, int(first)] for tier, section, first in ranks]},
                       ensure_ascii=False).encode("utf-8")
 
 
@@ -102,12 +108,29 @@ def read_plan(data: bytes | None) -> Plan | None:
         answers, verify, checks = raw["answers"], raw["verify"], raw.get("checks") or {}
         edited = raw.get("edited") or []
         fallback = raw.get("fallback") or []
+        ranks = raw.get("ranks") or []
     except (TypeError, ValueError, KeyError, AttributeError):
         return None
-    if not all(isinstance(items, list) for items in (answers, verify, edited, fallback)) or not isinstance(checks, dict):
+    lists = (answers, verify, edited, fallback, ranks)
+    if not all(isinstance(items, list) for items in lists) or not isinstance(checks, dict):
         return None
     links = lambda items: tuple(i for i in items if isinstance(i, str) and _COMMENT_LINK.match(i))
-    return Plan(written_at, links(answers), links(verify), checks, links(edited), links(fallback))
+    return Plan(written_at, links(answers), links(verify), checks, links(edited), links(fallback),
+                _ranks(answers, ranks))
+
+
+def _ranks(answers: list, ranks: list) -> tuple[tuple[int, int, bool], ...]:
+    """The answer links' ranks, those of the links kept: none unless the plan gives one for every link, each three
+    whole numbers (an older plan has none, and ranks that don't line up with the links are no use)."""
+    if len(ranks) != len(answers):
+        return ()
+    kept = []
+    for link, rank in zip(answers, ranks):
+        if not (isinstance(rank, list) and len(rank) == 3 and all(type(n) is int for n in rank)):
+            return ()
+        if isinstance(link, str) and _COMMENT_LINK.match(link):
+            kept.append((rank[0], rank[1], bool(rank[2])))
+    return tuple(kept)
 
 
 @dataclass

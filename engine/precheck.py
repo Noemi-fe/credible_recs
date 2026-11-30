@@ -1421,6 +1421,8 @@ def plan_run(requests: list[str], library_dir: Path, checker, profiles, dry_run:
     # quotes answers show alone, and any other quote is checked as its answer is made. With PLAN_FALLBACK_TIER_DAYS set
     # (25 Oct to 30 Nov 2026) the tiers behind them were listed one day in that many each.
     answers = [c.url for c in found.candidates if c.tier < READ_AHEAD_TIERS]
+    # Each one's rank, for the day between's Bright Data step (30 Nov 2026, the review: Plan.ranks).
+    ranks = [(c.tier, c.section, c.first) for c in found.candidates if c.tier < READ_AHEAD_TIERS]
     fallback = [c.url for c in found.candidates
                 if c.tier >= READ_AHEAD_TIERS and fallback_due(c.comment_id, now.date())]
     verify = [c.url for c in due.chosen]
@@ -1435,7 +1437,7 @@ def plan_run(requests: list[str], library_dir: Path, checker, profiles, dry_run:
             if note:
                 print(note)
         written = bucket.put(PLAN_NAME, plan_bytes(answers, verify, checker.checks_made("bright_data"), now, edited,
-                                                   fallback))
+                                                   fallback, ranks))
         # On-demand reading's backfill (6 Nov 2026): the thin answers listed in its queue, and one queued when it is due
         # (engine.on_demand.precheck_backfill; nothing without its bucket). The site's keep-warm ping starts the job.
         queued = on_demand.precheck_backfill(os.environ, found.thin, now)
@@ -1455,7 +1457,8 @@ def plan_run(requests: list[str], library_dir: Path, checker, profiles, dry_run:
         remember()  # every run: so the bucket's 2-day rule never removes it while the job runs daily
     print(bright_data_report(through))
     if not dry_run and through.read:
-        bucket.put(PLAN_NAME, plan_bytes(answers, verify, checker.checks_made("bright_data"), now, edited, fallback))
+        bucket.put(PLAN_NAME, plan_bytes(answers, verify, checker.checks_made("bright_data"), now, edited, fallback,
+                                         ranks))
     if bucket.problems:
         print(f"The bucket failed {bucket.problems} time(s) (said above).")
     return 0
@@ -1519,12 +1522,16 @@ def deployed_at(environ=os.environ) -> datetime | None:
     return at if at is None or at.tzinfo else at.replace(tzinfo=UTC)
 
 
-def plan_due(plan: Plan | None, now: datetime, deployed_at: datetime | None = None) -> bool:
+def plan_due(plan: Plan | None, now: datetime, deployed_at: datetime | None = None,
+             verify_limit: int = LIBRARY_VERIFY_READS) -> bool:
     """Whether the job works the plan out today: when there is none in the bucket (or none it can read), when the one
     there was written before the last deploy (the library or the code changed), or when it is READ_AHEAD_PLAN_DAYS days
     old less half a day (the job starts at 4 am UK time, so a day is 23 to 25 hours across the clock changes and two
-    days 47 to 49). The quotes it lists are read again every READ_AHEAD_AGAIN_HOURS however old it is."""
-    if plan is None:
+    days 47 to 49). The quotes it lists are read again every READ_AHEAD_AGAIN_HOURS however old it is. Every day, as
+    before 30 Nov 2026, while the plan holds a list that is per day (the review of the 80/20 round): kept comments to
+    verify (`verify_limit`, a trickle; none since 30 Nov 2026), which the site reads once each, or the fallback tiers'
+    comments of the day (PLAN_FALLBACK_TIER_DAYS; off since 30 Nov 2026). A day between would only list them again."""
+    if plan is None or verify_limit > 0 or PLAN_FALLBACK_TIER_DAYS:
         return True
     written = plan.written_at if plan.written_at.tzinfo else plan.written_at.replace(tzinfo=UTC)
     if deployed_at is not None and written < deployed_at:
@@ -1542,9 +1549,10 @@ def keep_plan_run(library_dir: Path, checker, plan: Plan, minutes: float | None 
     came), and with the kept comments found edited listed afresh from the record (a daily plan's list), so one the site
     found edited since is read again from today, not the next plan day, when its read may have run out. Then the Bright
     Data step runs as on any day, since its checks assume a run a day (a check lasts 48 hours and is read again after
-    PRECHECK_BRIGHT_DATA_FRESH_HOURS) and its records are capped a run: on the plan's own links, the cheapest threads
-    for the comments they verify first, then in the plan's order, starting nothing `minutes` after the run started;
-    Bright Data's memory is written back, and the plan again with the step's checks. On-demand reading's list of thin
+    PRECHECK_BRIGHT_DATA_FRESH_HOURS) and its records are capped a run: on the plan's own links, in the plan day's order
+    (Plan.ranks, since the branch's review of 30 Nov 2026: a pick's own quotes first, then the cheapest threads for the
+    comments they verify, then the plan's order), starting nothing `minutes` after the run started; Bright Data's
+    memory is written back, and the plan again with the step's checks and its ranks. On-demand reading's list of thin
     answers (backfill, on_demand.precheck_backfill) stays as the last plan run left it: the site's keep-warm ping queues
     from it as before, and its day only seeds backfill's order. 2 without a bucket."""
     bucket = getattr(checker, "bucket", None)
@@ -1567,7 +1575,8 @@ def keep_plan_run(library_dir: Path, checker, plan: Plan, minutes: float | None 
         shown = {_comment_of(url) for url in plan.answers}
         edited = tuple(c.url for c in due_for_verification(kept, ledger, now, 0, exclude=shown).edited)
         note = record_note(write_record(checker, record, kept, now))
-    written = bucket.put(PLAN_NAME, plan_bytes(plan.answers, plan.verify, {}, plan.written_at, edited, plan.fallback))
+    written = bucket.put(PLAN_NAME, plan_bytes(plan.answers, plan.verify, {}, plan.written_at, edited, plan.fallback,
+                                               plan.ranks))
     written_at = plan.written_at if plan.written_at.tzinfo else plan.written_at.replace(tzinfo=UTC)
     print(f"Plan for the site kept, written {(now - written_at).total_seconds() / 3600:.0f} hours ago: "
           f"{len(plan.answers):,} comments answers show, worked out again every {READ_AHEAD_PLAN_DAYS} days; "
@@ -1580,7 +1589,13 @@ def keep_plan_run(library_dir: Path, checker, plan: Plan, minutes: float | None 
         print("The plan couldn't be written again: the bucket keeps it 2 days, and the next run works it out again.")
     memory = load_bright_data_memory(checker)
     remember = lambda: save_bright_data_memory(checker, memory, now)  # noqa: E731
-    links = [Candidate(url, _comment_of(url), (), 0, 0, number, 0) for number, url in enumerate(plan.answers)]
+    # Each link at the rank the plan day gave it (Plan.ranks: tier, section, first request; 30 Nov 2026, the review),
+    # so Bright Data's capped records go to the same threads first: a pick's own quotes before the cheapest threads.
+    # Its place in the plan stands for the rest of its order (the plan lists them likeliest first). An older plan has
+    # no ranks: each link then counts as a pick's own quote, in the plan's order.
+    ranks = plan.ranks if len(plan.ranks) == len(plan.answers) else ((0, 0, False),) * len(plan.answers)
+    links = [Candidate(url, _comment_of(url), (), tier, section, number, 0, first)
+             for number, (url, (tier, section, first)) in enumerate(zip(plan.answers, ranks))]
     through = verify_through_bright_data(links, checker, bright_data, library_dir, max_records=bright_data_records,
                                          max_threads=bright_data_threads,
                                          until=None if minutes is None else now + timedelta(minutes=minutes),
@@ -1590,7 +1605,7 @@ def keep_plan_run(library_dir: Path, checker, plan: Plan, minutes: float | None 
     print(bright_data_report(through))
     if through.read:
         bucket.put(PLAN_NAME, plan_bytes(plan.answers, plan.verify, checker.checks_made("bright_data"),
-                                         plan.written_at, edited, plan.fallback))
+                                         plan.written_at, edited, plan.fallback, plan.ranks))
     if bucket.problems:
         print(f"The bucket failed {bucket.problems} time(s) (said above).")
     return 0
@@ -1621,7 +1636,8 @@ def main(argv: list[str]) -> int:
         # Worked out every other day since 30 Nov 2026 (plan_due); a dry run always works it out, and writes nothing.
         current = read_plan(bucket.get(PLAN_NAME)) if bucket is not None and not dry_run else None
         minutes = minutes if "--minutes" in argv else PRECHECK_PLAN_MINUTES
-        if current is not None and not plan_due(current, checker.now(), deployed_at(os.environ)):
+        verify_limit = verify.get("verify_limit", LIBRARY_VERIFY_READS)
+        if current is not None and not plan_due(current, checker.now(), deployed_at(os.environ), verify_limit):
             return keep_plan_run(DEFAULT_LIBRARY_DIR, checker, current, minutes=minutes,
                                  bright_data=bright_data_from_env())
         return plan_run(requests, DEFAULT_LIBRARY_DIR, checker, pipeline.cached_profiles(),
