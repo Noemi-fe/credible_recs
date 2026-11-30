@@ -299,3 +299,42 @@ def test_the_snapshot_holds_every_demo_and_example_request_of_30_november():
 @pytest.mark.parametrize("text", sorted(DEMO_ROUTES))
 def test_a_demo_or_example_request_routes_exactly_as_before(text):
     assert routed(text) == DEMO_ROUTES[text]
+
+
+# --- Comfort and wellbeing kinds (D8; her answer of 30 Nov 2026, "we are not a pharmacist": comfort items in, devices
+# that measure or treat a condition stay refused). A commit of their own, marked D8. ---
+
+D8_KINDS = {"heating pad": ("general", "home"), "knee brace": ("general", "fitness"), "sleep mask": ("general", "home"),
+            "posture corrector": ("general", "fitness")}
+
+
+def test_each_comfort_kind_sits_in_a_department_she_has_and_reads_only_communities_she_has_decided():
+    entries = {entry["name"]: entry for entry in MORE_PRODUCT_TYPES}
+    for name, (category, department) in D8_KINDS.items():
+        entry = entries[name]
+        assert (entry["category"], entry.get("department")) == (category, department), name
+        assert entry["subreddits"] and set(entry["subreddits"]) <= set(SUBREDDITS[category]), name
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("heating pad for back pain", "heating pad"),
+    ("knee brace for running", "knee brace"),
+    ("posture corrector", "posture corrector"),
+    ("eye mask for sleeping", "sleep mask"),
+    ("a wellness ring that tracks my sleep", "smart ring"),
+])
+def test_a_comfort_or_wellbeing_product_is_found(text, product_type):
+    assert routed(text)[0] == "ok" and routed(text)[2] == product_type
+
+
+def test_an_under_eye_mask_is_still_skincare():
+    # The sleep mask's "eye mask" sits inside these names, the eye cream's: the longer name wins.
+    assert routed("under eye mask for puffiness")[2] == "eye cream"
+    assert routed("hydrogel eye masks")[2] == "eye cream"
+
+
+@pytest.mark.parametrize("text", ["eye mask for puffiness", "eye masks for dark circles", "collagen eye masks",
+                                  "heated eye mask for dry eyes"])
+def test_an_eye_mask_for_the_skin_or_the_eyes_is_no_sleep_mask(text):
+    assert routed(text)[2] != "sleep mask"
+    assert routed("silk eye mask")[2] == routed("eye mask for flights")[2] == "sleep mask"

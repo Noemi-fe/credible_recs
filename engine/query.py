@@ -280,7 +280,9 @@ NAMES_ADDED_30_NOV = {
               'dark spot serum', 'dark spot corrector', 'glow serum', 'vit c serum'),
     'toner': ('toning lotion', 'astringent', 'face tonic', 'facial tonic', 'toning water', 'witch hazel'),
     'eye cream': ('eye gel', 'eye contour', 'eye balm', 'eye moisturiser', 'eye moisturizer',
-                  'eye lotion', 'dark circle cream', 'dark circles cream', 'eye bag cream'),
+                  'eye lotion', 'dark circle cream', 'dark circles cream', 'eye bag cream',
+                  # under-eye patches are skincare: the sleep mask's "eye mask" sits inside these (D8)
+                  'under eye mask', 'under-eye mask', 'hydrogel eye mask'),
     'lip balm': ('lip salve', 'lip butter', 'lip conditioner', 'lip care', 'lip repair',
                  'lip moisturiser', 'lip moisturizer', 'chap stick', 'lip ointment', 'lip sleeping mask'),
     'spot treatment': ('pimple cream', 'acne cream', 'acne gel', 'zit cream', 'zit gel', 'pimple gel', 'blemish gel',

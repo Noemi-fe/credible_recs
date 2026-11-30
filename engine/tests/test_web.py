@@ -703,7 +703,9 @@ def test_getting_ready_leaves_the_taxonomys_types_to_their_first_visitors(monkey
     # Changed on purpose 30 Nov 2026 (the 80/20 round, PLAN.md WS-1): 49 more types, the new and narrower kinds the 300
     # everyday requests ask about (an automatic pet feeder split out of the pet bowl, a nappy bin, a sat nav...). Was:
     # 403. Still never warmed at getting ready, as above.
-    assert len(web.WARM_TAXONOMY_TYPES) == 452 and "robot vacuum" in web.WARM_TAXONOMY_TYPES
+    # And 4 more the same day, the comfort and wellbeing kinds (D8: a heating pad, a knee brace, a sleep mask, a posture
+    # corrector). Was: 452.
+    assert len(web.WARM_TAXONOMY_TYPES) == 456 and "robot vacuum" in web.WARM_TAXONOMY_TYPES
     warmed = web.warm_requests()
     assert len(warmed) == len(set(warmed))  # each once
     likely = {text for path in web.WARM_FIRST_FILES for text in web._requests_in(path)}

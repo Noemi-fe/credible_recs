@@ -3545,3 +3545,6 @@ KINDS_ADDED_30_NOV = (
     "wiper blades", "car battery charger", "sat nav", "car floor mats", "car cover", "engine oil", "winter tyres",
     "planner"
 )  # PROPOSED
+# The comfort and wellbeing kinds (D8, Noemi's answer of 30 Nov 2026: "we are not a pharmacist"; comfort items in,
+# devices that measure or treat a condition stay refused): a commit of their own, so they can be dropped.
+KINDS_ADDED_30_NOV += ("heating pad", "knee brace", "sleep mask", "posture corrector")  # PROPOSED

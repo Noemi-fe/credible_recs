@@ -4517,6 +4517,63 @@
    ]
   },
   {
+   "name": "heating pad",
+   "plural": "heating pads",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "heating pad",
+    "heating pads",
+    "heat pad",
+    "heat pads",
+    "electric heating pad",
+    "microwave heat pad"
+   ],
+   "title_words": [
+    "heating pad",
+    "heat pad"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "sleep mask",
+   "plural": "sleep masks",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "sleep mask",
+    "sleep masks",
+    "eye mask",
+    "eye masks",
+    "blackout eye mask",
+    "3d sleep mask",
+    "contoured sleep mask"
+   ],
+   "title_words": [
+    "sleep mask",
+    "eye mask"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "onebag",
+    "Frugal"
+   ],
+   "lookalikes": [
+    "eye mask for puffiness",
+    "eye masks for puffiness",
+    "eye mask for puffy eyes",
+    "eye masks for puffy eyes",
+    "eye mask for dark circles",
+    "eye masks for dark circles",
+    "collagen eye mask",
+    "hydrating eye mask",
+    "heated eye mask"
+   ]
+  },
+  {
    "name": "laptop",
    "plural": "laptops",
    "category": "general",
@@ -6168,7 +6225,12 @@
     "wearable ring",
     "tracker ring",
     "ring tracker",
-    "finger tracker"
+    "finger tracker",
+    "sleep ring",
+    "health ring",
+    "health tracking ring",
+    "wellness ring",
+    "heart rate ring"
    ],
    "title_words": [
     "smart ring"
@@ -12083,6 +12145,50 @@
     "ABraThatFits",
     "xxfitness",
     "running"
+   ]
+  },
+  {
+   "name": "knee brace",
+   "plural": "knee braces",
+   "category": "general",
+   "department": "fitness",
+   "keywords": [
+    "knee brace",
+    "knee braces",
+    "knee support",
+    "knee supports",
+    "knee sleeve",
+    "knee sleeves"
+   ],
+   "title_words": [
+    "knee brace",
+    "knee sleeve",
+    "knee support"
+   ],
+   "subreddits": [
+    "running",
+    "Fitness",
+    "powerlifting",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "posture corrector",
+   "plural": "posture correctors",
+   "category": "general",
+   "department": "fitness",
+   "keywords": [
+    "posture corrector",
+    "posture correctors",
+    "posture brace",
+    "posture support"
+   ],
+   "title_words": [
+    "posture corrector"
+   ],
+   "subreddits": [
+    "Fitness",
+    "BuyItForLife"
    ]
   },
   {
