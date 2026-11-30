@@ -141,8 +141,9 @@ BUNDLE="$(mktemp -d)/bundle"
 .venv/bin/python -m deploy.cloudrun.make_context "$BUNDLE"
 #    The site runs with the open model off (CREDIBLE_RECS_QUERY_MODEL=off; 30 Nov 2026, the 80/20 round, D4): it matches
 #    what most likely runs now, since the live site's logs show the model never loads, so it understands requests by
-#    its rules alone (engine/query.py), as the plan job always has. Inferred from the logs, not confirmed: the next
-#    build's log says whether the model is in the image.
+#    its rules alone (engine/query.py), as the plan job always has. Inferred from the logs, not confirmed. Since the
+#    same day the image holds no model either (the Dockerfile: no llama-cpp-python, no model file, and no step that
+#    ends in a warning when it fails).
 $GCLOUD run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --source "$BUNDLE" \
     --allow-unauthenticated --memory 3Gi --cpu 1 --cpu-boost --max-instances 1 --min-instances 0 \
     --execution-environment gen2 \
@@ -240,8 +241,9 @@ for J in "$JOB" $( [ "$ON_DEMAND" = on ] && echo "$READER_JOB" ); do
     fi
 done
 
-# 8. Only the newest site image is kept (Noemi, 14 Oct 2026, "Keep only the newest 1"): each image is about 1.15 GB,
-#    most of it the open model, and Artifact Registry's free tier is 0.5 GB. The policy (image_cleanup_policy.json) is
+# 8. Only the newest site image is kept (Noemi, 14 Oct 2026, "Keep only the newest 1"): each image was about 1.15 GB,
+#    most of it the open model, until the model left the image on 30 Nov 2026 (an estimate: well under Artifact
+#    Registry's free 0.5 GB without it; the next build's size says). The policy (image_cleanup_policy.json) is
 #    applied last, once every job runs the new image (step 7), since the first deploy is what creates the repository;
 #    Google runs it about once a day.
 $GCLOUD artifacts repositories set-cleanup-policies cloud-run-source-deploy --project "$PROJECT" --location "$REGION" \

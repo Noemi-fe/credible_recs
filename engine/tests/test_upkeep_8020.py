@@ -481,3 +481,14 @@ def test_the_plan_job_still_starts_daily_and_knows_when_it_was_deployed():
 def test_visitors_keep_15000_seconds_of_on_demand_reading_and_backfill_keeps_its_half():
     assert config.ON_DEMAND_GUARD_FREE_SECONDS == 15_000
     assert config.ON_DEMAND_BACKFILL_SECONDS == config.ON_DEMAND_MONTH_SECONDS // 2 == 46_000
+
+
+def test_the_image_holds_no_open_model_and_no_step_that_fails_quietly():
+    # D4 (30 Nov 2026, for Noemi's answer; in its own last commit, so it can be dropped): the site runs with the open
+    # model off (the test above), so the image no longer installs llama-cpp-python or downloads the model (a 1.1 GB file,
+    # most of the image), and no step ends in a warning when it fails: a build has everything it lists, or it stops.
+    docker = (REPO / "deploy" / "cloudrun" / "Dockerfile").read_text(encoding="utf-8")
+    steps = "\n".join(line for line in docker.splitlines() if not line.lstrip().startswith("#"))
+    assert "llama" not in steps and ".gguf" not in steps and "huggingface.co" not in steps
+    assert "|| echo" not in steps and "|| true" not in steps
+    assert "MALLOC_ARENA_MAX=2" in docker and 'CMD ["sh", "-c", "exec python -m engine.web --public' in docker

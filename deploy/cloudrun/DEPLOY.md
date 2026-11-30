@@ -16,9 +16,9 @@ site a plan: a job is billed for its whole run, and two thirds of the old daily 
 
 ## What lives where
 
-- **The image** (the code, the saved library of Reddit threads, the open model): private, in the project's own
-  Artifact Registry. Built by Cloud Build from a bundle made on Noemi's computer (deploy/cloudrun/make_context.py), so
-  the library is never in this public repository and never public anywhere.
+- **The image** (the code and the saved library of Reddit threads; the open model too until 30 Nov 2026): private, in
+  the project's own Artifact Registry. Built by Cloud Build from a bundle made on Noemi's computer
+  (deploy/cloudrun/make_context.py), so the library is never in this public repository and never public anywhere.
 - **The live checks' bucket** (`credible-picks-live-checks`, CREDIBLE_RECS_LIVE_CACHE_BUCKET): four objects.
   - `live_check/bundle.json`: what Reddit's embed page said about each comment read in the last 48 hours (its text and
     when it was read, nothing else; about 3 MB once the site reads ahead), a page that showed no comment included (used
@@ -594,10 +594,11 @@ visitors' answers read what they need themselves, as before check ahead.
 
 ## Costs
 
-The free tier covers our traffic (Cloud Run: 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a
-month; since 6 Nov 2026 counted as one pot shared with the jobs, The shared pot below). The image is about 1.5 GB in Artifact Registry, whose free storage is 0.5 GB: about 0.10 EUR a month for the
-rest. Cloud Scheduler's first 3 jobs are free; a ping is one short request, and a server between requests costs
-nothing. The budget alert emails Noemi at 50% and 100% of 1 EUR.
+The free tier covers our traffic (Cloud Run: 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month;
+since 6 Nov 2026 counted as one pot shared with the jobs, The shared pot below). The image was about 1.5 GB in Artifact
+Registry, whose free storage is 0.5 GB: about 0.10 EUR a month for the rest, until the open model left it on 30 Nov 2026
+(Container images, below). Cloud Scheduler's first 3 jobs are free; a ping is one short request, and a server between
+requests costs nothing. The budget alert emails Noemi at 50% and 100% of 1 EUR.
 
 The pre-check (14 Oct 2026, the free-tier redesign; engine/tests/test_cloudrun.py does these sums from deploy.sh's own
 settings). A job is billed per instance-second for its whole run, waiting included, so it runs with the least that
@@ -821,7 +822,7 @@ on Cloud Run used at most 1.47 GiB of its 3 GiB since 16 Oct (1.47 on 19 Oct and
 before the saving this change brings, so it runs at 2 GiB and bills a third fewer GiB-seconds. Moving the job to 2 GiB is
 safe on its own.
 
-Container images (14 Oct 2026). Each deploy stores the site's image in Artifact Registry (the repository `cloud-run-source-deploy`, which `gcloud run deploy --source` makes): about 1.15 GB, most of it the open model the build downloads. Its free tier is 0.5 GB of storage, then about 0.10 USD per GB a month. By the evening of 14 Oct 44 images had grown to 51 GB (about 4.60 EUR a month); Noemi chose to keep only the newest one, so the other 43 were deleted that evening and deploy.sh applies a cleanup policy after each deploy (image_cleanup_policy.json: keep the newest version, delete every other; Google runs it about once a day). One image costs about 0.07 EUR a month. An older site version can't be rolled back to once its image is gone: rebuild it from its commit instead. To bring storage under the free 0.5 GB, the model would have to leave the image (downloaded as the server starts, about 20 s slower starts): not done.
+Container images (14 Oct 2026). Each deploy stores the site's image in Artifact Registry (the repository `cloud-run-source-deploy`, which `gcloud run deploy --source` makes): about 1.15 GB, most of it the open model the build downloads. Its free tier is 0.5 GB of storage, then about 0.10 USD per GB a month. By the evening of 14 Oct 44 images had grown to 51 GB (about 4.60 EUR a month); Noemi chose to keep only the newest one, so the other 43 were deleted that evening and deploy.sh applies a cleanup policy after each deploy (image_cleanup_policy.json: keep the newest version, delete every other; Google runs it about once a day). One image costs about 0.07 EUR a month. An older site version can't be rolled back to once its image is gone: rebuild it from its commit instead. To bring storage under the free 0.5 GB, the model would have to leave the image (downloaded as the server starts, about 20 s slower starts): not done then. Since 30 Nov 2026 (D4, the 80/20 round) the site runs with the open model off and the image holds no model at all, so it should be well under the free 0.5 GB (an estimate: the model's file, 1.12 GB, was most of the 1.15 GB; the next build's size says), and a step that fails stops the build, where the model's two steps ended in a warning.
 
 The shared pot (6 Nov 2026, Noemi's doubling of on-demand reading, option A; engine/tests/test_cloudrun.py does these
 sums from deploy.sh's own settings). Cloud Run's pricing page (https://cloud.google.com/run/pricing, read 6 Nov 2026)

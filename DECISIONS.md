@@ -2644,3 +2644,9 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   a fixed clock and the gold case test_real_gold_threads_saved_to_the_library_load_back), where main had 7,492 passed
   and the same 3 (2 min 49 s under the heavy lock); without that commit the ten test files that read the deploy files
   all pass too (333 passed).
+- 30 Nov 2026, the open model out of the site's image (D4, the branch's last commit, for Noemi's answer: drop the commit
+  if she says no). deploy.sh deploys the site with the model off (the branch's first commit), so the Dockerfile no
+  longer installs llama-cpp-python or downloads the model's file, and no step ends in a warning when it fails: a build
+  has everything it lists, or it stops. The image should fall well under Artifact Registry's free 0.5 GB (an estimate:
+  the model's file was 1.12 GB of about 1.15 GB; the next build's size says). One more test in test_upkeep_8020.py pins
+  it, and deploy.sh's and DEPLOY.md's mentions of the model in the image say so.
