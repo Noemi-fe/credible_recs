@@ -144,12 +144,20 @@ def test_a_kitchen_mixer_is_still_a_stand_mixer():
 
 # --- 5. Skin concerns ask the skincare question; eczema is sensitive skin ---
 
+# Changed on purpose 30 Nov 2026 (the 80/20 round, PLAN.md WS-1 item 5): dark spots and hyperpigmentation are a need
+# only one kind meets, a serum (engine.query.NEEDS_TO_KINDS), so "something to fade dark spots" and "something for
+# hyperpigmentation" moved to the test below. Was: both asked the skincare question.
 @pytest.mark.parametrize("text", ["something for dark circles", "something for my dry lips", "something for blackheads",
-                                  "something to fade dark spots", "help with my eczema", "anything for rosacea",
-                                  "what helps with redness", "something for hyperpigmentation"])
+                                  "help with my eczema", "anything for rosacea", "what helps with redness"])
 def test_a_skin_concern_asks_the_skincare_question(text):
     query = parse_query(text, model=None)
     assert (query.status, query.category) == ("clarify", "skincare")
+
+
+@pytest.mark.parametrize("text", ["something to fade dark spots", "something for hyperpigmentation"])
+def test_dark_spots_are_a_serums(text):
+    query = parse_query(text, model=None)
+    assert (query.status, query.category, query.product_type) == ("ok", "skincare", "serum")
 
 
 def test_eczema_is_sensitive_skin():

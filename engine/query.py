@@ -441,7 +441,23 @@ HEALTH = (
     "nicotine patch", "nicotine patches", "nicotine gum", "flea treatment", "wormer", "dewormer", "contraceptive",
     "condom", "hearing aid", "blood pressure monitor", "glucose monitor", "cpap", "inhaler", "contact lens",
     "contact lenses", "cold sore", "hay fever", "allergy tablets", "sleeping pills", "steroid cream",
+    # 30 Nov 2026 (the 80/20 round; Noemi's answer to D8, "we are not a pharmacist": devices that measure or treat a
+    # condition, and treatments, stay refused; comfort items are in)
+    "thermometer", "tens machine", "tens unit", "pulse oximeter", "oximeter", "ear wax", "earwax", "hair loss",
+    "hair falling out", "minoxidil", "finasteride", "nebuliser", "nebulizer", "glucometer", "pregnancy test",
+    "ovulation test", "eye drops", "ear drops", "nasal spray", "cough syrup", "lozenge",
 )
+# A supplement or a medicine in a dose's form (30 Nov 2026, the 80/20 round): "vitamin d tablets", "zinc capsules",
+# "magnesium gummies". The dose's word names no product of module 1's ("tablets" isn't a tablet computer): it is set
+# aside, and the request gets the polite no when nothing else is named. "vitamin c serum" and "dishwasher tablets" are
+# still products. Chosen by Claude, reported to Noemi.
+_HEALTH_DOSE = re.compile(
+    r"\b(?:vitamins?|multi-?vitamins?|b12|b-12|d3|k2|(?<!cast )(?<!cast-)(?<!steam )(?<!flat )iron|zinc|magnesium"
+    r"|calcium|potassium|melatonin|biotin|collagen|probiotics?|omega(?:[ -]?3)?|fish oil|cod liver oil|glucosamine"
+    r"|turmeric|ashwagandha|creatine|caffeine|electrolytes?|allergy|hay ?fever|antihistamines?|sleep|sleeping"
+    r"|painkillers?|pain relief|ibuprofen|paracetamol|aspirin|folic acid|supplements?|diet|weight loss|fat burner"
+    r"|hair growth|menopause)(?:\s+[a-z0-9-]+){0,2}?\s+(?:tablets?|pills?|capsules?|caps|gummies|gummy|lozenges?"
+    r"|softgels?|tabs|sachets?|drops)\b")
 FOOD_AND_DRINK = (
     "food for", "healthy food", "snack", "snacks", "coffee beans", "whole bean coffee", "ground coffee", "instant coffee", "coffee pods",
     "coffee capsules", "nespresso pods", "decaf", "wine", "beer", "whisky", "whiskey", "vodka", "gin", "rum",
@@ -498,7 +514,13 @@ NOT_RECOMMENDED = ((HEALTH, HEALTH_MESSAGE), (FOOD_AND_DRINK, FOOD_MESSAGE), (ME
 # request is asked about, or placed by the open model. Never for HARMFUL: a gun case is still its polite no.
 NOT_RECOMMENDED_LOOKALIKES = ("photo album", "camera film", "35mm film", "instant film", "polaroid film",
                               "film for my camera", "film for a camera", "film for my polaroid", "spa pool",
-                              "lay z spa", "lay-z-spa", "inflatable spa", "hot tub")
+                              "lay z spa", "lay-z-spa", "inflatable spa", "hot tub",
+                              # 30 Nov 2026 (the 80/20 round): thermometers that measure no one
+                              "room thermometer", "fridge thermometer", "freezer thermometer", "indoor thermometer",
+                              "outdoor thermometer", "garden thermometer", "greenhouse thermometer", "pool thermometer",
+                              "aquarium thermometer", "fish tank thermometer", "wine thermometer", "bath thermometer",
+                              "milk thermometer", "coffee thermometer", "weather thermometer", "wall thermometer",
+                              "car thermometer")
 # Kept for code that imports it (the open model's answers in engine/query_model.py): nothing stays out by holding a
 # product's name any more (an air conditioner and an oven cleaner are products of the general category since 14 Oct).
 OUT_OF_SCOPE_LOOKALIKES = ()
@@ -699,7 +721,8 @@ def classify(text: str) -> Routing:
        2026). One product is the answer; two get one question; clue words count only when no name does; a set of pots
        and pans gets the question too, frying pan or saucepan (18 Oct 2026).
     4. No product: a polite no in the words of what it is (NOT_RECOMMENDED, ADVICE; not for a thing made for what it
-       names, "wine rack", nor NOT_RECOMMENDED_LOOKALIKES, "photo album"), else a product of no type of module 1's
+       names, "wine rack", nor NOT_RECOMMENDED_LOOKALIKES, "photo album"; a supplement in a dose's form, "vitamin d
+       tablets", since 30 Nov 2026), else a product of no type of module 1's
        named in its own words (LONG_TAIL_PRODUCTS: a kitchen mixer tap, 17 Oct 2026), else a question within the
        category or department its words suggest (since 17 Oct 2026 also its skin concerns, coffee makers' names and
        the brand-lines list's brands: "something for dark circles", "aeropress or v60", "le creuset or staub"), else
@@ -708,6 +731,9 @@ def classify(text: str) -> Routing:
     if _HARMFUL.mentioned(_phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), lowered)):
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
     aside = _set_aside(lowered, LOOKALIKES)
+    dose = _HEALTH_DOSE.search(aside)
+    if dose:  # "vitamin d tablets" name no tablet computer (30 Nov 2026)
+        aside = _HEALTH_DOSE.sub(lambda m: " " * len(m.group(0)), aside)
     context = _context_ranges(aside)
     every_name = _find_matches(aside, strong=True)
     owners = [(s, e) for s, e, _ in every_name if _accessory_after(aside, e)]  # "ipad" in "ipad case"
@@ -749,6 +775,8 @@ def classify(text: str) -> Routing:
         hints = () if own_named else tuple(h for h in product.hints if _mentions_any(aside, (h,)))
         return Routing("ok", product.category, product.name, product.subreddits or SUBREDDITS[product.category],
                        clues=hints, department=product.department)
+    if dose:
+        return Routing("out_of_scope", message=HEALTH_MESSAGE)
     left = _not_recommended_text(lowered)
     for words, message in NOT_RECOMMENDED:
         if _NOT_RECOMMENDED[message].mentioned(left):
@@ -791,6 +819,40 @@ _COOKWARE_SET = re.compile(
     r"\b(?:sets?\s+of\s+(?:[a-z'-]+\s+){0,3}?(?:pots?|pans?|saucepans?|skillets?|cookware)"
     r"|(?:pots?|saucepans?)\s+(?:and|&|n|'n')\s+(?:frying\s+)?pans?|pans?\s+(?:and|&)\s+(?:pots?|saucepans?)"
     r"|(?:pots?|pans?|saucepans?|skillets?|cookware)\s+sets?|cookware)\b")
+
+
+# Needs only one kind of product meets (30 Nov 2026, the 80/20 round, PLAN.md WS-1 item 5): a request naming no product
+# but a need only one kind meets asks for that kind ("something to stop condensation and damp in my bedroom" is a
+# dehumidifier, "something for dark spots" a serum). A short table, each row tested (engine/tests/test_query_8020.py):
+# (the patterns a request must all hold, the kind). Chosen by Claude, reported to Noemi.
+_PETS = r"\b(?:cats?|kittens?|kitty|dogs?|pupp(?:y|ies)|pets?)\b"
+NEEDS_TO_KINDS: tuple[tuple[tuple[str, ...], str], ...] = (
+    ((r"\b(?:condensation|damp|dampness)\b",), "dehumidifier"),
+    ((r"\b(?:pupp(?:y|ies)|dogs?)\b", r"\bchewing\b|\bto chew\b|\bchews (?:everything|things|on|up|through)\b"),
+     "dog toy"),
+    ((r"\bbottles?\b", r"\bcolic(?:ky)?\b"), "baby bottle"),
+    ((r"\b(?:dark (?:spots?|marks?|patches)|(?:hyper)?pigmentation|sun ?spots|age spots|melasma)\b",), "serum"),
+    ((r"\b(?:that|which) (?:automatically )?feeds?\b|\bautomatically feeds?\b", _PETS), "automatic pet feeder"),
+    ((r"\bscratching\b|\bto scratch\b|\bscratches (?:the|my|our|everything|things|furniture)\b",
+      r"\b(?:cats?|kittens?|kitty)\b"), "cat tree"),
+    ((r"\bwater\b", r"\b(?:moving|flowing|running|circulating)\b", _PETS), "pet water fountain"),
+    ((r"\bstairs?\b|\bstaircase\b", r"\b(?:toddlers?|bab(?:y|ies)|kids?|child|children)\b"), "baby gate"),
+    ((r"\bcook(?:s|ing)? rice\b|\brice cooking\b",), "rice cooker"),
+    ((r"(?<!cast )(?<!cast-)(?<!flat )(?<!curling )(?<!soldering )\biron\b",
+      r"\b(?:leak(?:s|ing|y)?|creases?|creased|wrinkles?|crumpled|shirts?)\b"), "steam iron"),
+)
+_NEEDS_TO_KINDS = tuple((tuple(re.compile(p) for p in patterns), kind) for patterns, kind in NEEDS_TO_KINDS)
+
+
+def _kind_a_need_names(lowered: str) -> Routing | None:
+    """The routing of a request (in small letters) whose need only one kind meets (NEEDS_TO_KINDS), asked by
+    parse_query when the rules and the second typo pass find no product."""
+    for patterns, kind in _NEEDS_TO_KINDS:
+        if all(pattern.search(lowered) for pattern in patterns):
+            product = next(p for p in PRODUCT_TYPES if p.name == kind)
+            return Routing("ok", product.category, product.name, product.subreddits or SUBREDDITS[product.category],
+                           department=product.department)
+    return None
 
 
 # Products of no type of module 1's that hold another type's word, placed by the rules in their own name (17 Oct 2026,
@@ -1560,6 +1622,10 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
         if again is not None:
             text, found = again[0], find_ingredients(again[0])
             routing, led = _with_ingredients(text, again[1], found)
+    if routing.status == "clarify" and not routing.several and not led:  # a need only one kind meets
+        needed = _kind_a_need_names(text.lower())
+        if needed is not None:
+            routing = needed
     model = default_query_model() if model is _DEFAULT else model
     if led or model is None:
         pass  # an ingredient-led request is placed by the rules: the open model is never asked about it

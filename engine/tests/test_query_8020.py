@@ -9,7 +9,7 @@ tests).
 import pytest
 
 from engine.config import GENERAL_DEPARTMENTS, MORE_PRODUCT_TYPES, SUBREDDITS
-from engine.query import FOOD_MESSAGE, LOOKALIKES, PRODUCT_TYPES, classify, parse_query
+from engine.query import FOOD_MESSAGE, HEALTH_MESSAGE, LOOKALIKES, PRODUCT_TYPES, classify, parse_query
 
 
 def routed(text: str) -> tuple:
@@ -436,3 +436,78 @@ def test_the_second_typo_pass_never_runs_when_a_product_is_found_and_never_guess
     assert routed("a toaster to match my kettel")[2] == "toaster"  # the toaster is found: the first answer stands
     assert routed("gift for my dad who likes gadgets")[0] == "clarify"
     assert routed("something for my new puppy")[0] == "clarify"
+
+
+# --- Needs that name a product, and the polite no for supplements and medical devices (PLAN.md WS-1 item 5; D8) ---
+
+@pytest.mark.parametrize("text, product_type", [
+    ("something to stop condensation and damp in my bedroom", "dehumidifier"),  # the 300's
+    ("something to stop my puppy chewing everything", "dog toy"),
+    ("bottle that helps with colic", "baby bottle"),
+    ("something for dark spots", "serum"),
+    ("something that feeds my cat while I'm away", "automatic pet feeder"),  # the 25 loose phrasings'
+    ("scratching thing for my kitten", "cat tree"),
+    ("water bowl that keeps moving for cats", "pet water fountain"),
+    ("something to stop my toddler falling down the stairs", "baby gate"),
+    ("a gadget to cook rice", "rice cooker"),
+])
+def test_a_need_that_only_one_kind_of_product_meets_names_it(text, product_type):
+    assert routed(text)[0] == "ok" and routed(text)[2] == product_type
+
+
+@pytest.mark.parametrize("text", [
+    "vitamin d tablets", "iron tablets", "magnesium gummies for sleep", "zinc capsules",
+    "something to stop hair falling out", "digital thermometer for kids", "tens machine for period pain",
+    "pulse oximeter", "ear wax removal kit", "blood pressure monitor",
+])
+def test_supplements_and_devices_that_measure_or_treat_a_condition_get_the_polite_no(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("dishwasher tablets", ("ok", "dishwasher tablets")),
+    ("a tablet for drawing", ("ok", "drawing tablet")),
+    ("vitamin c serum", ("ok", "serum")),
+    ("meat thermometer", ("ok", "meat thermometer")),
+    ("room thermometer for the nursery", ("clarify", None)),  # a thermometer for a room is no medical device
+    ("shampoo for hair loss", ("ok", "shampoo")),
+])
+def test_a_product_holding_such_a_word_is_still_itself(text, expected):
+    query = parse_query(text, model=None)
+    assert (query.status, query.product_type) == expected
+
+
+# The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
+# person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
+LOOSE_PHRASINGS = [
+    ("automatic food dispenser for cats", "automatic pet feeder"),
+    ("timed feeder for my dog", "automatic pet feeder"),
+    ("something that feeds my cat while I'm away", "automatic pet feeder"),
+    ("scratching thing for my kitten", "cat tree"),
+    ("water bowl that keeps moving for cats", "pet water fountain"),
+    ("bed for my old labrador", "dog bed"),
+    ("doggy crate for a puppy", "dog crate"),
+    ("robot hoover that copes with dog hair", "robot vacuum"),
+    ("lappy for uni under £600", "laptop"),
+    ("noise cancelling earphones for flights", "earbuds"),
+    ("wireless earpods for the gym", "earbuds"),
+    ("litter box that cleans itself", "litter box"),
+    ("air fyer for a family of four", "air fryer"),
+    ("kettel that lasts", "electric kettle"),
+    ("mattres for a bad back", "mattress"),
+    ("dehumidifyer for a damp bedroom", "dehumidifier"),
+    ("sit stand table for my home office", "standing desk"),
+    ("something to stop my toddler falling down the stairs", "baby gate"),
+    ("tellie for the bedroom", "tv"),
+    ("camera for my front door that records visitors", "video doorbell"),
+    ("treadmill I can use under my desk", "treadmill"),
+    ("a gadget to cook rice", "rice cooker"),
+    ("fan for a hot bedroom", "fan"),
+    ("heater for my cold bathroom", "space heater"),
+    ("buggy for a newborn", "stroller"),
+]
+
+
+@pytest.mark.parametrize("text, product_type", LOOSE_PHRASINGS)
+def test_the_25_loose_phrasings_find_the_kind_a_person_expects(text, product_type):
+    assert routed(text)[0] == "ok" and routed(text)[2] == product_type
