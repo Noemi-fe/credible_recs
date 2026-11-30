@@ -92,11 +92,15 @@ site a plan: a job is billed for its whole run, and two thirds of the old daily 
   keeps, its latest read on Reddit (when, and what it said: passing, deleted, removed, edited or unreadable) and its
   last passing read. Ids, dates and outcomes only, never a comment's words (about 1 MB for 10,000 comments). Written by
   the daily job from the reads the site shared (each is in the bundle for 48 hours, so a run a day sees every one; the
-  day between the plans included), and read by deploy.sh before it bundles the library. Like every object in the
-  bucket it is deleted once 2 days old, but it is written again every day: it goes only if the job stops for two days,
-  and then the library's own dates (as of the last deploy) are the record. Since 30 Nov 2026 no kept comment goes for
-  age, so what such a gap loses is what the checks found since the last deploy: a comment found deleted then keeps its
-  words in the image until a check finds it again (it is never shown either way, its check failing).
+  day between the plans included), and read by deploy.sh before it bundles the library. A run writes it over the version
+  it read only (Cloud Storage's ifGenerationMatch: another run's record is taken in first), and since 30 Nov 2026 (the
+  review of the 80/20 round) a run that couldn't read it (a failed call, a timeout, no access token) writes none back,
+  where it had written over the bucket's with the little its empty disk held; the site's reads wait in the bundle for
+  the next run. Like every object in the bucket it is deleted once 2 days old, but it is written again every day: it
+  goes only if the job stops, or can't read it, two days running, and then the library's own dates (as of the last
+  deploy) are the record. Since 30 Nov 2026 no kept comment goes for age, so what such a gap loses is what the checks
+  found since the last deploy: a comment found deleted then keeps its words in the image until a check finds it again
+  (it is never shown either way, its check failing).
 - **On-demand reading's bucket** (`credible-picks-on-demand`, CREDIBLE_RECS_ON_DEMAND_BUCKET; 14 Oct 2026, Noemi's plan,
   part 3; engine/on_demand.py): two objects. `on_demand/queue.json`, the requests the library couldn't answer yet: for
   each, only the product type module 1 understood, its category and subreddits and up to 3 of its need words (never

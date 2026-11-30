@@ -1154,26 +1154,99 @@ def _after_the_run(kept: list[KeptComment], ledger: Ledger, now: datetime, readi
     reading.oldest_days = max(ages) if ages else None
 
 
+@dataclass
+class Record:
+    """The verification record as a run read it (read_record): this machine's, beside its checks, with the bucket's
+    taken in."""
+
+    ledger: Ledger
+    local: Path  # this machine's copy
+    generation: str | None = None  # the version of the bucket's record it was read at (None: there was none)
+    read: bool = True  # whether the bucket's record could be read: when it couldn't, none is written back
+    written: bool | None = None  # whether the bucket's was written back (None: not tried)
+
+
+RECORD_WRITE_TRIES = 3  # a record another run saved first is taken in and written again, this many times at most
+
+
+def read_record(checker) -> Record:
+    """The verification record: this machine's, beside its checks, with the bucket's taken in. Since 30 Nov 2026 (the
+    review of the 80/20 round) "there is none yet" (the bucket says so) is told apart from "it couldn't be read" (a
+    failed call, a timeout, no access token: Bucket.lookup, then that version read). A record that couldn't be read is
+    never written back (write_record): the job's disk starts empty, so the run would write over the bucket's every read
+    it holds (a page unreadable once, a week before its second time, say), and with no blanket re-read of kept comments
+    nothing would read them again. The site's reads stay in its bundle 48 hours, so the next run takes them in."""
+    local = Path(checker.cache_dir).parent / LEDGER_NAME
+    ledger = Ledger.load(local)
+    bucket = getattr(checker, "bucket", None)
+    if bucket is None:
+        return Record(ledger, local)
+    answered, generation = bucket.lookup(LEDGER_NAME)
+    if not answered:
+        return Record(ledger, local, read=False)
+    if generation is not None:
+        data = bucket.get(LEDGER_NAME, generation)
+        if data is None:
+            return Record(ledger, local, generation, read=False)
+        ledger.merge(Ledger.loads(data))
+    return Record(ledger, local, generation)
+
+
+def write_record(checker, record: Record, kept: list[KeptComment], now: datetime) -> Record:
+    """The record written back, the comments no longer kept left out: beside this machine's checks, and to the bucket
+    over the version it was read at only (Bucket.put_if). When another run saved it since (a run by hand, say), that
+    one is read and taken in, and the whole written again, RECORD_WRITE_TRIES times at most; nothing is ever written
+    over a record this run hasn't read. Not to the bucket when its record couldn't be read (read_record)."""
+    keep = {comment.comment_id for comment in kept}
+    record.ledger.keep_only(keep)
+    record.ledger.save(record.local, now)
+    bucket = getattr(checker, "bucket", None)
+    if bucket is None or not record.read:
+        return record
+    record.written = False
+    for _ in range(RECORD_WRITE_TRIES):
+        saved = bucket.put_if(LEDGER_NAME, record.ledger.dumps(now), record.generation)
+        if saved is None:
+            return record
+        if saved != type(bucket).CHANGED:
+            record.generation, record.written = saved, True
+            return record
+        newer = read_record(checker)  # another run's record: taken in, then written again over its version
+        if not newer.read:
+            return record
+        record.ledger.merge(newer.ledger)
+        record.ledger.keep_only(keep)
+        record.generation = newer.generation
+    return record
+
+
+def record_note(record: Record) -> str | None:
+    """A line when the record wasn't written back to the bucket; None when it was (or there is no bucket)."""
+    if not record.read:
+        return ("The verification record couldn't be read from the bucket, so it isn't written back this run: the "
+                "bucket's stays as it was, and the site's reads, kept in its bundle 48 hours, go into it next run.")
+    if record.written is False:
+        return ("The verification record couldn't be written to the bucket this run: the bucket's stays as it was, and "
+                "the site's reads, kept in its bundle 48 hours, go into it at the next run.")
+    return None
+
+
 def verify_step(library_dir: Path, checker, dry_run: bool, limit: int = LIBRARY_VERIFY_READS,
                 now: datetime | None = None, until: datetime | None = None) -> VerifyReading:
-    """The run's second part: the verification record read (this machine's, next to the checks, and the bucket's),
-    the kept comments verified (verify_kept), and the record written back (not on a dry run). Nothing is read or
-    written, the bucket not even asked, when the library has no slimmed thread."""
+    """The run's second part: the verification record read (this machine's, next to the checks, and the bucket's:
+    read_record), the kept comments verified (verify_kept), and the record written back (not on a dry run, and never
+    over a record that couldn't be read: write_record). Nothing is read or written, the bucket not even asked, when the
+    library has no slimmed thread."""
     now = now or datetime.now(UTC)
     kept = kept_comments(library_dir)
     if not kept:
         return VerifyReading(dry_run=dry_run)
-    local = Path(checker.cache_dir).parent / LEDGER_NAME
-    ledger = Ledger.load(local)
-    bucket = getattr(checker, "bucket", None)
-    if bucket is not None:
-        ledger.merge(Ledger.loads(bucket.get(LEDGER_NAME)))
-    reading = verify_kept(library_dir, checker, ledger, limit, now, dry_run, kept, until=until)
+    record = read_record(checker)
+    reading = verify_kept(library_dir, checker, record.ledger, limit, now, dry_run, kept, until=until)
     if not dry_run:
-        ledger.keep_only({comment.comment_id for comment in kept})
-        ledger.save(local, now)
-        if bucket is not None:
-            bucket.put(LEDGER_NAME, ledger.dumps(now))
+        note = record_note(write_record(checker, record, kept, now))
+        if note:
+            print(note)
     return reading
 
 
@@ -1334,11 +1407,8 @@ def plan_run(requests: list[str], library_dir: Path, checker, profiles, dry_run:
     now = checker.now()
     loaded = checker.load_bundle()
     kept = kept_comments(library_dir)
-    local = Path(checker.cache_dir).parent / LEDGER_NAME
-    ledger = Ledger()
-    if kept:
-        ledger = Ledger.load(local)
-        ledger.merge(Ledger.loads(bucket.get(LEDGER_NAME)))
+    record = read_record(checker) if kept else None  # never written over when it couldn't be read (30 Nov 2026)
+    ledger = record.ledger if record is not None else Ledger()
     recorded = record_saved_checks(library_dir, checker, ledger, kept) if kept else 0
     memory = load_bright_data_memory(checker)  # what Bright Data couldn't read lately (each run's disk starts empty)
     # A comment unreadable twice a week apart lapses at the next deploy (25 Oct 2026): answers drop it now, as they will
@@ -1360,10 +1430,10 @@ def plan_run(requests: list[str], library_dir: Path, checker, profiles, dry_run:
                   if kept and LIBRARY_VERIFY_AGE_LAPSE else None)
     written = None
     if not dry_run:
-        if kept:
-            ledger.keep_only({comment.comment_id for comment in kept})
-            ledger.save(local, now)
-            bucket.put(LEDGER_NAME, ledger.dumps(now))
+        if record is not None:
+            note = record_note(write_record(checker, record, kept, now))
+            if note:
+                print(note)
         written = bucket.put(PLAN_NAME, plan_bytes(answers, verify, checker.checks_made("bright_data"), now, edited,
                                                    fallback))
         # On-demand reading's backfill (6 Nov 2026): the thin answers listed in its queue, and one queued when it is due
@@ -1486,20 +1556,17 @@ def keep_plan_run(library_dir: Path, checker, plan: Plan, minutes: float | None 
     now = checker.now()
     loaded = checker.load_bundle()
     kept = kept_comments(library_dir)
-    recorded, edited = 0, plan.edited
+    recorded, edited, note = 0, plan.edited, None
     if kept:
-        local = Path(checker.cache_dir).parent / LEDGER_NAME
-        ledger = Ledger.load(local)
-        ledger.merge(Ledger.loads(bucket.get(LEDGER_NAME)))
+        record = read_record(checker)  # never written over when it couldn't be read (30 Nov 2026)
+        ledger = record.ledger
         recorded = record_saved_checks(library_dir, checker, ledger, kept)
         # The kept comments found edited are listed afresh, as a daily plan listed them: one the site found edited since
         # the plan was worked out is read again from today, so a read of its current text is in the bundle when a deploy
         # keeps what it still says. The plan's own quotes are read anyway.
         shown = {_comment_of(url) for url in plan.answers}
         edited = tuple(c.url for c in due_for_verification(kept, ledger, now, 0, exclude=shown).edited)
-        ledger.keep_only({comment.comment_id for comment in kept})
-        ledger.save(local, now)
-        bucket.put(LEDGER_NAME, ledger.dumps(now))
+        note = record_note(write_record(checker, record, kept, now))
     written = bucket.put(PLAN_NAME, plan_bytes(plan.answers, plan.verify, {}, plan.written_at, edited, plan.fallback))
     written_at = plan.written_at if plan.written_at.tzinfo else plan.written_at.replace(tzinfo=UTC)
     print(f"Plan for the site kept, written {(now - written_at).total_seconds() / 3600:.0f} hours ago: "
@@ -1507,6 +1574,8 @@ def keep_plan_run(library_dir: Path, checker, plan: Plan, minutes: float | None 
           f"{len(edited):,} found edited, read again until a deploy keeps what still verifies. The site's reads of the "
           f"last 48 hours: {loaded:,} taken from the bucket's bundle, {recorded:,} of kept comments recorded; done in "
           f"{_duration(time.perf_counter() - started)}.")
+    if note:
+        print(note)
     if not written:
         print("The plan couldn't be written again: the bucket keeps it 2 days, and the next run works it out again.")
     memory = load_bright_data_memory(checker)
