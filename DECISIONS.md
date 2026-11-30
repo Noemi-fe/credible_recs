@@ -2601,3 +2601,30 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   under the heavy lock).
 - 6 Nov 2026, "up to 73" deployed as revision 00083 at 3 GiB (merge 8ba0055). No threads were waiting to be pulled, and
   the live site answered at once. The 2 GiB step's 2-day clock restarts from this deploy.
+
+- 30 Nov 2026, E0 `endstate-scorecard` (Claude, Sonnet builder; not pushed, not merged, not deployed): no change to
+  answers. Added eval/end_state.py, eval/end_state/requests.jsonl (her 15 examples verbatim and 45 specific requests
+  Claude wrote across 17 departments, none from the hold-out or eval/everyday) and engine/tests/test_end_state_eval.py
+  (32 tests, made-up products and text). It runs every request through eval/everyday.py's offline runner on the frozen
+  library (network blocked, rules alone) and scores the top 3 picks of each answer: model, description, why, writer line,
+  link, price (fresh = checked within 45 days of --as-of, default today in UTC) and picture, plus the request's outcome
+  (3 picks, 1 or 2, reading, question, no picks). One table: all, her 15, Claude's 45. Per-request results (names and
+  counts only, no quote text) go to data/eval/end_state/results.jsonl, which .gitignore already covers. Rules for the
+  counts: a "direct" link is https, not Reddit's, not a search page and holds none of AFFILIATE_LINK_MARKERS; it is the
+  pick's own link or its own price's page, a line's range page and a line's From-price shop page are counted apart;
+  "In short" is counted apart and never as a description; a line pick (the pipeline's line_keys, which answer_json does
+  not carry) with no model titled or named and no any_model_note scores "neither"; a "why" must name the next pick
+  ("versus"), except on the last pick shown; a writer line must be on every shown quote and downside. **The fields
+  later workstreams must fill, in answer_json's answer["picks"][i]:** `description` (E3: {"text", "source",
+  "checked_on"} or a string), `why` (E4: {"text", "versus": next pick's product_key, null on the last}), `writer_line`
+  (E4: a string on each dict in pick["quotes"] and pick["downsides"], never a username) and `any_model_note` (E2: the
+  honest "any model in the line" sentence on a line pick that names no model; a named model stays in pick["model"] or
+  pick["line"] as today). They are listed once, in FUTURE_FIELDS at the top of eval/end_state.py. Link, price, picture
+  and "In short" already exist. Baseline (frozen library, rules alone, prices judged as of 30 Nov): 31 of 60 get 3
+  picks, 10 get 1 or 2, 7 reading, 10 questions (5 of her 15), 2 no picks; of 106 picks scored, 60 are lines, model
+  named 50, description 0, why 0, writer line 0 of 394 quotes, direct product page 32, range page only 40, shop page only
+  3, no link 31, price fresh 40 (16 own, 24 a line's From), picture 22. The run takes about 2 minutes of its own time.
+  Counts differ from the plan's 6 of 36 direct links because the plan counted only the link field; this counts the
+  price line's own page too. Corrected by Claude, the orchestrator, the same day: the fresh prices are the
+  entries checked on 17 and 18 Oct (43 and 44 days old on 30 Nov) and 25 Oct, judged by each entry's own date. They pass
+  45 days on 2, 3 and 10 Dec, and those of 15 Oct already have, so without E1 almost no price is fresh by mid-December.
