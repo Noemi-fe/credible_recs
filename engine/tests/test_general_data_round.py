@@ -120,7 +120,8 @@ def test_shown_products_have_a_uk_price_or_where_they_are_sold():
     for name, product_type, amount, shop in PRODUCTS_SOLD_IN_THE_UK:
         entry = find_availability(name, "general", prices, product_type)
         assert entry is not None and entry.available is True and entry.shop == shop, name
-        assert entry.checked_on == ROUND, name
+        # Read again on 30 Nov 2026 (E1a) for some: the same facts, a newer day.
+        assert entry.checked_on in (ROUND, date(2026, 11, 30)), name
         price = find_price(name, "general", prices, "GBP", product_type)
         assert (price.price if price else None) == amount, name
 
@@ -282,7 +283,8 @@ def test_the_second_halfs_products_have_a_uk_price():
     for name, product_type, amount, shop in PRODUCTS_SOLD_IN_THE_UK_2:
         entry = find_availability(name, "general", prices, product_type)
         assert entry is not None and entry.available is True and entry.shop == shop, name
-        assert entry.checked_on == ROUND, name
+        # Read again on 30 Nov 2026 (E1a) for some: the same facts, a newer day.
+        assert entry.checked_on in (ROUND, date(2026, 11, 30)), name
         price = find_price(name, "general", prices, "GBP", product_type)
         assert (price.price if price else None) == amount, name
 
@@ -382,7 +384,8 @@ def test_the_new_threads_products_have_a_uk_price():
     for name, product_type, amount, shop in PRODUCTS_SOLD_IN_THE_UK_3:
         entry = find_availability(name, "general", prices, product_type)
         assert entry is not None and entry.available is True and entry.shop == shop, name
-        assert entry.checked_on == ROUND, name
+        # Read again on 30 Nov 2026 (E1a) for some: the same facts, a newer day.
+        assert entry.checked_on in (ROUND, date(2026, 11, 30)), name
         price = find_price(name, "general", prices, "GBP", product_type)
         assert (price.price if price else None) == amount, name
 
@@ -453,7 +456,8 @@ def test_the_finishing_rounds_products_have_a_uk_price():
     for name, product_type, amount, shop in PRODUCTS_SOLD_IN_THE_UK_4:
         entry = find_availability(name, "general", prices, product_type)
         assert entry is not None and entry.available is True and entry.shop == shop, name
-        assert entry.checked_on == ROUND, name
+        # Read again on 30 Nov 2026 (E1a) for some: the same facts, a newer day.
+        assert entry.checked_on in (ROUND, date(2026, 11, 30)), name
         price = find_price(name, "general", prices, "GBP", product_type)
         assert (price.price if price else None) == amount, name
 

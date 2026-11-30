@@ -10816,6 +10816,717 @@
    ],
    "checked_on": "2026-10-25",
    "note": "Found by engine.maker_pages in the sitemap https://supergoop.com/sitemap_products_1.xml?from=112965845008&to=10329900515426; the page names it \"Unseen Sunscreen SPF 50\"; USD 38 on the page.; image: a smaller size of the maker's image (246 KB instead of 613 KB)"
+  },
+  {
+   "product": "Isntree Hyaluronic Acid Watery Sun Gel",
+   "category": "skincare",
+   "product_type": "sunscreen",
+   "page": "https://www.lookfantastic.com/p/isntree-hyaluronic-acid-watery-sun-gel-50ml/15443552",
+   "shop": "Lookfantastic",
+   "sources": [
+    "https://www.lookfantastic.com/p/isntree-hyaluronic-acid-watery-sun-gel-50ml/15443552"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "50 ml, 30% off RRP 23.00, but page shows sold out; no maker page found; Sephora UK, Boots, Superdrug refused."
+  },
+  {
+   "product": "MacBook Neo",
+   "category": "general",
+   "product_type": "laptop",
+   "page": "https://www.apple.com/uk/macbook-neo/",
+   "shop": "Apple UK",
+   "sources": [
+    "https://www.apple.com/uk/macbook-neo/",
+    "https://www.apple.com/uk/shop/buy-mac/macbook-neo",
+    "https://www.johnlewis.com/apple-macbook-neo-13-a18-pro-processor-8gb-ram-256gb-ssd/p115099099"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "13-inch 8GB/256GB base model at John Lewis, add to basket shown; Apple's pages gave no price or og:image to a text read, so no image."
+  },
+  {
+   "product": "Eucerin Aquaphor Soothing Skin Balm",
+   "category": "skincare",
+   "product_type": "lip balm",
+   "page": "https://lookfantastic.com/p/eucerin-aquaphor-soothing-skin-balm-45ml/11115983",
+   "shop": "Lookfantastic",
+   "sources": [
+    "https://lookfantastic.com/p/eucerin-aquaphor-soothing-skin-balm-45ml/11115983"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "45 ml balm (not a lip-only product); 30% off RRP 13.50, in stock; no maker page read."
+  },
+  {
+   "product": "Paula's Choice 20% niacinamide",
+   "category": "skincare",
+   "product_type": "serum",
+   "page": "https://www.cultbeauty.co.uk/paula-s-choice-clinical-20-niacinamide-treatment-20ml/12902766.html",
+   "shop": "Cult Beauty",
+   "image": "https://media.paulaschoice-eu.com/image/upload/f_auto,q_auto,dpr_auto/t_square/products/images/8030?_i=AG",
+   "image_page": "https://www.paulaschoice.co.uk/niacinamide-treatment/8030.html",
+   "sources": [
+    "https://www.cultbeauty.co.uk/paula-s-choice-clinical-20-niacinamide-treatment-20ml/12902766.html",
+    "https://www.paulaschoice.co.uk/niacinamide-treatment/8030.html"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "20 ml Clinical 20% Niacinamide Treatment, sale 39.20 (RRP 56), in stock at Cult Beauty; maker UK page shows sold out so linked the shop."
+  },
+  {
+   "product": "Millie Moon",
+   "category": "general",
+   "product_type": "nappies",
+   "page": "https://mymilliemoon.com/",
+   "shop": "Millie Moon",
+   "sources": [
+    "https://mymilliemoon.com/"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "Maker site is US-focused (US stockists, no UK mention); AU/NZ stores in search. Home page only, not a product page."
+  },
+  {
+   "product": "Sonicare 4100",
+   "category": "general",
+   "product_type": "electric toothbrush",
+   "page": "https://www.philips.co.uk/shop/UK_Klarna/personal-care/electric-toothbrushes/4100-rechargeable-toothbrush/p/HX4043_41",
+   "shop": "Philips",
+   "image": "https://images.philips.com/is/image/philipsconsumer/73205bd8ac2649108a9ab39400923f1a?wid=314&hei=314&$jpglarge$",
+   "image_page": "https://www.philips.co.uk/shop/UK_Klarna/personal-care/electric-toothbrushes/4100-rechargeable-toothbrush/p/HX4043_41",
+   "sources": [
+    "https://www.philips.co.uk/shop/UK_Klarna/personal-care/electric-toothbrushes/4100-rechargeable-toothbrush/p/HX4043_41"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "HX4043/41 at Philips UK, 99.99; page says in stock but also shows an out of stock notice; address is a Klarna storefront path; other variants 90 to 105."
+  },
+  {
+   "product": "Weleda Skin Food Original Ultra-Rich Cream",
+   "category": "skincare",
+   "product_type": "moisturiser",
+   "page": "https://www.lookfantastic.com/p/weleda-skin-food-75ml/10540680/",
+   "shop": "Lookfantastic",
+   "sources": [
+    "https://www.lookfantastic.com/p/weleda-skin-food-75ml/10540680/"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "75 ml, 30% off sale price; weleda.co.uk page not found, no maker image"
+  },
+  {
+   "product": "Audio-Technica AT-LP 120",
+   "category": "general",
+   "product_type": "turntable",
+   "page": "https://www.richersounds.com/audio-technica-atlp120xusb-black/",
+   "shop": "Richer Sounds",
+   "sources": [
+    "https://www.richersounds.com/audio-technica-atlp120xusb-black/"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "page is the current AT-LP120XUSB black; maker site refused (403)"
+  },
+  {
+   "product": "Benefit Precisely My Brow",
+   "category": "general",
+   "product_type": "brow pencil",
+   "page": "https://www.lookfantastic.com/p/benefit-precisely-my-brow-pencil-1.5mm-tip-ultra-fine-eyebrow-pencil-various-shades/11277199/",
+   "shop": "Lookfantastic",
+   "sources": [
+    "https://www.lookfantastic.com/p/benefit-precisely-my-brow-pencil-1.5mm-tip-ultra-fine-eyebrow-pencil-various-shades/11277199/"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "full size, sale price from 26.00; benefit UK page 404"
+  },
+  {
+   "product": "Clinique Almost Lipstick Black Honey",
+   "category": "general",
+   "product_type": "lipstick",
+   "page": "https://www.lookfantastic.com/p/clinique-almost-lipstick-1.9g-black-honey/11144838/",
+   "shop": "Lookfantastic",
+   "sources": [
+    "https://www.lookfantastic.com/p/clinique-almost-lipstick-1.9g-black-honey/11144838/"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "1.9 g, sale price from 25.00; clinique.co.uk refused (403)"
+  },
+  {
+   "product": "NYX Epic Ink Liner",
+   "category": "general",
+   "product_type": "eyeliner",
+   "page": "https://www.cultbeauty.co.uk/p/nyx-professional-makeup-epic-ink-liner-black-10g/11530594/",
+   "shop": "Cult Beauty",
+   "sources": [
+    "https://www.cultbeauty.co.uk/p/nyx-professional-makeup-epic-ink-liner-black-10g/11530594/"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "black 10 g, sale price from 9.99; maker UK page not found"
+  },
+  {
+   "product": "Patagonia black hole duffel",
+   "category": "general",
+   "product_type": "duffel bag",
+   "page": "https://www.sportsshoes.com/product/pat1708/black-hole-55l-duffel-bag",
+   "shop": "Sportsshoes",
+   "sources": [
+    "https://www.sportsshoes.com/product/pat1708/black-hole-55l-duffel-bag"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "55L, sale price from 159.99; page did not state stock explicitly; Patagonia UK redirected to EU site, not read"
+  },
+  {
+   "product": "Rogue Echo bike",
+   "category": "general",
+   "product_type": "exercise bike",
+   "page": "https://www.roguefitness.com/gb/rogue-echo-bike-eu",
+   "shop": "Rogue Fitness",
+   "image": "https://assets.roguefitness.com/f_auto,q_auto,c_fill,g_center,w_768,h_402,b_rgb:f8f8f8/v1/catalog/Conditioning/Endurance%20/Bikes/ECHOBIKE/ECHOBIKE-H_t5871p.png",
+   "image_page": "https://www.roguefitness.com/gb/rogue-echo-bike-eu",
+   "sources": [
+    "https://www.roguefitness.com/gb/rogue-echo-bike-eu"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "Echo Bike V3.0, hot deal price from 845; incl VAT; image is the page's main product image"
+  },
+  {
+   "product": "Philips one blade",
+   "category": "general",
+   "product_type": "beard trimmer",
+   "page": "https://www.philips.co.uk/c-p/QP2520_25/oneblade",
+   "shop": "Philips",
+   "image": "https://images.philips.com/is/image/philipsconsumer/ced0cde6866f4ca9a22fae7600e8d435?$png$&wid=410&hei=410&fit=constrain",
+   "image_page": "https://www.philips.co.uk/c-p/QP2520_25/oneblade",
+   "sources": [
+    "https://www.philips.co.uk/c-p/QP2520_25/oneblade",
+    "https://www.philips.co.uk/shop/personal-care/oneblade-trim-edge-and-shave/oneblade/p/QP2530_25"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "Maker UK page for OneBlade QP2520/25 exists but no price or stock read; not confirmed."
+  },
+  {
+   "product": "Rare Beauty Soft Pinch Liquid Blush",
+   "category": "general",
+   "product_type": "blush",
+   "page": "https://www.spacenk.com/uk/makeup/cheeks/blusher/soft-pinch-liquid-blush-UK200032774.html",
+   "shop": "Space NK",
+   "sources": [
+    "https://www.spacenk.com/uk/makeup/cheeks/blusher/soft-pinch-liquid-blush-UK200032774.html"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "7.5 ml, sale price 18 (was 24), most shades in stock. No maker UK page opened, so no image."
+  },
+  {
+   "product": "Bioderma Sensibio H2O",
+   "category": "skincare",
+   "product_type": "cleanser",
+   "page": "https://bioderma.co.uk/p/sensibio-h2o-micellar-water",
+   "shop": "bioderma.co.uk",
+   "sources": [
+    "https://bioderma.co.uk/p/sensibio-h2o-micellar-water",
+    "https://www.lookfantastic.com/p/bioderma-sensibio-h2o-cleansing-micellar-water-for-sensitive-skin-100ml/11450893"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "Smallest size 100 ml, sale price 4.90 at Lookfantastic (RRP 7). Maker UK page sells it but shows no price. Image on maker page was a texture gif so left out."
+  },
+  {
+   "product": "HexClad",
+   "category": "kitchen",
+   "product_type": "frying pan",
+   "page": "https://hexclad.co.uk/products/20-cm-hexclad-hybrid-pan",
+   "shop": "HexClad",
+   "image": "https://hexclad.co.uk/cdn/shop/files/Hybrid_Fry_Pan_8_-PDP_MainImage_Desktop.png?v=1783467176&width=1280",
+   "image_page": "https://hexclad.co.uk/products/20-cm-hexclad-hybrid-pan",
+   "sources": [
+    "https://hexclad.co.uk/products/20-cm-hexclad-hybrid-pan"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "Smallest size, 20 cm hybrid pan; name gives no size. Add to Basket shown."
+  },
+  {
+   "product": "Maybelline Super Stay Skin Tint",
+   "category": "general",
+   "product_type": "foundation",
+   "page": "https://www.maybelline.co.uk/all-products/face-makeup/foundation/super-stay-24hr-skin-tint-with-vitamin-c",
+   "shop": "maybelline.co.uk",
+   "image": "https://www.maybelline.co.uk/-/media/project/loreal/brand-sites/mny/emea/uk/products/face/foundation/ss-skin-tint/02/packshot.jpg",
+   "image_page": "https://www.maybelline.co.uk/all-products/face-makeup/foundation/super-stay-24hr-skin-tint-with-vitamin-c",
+   "sources": [
+    "https://www.maybelline.co.uk/all-products/face-makeup/foundation/super-stay-24hr-skin-tint-with-vitamin-c",
+    "https://www.ocado.com/products/maybelline-superstay-up-to-24h-skin-tint-foundation-vitamin-c-06/668879011"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "30 ml shade 06 at Ocado GBP 14. Maker page has no price; image path read on maker page, domain inferred. Name maps to Super Stay 24H Skin Tint + Vitamin C."
+  },
+  {
+   "product": "Peak Design packing cubes line",
+   "category": "general",
+   "product_type": "packing cubes",
+   "page": "https://www.peakdesign.com/en-gb/products/packing-cube",
+   "shop": "Peak Design",
+   "image": "https://cdn.shopify.com/s/files/1/2986/1172/files/packing-cube-charcoal-small-1_41d806c6-513d-435d-8705-8b853a10ecdb.jpg",
+   "image_page": "https://www.peakdesign.com/en-gb/products/packing-cube",
+   "sources": [
+    "https://www.peakdesign.com/en-gb/products/packing-cube"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "from price: small cube on sale 23.99 (was 29.99)"
+  },
+  {
+   "product": "Stokke Tripp Trapp",
+   "category": "general",
+   "product_type": "high chair",
+   "page": "https://www.johnlewis.com/stokke-tripp-trapp-highchair/heather/p112684840",
+   "shop": "John Lewis",
+   "sources": [
+    "https://www.johnlewis.com/stokke-tripp-trapp-highchair/heather/p112684840"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "Heather colour, add to basket; other colours 219. Stokke page fetch failed."
+  },
+  {
+   "product": "Eucerin Sun Gel-Creme Oil Control Dry Touch SPF 50+ (face)",
+   "category": "skincare",
+   "product_type": "sunscreen",
+   "page": "https://www.lookfantastic.com/p/eucerin-sun-face-oil-control-sun-gel-cream-dry-touch-spf50-50ml/12510296/",
+   "shop": "Lookfantastic",
+   "sources": [
+    "https://www.lookfantastic.com/p/eucerin-sun-face-oil-control-sun-gel-cream-dry-touch-spf50-50ml/12510296/"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "50 ml, sale price (RRP 20), in stock. Maker page guess 404, no image."
+  },
+  {
+   "product": "Shiseido Benefiance Wrinkle Smoothing Eye Cream",
+   "category": "skincare",
+   "product_type": "eye cream",
+   "page": "https://www.johnlewis.com/shiseido-benefiance-wrinkle-smoothing-eye-cream-15ml/p110673780",
+   "shop": "John Lewis",
+   "sources": [
+    "https://www.johnlewis.com/shiseido-benefiance-wrinkle-smoothing-eye-cream-15ml/p110673780"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "15 ml, price-matched sale (was 75), add to basket shown. No maker page read."
+  },
+  {
+   "product": "Bose bluetooth speaker line",
+   "category": "general",
+   "product_type": "bluetooth speaker",
+   "page": "https://www.bose.co.uk/en_gb/category/speakers/bluetooth_speakers.html",
+   "shop": "Bose",
+   "sources": [
+    "https://www.bose.co.uk/en_gb/category/speakers/bluetooth_speakers.html"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "from price; SoundLink Flex 2nd gen lowest on range page; no og:image on page"
+  },
+  {
+   "product": "Olaplex No. 3 Hair Perfector",
+   "category": "haircare",
+   "product_type": "hair mask",
+   "page": "https://www.lookfantastic.com/p/olaplex-hair-perfector-100ml-no.3/11256122",
+   "shop": "Lookfantastic",
+   "sources": [
+    "https://www.lookfantastic.com/p/olaplex-hair-perfector-100ml-no.3/11256122",
+    "https://lookfantastic.com/p/olaplex-no-3-hair-perfector-pre-shampoo-strengthening-and-reparative-hair-treatment-100ml/11416400",
+    "https://www.olaplex.com/uk/products/olaplex-no-3-hair-perfector"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "LF page for No.3 Hair Perfector sold out (£28); other LF page now sells renamed No.3 Plus 100ml £22.40; maker site 429"
+  },
+  {
+   "product": "MAC Ruby Woo",
+   "category": "general",
+   "product_type": "lipstick",
+   "page": "https://www.lookfantastic.com/p/mac-retro-matte-lipstick-ruby-woo/13154405/",
+   "shop": "Lookfantastic",
+   "sources": [
+    "https://www.lookfantastic.com/p/mac-retro-matte-lipstick-ruby-woo/13154405/"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "LF page sold out at £17.50; MAC UK site 429"
+  },
+  {
+   "product": "CeraVe Hydrating Foaming Oil Cleanser",
+   "category": "skincare",
+   "product_type": "cleanser",
+   "page": "https://www.cerave.co.uk/skincare/moisturisers/hydrating-foaming-oil-cleanser",
+   "shop": "CeraVe",
+   "image": "https://www.cerave.co.uk/-/media/project/loreal/brand-sites/cerave/emea/uk/products/latest-packshot-images-for-uk-products/hydrating-hyaluronic-acid-serum/hydrating-foaming-oil-cleanser-1-lg.jpg",
+   "image_page": "https://www.cerave.co.uk/skincare/moisturisers/hydrating-foaming-oil-cleanser",
+   "sources": [
+    "https://www.cerave.co.uk/skincare/moisturisers/hydrating-foaming-oil-cleanser",
+    "https://www.cerave.co.uk/skincare/cleansers"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "maker UK page lists it with Buy online; no price on page; image is packshot found in page, not og:image (image path looks odd)"
+  },
+  {
+   "product": "Soto Windmaster",
+   "category": "general",
+   "product_type": "camping stove",
+   "page": "https://ultralightoutdoorgear.co.uk/windmaster-stove-with-micro-regulator-4flex",
+   "shop": "Ultralight Outdoor Gear",
+   "image": "https://sotooutdoors.com/wp-content/uploads/2024/07/OD-1RXN-Windmaster-Stove-600x600.jpg",
+   "image_page": "https://www.sotooutdoors.com/products/windmaster-stove",
+   "sources": [
+    "https://ultralightoutdoorgear.co.uk/windmaster-stove-with-micro-regulator-4flex",
+    "https://www.sotooutdoors.com/products/windmaster-stove"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "with Micro Regulator + 4Flex, in stock; maker page is US store (price $); image is product image on it, not confirmed og:image"
+  },
+  {
+   "product": "Anastasia Beverly Hills Brow Wiz",
+   "category": "general",
+   "product_type": "brow pencil",
+   "page": "https://www.lookfantastic.com/p/anastasia-beverly-hills-brow-wiz-0.08g-various-shades/12275825",
+   "shop": "Lookfantastic",
+   "sources": [
+    "https://www.lookfantastic.com/p/anastasia-beverly-hills-brow-wiz-0.08g-various-shades/12275825"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "sale price (RRP £27), in stock; maker UK page not found"
+  },
+  {
+   "product": "BabyBjörn mini",
+   "category": "general",
+   "product_type": "baby carrier",
+   "page": "https://www.johnlewis.com/babybjorn-mini-baby-carrier/p3623464",
+   "shop": "John Lewis",
+   "sources": [
+    "https://www.johnlewis.com/babybjorn-mini-baby-carrier/p3623464",
+    "https://www.babybjorn.co.uk/baby-carrier-mini/"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "JL page says no longer sold online; maker page guess 404; other UK shops not read"
+  },
+  {
+   "product": "Dyson v15",
+   "category": "general",
+   "product_type": "vacuum cleaner",
+   "page": "https://www.johnlewis.com/dyson-v15-detect-absolute-cordless-vacuum-cleaner-yellow-nickel/p115648925",
+   "shop": "John Lewis",
+   "sources": [
+    "https://www.johnlewis.com/dyson-v15-detect-absolute-cordless-vacuum-cleaner-yellow-nickel/p115648925",
+    "https://www.dyson.co.uk/vacuum-cleaners/cordless/v15"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "V15 Detect Absolute; sale £479.99 (was £649.99); Dyson site refused 403 so no image"
+  },
+  {
+   "product": "Estée Lauder Double Wear",
+   "category": "general",
+   "product_type": "foundation",
+   "page": "https://www.lookfantastic.com/p/estee-lauder-double-wear-stay-in-place-makeup-various-shades/12707464",
+   "shop": "Lookfantastic",
+   "sources": [
+    "https://www.lookfantastic.com/p/estee-lauder-double-wear-stay-in-place-makeup-various-shades/12707464",
+    "https://www.esteelauder.co.uk/product/643/1011/product-catalog/makeup/face/foundation/double-wear/stay-in-place-foundation-spf-10"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "Stay-in-Place Makeup; price read on shade 1C0 which was sold out; maker page 403"
+  },
+  {
+   "product": "Peace Out",
+   "category": "skincare",
+   "product_type": "spot treatment",
+   "page": "https://www.cultbeauty.co.uk/p/peace-out-acne-healing-dots/13321637/",
+   "shop": "Cult Beauty",
+   "sources": [
+    "https://www.cultbeauty.co.uk/p/peace-out-acne-healing-dots/13321637/"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "Acne Healing Dots 20 dots £17, sold out at Cult Beauty when read"
+  },
+  {
+   "product": "The INKEY List Retinol Serum",
+   "category": "skincare",
+   "product_type": "retinoid",
+   "page": "https://www.lookfantastic.com/p/the-inkey-list-retinol-serum-30ml/12208009/",
+   "shop": "Lookfantastic",
+   "sources": [
+    "https://www.lookfantastic.com/p/the-inkey-list-retinol-serum-30ml/12208009/",
+    "https://www.cultbeauty.co.uk/p/the-inkey-list-retinol-serum-30ml/12208009/",
+    "https://www.theinkeylist.com/products/retinol-serum"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "30ml sold out at both Lookfantastic (£14) and Cult Beauty (£10.50) when read; maker refused 429"
+  },
+  {
+   "product": "L.L.Bean Percale Pima Cotton",
+   "category": "general",
+   "product_type": "bed sheets",
+   "page": "https://global.llbean.com/llb/shop/113446.html",
+   "shop": "L.L.Bean",
+   "image": "https://cdni.llbean.net/is/image/wim/302641_55_41",
+   "image_page": "https://global.llbean.com/llb/shop/113446.html",
+   "sources": [
+    "https://global.llbean.com/llb/shop/113446.html"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page"
+  },
+  {
+   "product": "Apple iPad Pro",
+   "category": "general",
+   "product_type": "tablet",
+   "page": "https://www.apple.com/uk/shop/buy-ipad/ipad-pro",
+   "shop": "Apple UK",
+   "sources": [
+    "https://www.apple.com/uk/shop/buy-ipad/ipad-pro"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page"
+  },
+  {
+   "product": "Cos De BAHA TN Tranexamic Acid 5% Niacinamide 5% Serum",
+   "category": "skincare",
+   "product_type": "serum",
+   "page": "https://www.yesstyle.com/en/cos-de-baha-tn-tranexamic-acid-niacinamide-serum-30ml/info.html/pid.1108026110",
+   "shop": "YesStyle",
+   "sources": [
+    "https://www.yesstyle.com/en/cos-de-baha-tn-tranexamic-acid-niacinamide-serum-30ml/info.html/pid.1108026110"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page"
+  },
+  {
+   "product": "Epicurean cutting board line",
+   "category": "kitchen",
+   "product_type": "cutting board",
+   "page": "https://www.hartsofstur.com/epicurean-wood-composite-prep-ii-natural-cutting-board-71204.html",
+   "shop": "Harts of Stur",
+   "sources": [
+    "https://www.hartsofstur.com/epicurean-wood-composite-prep-ii-natural-cutting-board-71204.html"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "from price"
+  },
+  {
+   "product": "Anker Soundcore Sport x20",
+   "category": "general",
+   "product_type": "earbuds",
+   "page": "https://www.anker.com/uk/products/a3968-sport-x20-earbuds",
+   "shop": "soundcore",
+   "image": "https://cdn.shopify.com/s/files/1/0746/3999/9151/files/A3968Z11_TD01_V1-Photoroom.png?v=1788148376&width=600",
+   "image_page": "https://www.anker.com/uk/products/a3968-sport-x20-earbuds",
+   "sources": [
+    "https://www.anker.com/uk/products/a3968-sport-x20-earbuds"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page; image: a smaller size of the maker's image (151 KB instead of 542 KB)"
+  },
+  {
+   "product": "Carhartt boot socks",
+   "category": "general",
+   "product_type": "socks",
+   "page": "https://www.carhartt.com/en-gb/p/heavyweight-wool-blend-boot-sock/802530",
+   "shop": "Carhartt",
+   "sources": [
+    "https://www.carhartt.com/en-gb/p/heavyweight-wool-blend-boot-sock/802530"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page"
+  },
+  {
+   "product": "Kirkland nappies line",
+   "category": "general",
+   "product_type": "nappies",
+   "page": "https://www.costco.co.uk/Grocery-Household/Grocery-Delivery/Kirkland-Signature-Nappies-Size-1-192-Pack/p/1920490",
+   "shop": "Costco UK",
+   "sources": [
+    "https://www.costco.co.uk/Grocery-Household/Grocery-Delivery/Kirkland-Signature-Nappies-Size-1-192-Pack/p/1920490"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "from price"
+  },
+  {
+   "product": "Rockwell 6C",
+   "category": "general",
+   "product_type": "razor",
+   "page": "https://www.theenglishshavingcompany.com/rockwell-6c-white-chrome-de-safety-razor.html",
+   "shop": "The English Shaving Company",
+   "sources": [
+    "https://www.theenglishshavingcompany.com/rockwell-6c-white-chrome-de-safety-razor.html"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page"
+  },
+  {
+   "product": "Sage Bit More toaster",
+   "category": "kitchen",
+   "product_type": "toaster",
+   "page": "https://www.sageappliances.com/en-gb/product/bta720",
+   "shop": "Sage",
+   "sources": [
+    "https://www.sageappliances.com/en-gb/product/bta720"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page"
+  },
+  {
+   "product": "Garmin dash cam line",
+   "category": "general",
+   "product_type": "dash cam",
+   "page": "https://www.garmin.com/en-GB/p/731428/",
+   "shop": "Garmin UK",
+   "sources": [
+    "https://www.garmin.com/en-GB/p/731428/"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "from price"
+  },
+  {
+   "product": "Glasslocks",
+   "category": "kitchen",
+   "product_type": "food storage container",
+   "page": "https://www.costco.co.uk/Home-Kitchen/Kitchen-Dining/Kitchen-Accessories/Glasslock-Food-Storage-Set-28-Piece/p/2379252",
+   "shop": "Costco",
+   "sources": [
+    "https://www.costco.co.uk/Home-Kitchen/Kitchen-Dining/Kitchen-Accessories/Glasslock-Food-Storage-Set-28-Piece/p/2379252"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page"
+  },
+  {
+   "product": "Life Fitness treadmill",
+   "category": "general",
+   "product_type": "treadmill",
+   "page": "https://shop-uk.lifefitness.com/products/t3-treadmill",
+   "shop": "Life Fitness",
+   "sources": [
+    "https://shop-uk.lifefitness.com/products/t3-treadmill"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page"
+  },
+  {
+   "product": "Sage Barista Pro",
+   "category": "kitchen",
+   "product_type": "espresso machine",
+   "page": "https://www.sageappliances.com/en-gb/product/bes878",
+   "shop": "Sage",
+   "sources": [
+    "https://www.sageappliances.com/en-gb/product/bes878"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page"
+  },
+  {
+   "product": "Asket",
+   "category": "general",
+   "product_type": "t-shirt",
+   "page": "https://www.asket.com/en-gb/mens-t-shirt-white",
+   "shop": "Asket",
+   "sources": [
+    "https://www.asket.com/en-gb/mens-t-shirt-white"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page"
+  },
+  {
+   "product": "Bose QuietComfort headphones line",
+   "category": "general",
+   "product_type": "headphones",
+   "page": "https://www.bose.co.uk/c/headphones",
+   "shop": "Bose",
+   "sources": [
+    "https://www.bose.co.uk/c/headphones"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "from price"
+  },
+  {
+   "product": "CeraVe Resurfacing Retinol Serum",
+   "category": "skincare",
+   "product_type": "retinoid",
+   "page": "https://www.theindependentpharmacy.co.uk/acne/cerave-resurfacing-retinol-serum-30ml",
+   "shop": "The Independent Pharmacy",
+   "sources": [
+    "https://www.theindependentpharmacy.co.uk/acne/cerave-resurfacing-retinol-serum-30ml"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page"
+  },
+  {
+   "product": "Demeyere Industry 5 3.5qt conical sauteuse",
+   "category": "kitchen",
+   "product_type": "saucepan",
+   "page": "https://www.zwilling.com/uk/demeyere-industry-5-24-cm-18%2F10-stainless-steel-sauteuse-conical/1029706.html",
+   "shop": "Zwilling UK",
+   "sources": [
+    "https://www.zwilling.com/uk/demeyere-industry-5-24-cm-18%2F10-stainless-steel-sauteuse-conical/1029706.html"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page"
+  },
+  {
+   "product": "G502 wireless",
+   "category": "general",
+   "product_type": "mouse",
+   "page": "https://www.logitechg.com/en-gb/shop/p/g502-lightspeed-wireless-gaming-mouse.910-005568",
+   "shop": "Logitech G",
+   "sources": [
+    "https://www.logitechg.com/en-gb/shop/p/g502-lightspeed-wireless-gaming-mouse.910-005568"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page"
+  },
+  {
+   "product": "Garmin Forerunner 255",
+   "category": "general",
+   "product_type": "sports watch",
+   "page": "https://www.garmin.com/en-GB/p/780139/",
+   "shop": "Garmin",
+   "image": "https://res.garmin.com/en/products/010-02641-11/v/cf-lg.jpg",
+   "image_page": "https://www.garmin.com/en-GB/p/780139/",
+   "sources": [
+    "https://www.garmin.com/en-GB/p/780139/"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page"
+  },
+  {
+   "product": "IKEA Antilop",
+   "category": "general",
+   "product_type": "high chair",
+   "page": "https://www.ikea.com/gb/en/p/antilop-highchair-with-tray-white-white-s79597515/",
+   "shop": "IKEA UK",
+   "sources": [
+    "https://www.ikea.com/gb/en/p/antilop-highchair-with-tray-white-white-s79597515/"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page"
+  },
+  {
+   "product": "SE846",
+   "category": "general",
+   "product_type": "earbuds",
+   "page": "https://www.shure.com/en-GB/products/earphones/se846",
+   "shop": "Shure UK",
+   "sources": [
+    "https://www.shure.com/en-GB/products/earphones/se846"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page"
+  },
+  {
+   "product": "Sage Bambino Plus",
+   "category": "kitchen",
+   "product_type": "espresso machine",
+   "page": "https://www.sageappliances.com/en-gb/product/bes500",
+   "shop": "Sage",
+   "sources": [
+    "https://www.sageappliances.com/en-gb/product/bes500"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page"
+  },
+  {
+   "product": "T14",
+   "category": "general",
+   "product_type": "laptop",
+   "page": "https://www.lenovo.com/gb/en/p/laptops/thinkpad/thinkpadt/lenovo-thinkpad-t14-gen-7-14-inch-intel-laptop/len101t0154",
+   "shop": "Lenovo UK",
+   "sources": [
+    "https://www.lenovo.com/gb/en/p/laptops/thinkpad/thinkpadt/lenovo-thinkpad-t14-gen-7-14-inch-intel-laptop/len101t0154"
+   ],
+   "checked_on": "2026-11-30",
+   "note": "price and stock read from the page"
   }
  ]
 }

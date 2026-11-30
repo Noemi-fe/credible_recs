@@ -638,10 +638,7 @@
    "category": "skincare",
    "product_type": "moisturiser",
    "sells": true,
-   "sources": [
-    "https://www.vanicream.com/products",
-    "https://www.vanicream.com/where-to-buy"
-   ],
+   "sources": ["https://www.vanicream.com/products", "https://www.vanicream.com/where-to-buy"],
    "checked_on": "2026-10-26",
    "range_page": "https://www.vanicream.com/products",
    "note": "Vanicream's products page, 26 Oct 2026: Moisturizing Cream, Enhanced Moisturizer, Daily Facial Moisturizer, Moisturizing Lotion, Moisturizing Ointment (out of stock, being reformulated), Moisturizing Cream for Baby and Facial Moisturizer SPF 30; it has no moisturisers page of its own. Its where-to-buy page names only US drug stores and online shops, no UK shop or distributor; no UK price, so no from price. Added by Claude (the orchestrator) after the classics round: its line led the fragrance-free moisturiser answer with no link."
@@ -1413,7 +1410,7 @@
    "from_price": 23.95,
    "from_price_shop": "Harts of Stur",
    "from_price_url": "https://www.hartsofstur.com/epicurean-wood-composite-prep-ii-natural-cutting-board-71204.html",
-   "from_price_checked_on": "2026-10-15",
+   "from_price_checked_on": "2026-11-30",
    "note": "From the research findings of 2026-10-15: No Epicurean UK site; UK cookware shops sell it. Harts of Stur: the Prep II Natural board, 29.8 x 23.5 cm, at £23.95 (RRP £29.95), the cheapest board found there; Amazon UK lists more sizes. Product page is that board (no range page at a big UK shop checked). No maker image found."
   },
   {
@@ -1455,7 +1452,7 @@
    "from_price": 119.99,
    "from_price_shop": "Garmin UK",
    "from_price_url": "https://www.garmin.com/en-GB/p/731428/",
-   "from_price_checked_on": "2026-10-15",
+   "from_price_checked_on": "2026-11-30",
    "note": "From the research findings of 2026-10-15: Garmin UK sells its dash cams direct (Mini 2, 56, 66W, 67W, X310, Tandem, Live). No UK dash-cam range page could be found (the guessed category URLs return 404), so the page is the Dash Cam Mini 2, £119.99, the smallest model; the cheapest wasn't established across the range."
   },
   {
@@ -2227,7 +2224,7 @@
    "from_price": 21.99,
    "from_price_shop": "Costco UK",
    "from_price_url": "https://www.costco.co.uk/Grocery-Household/Grocery-Delivery/Kirkland-Signature-Nappies-Size-1-192-Pack/p/1920490",
-   "from_price_checked_on": "2026-10-15",
+   "from_price_checked_on": "2026-11-30",
    "note": "From the research findings of 2026-10-15: Kirkland Signature is Costco's own brand; Costco UK sells Kirkland Signature Nappies (members only): from £21.99 (Size 1, 192 pack; Size 2, 174 pack), sizes 3 and 4 £26.99, in stock for grocery delivery on 15 Oct. Costco is the maker, so the image is its own."
   },
   {
@@ -3797,12 +3794,13 @@
    "category": "general",
    "product_type": "bluetooth speaker",
    "sells": true,
-   "sources": ["https://www.johnlewis.com/bose-soundlink-micro-water-resistant-portable-bluetooth-speaker-with-built-in-speakerphone/black/p3327251", "https://www.johnlewis.com/search?search-term=bose%20speaker"],
-   "checked_on": "2026-10-17",
-   "from_price": 104.99,
-   "from_price_shop": "John Lewis",
-   "from_price_url": "https://www.johnlewis.com/bose-soundlink-micro-water-resistant-portable-bluetooth-speaker-with-built-in-speakerphone/black/p3327251",
-   "from_price_checked_on": "2026-10-17",
+   "sources": ["https://www.johnlewis.com/bose-soundlink-micro-water-resistant-portable-bluetooth-speaker-with-built-in-speakerphone/black/p3327251", "https://www.johnlewis.com/search?search-term=bose%20speaker", "https://www.bose.co.uk/en_gb/category/speakers/bluetooth_speakers.html"],
+   "checked_on": "2026-11-30",
+   "range_page": "https://www.bose.co.uk/en_gb/category/speakers/bluetooth_speakers.html",
+   "from_price": 99.95,
+   "from_price_shop": "Bose",
+   "from_price_url": "https://www.bose.co.uk/en_gb/category/speakers/bluetooth_speakers.html",
+   "from_price_checked_on": "2026-11-30",
    "note": "From the research findings of 2026-10-17: John Lewis on 17 Oct 2026: Bose SoundLink Micro, Black, GBP104.99 (Add to basket); SoundLink Micro (2nd Gen) GBP119.95, Flex (2nd Gen) from GBP116.99, Plus from GBP188.13, Max from GBP282.99. No range page: the finding gives none."
   },
   {
@@ -3867,14 +3865,14 @@
    "category": "general",
    "product_type": "headphones",
    "sells": true,
-   "sources": ["https://www.bose.co.uk/en_gb/products/headphones.html", "https://www.bose.co.uk/en_gb/p/headphones/quietcomfort-acoustic-noise-cancelling-headphones/QC-HEADPHONEARN.html"],
+   "sources": ["https://www.bose.co.uk/en_gb/products/headphones.html", "https://www.bose.co.uk/en_gb/p/headphones/quietcomfort-acoustic-noise-cancelling-headphones/QC-HEADPHONEARN.html", "https://www.bose.co.uk/c/headphones"],
    "checked_on": "2026-10-18",
    "range_page": "https://www.bose.co.uk/en_gb/products/headphones.html",
    "range_shop": "Bose",
-   "from_price": 189.95,
+   "from_price": 179.95,
    "from_price_shop": "Bose",
-   "from_price_url": "https://www.bose.co.uk/en_gb/p/headphones/quietcomfort-acoustic-noise-cancelling-headphones/QC-HEADPHONEARN.html",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_url": "https://www.bose.co.uk/c/headphones",
+   "from_price_checked_on": "2026-11-30",
    "note": "From the research findings of 2026-10-18: Bose UK's headphones page (18 Oct 2026) lists the QuietComfort range: Bose QuietComfort Headphones £189.95 (its page shows Add to Basket), QuietComfort SC £189.95 (sold out), QuietComfort Headphones (2nd Gen) £299.95, QuietComfort Ultra Headphones (2nd Gen) £399.95, QuietComfort Ultra Headphones £449.95."
   },
   {
@@ -4285,6 +4283,20 @@
    "from_price_url": "https://www.johnlewis.com/samsung-galaxy-a17-5g-smartphone-android-6-7-4gb-ram-5g-sim-free-128gb/black/p114117293",
    "from_price_checked_on": "2026-10-25",
    "note": "From the research findings of 2026-10-25: Samsung UK's range page loads prices by script and showed none on 2026-10-25 (it named Galaxy S26 Ultra, Z Fold8, Z Fold8 Ultra, Z Flip8). Price read on John Lewis: the Samsung phones listing (17 Galaxy phones) shows Samsung Galaxy A17 5G Smartphone, Android, 6.7in, 4GB RAM, 5G, SIM Free, 128GB as the cheapest at 'from' £169.00 (£169-£259 range across options), and the product page (Black) shows £169.00 with no was/now price, in stock in Black and Grey. Other cheap models on the same listing: Galaxy A17 (4G) £219.00, Galaxy A18 £249.00, Galaxy A27 from £319.00. Galaxy A07 was not on John Lewis's listing and no UK shop page for it was read, so a cheaper A07 is possible but unconfirmed. John Lewis price used because Samsung UK's page shows none."
+  },
+  {
+   "brand": "Peak Design",
+   "category": "general",
+   "product_type": "packing cubes",
+   "sells": true,
+   "sources": ["https://www.peakdesign.com/en-gb/products/packing-cube"],
+   "checked_on": "2026-11-30",
+   "range_page": "https://www.peakdesign.com/en-gb/products/packing-cube",
+   "from_price": 23.99,
+   "from_price_shop": "Peak Design",
+   "from_price_url": "https://www.peakdesign.com/en-gb/products/packing-cube",
+   "from_price_checked_on": "2026-11-30",
+   "note": "From the research findings of 2026-11-30: from price: small cube on sale 23.99 (was 29.99)"
   }
  ]
 }
