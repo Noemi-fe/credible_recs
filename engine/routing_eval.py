@@ -12,6 +12,10 @@ category) department. Four numbers, each "right out of total":
 Run twice: by the rules alone, and with the open model as answers use it (engine.query_model), when this machine has it.
 Nothing here reads Reddit or the library.
 
+The headline (30 Nov 2026, the 80/20 round, PLAN.md WS-1): the rules alone, every field right, on every case and on the
+first 67 (written before the routing audit added the rest), since the live site runs module 1 without its open model
+(D4). Reviews of module 1 had quoted the number with the model (104/104), which visitors never got.
+
     python -m engine.routing_eval      prints the report
 """
 
@@ -102,13 +106,27 @@ def report_lines(data: dict, results: list[CaseResult], parser_name: str) -> lis
     return lines
 
 
+# The note the routing audit's cases start with (g68 onwards, 14 Oct 2026): the cases before them are the first set.
+AUDIT_NOTE = "Added 14 Oct 2026 by the routing audit"
+
+
+def headline(data: dict, results: list[CaseResult]) -> str:
+    """The rules alone, every field right, on every case and on the first set (see the top of this file)."""
+    first = [r for r, case in zip(results, data["cases"]) if not case.get("notes", "").startswith(AUDIT_NOTE)]
+    every = summary(results)["all"]
+    return (f"Headline, the rules alone as the live site runs them (its open model is off): every field right "
+            f"{_ratio(every)}, and {_ratio((sum(r.all_ok for r in first), len(first)))} on the first "
+            f"{len(first)} cases")
+
+
 def routing_section(path: Path = DEFAULT_CASES, model=None) -> str:
-    """The report: the rules alone, then with the open model when there is one (`model`: the one to use; by default the
-    one engine.query_model finds on this machine)."""
+    """The report: its headline, the rules alone (since 30 Nov 2026), then the rules alone in full, then with the open
+    model when there is one (`model`: the one to use; by default the one engine.query_model finds on this machine)."""
     from engine.query_model import default_query_model  # here: only this report needs it
 
     data = load_cases(path)
-    lines = report_lines(data, score(data["cases"], lambda text: parse_query(text, model=None)), "rules only")
+    alone = score(data["cases"], lambda text: parse_query(text, model=None))
+    lines = [headline(data, alone), ""] + report_lines(data, alone, "rules only")
     model = default_query_model() if model is None else model
     if model is not None:
         lines.append("")

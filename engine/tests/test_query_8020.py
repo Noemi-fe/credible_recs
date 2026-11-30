@@ -701,3 +701,17 @@ def test_the_page_draws_the_buttons_with_the_new_hint_only_when_there_are_sugges
     assert 'clarifyHint: "Add the answer to your request and search again.",' in page  # the old hint stays
     assert 'clarifyHintButtons: "Tap the one you mean, or add a few words to your request and search again.",' in page
     assert "query.suggestions" in page
+
+
+# --- The routing eval's headline (PLAN.md WS-1 item 8): the rules alone, as the live site runs module 1 ---
+
+def test_the_routing_eval_leads_with_the_rules_alone():
+    import re
+
+    from engine.routing_eval import routing_section
+
+    first = routing_section().splitlines()[0]
+    assert first.startswith("Headline, the rules alone as the live site runs them (its open model is off):"), first
+    numbers = re.findall(r"(\d+)/(\d+)", first)
+    assert [total for _, total in numbers] == ["104", "67"], first
+    assert int(numbers[1][0]) >= 65  # the round's acceptance: from 62 to at least 65 of the first 67
