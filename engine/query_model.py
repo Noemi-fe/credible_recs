@@ -23,6 +23,11 @@ where the general category's departments (config.GENERAL_DEPARTMENTS: "home", "t
   A product the rules route by its name, or by a clue word in the same category, when it is written alone is routed as
   they route it; any other becomes a product type of its own, read from its category's decided subreddits ("yogurt
   maker", "curl cream"), or for the general category from its department's communities ("eyelash curler": beauty's);
+- since 30 Nov 2026 (the 80/20 round, PLAN.md WS-1; the site's model is off, D4): an answer that is one of a kind's
+  names is that kind, never a product type of its own, and is used even when the request doesn't write it, if the
+  request writes the word of it that says what it is ("cat feeder" for "something to feed the cat": "feed"); a kind's
+  name without the word for who it is for ("food dispenser" for a pet food dispenser) is that kind when the model or
+  the rules place the request in that kind's department, and two such kinds leave the rules' question;
 - anything else, a broken answer, or a model that fails: the rules' question stands.
 Budgets, skin types, sizes and the rest are always read by the rules (the brief: "AI turns the query into structured
 fields; rules handle budget and units").
@@ -182,7 +187,7 @@ default_query_model = cache(find_default_model)  # found once per run
 def routed_by_model(text: str, model: QueryModel):
     """The model's routing for a request the rules couldn't route, checked as the module docstring says; None when its
     answer can't be used (the rules' question then stands)."""
-    from engine.query import OUT_OF_SCOPE_MESSAGE, Routing, classify  # here: engine.query imports this module
+    from engine.query import OUT_OF_SCOPE_MESSAGE, Routing, _name_of, classify  # here: engine.query imports this module
 
     try:
         answer = model.read(text)
@@ -199,13 +204,23 @@ def routed_by_model(text: str, model: QueryModel):
     product = _whole_thing(product, text.lower())  # "case" in "ipad case for kids" is the iPad case
     if (category not in THREAD_CATEGORIES or not product or set(product.split()) <= NO_PRODUCT_WORDS | HOLDER_WORDS):
         return None
-    if not _in_own_words(product, text.lower()):
-        return None  # only the request's own words: never a product the shopper didn't name
     if _not_one_kind(product):
         return None  # "le creuset or staub", "cerave": the rules' question stands
+    kind = _name_of(product)  # one of a kind's names (30 Nov 2026): that kind, never a product type of its own
+    if not _in_own_words(product, text.lower()):
+        if kind is not None and _backed(product, text.lower()):
+            return _routing_of(kind)  # "cat feeder" for "something to feed the cat while I'm away"
+        return None  # only the request's own words: never a product the shopper didn't name
     known = classify(product)
     if known.status == "ok" and (known.category == category or not known.clues):
         return known  # "pan" is the rules' frying pan; "kettle" the kitchen's, whatever the model said
+    if kind is not None:
+        return _routing_of(kind)
+    kinds = _kinds_without_owners_word(product, {(category, department), _place(classify(text))})
+    if len(kinds) > 1:
+        return None  # "toy" in pets: a dog toy or a cat toy, the rules' question stands
+    if kinds:
+        return _routing_of(kinds[0])  # "food dispenser" in pets: the automatic pet feeder
     category, department = _placed(product, category, department)
     if department:
         return Routing("ok", "general", product, GENERAL_DEPARTMENTS[department]["communities"], department=department)
@@ -364,3 +379,80 @@ def _in_own_words(product: str, lowered: str) -> bool:
     found = [(m.start(), m.end()) for m in re.finditer(rf"\b{re.escape(product)}(?:s|es)?\b", lowered)]
     stretches = set_aside_stretches(lowered) if found else []
     return any(not any(s <= start and end <= e and e - s > end - start for s, e in stretches) for start, end in found)
+
+
+# --- The model's answer and the kinds' names (30 Nov 2026, the 80/20 round, PLAN.md WS-1 item 6; chosen by Claude,
+# reported to Noemi). The 30 Nov review of module 1 found the model naming an existing kind the check then refused
+# ("cat feeder" for "something that feeds my cat while I'm away": not the request's own words), and its products
+# becoming types of their own that duplicate a kind ("food dispenser", "water bowl"), with no threads, the existing kind
+# never getting the request. ---
+
+def _routing_of(kind):
+    """The rules' routing of one of module 1's kinds, as engine.query.classify gives it for the kind's name."""
+    from engine.query import Routing  # here: engine.query imports this module
+
+    return Routing("ok", kind.category, kind.name, kind.subreddits or SUBREDDITS[kind.category],
+                   department=kind.department)
+
+
+def _place(routing) -> tuple[str | None, str | None]:
+    """(category, department) the rules give a request, even when they ask a question (the department's question)."""
+    return routing.category, routing.department
+
+
+# Word endings that make one word of another ("feeds", "feeding" and "feeder" are one word, "feed").
+_ENDINGS = re.compile(r"(?:ings|ing|ers|er|es|ed|s)$")
+
+
+def _same_word(a: str, b: str) -> bool:
+    """Whether two words are one word, a plural or another ending aside ("feeds" and "feeder"), keeping 3 letters."""
+    def stem(word: str) -> str:
+        bare = _ENDINGS.sub("", word)
+        return bare if len(bare) >= 3 else word
+
+    return a == b or a in (b + "s", b + "es") or b in (a + "s", a + "es") or stem(a) == stem(b)
+
+
+def _backed(name: str, lowered: str) -> bool:
+    """Whether the request (lowercase) writes the word of a kind's name that says what it is, its last ("feeder" in
+    "cat feeder"), a plural or another ending aside ("feeds"), outside a stretch the rules read as something else
+    (set_aside_stretches: "knife" in "tomato knife" backs no chef knife). Never a word that names no kind of product
+    ("set" in "tool set"), and never the word for who or what it is for ("cat" in "cat toy", "coffee" in "coffee
+    grinder"): the model would choose alone."""
+    from engine.query import set_aside_stretches  # here: engine.query imports this module
+
+    head = name.split()[-1]
+    if head in NO_PRODUCT_WORDS | HOLDER_WORDS:
+        return False
+    stretches = set_aside_stretches(lowered)
+    return any(_same_word(m.group(), head)
+               and not any(s <= m.start() and m.end() <= e and e - s > m.end() - m.start() for s, e in stretches)
+               for m in re.finditer(r"[a-z0-9]+(?:['-][a-z0-9]+)*", lowered))
+
+
+@cache
+def _names_without_owners() -> dict[str, frozenset[str]]:
+    """{a kind's name without the words before it for who it is for ("food dispenser" for "pet food dispenser", "bed"
+    for "dog bed": engine.query.OWNER_NAMES' words): the kinds that have such a name}."""
+    from engine.query import OWNER_NAMES, PRODUCT_TYPES  # here: engine.query imports this module
+
+    owners = {word for names in OWNER_NAMES.values() for name in names for word in name.split()}
+    found: dict[str, set[str]] = {}
+    for kind in PRODUCT_TYPES:
+        for name in kind.keywords + kind.request_names:
+            words = name.split()
+            start = next((i for i, word in enumerate(words) if word not in owners), len(words))
+            if 0 < start < len(words):
+                found.setdefault(" ".join(words[start:]), set()).add(kind.name)
+    return {name: frozenset(kinds) for name, kinds in found.items()}
+
+
+def _kinds_without_owners_word(product: str, places: set) -> list:
+    """The kinds whose name, without the word for who it is for, is the model's product, a plural aside, in one of
+    `places` ((category, department): the model's and the rules'); a product of no other kind's name."""
+    from engine.query import PRODUCT_TYPES  # here: engine.query imports this module
+
+    named = _names_without_owners()
+    kinds = set().union(*(named.get(form, ()) for form in {product, product + "s", product + "es",
+                                                          product.removesuffix("s")}))
+    return [k for k in PRODUCT_TYPES if k.name in kinds and (k.category, k.department) in places]

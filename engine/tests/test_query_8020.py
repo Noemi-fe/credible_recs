@@ -540,3 +540,77 @@ def test_the_kinds_around_the_long_tail_are_still_themselves():
     assert routed("rain jacket for hiking")[2] == "rain jacket"
     assert routed("gaming mouse")[2] == "mouse"
     assert routed("road bike under 1000")[2] == "bicycle"
+
+
+# --- The open model's checks (PLAN.md WS-1 item 6). The site's model is off (D4); if it is ever used, its answer maps
+# to an existing kind by that kind's names and never becomes a duplicate of one. A stand-in answers here. ---
+
+class FakeModel:
+    """Answers every request with the same fields, and remembers what it was asked."""
+
+    def __init__(self, answer):
+        self.answer, self.asked = answer, []
+
+    def read(self, text):
+        self.asked.append(text)
+        return self.answer
+
+
+def asked(text, category, product):
+    model = FakeModel({"category": category, "product": product})
+    query = parse_query(text, model=model)
+    assert model.asked == [text], "the rules must leave this request as a question"
+    return query.status, query.category, query.product_type, query.department
+
+
+def test_her_example_never_needs_the_model():
+    model = FakeModel({"category": "hobbies", "product": "food dispenser"})
+    query = parse_query("automatic food dispenser for cats", model=model)
+    assert (query.product_type, model.asked) == ("automatic pet feeder", [])
+
+
+def test_a_kinds_name_the_request_backs_is_that_kind():
+    # "feeds" is the word that says what it is: the model's "cat feeder", a name of the automatic pet feeder, is used,
+    # though the request never writes it, whatever department the model chose.
+    assert asked("something to feed the cat while im away", "pets", "cat feeder") == (
+        "ok", "general", "automatic pet feeder", "pets")
+    assert asked("something to feed the cat while im away", "kitchen", "cat feeders") == (
+        "ok", "general", "automatic pet feeder", "pets")
+
+
+@pytest.mark.parametrize("text, category, product", [
+    ("something nice for my cat", "pets", "cat toy"),  # "cat" says who it is for, not what
+    ("something nice for the bedroom", "home", "bedding"),  # "bedroom" isn't "bedding"
+    ("a gift for a coffee lover", "kitchen", "coffee grinder"),  # "coffee" says what for, not what
+    ("hair toner for brassy hair", "haircare", "toner"),  # the rules set "hair toner" aside: not the skin's toner
+])
+def test_a_kinds_name_the_request_doesnt_back_is_never_used(text, category, product):
+    assert asked(text, category, product)[0] == "clarify"
+
+
+@pytest.mark.parametrize("text, category, product, kind", [
+    # A kind's name without the word for who it is for ("pet food dispenser", "dog water bowl"), in the department the
+    # model or the rules place the request in: that kind, never a type of its own.
+    ("best food dispenser for when im away", "pets", "food dispenser", "automatic pet feeder"),
+    ("a food dispenser so the pets eat on time", "hobbies", "food dispenser", "automatic pet feeder"),  # the rules'
+    # department
+    ("a water bowl that doesnt tip over", "pets", "water bowl", "pet bowl"),
+])
+def test_a_kinds_name_without_its_owners_word_is_that_kind(text, category, product, kind):
+    assert asked(text, category, product)[2] == kind
+
+
+def test_two_kinds_named_so_leave_the_question():
+    # a dog toy or a cat toy: the model's "toy" for "a toy for the pets" is asked about, never a type called "toy"
+    assert asked("a toy that keeps the pets busy", "pets", "toy")[0] == "clarify"
+
+
+@pytest.mark.parametrize("text, category, product, expected", [
+    # In another department, or with another word before it, it is another product, as before.
+    ("best food dispenser for when im away", "kitchen", "food dispenser", ("ok", "kitchen", "food dispenser", None)),
+    ("treat dispenser for my dog", "pets", "treat dispenser", ("ok", "general", "treat dispenser", "pets")),
+    ("yogurt maker that lasts", "kitchen", "yogurt maker", ("ok", "kitchen", "yogurt maker", None)),  # "frozen
+    # yogurt maker" is an ice cream maker's name: another product
+])
+def test_a_product_no_kind_names_is_still_its_own(text, category, product, expected):
+    assert asked(text, category, product) == expected
