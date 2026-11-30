@@ -6,15 +6,23 @@ confirmed each finding. Each test here failed before its fix.
    them again, so the record's reads (a page unreadable once, a week before its second time) were lost. Now "there is
    none yet" is told apart from "it couldn't be read", a run that couldn't read it writes none back, and a run writes
    over the version it read only (another run's record is taken in first).
+2. What visitors read promised more than the code does: the How page's test questions spoke of a "regular re-check"
+   that no longer runs, its sentence on kept comments left out the page unreadable twice, and the README credited every
+   shown quote's check to Reddit's embed page (a check through Bright Data counts too) and said a deleted comment is
+   never quoted (until a check finds it gone, its last pass counts for 48 hours).
 
 Made-up threads, pages and Google: no test reads data/ or reaches the network.
 """
 
+import json
+import re
 from datetime import timedelta
+from pathlib import Path
 from urllib.parse import quote as url_quote
 
-from engine import precheck
+from engine import config, precheck
 from engine.tests.fake_google import FakeGoogle
+from engine.tests.test_how_page import EXAMPLE, get_how, text_of
 from engine.tests.test_live_check import Clock
 from engine.tests.test_precheck_plan import BUCKET, a_checker, the_plan
 from engine.tests.test_precheck_plan import plan_run as a_plan_run
@@ -22,6 +30,8 @@ from engine.tests.test_verify import day, slimmed_library
 from engine.verify import LEDGER_NAME, Ledger
 
 RECORD = f"live_check/{LEDGER_NAME}"
+REPO = Path(__file__).resolve().parents[2]
+THREADS = re.compile(r'<section class="step" aria-labelledby="threads">(.*?)</section>', re.DOTALL)
 
 
 class ReadsFail:
@@ -128,3 +138,34 @@ def test_a_run_never_writes_over_a_record_another_run_saved_after_its_read(tmp_p
     record = Ledger.loads(google.objects[(BUCKET, RECORD)][1])
     assert record.get("s2agree") is not None and record.get("s2agree").outcome == "passing"  # theirs, taken in
     assert record.get("s4source").outcome == "unreadable" and record.get("s1kept").outcome == "passing"
+
+
+# --- 2. What the How page and the README say is what the code does ---
+
+def test_the_test_questions_line_says_what_offline_answers_check_not_a_regular_re_check(tmp_path, monkeypatch):
+    # No kept comment is read again on a schedule since 30 Nov 2026, so "waiting for their regular re-check" promised
+    # something that no longer happens: offline answers use only threads checked on Reddit in the last
+    # LIVE_CHECK_SHOWN_DAYS days, and the line says that, with the days from config.
+    data = json.loads(json.dumps(EXAMPLE))
+    data["end_to_end"]["threads_waiting_live_check"] = 56
+    monkeypatch.setattr(config, "LIVE_CHECK_SHOWN_DAYS", 10)
+    words = text_of(get_how(tmp_path, monkeypatch, data))
+    assert "56 saved threads hadn’t been checked on Reddit in the last 10 days" in words
+    assert "re-check" not in words and "waiting for their" not in words
+
+
+def test_the_how_page_names_the_page_unreadable_twice_with_its_days_from_config(tmp_path, monkeypatch):
+    html = get_how(tmp_path, monkeypatch)
+    threads = THREADS.search(html).group(1)
+    assert 'data-config="LIBRARY_UNREADABLE_LAPSE_DAYS"' in threads
+    monkeypatch.setattr(config, "LIBRARY_UNREADABLE_LAPSE_DAYS", 9)
+    words = text_of(THREADS.search(get_how(tmp_path, monkeypatch)).group(1))
+    assert "or can’t read on Reddit twice at least 9 days apart, loses its words" in words
+
+
+def test_the_readme_counts_bright_datas_checks_and_claims_no_more_than_the_checks_do():
+    text = " ".join((REPO / "README.md").read_text(encoding="utf-8").split())
+    sentence = text[text.index("A quote is shown only"):]
+    sentence = sentence[:sentence.index(".") + 1]
+    assert "Bright Data" in sentence and "48 hours" in sentence and "once a check finds" in sentence
+    assert "own embed page from the last 48 hours" not in text and "is never quoted" not in text

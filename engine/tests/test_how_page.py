@@ -171,7 +171,10 @@ def test_threads_waiting_for_their_check_are_mentioned_only_when_there_are_some(
     assert "waiting" not in text_of(get_how(tmp_path, monkeypatch))
     data = json.loads(json.dumps(EXAMPLE))
     data["end_to_end"]["threads_waiting_live_check"] = 4
-    assert "4 saved threads were waiting for their regular re-check" in text_of(get_how(tmp_path, monkeypatch, data))
+    # Changed on purpose 30 Nov 2026 (the review of the 80/20 round): there is no regular re-check any more (no kept
+    # comment is read again on a schedule), so the line says what the offline answers check, from config.
+    assert (f"4 saved threads hadn’t been checked on Reddit in the last {config.LIVE_CHECK_SHOWN_DAYS} days, so these "
+            "test answers couldn’t use them.") in text_of(get_how(tmp_path, monkeypatch, data))
 
 
 def test_the_sample_each_score_was_measured_on_is_said(tmp_path, monkeypatch):

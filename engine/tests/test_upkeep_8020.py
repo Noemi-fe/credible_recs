@@ -433,11 +433,14 @@ VOICES = re.compile(r'<section class="step" aria-labelledby="voices">(.*?)</sect
 
 
 def test_the_how_page_says_a_kept_comment_is_checked_whenever_an_answer_is_about_to_show_it(tmp_path, monkeypatch):
+    # Changed on purpose 30 Nov 2026 (the branch's review): the sentence names the third way a kept comment loses its
+    # words, a page Reddit shows no comment on twice at least LIBRARY_UNREADABLE_LAPSE_DAYS apart, which the first
+    # wording had left out (the old page's "one we couldn't check in that time" had covered it).
     html = get_how(tmp_path, monkeypatch)
     words = text_of(THREADS.search(html).group(1))
     assert ("We keep only the comments answers use, and each one is checked on Reddit again whenever an answer is about "
-            "to show it, as described above. One we find deleted or removed loses its words and no longer counts, and "
-            "one edited keeps only what it still says.") in words
+            "to show it, as described above. One we find deleted or removed, or can’t read on Reddit twice at least 7 "
+            "days apart, loses its words and no longer counts, and one edited keeps only what it still says.") in words
     assert "at least every" not in words and "couldn't check in that time" not in words
     assert 'data-config="LIBRARY_VERIFY_DAYS"' not in html
 
@@ -457,9 +460,13 @@ def test_the_how_page_says_where_a_writers_account_age_and_karma_come_from(tmp_p
 
 
 def test_the_readme_says_a_quote_is_shown_only_with_a_passing_check_from_the_last_48_hours():
+    # Changed on purpose 30 Nov 2026 (the branch's review): a check through Bright Data counts as well as one on the
+    # embed page (live_check.keep_check), and a quote goes once a check finds its comment gone or edited so the quote
+    # isn't there (a comment deleted after its last pass can still be quoted until that pass is 48 hours old).
     text = " ".join((REPO / "README.md").read_text(encoding="utf-8").split())
-    assert ("A quote is shown only with a passing check on Reddit’s own embed page from the last 48 hours, so a "
-            "deleted, removed or edited comment is never quoted.") in text
+    assert ("A quote is shown only with a passing check of its comment on Reddit from the last 48 hours (Reddit’s embed "
+            "page, or a read through Bright Data when the embed page can’t show the comment), so once a check finds "
+            "the comment deleted or removed, or edited so the quote is gone, the quote is never shown.") in text
     assert "at least every 30 days" not in text
 
 

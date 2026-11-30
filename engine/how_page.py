@@ -239,7 +239,11 @@ OTHER_HEADING = "Other checks"
 QUESTIONS_HEADING = "Our test questions"
 QUESTIONS = ("Of our {questions} test questions, {full} got a full answer with {picks_wanted} picks and {some} got at "
              "least one pick. Those answers showed {shown}, and {unverified} failed the word-for-word check.")
-WAITING = ("{n} saved threads were waiting for their regular re-check on Reddit, so these answers couldn't use them.")
+# Changed 30 Nov 2026 (the review of the 80/20 round; wording PROPOSED, for Noemi's yes before the deploy): it said
+# the threads were "waiting for their regular re-check", which no longer runs; offline answers use only threads
+# checked on Reddit in the last config.LIVE_CHECK_SHOWN_DAYS days (engine/pipeline.py, _checked_live_recently).
+WAITING = ("{n} saved threads hadn’t been checked on Reddit in the last {days} days, so these test answers "
+           "couldn’t use them.")
 SAMPLE = "Measured on {threads} threads we labelled by hand."
 MEETS, MISSES, NOT_MEASURED, NO_TARGET = "Meets the target", "Misses the target", "Not measured yet", "No target"
 NO_RESULTS = ("No test results to show yet: the results file (eval/metrics.json) isn't there. It is written each time "
@@ -463,7 +467,7 @@ def evaluation_section(metrics_path: Path = METRICS_FILE) -> str:
                                   some=e.with_a_pick, shown=_count(e.quotes_shown, "quote"),
                                   unverified=_count(e.unverified_quotes_shown, "quote"))]
         if e.threads_waiting_live_check:
-            lines.append(WAITING.format(n=e.threads_waiting_live_check))
+            lines.append(WAITING.format(n=e.threads_waiting_live_check, days=config.LIVE_CHECK_SHOWN_DAYS))
         parts.append(f'<div class="box"><h3>{html.escape(QUESTIONS_HEADING)}</h3>'
                      + "".join(f"<p>{html.escape(line)}</p>" for line in lines) + "</div>")
     parts += [f'<h3 class="group">{html.escape(OTHER_HEADING)}</h3>', _cards(OTHER_KEYS, loaded.metrics)]

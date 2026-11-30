@@ -30,6 +30,11 @@
   writer asks about, one line in the threads section, the address in plain text with no link (filled from
   engine/how_page.py, REMOVAL_CONTACT); and where a writer's account age and karma come from, read once and kept with
   its date (writers' profiles no longer run out).
+  30 Nov 2026 (the branch's review; wording PROPOSED, for her yes with the rest): the sentence on kept comments
+  names a page Reddit shows no comment on twice at least LIBRARY_UNREADABLE_LAPSE_DAYS apart, the third way one
+  loses its words (the first wording had left it out); and the test questions' line says their offline answers
+  use only threads checked on Reddit in the last LIVE_CHECK_SHOWN_DAYS days (engine/how_page.py, WAITING), where
+  it spoke of a regular re-check that no longer runs.
 -->
 {{search_page_style}}
 <style>
@@ -112,7 +117,7 @@ h3.group { font-size: 12.5px; font-weight: 650; text-transform: uppercase; lette
   <ul>
     <li>Before a quote is shown, we read that comment again on Reddit itself, usually ahead of time: an answer only uses checks from the last {{config:CACHE_MAX_AGE_HOURS}} hours, and is shown for a day at most, and only while every check it shows is under {{config:CACHE_MAX_AGE_HOURS}} hours old; then it is made again, with fresh checks. If the comment was deleted, removed or edited so the quote isn't there any more, or if Reddit can't be reached to check it, the quote is never shown, and that comment's opinion no longer counts.</li>
     <li>When answers are made without that live check (in our offline tests), they only use threads we have re-read on Reddit in the last {{config:LIVE_CHECK_SHOWN_DAYS}} days.</li>
-    <li>We keep only the comments answers use, and each one is checked on Reddit again whenever an answer is about to show it, as described above. One we find deleted or removed loses its words and no longer counts, and one edited keeps only what it still says.</li>
+    <li>We keep only the comments answers use, and each one is checked on Reddit again whenever an answer is about to show it, as described above. One we find deleted or removed, or can’t read on Reddit twice at least {{config:LIBRARY_UNREADABLE_LAPSE_DAYS}} days apart, loses its words and no longer counts, and one edited keeps only what it still says.</li>
   </ul>
   <p>If you wrote a comment we quote and would like it taken out, write to {{removal_contact}} and it will be removed.</p>
 </section>
