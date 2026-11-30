@@ -16,7 +16,7 @@ Every request ends in one of three outcomes:
 
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from typing import Literal
 
@@ -135,6 +135,10 @@ class ProductType:
     # Words that name it in a thread's title only when the thread is in one of its own communities, never in a post:
     # "primer" in r/Makeup (5 Nov 2026; engine.sources.title_names). Module 1 doesn't read them in a request.
     community_names: tuple[str, ...] = ()
+    # More names and slang people use for it in a request (30 Nov 2026, the 80/20 round: "lappy", "robot hoover",
+    # "cleansing milk"), read by module 1 only. The reader, the grouping and the answer read the names above: a name
+    # people use may hold what tells one of the type apart from another ("milk" against "gel" in a cleanser answer).
+    request_names: tuple[str, ...] = ()
 
 
 FIRST_PRODUCT_TYPES = (
@@ -256,13 +260,86 @@ FIRST_PRODUCT_TYPES = (
                                              "cooking scale", "digital scale", "weighing scale"),
                 subreddits=("Baking", "Coffee", "BuyItForLife", "Cooking")),
 )
+# Names and slang people use for the first types in a request (30 Nov 2026, the 80/20 round, PLAN.md WS-1; their
+# request_names): proposed by a helper, reviewed by Claude, reported to Noemi. A name for another product was left out
+# ("glycolic acid" is an ingredient, a "capsule machine" the coffee pod machine's, an "eye treatment" may be a
+# medicine), and so was a kind people ask for by name, a need ("bean to cup"); the other types' are in
+# engine/data/product_types.json (engine/tests/test_product_types_names.py). Typos are never corrected into these
+# names' words (_typo_vocabulary).
+NAMES_ADDED_30_NOV = {
+    'exfoliant': ('face scrub', 'facial scrub', 'peeling gel', 'peeling pads'),
+    'cleanser': ('cleansing milk', 'cleansing lotion', 'cleansing water', 'cleansing foam', 'cleansing gel',
+                 'foaming wash', 'face soap', 'facial soap', 'cleansing stick'),
+    'moisturiser': ('moisturizing lotion', 'moisturising lotion', 'moisturising gel', 'moisturizing gel', 'face lotion',
+                    'facial lotion', 'facial cream', 'hydrating cream', 'hydrating gel', 'gel cream', 'water cream',
+                    'hydrator'),
+    'sunscreen': ('sun lotion', 'sun block', 'suntan lotion', 'sun tan lotion', 'suntan cream', 'sun tan cream',
+                  'sun spray', 'sun milk', 'factor 50', 'factor 30', 'sun protection cream'),
+    'retinoid': ('retin a', 'retin-a', 'retinaldehyde', 'vitamin a cream', 'vitamin a serum'),
+    'serum': ('face serum', 'facial serum', 'hydrating serum', 'brightening serum', 'peptide serum', 'ampoule',
+              'dark spot serum', 'dark spot corrector', 'glow serum', 'vit c serum'),
+    'toner': ('toning lotion', 'astringent', 'face tonic', 'facial tonic', 'toning water', 'witch hazel'),
+    'eye cream': ('eye gel', 'eye contour', 'eye balm', 'eye moisturiser', 'eye moisturizer',
+                  'eye lotion', 'dark circle cream', 'dark circles cream', 'eye bag cream'),
+    'lip balm': ('lip salve', 'lip butter', 'lip conditioner', 'lip care', 'lip repair',
+                 'lip moisturiser', 'lip moisturizer', 'chap stick', 'lip ointment', 'lip sleeping mask'),
+    'spot treatment': ('pimple cream', 'acne cream', 'acne gel', 'zit cream', 'zit gel', 'pimple gel', 'blemish gel',
+                       'blemish cream', 'blemish sticker', 'blemish dot', 'zit dot', 'spot dot'),
+    'stovetop kettle': ('whistle kettle', 'gas kettle', 'range kettle', 'enamel kettle', 'enamelled kettle',
+                        'enameled kettle', 'teakettle', 'iron kettle'),
+    'electric kettle': ('electric jug', 'hot water jug'),
+    'chef knife': ('kiritsuke',),
+    'frying pan': ('frypan', 'saute pan', 'omelette pan', 'omelet pan', 'egg pan', 'crepe pan', 'pancake pan',
+                   'ceramic pan', 'teflon pan', 'granite pan', 'non stick pan'),
+    'saucepan': ('sauce pot', 'milk pan', 'milk pot', 'cooking pot'),
+    'dutch oven': ('dutch pot', 'french oven', 'cast iron pot', 'stew pot', 'braiser', 'braising pan', 'enamel pot',
+                   'enamelled pot', 'enameled pot'),
+    'espresso machine': ('barista machine', 'latte machine', 'cappuccino machine', 'cappuccino maker', 'latte maker',
+                         'portafilter machine'),
+    'coffee grinder': ('coffee mill', 'bean mill'),
+    'teapot': ('brown betty', 'kyusu', 'gaiwan'),
+    'shampoo': ('hair wash', 'scalp wash', 'hair cleanser', 'hair soap', 'dandruff wash'),
+    'dry shampoo': ('waterless shampoo', 'dry hair wash', 'hair refresher'),
+    'conditioner': ('conditioning rinse',),
+    'leave-in conditioner': ('leave in cream', 'leave in spray', 'leave in treatment', 'detangling spray', 'detangler',
+                             'hair detangler', 'detangling cream', 'no rinse conditioner', 'conditioning spray',
+                             'hair milk'),
+    'hair mask': ('deep conditioning treatment', 'protein treatment', 'hair pack', 'conditioning mask'),
+    'hair oil': ('shine serum', 'frizz serum', 'anti frizz serum', 'smoothing serum', 'hair elixir', 'frizz oil'),
+    'oven': ('gas range', 'electric range', 'induction range', 'dual fuel range', 'gas cooker', 'freestanding range',
+             'slot in cooker'),
+    'toaster oven': ('tabletop oven', 'table top oven', 'table-top oven', 'worktop oven', 'counter oven', 'small oven',
+                     'oven toaster', 'toaster griller', 'otg oven'),
+    'air fryer': ('air frier', 'airfrier', 'oil free fryer', 'oilless fryer', 'oil less fryer', 'air fry machine'),
+    'blender': ('liquidiser', 'liquidizer', 'smoothie machine', 'shake maker'),
+    'food processor': ('electric chopper', 'mini processor', 'food prep machine'),
+    'stand mixer': ('tabletop mixer', 'table top mixer', 'countertop mixer', 'counter top mixer', 'benchtop mixer',
+                    'bench mixer', 'bowl mixer'),
+    'hand mixer': ('electric beater', 'hand beater', 'handheld beater', 'hand held beater', 'handheld electric mixer'),
+    'slow cooker': ('slowcooker', 'slow cooking pot', 'slow cook pot', 'slow pot'),
+    'rice cooker': ('rice pot', 'rice machine'),
+    'pressure cooker': ('pressure pot', 'multifunction cooker', 'multi function cooker', 'multi-function cooker',
+                        'multi use cooker', 'all in one cooker', 'all-in-one cooker'),
+    'coffee maker': ('percolator', 'coffee percolator'),
+    'french press': ('coffee plunger', 'plunger pot', 'plunger coffee maker', 'frenchpress', 'french-press',
+                     'press coffee maker'),
+    'toaster': ('toast maker', 'toast machine'),
+    'waffle maker': ('waffle press', 'waffle baker', 'waffle grill', 'waffle cooker'),
+    'juicer': ('juice machine', 'juice maker', 'juice press', 'orange squeezer', 'citrus squeezer', 'lemon squeezer',
+               'lemon press'),
+    'kitchen scale': ('ingredient scale', 'portion scale', 'nutrition scale', 'nutritional scale', 'espresso scale',
+                      'recipe scale'),
+}
+FIRST_PRODUCT_TYPES = tuple(replace(product, request_names=NAMES_ADDED_30_NOV.get(product.name, ()))
+                            for product in FIRST_PRODUCT_TYPES)
 # Then the types of engine/data/product_types.json (config.MORE_PRODUCT_TYPES; 14 Oct 2026, Noemi's plan part 1): the
 # general category's, each in its department, and more kitchen, skincare and haircare ones. A longer name still wins
 # over a shorter one inside it: "robot vacuum" isn't a vacuum cleaner, "hiking boots" aren't boots, "dog bed" isn't a
 # bed. Names are written as they are typed; hints are weaker clues, as above ("watch", "chair", "fan").
 PRODUCT_TYPES = FIRST_PRODUCT_TYPES + tuple(
     ProductType(entry["name"], entry["category"], tuple(entry["keywords"]), tuple(entry.get("hints", ())),
-                tuple(entry["subreddits"]), entry.get("department"), tuple(entry.get("community_names", ())))
+                tuple(entry["subreddits"]), entry.get("department"), tuple(entry.get("community_names", ())),
+                tuple(entry.get("request_names", ())))
     for entry in MORE_PRODUCT_TYPES
 )
 
@@ -349,6 +426,10 @@ HARMFUL_LOOKALIKES = (
     "rivet gun", "riveting gun", "airbrush gun", "tattoo gun", "icing gun", "cookie gun", "hose gun", "grout gun",
     "sealant gun", "silicone gun", "mastic gun", "shotgun mic", "shotgun microphone", "weed control", "weed fabric",
     "weed brush", "weed sprayer", "weed suppressant", "weed suppressing",
+    # 30 Nov 2026 (the 80/20 round): names people use for module 1's types, and tools, holding such a word
+    "bum gun", "muscle gun", "muscle massager gun", "recovery gun", "percussive gun", "massager gun", "massage pistol",
+    "fascia gun", "fascial gun", "percussive therapy gun", "impact gun", "rattle gun", "solder gun", "hot melt gun",
+    "glue pistol", "hot glue pistol", "hot melt pistol", "weed trimmer", "weed whip",
 )
 HEALTH = (
     "medicine", "medication", "meds", "pills", "painkiller", "ibuprofen", "paracetamol", "acetaminophen", "aspirin",
@@ -511,7 +592,7 @@ _GENERAL_LOOKALIKES = tuple(phrase for entry in MORE_PRODUCT_TYPES for phrase in
 # module 1 knows as a look-alike, names included, is still another product than the type whose word it holds
 # (LOOKALIKE_PHRASES: advice about it is no advice for that type, engine.answer), as an immersion blender is for a
 # blender, now that it is a type of its own (14 Oct 2026, the routing audit).
-_KEYWORDS = frozenset(k for product in PRODUCT_TYPES for k in product.keywords)
+_KEYWORDS = frozenset(k for product in PRODUCT_TYPES for k in product.keywords + product.request_names)
 LOOKALIKE_PHRASES = tuple(dict.fromkeys(FIRST_LOOKALIKES + _GENERAL_LOOKALIKES))
 LOOKALIKES = tuple(phrase for phrase in LOOKALIKE_PHRASES
                    if phrase not in _KEYWORDS and phrase.removesuffix("s") not in _KEYWORDS)
@@ -822,7 +903,7 @@ def _keyword_scanner(strong: bool) -> tuple[re.Pattern, dict[str, ProductType]]:
     there, with its plural ending, and which product each name is."""
     index: dict[str, ProductType] = {}
     for product in PRODUCT_TYPES:
-        for word in product.keywords if strong else product.hints:
+        for word in product.keywords + product.request_names if strong else product.hints:
             index.setdefault(word, product)
     alternatives = "|".join(name_pattern(w) for w in sorted(index, key=len, reverse=True))
     return re.compile(rf"(?=\b((?:{alternatives}))\b)"), index
@@ -1167,7 +1248,9 @@ def _typo_vocabulary() -> tuple[frozenset[str], dict[str, tuple[str, ...]]]:
     targets |= {w for entry in INGREDIENTS.values() for pattern in entry["asked"]
                 for w in re.findall(r"[a-z]+", pattern) if len(w) >= 6}
     targets |= set(GENERAL_TYPO_WORDS)
-    protected = targets | long_words(k for p in PRODUCT_TYPES for k in p.keywords + p.hints)
+    # The names people use (request_names, 30 Nov 2026) are protected, never targets: their words are everyday ones a
+    # slip would turn real words into ("bitter" into "butter", "soothing" into "smoothing", "tuning" into "toning").
+    protected = targets | long_words(k for p in PRODUCT_TYPES for k in p.keywords + p.hints + p.request_names)
     protected |= long_words(t for words in TITLE_WORDS.values() for t in words)
     by_letter: dict[str, list[str]] = {}
     for word in targets:
