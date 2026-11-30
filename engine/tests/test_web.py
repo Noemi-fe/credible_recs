@@ -705,7 +705,9 @@ def test_getting_ready_leaves_the_taxonomys_types_to_their_first_visitors(monkey
     # 403. Still never warmed at getting ready, as above.
     # And 4 more the same day, the comfort and wellbeing kinds (D8: a heating pad, a knee brace, a sleep mask, a posture
     # corrector). Was: 452.
-    assert len(web.WARM_TAXONOMY_TYPES) == 456 and "robot vacuum" in web.WARM_TAXONOMY_TYPES
+    # And 7 more the same day, the kinds whose own communities she hasn't decided (D7: watercolour paints, knitting
+    # needles, a cutting machine, a lego set, a calculator, a pond pump, a ukulele). Was: 456.
+    assert len(web.WARM_TAXONOMY_TYPES) == 463 and "robot vacuum" in web.WARM_TAXONOMY_TYPES
     warmed = web.warm_requests()
     assert len(warmed) == len(set(warmed))  # each once
     likely = {text for path in web.WARM_FIRST_FILES for text in web._requests_in(path)}

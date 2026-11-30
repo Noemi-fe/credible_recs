@@ -6311,6 +6311,34 @@
    ]
   },
   {
+   "name": "calculator",
+   "plural": "calculators",
+   "category": "general",
+   "department": "tech",
+   "keywords": [
+    "calculator",
+    "calculators",
+    "scientific calculator",
+    "scientific calculators",
+    "graphing calculator",
+    "graphing calculators",
+    "financial calculator"
+   ],
+   "title_words": [
+    "calculator"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Frugal"
+   ],
+   "lookalikes": [
+    "mortgage calculator",
+    "calorie calculator",
+    "tax calculator",
+    "loan calculator"
+   ]
+  },
+  {
    "name": "tent",
    "plural": "tents",
    "category": "general",
@@ -13690,6 +13718,28 @@
    ]
   },
   {
+   "name": "pond pump",
+   "plural": "pond pumps",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "pond pump",
+    "pond pumps",
+    "pond filter",
+    "pond filters",
+    "solar pond pump"
+   ],
+   "title_words": [
+    "pond pump",
+    "pond filter"
+   ],
+   "subreddits": [
+    "gardening",
+    "HomeImprovement",
+    "BuyItForLife"
+   ]
+  },
+  {
    "name": "hair dryer",
    "plural": "hair dryers",
    "category": "general",
@@ -15059,8 +15109,7 @@
     "guitars",
     "acoustic guitars",
     "electric guitars",
-    "travel guitar",
-    "ukulele"
+    "travel guitar"
    ],
    "request_names": [
     "dreadnought",
@@ -15575,6 +15624,127 @@
     "fountainpens",
     "pens",
     "BuyItForLife"
+   ]
+  },
+  {
+   "name": "watercolour paints",
+   "plural": "watercolour paints",
+   "category": "general",
+   "department": "hobbies",
+   "keywords": [
+    "watercolour paints",
+    "watercolor paints",
+    "watercolour paint",
+    "watercolor paint",
+    "watercolours",
+    "watercolors",
+    "watercolour set",
+    "watercolor set",
+    "watercolour palette",
+    "watercolor palette"
+   ],
+   "title_words": [
+    "watercolour",
+    "watercolor"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "knitting needles",
+   "plural": "knitting needles",
+   "category": "general",
+   "department": "hobbies",
+   "keywords": [
+    "knitting needles",
+    "knitting needle",
+    "circular knitting needles",
+    "interchangeable knitting needles",
+    "interchangeable needles",
+    "circular needles"
+   ],
+   "title_words": [
+    "knitting needles"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "cutting machine",
+   "plural": "cutting machines",
+   "category": "general",
+   "department": "hobbies",
+   "keywords": [
+    "cutting machine",
+    "cutting machines",
+    "cricut",
+    "cricut machine",
+    "cricut maker",
+    "cricut joy",
+    "vinyl cutter",
+    "vinyl cutting machine",
+    "craft cutting machine",
+    "silhouette cameo"
+   ],
+   "title_words": [
+    "cricut",
+    "cutting machine",
+    "silhouette cameo"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "lego set",
+   "plural": "lego sets",
+   "category": "general",
+   "department": "hobbies",
+   "keywords": [
+    "lego set",
+    "lego sets",
+    "lego"
+   ],
+   "title_words": [
+    "lego"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Frugal"
+   ],
+   "lookalikes": [
+    "lego storage",
+    "lego table"
+   ]
+  },
+  {
+   "name": "ukulele",
+   "plural": "ukuleles",
+   "category": "general",
+   "department": "hobbies",
+   "keywords": [
+    "ukulele",
+    "ukuleles",
+    "uke",
+    "ukes",
+    "concert ukulele",
+    "soprano ukulele",
+    "tenor ukulele",
+    "baritone ukulele"
+   ],
+   "title_words": [
+    "ukulele",
+    "uke"
+   ],
+   "subreddits": [
+    "Guitar",
+    "BuyItForLife",
+    "Frugal"
    ]
   },
   {

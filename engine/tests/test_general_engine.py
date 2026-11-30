@@ -143,11 +143,15 @@ def test_a_general_threads_warnings_are_failures_in_plain_words():
 # --- Sets of a product are products when they are a type of their own ---
 
 def test_a_type_whose_name_ends_with_a_set_word_is_a_product_not_a_set():
+    # Changed on purpose 30 Nov 2026 (the 80/20 round, PLAN.md WS-1, D7): a lego set is one of module 1's types now, so
+    # it is a product, as a tool set is, and in another request it is still left out as a set is. Was: "lego set" in
+    # the second list, a set.
     for product_type in ("sleeping bag", "down sleeping bag", "punching bag", "tool set", "phone case", "tv stand",
-                         "squat rack", "duvet cover", "drum kit"):
+                         "squat rack", "duvet cover", "drum kit", "lego set"):
         assert not _names_a_set(product_type), product_type
-    for product_type in ("knife set", "knife block", "lego set", "bike rack"):
+    for product_type in ("knife set", "knife block", "bike rack"):
         assert _names_a_set(product_type), product_type
+    assert _names_a_set("lego set", "board game")
 
 
 def test_a_type_with_a_set_word_is_spared_only_in_its_own_request():

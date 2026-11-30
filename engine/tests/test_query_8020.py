@@ -338,3 +338,37 @@ def test_an_under_eye_mask_is_still_skincare():
 def test_an_eye_mask_for_the_skin_or_the_eyes_is_no_sleep_mask(text):
     assert routed(text)[2] != "sleep mask"
     assert routed("silk eye mask")[2] == routed("eye mask for flights")[2] == "sleep mask"
+
+
+# --- Kinds whose natural communities she hasn't decided (D7, PLAN.md): each reads only communities she has decided,
+# mostly its department's general ones, until she does. A commit of their own, marked D7. ---
+
+D7_KINDS = {"watercolour paints": "hobbies", "knitting needles": "hobbies", "cutting machine": "hobbies",
+            "lego set": "hobbies", "calculator": "tech", "pond pump": "tools", "ukulele": "hobbies"}
+D7_COMMUNITIES = {"watercolor", "Watercolor", "knitting", "Knitting", "cricut", "Cricut", "lego", "LEGO",
+                  "calculators", "ponds", "ukulele", "Ukulele"}
+
+
+def test_each_kind_waiting_for_her_communities_reads_only_communities_she_has_decided():
+    entries = {entry["name"]: entry for entry in MORE_PRODUCT_TYPES}
+    for name, department in D7_KINDS.items():
+        entry = entries[name]
+        assert (entry["category"], entry.get("department")) == ("general", department), name
+        assert entry["subreddits"] and set(entry["subreddits"]) <= set(SUBREDDITS["general"]), name
+        assert not D7_COMMUNITIES & set(entry["subreddits"]), name
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("watercolour paints", "watercolour paints"), ("knitting needles", "knitting needles"),
+    ("cricut or silhouette", "cutting machine"), ("lego set for adults", "lego set"),
+    ("calculator for engineering degree", "calculator"), ("pond pump", "pond pump"), ("ukulele", "ukulele"),
+])
+def test_a_kind_waiting_for_her_communities_is_found(text, product_type):
+    assert routed(text)[0] == "ok" and routed(text)[2] == product_type
+
+
+def test_their_look_alikes_and_neighbours_stay_as_they_were():
+    assert routed("mortgage calculator")[2] != "calculator"
+    assert routed("lego storage boxes")[2] != "lego set"
+    assert routed("guitar for a beginner")[2] == "guitar"
+    assert routed("acoustic guitar under 300")[2] == "guitar"
