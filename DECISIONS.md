@@ -2695,3 +2695,29 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   has everything it lists, or it stops. The image should fall well under Artifact Registry's free 0.5 GB (an estimate:
   the model's file was 1.12 GB of about 1.15 GB; the next build's size says). One more test in test_upkeep_8020.py pins
   it, and deploy.sh's and DEPLOY.md's mentions of the model in the image say so.
+- 30 Nov 2026, the branch's review (four reviewers, each finding confirmed by a second; fixed by Claude, the builder, on
+  the same branch with new commits; not pushed, not merged, not deployed). Each fix has a test that failed before it:
+  (1) a run that couldn't read the verification record from the bucket (a failed call, a timeout, no access token) no
+  longer writes it back: on the job's empty disk it had written over every read the bucket's held, and with no blanket
+  re-read nothing would read those comments again. engine.precheck.read_record tells "none yet" from "couldn't read it"
+  (Bucket.lookup, then that version), and write_record writes only over the version read (put_if), taking in a record
+  another run saved first; the plan day, the day between and a run by hand all use them. (2) Wording PROPOSED, for her
+  yes with the rest: the How page's test questions line says "{n} saved threads hadn't been checked on Reddit in the
+  last 14 days, so these test answers couldn't use them", where it spoke of a regular re-check that no longer runs; its
+  sentence on kept comments names the page unreadable twice at least 7 days apart; and the README counts a check through
+  Bright Data as well as the embed page's and says a quote is never shown once a check finds its comment gone or edited
+  so the quote is gone (this note's first part said "a pass on Reddit's embed page": a pass through Bright Data counts
+  too). (3) A page unreadable twice is its own reason in a thread's dropped list ("unreadable", where it was kept as
+  "expired"), so `extract check` no longer cites a 30-day rule that doesn't run; drops before 30 Nov keep their message
+  (engine/extract.py and engine/models.py, outside this workstream's files, at the coordinator's request). (4) The plan
+  carries each answer link's rank (Plan.ranks: tier, section, first request), so the day between gives Bright Data's
+  capped records to picks' own quotes first, as the plan day does, not to the cheapest threads. (5) With a trickle of
+  re-reads (LIBRARY_VERIFY_READS above 0, or --verify N) or the fallback tiers on, both off now, the plan is worked out
+  every day, since their lists are per day (plan_due; said beside both in config.py). (6) DEPLOY.md's by-hand job deploy
+  sets CREDIBLE_RECS_DEPLOYED_AT, as deploy.sh does. Tests changed on purpose, with dated notes: test_how_page.py (the
+  test questions line), test_unreadable_twice.py (the reason), test_upkeep_8020.py (the 3a and README sentences); 15 new
+  tests in engine/tests/test_upkeep_8020_review.py. Then main (051a22a, E0's scorecard and E1a's data) merged in, both
+  sides of DECISIONS.md and eval/RUNS.md kept. The whole suite after the merge, under the heavy lock: 7,583 passed and 4
+  failed (2 min 52 s): the three known of 30 Nov, and E0's test_the_default_results_path_is_ignored_by_git, which fails
+  here only because this worktree's data/eval is a link to the main checkout's and git won't look past a link (with the
+  link set aside, E0's 32 tests pass).
