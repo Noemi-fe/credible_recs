@@ -1,0 +1,301 @@
+"""Module 1 in the 80/20 round (30 Nov 2026, Noemi: "answer as many queries as possible"; PLAN.md WS-1).
+
+Understanding a request the way a person would: the new and narrower kinds the 300 everyday requests ask about
+(eval/everyday.py), the names people use for them, and the demo and example requests routed exactly as before. Every
+request here is made up or one of the 300; the rules alone route them, as on the live site (the open model is off in
+tests).
+"""
+
+import pytest
+
+from engine.config import GENERAL_DEPARTMENTS, MORE_PRODUCT_TYPES, SUBREDDITS
+from engine.query import FOOD_MESSAGE, LOOKALIKES, PRODUCT_TYPES, classify, parse_query
+
+
+def routed(text: str) -> tuple:
+    """What the site does with a request: module 1's rules alone (the open model is off there, D4)."""
+    query = parse_query(text, model=None)
+    return query.status, query.category, query.product_type, query.department
+
+
+# --- Her own example, and the new and narrower kinds (the first commit) ---
+
+def test_her_own_example_finds_the_automatic_pet_feeder():
+    # Noemi, 30 Nov 2026: "automatic food dispenser for cats" had asked "What kind of pet product are you after?".
+    assert routed("automatic food dispenser for cats") == ("ok", "general", "automatic pet feeder", "pets")
+
+
+NEW_KINDS = {
+    # name: (category, department), each from a request of the 300 (eval/everyday/requests.jsonl) or PLAN's narrower
+    # kinds.
+    "automatic pet feeder": ("general", "pets"), "dog car seat cover": ("general", "pets"),
+    "pet hair remover": ("general", "pets"), "nappy bin": ("general", "baby"), "bottle warmer": ("general", "baby"),
+    "lunch box": ("general", "baby"), "baby bath": ("general", "baby"), "night light": ("general", "baby"),
+    "weighted blanket": ("general", "home"), "silk pillowcase": ("general", "home"),
+    "wake-up light": ("general", "home"), "paper shredder": ("general", "home"), "whiteboard": ("general", "home"),
+    "footrest": ("general", "home"), "laptop stand": ("general", "tech"), "wrist rest": ("general", "tech"),
+    "film camera": ("general", "tech"), "coffee pod machine": ("kitchen", None),
+    "shaker bottle": ("general", "fitness"), "sports bra": ("general", "fitness"), "dry bag": ("general", "outdoor"),
+    "work shoes": ("general", "clothing"), "supportive shoes": ("general", "clothing"),
+    "face mask": ("general", "beauty"), "scalp scrub": ("haircare", None), "bond repair": ("haircare", None),
+    "purple shampoo": ("haircare", None), "workbench": ("general", "tools"), "toolbox": ("general", "tools"),
+    "spirit level": ("general", "tools"), "lubricant spray": ("general", "tools"), "socket set": ("general", "tools"),
+    "cabinet paint": ("general", "tools"), "raised garden bed": ("general", "tools"),
+    "compost bin": ("general", "tools"), "patio heater": ("general", "tools"),
+    "solar garden lights": ("general", "tools"), "greenhouse": ("general", "tools"),
+    "bird feeder": ("general", "tools"), "weed killer": ("general", "tools"), "car seat cover": ("general", "car"),
+    "wiper blades": ("general", "car"), "car battery charger": ("general", "car"), "sat nav": ("general", "car"),
+    "car floor mats": ("general", "car"), "car cover": ("general", "car"), "engine oil": ("general", "car"),
+    "winter tyres": ("general", "car"), "planner": ("general", "hobbies"),
+}
+
+
+def test_each_new_kind_sits_in_a_department_she_has_and_reads_only_communities_she_has_decided():
+    entries = {entry["name"]: entry for entry in MORE_PRODUCT_TYPES}
+    for name, (category, department) in NEW_KINDS.items():
+        entry = entries[name]
+        assert (entry["category"], entry.get("department")) == (category, department), name
+        assert department is None or department in GENERAL_DEPARTMENTS, name
+        assert entry["subreddits"] and set(entry["subreddits"]) <= set(SUBREDDITS[category]), name
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("nespresso or dolce gusto", "coffee pod machine"),
+    ("car seat cover for dogs", "dog car seat cover"),
+    ("pet hair remover for sofas", "pet hair remover"),
+    ("diaper pail that doesnt smell", "nappy bin"),
+    ("bottle warmer or not needed?", "bottle warmer"),
+    ("kids lunch box leak proof", "lunch box"),
+    ("baby bath seat", "baby bath"),
+    ("night light for toddler", "night light"),
+    ("protein shaker that doesnt leak", "shaker bottle"),
+    ("dry bag for kayak", "dry bag"),
+    ("face mask for dry skin", "face mask"),
+    ("purple shampoo for blonde hair", "purple shampoo"),
+    ("silk pillowcase", "silk pillowcase"),
+    ("scalp scrub", "scalp scrub"),
+    ("bond repair treatment", "bond repair"),
+    ("workbench for garage", "workbench"),
+    ("toolbox that wont break", "toolbox"),
+    ("spirit level", "spirit level"),
+    ("wd40 alternative", "lubricant spray"),
+    ("paint for kitchen cupboards", "cabinet paint"),
+    ("car seat covers for leather", "car seat cover"),
+    ("windscreen wipers that dont streak", "wiper blades"),
+    ("car battery charger", "car battery charger"),
+    ("floor mats for a tesla model 3", "car floor mats"),
+    ("best car cover", "car cover"),
+    ("engine oil 5w30", "engine oil"),
+    ("laptop stand", "laptop stand"),
+    ("footrest", "footrest"),
+    ("wrist rest for keyboard", "wrist rest"),
+    ("whiteboard for home", "whiteboard"),
+    ("paper shredder", "paper shredder"),
+    ("raised bed", "raised garden bed"),
+    ("compost bin", "compost bin"),
+    ("patio heater", "patio heater"),
+    ("solar lights", "solar garden lights"),
+    ("greenhouse small", "greenhouse"),
+    ("bird feeder squirrel proof", "bird feeder"),
+    ("weed killer safe for pets", "weed killer"),
+    ("weighted blanket for anxiety, not too hot", "weighted blanket"),
+    ("sunrise alarm clock", "wake-up light"),
+    ("film camera 35mm", "film camera"),
+    ("sports bra for large chest high impact", "sports bra"),
+    ("black work shoes for standing all day", "work shoes"),
+    ("shoes for plantar fasciitis", "supportive shoes"),
+    ("socket set decent quality", "socket set"),
+    ("winter tyres for a golf", "winter tyres"),
+    ("planner 2027", "planner"),
+    ("a sat nav for the car", "sat nav"),
+    ("timed feeder for my dog", "automatic pet feeder"),
+])
+def test_a_request_for_a_new_kind_finds_it(text, product_type):
+    assert routed(text)[:3] == ("ok", NEW_KINDS[product_type][0], product_type)
+
+
+@pytest.mark.parametrize("text, product_type", [
+    # What stays with the broader kind a narrower one was split from.
+    ("slow feeder bowl for a greedy dog", "pet bowl"),
+    ("summer duvet that isn't too hot", "duvet"),
+    ("alarm clock that's loud", "alarm clock"),
+    ("tool set for a first flat", "tool set"),
+    ("all season tyres for a golf", "car tyres"),
+    ("notebook for uni", "notebook"),
+    ("bralette that's comfy", "bra"),
+    ("mirrorless camera for a beginner", "camera"),  # kept: most cameras people buy now are mirrorless
+    ("walking shoes for travel", "shoes"),
+    ("pedal bin for the kitchen", "bin"),
+    ("space heater for a cold bedroom", "space heater"),
+    ("phone charger that charges fast", "charger"),
+    ("pillow case", "bed sheets"),
+    ("coffee machine", "espresso machine"),
+    ("guitar for a beginner", "guitar"),
+])
+def test_the_broader_kinds_keep_their_own_names(text, product_type):
+    assert routed(text)[2] == product_type
+
+
+@pytest.mark.parametrize("text, not_this", [
+    ("garden shredder for branches", "paper shredder"),
+    ("kitchen floor mat that's soft", "car floor mats"),
+    ("toilet seat cover", "car seat cover"),
+    ("dust mask for sanding", "face mask"),
+    ("nespresso pods that taste good", "coffee pod machine"),
+])
+def test_a_look_alike_of_a_new_kind_isnt_that_kind(text, not_this):
+    assert routed(text)[2] != not_this
+
+
+def test_coffee_pods_are_still_food_not_the_machine():
+    for text in ("nespresso pods that taste good", "best coffee pods"):
+        assert (classify(text).status, classify(text).message) == ("out_of_scope", FOOD_MESSAGE), text
+
+
+def test_the_new_kinds_look_alikes_are_set_aside():
+    for entry in MORE_PRODUCT_TYPES:
+        if entry["name"] in NEW_KINDS:
+            assert all(phrase in LOOKALIKES for phrase in entry.get("lookalikes", [])), entry["name"]
+    assert "compost bin" not in LOOKALIKES and "patio heater" not in LOOKALIKES  # names now, of their own kinds
+
+
+# --- Four confident wrong answers of the 7 (PLAN.md section 1) that the new kinds end ---
+
+@pytest.mark.parametrize("text, wrong, right", [
+    ("diaper pail that doesnt smell", "nappies", "nappy bin"),
+    ("silk pillowcase", "bed sheets", "silk pillowcase"),
+    ("car battery charger", "charger", "car battery charger"),
+    ("sat nav", "phone", "sat nav"),
+])
+def test_a_confident_wrong_answer_is_now_the_right_kind(text, wrong, right):
+    assert routed(text)[2] == right != wrong
+
+
+# --- The 105 demo and example requests (engine/data/demo_requests.json and example_requests.json, 99 different ones)
+# route exactly as they did on main at 08d2847 (30 Nov 2026), before this round's changes ---
+
+DEMO_ROUTES = {
+    'noise cancelling headphones': ('ok', 'general', 'headphones', 'tech'),
+    'wireless earbuds for running': ('ok', 'general', 'earbuds', 'tech'),
+    'a laptop for university': ('ok', 'general', 'laptop', 'tech'),
+    'gaming laptop under £1000': ('ok', 'general', 'laptop', 'tech'),
+    'mechanical keyboard': ('ok', 'general', 'keyboard', 'tech'),
+    'ergonomic mouse': ('ok', 'general', 'mouse', 'tech'),
+    '4k monitor for work': ('ok', 'general', 'monitor', 'tech'),
+    'a phone with a good camera': ('ok', 'general', 'phone', 'tech'),
+    'smartwatch for fitness': ('ok', 'general', 'smartwatch', 'tech'),
+    'e-reader': ('ok', 'general', 'e-reader', 'tech'),
+    'portable charger': ('ok', 'general', 'power bank', 'tech'),
+    'bluetooth speaker': ('ok', 'general', 'bluetooth speaker', 'tech'),
+    'tv for a small living room': ('ok', 'general', 'tv', 'tech'),
+    'webcam for video calls': ('ok', 'general', 'webcam', 'tech'),
+    'robot vacuum': ('ok', 'general', 'robot vacuum', 'home'),
+    'vacuum cleaner': ('ok', 'general', 'vacuum cleaner', 'home'),
+    'mattress': ('ok', 'general', 'mattress', 'home'),
+    'pillow for side sleepers': ('ok', 'general', 'pillow', 'home'),
+    'air purifier for allergies': ('ok', 'general', 'air purifier', 'home'),
+    'dehumidifier': ('ok', 'general', 'dehumidifier', 'home'),
+    'office chair for back pain': ('ok', 'general', 'office chair', 'home'),
+    'standing desk': ('ok', 'general', 'standing desk', 'home'),
+    'bed sheets that stay cool': ('ok', 'general', 'bed sheets', 'home'),
+    'towels that dry fast': ('ok', 'general', 'towel', 'home'),
+    'coffee machine': ('ok', 'kitchen', 'espresso machine', None),
+    'a good saucepan': ('ok', 'kitchen', 'saucepan', None),
+    'food processor': ('ok', 'kitchen', 'food processor', None),
+    'toaster that lasts': ('ok', 'kitchen', 'toaster', None),
+    'kitchen scale': ('ok', 'kitchen', 'kitchen scale', None),
+    'milk frother': ('ok', 'kitchen', 'milk frother', None),
+    'water filter jug': ('ok', 'general', 'water filter', 'home'),
+    'hiking boots': ('ok', 'general', 'hiking boots', 'outdoor'),
+    'waterproof jacket': ('ok', 'general', 'rain jacket', 'outdoor'),
+    'travel backpack': ('ok', 'general', 'backpack', 'clothing'),
+    'carry on suitcase': ('ok', 'general', 'suitcase', 'outdoor'),
+    'tent for two people': ('ok', 'general', 'tent', 'outdoor'),
+    'sleeping bag': ('ok', 'general', 'sleeping bag', 'outdoor'),
+    'water bottle that keeps drinks cold': ('ok', 'general', 'water bottle', 'outdoor'),
+    'jeans that last': ('ok', 'general', 'jeans', 'clothing'),
+    'merino socks': ('ok', 'general', 'socks', 'clothing'),
+    'winter coat': ('ok', 'general', 'winter coat', 'clothing'),
+    'work boots': ('ok', 'general', 'work boots', 'clothing'),
+    'wallet': ('ok', 'general', 'wallet', 'clothing'),
+    'stroller': ('ok', 'general', 'stroller', 'baby'),
+    'car seat': ('ok', 'general', 'car seat', 'baby'),
+    'baby monitor': ('ok', 'general', 'baby monitor', 'baby'),
+    'electric toothbrush': ('ok', 'general', 'electric toothbrush', 'beauty'),
+    'razor for sensitive skin': ('ok', 'general', 'razor', 'beauty'),
+    'hair dryer': ('ok', 'general', 'hair dryer', 'beauty'),
+    'hair straightener': ('ok', 'general', 'hair straightener', 'beauty'),
+    'dog bed': ('ok', 'general', 'dog bed', 'pets'),
+    'dog harness': ('ok', 'general', 'dog harness', 'pets'),
+    'cordless drill': ('ok', 'general', 'drill', 'tools'),
+    'lawn mower': ('ok', 'general', 'lawn mower', 'tools'),
+    'yoga mat': ('ok', 'general', 'yoga mat', 'fitness'),
+    'adjustable dumbbells': ('ok', 'general', 'dumbbells', 'fitness'),
+    'running watch': ('ok', 'general', 'sports watch', 'fitness'),
+    'a gift for my dad who likes cooking': ('clarify', 'kitchen', None, None),
+    'something for my dog': ('clarify', 'general', None, 'pets'),
+    'best moisturiser': ('ok', 'skincare', 'moisturiser', None),
+    'best sunscreen': ('ok', 'skincare', 'sunscreen', None),
+    'best shampoo': ('ok', 'haircare', 'shampoo', None),
+    'best moisturiser for dry skin in winter': ('ok', 'skincare', 'moisturiser', None),
+    "sunscreen that doesn't sting my eyes": ('ok', 'skincare', 'sunscreen', None),
+    'fragrance free moisturiser for sensitive skin under £20': ('ok', 'skincare', 'moisturiser', None),
+    'niacinamide serum for large pores': ('ok', 'skincare', 'serum', None),
+    "vitamin c serum that doesn't oxidise quickly": ('ok', 'skincare', 'serum', None),
+    'retinol for someone with rosacea': ('ok', 'skincare', 'retinoid', None),
+    'gentle exfoliant for blackheads on my nose': ('ok', 'skincare', 'exfoliant', None),
+    'cleanser for oily acne prone skin': ('ok', 'skincare', 'cleanser', None),
+    'eye cream for dark circles': ('ok', 'skincare', 'eye cream', None),
+    'hydrating toner for dehydrated skin': ('ok', 'skincare', 'toner', None),
+    'korean sunscreen for oily skin': ('ok', 'skincare', 'sunscreen', None),
+    'moisturiser that works under makeup': ('ok', 'skincare', 'moisturiser', None),
+    'spf for sensitive skin with no white cast': ('ok', 'skincare', 'sunscreen', None),
+    'lip balm that actually works for chapped lips': ('ok', 'skincare', 'lip balm', None),
+    'something for hormonal acne': ('clarify', 'skincare', None, None),
+    'double cleansing oil for beginners': ('ok', 'skincare', 'cleanser', None),
+    'night cream for my 40s': ('ok', 'skincare', 'moisturiser', None),
+    'non stick pan without teflon that lasts': ('ok', 'kitchen', 'frying pan', None),
+    'best chef knife under £100': ('ok', 'kitchen', 'chef knife', None),
+    "a kettle that's quiet": ('ok', 'kitchen', 'electric kettle', None),
+    'cast iron skillet for a beginner': ('ok', 'kitchen', 'cast iron skillet', None),
+    'stainless steel pan for searing': ('ok', 'kitchen', 'frying pan', None),
+    'coffee grinder for pour over under £150': ('ok', 'kitchen', 'coffee grinder', None),
+    "dutch oven that won't chip": ('ok', 'kitchen', 'dutch oven', None),
+    'air fryer for a small kitchen': ('ok', 'kitchen', 'air fryer', None),
+    'knife sharpener for japanese knives': ('ok', 'kitchen', 'knife sharpener', None),
+    'blender for smoothies with frozen fruit': ('ok', 'kitchen', 'blender', None),
+    'rice cooker that makes good brown rice': ('ok', 'kitchen', 'rice cooker', None),
+    'espresso machine for a beginner': ('ok', 'kitchen', 'espresso machine', None),
+    "cutting board that's easy on knives": ('ok', 'kitchen', 'cutting board', None),
+    'stand mixer for bread dough': ('ok', 'kitchen', 'stand mixer', None),
+    'electric kettle with temperature control': ('ok', 'kitchen', 'electric kettle', None),
+    'noise cancelling headphones for commuting': ('ok', 'general', 'headphones', 'tech'),
+    'running shoes for flat feet': ('ok', 'general', 'running shoes', 'fitness'),
+    'a vacuum for pet hair': ('ok', 'general', 'vacuum cleaner', 'home'),
+    'a mattress for back pain': ('ok', 'general', 'mattress', 'home'),
+    'conditioner for frizzy curly hair': ('ok', 'haircare', 'conditioner', None),
+}
+
+
+def _demo_and_example_requests() -> list[str]:
+    import json
+    from pathlib import Path
+
+    folder = Path(__file__).resolve().parents[1] / "data"
+    texts = []
+    for name in ("demo_requests.json", "example_requests.json"):
+        for value in json.loads((folder / name).read_text()).values():
+            if isinstance(value, list):
+                texts += [item["text"] if isinstance(item, dict) else item for item in value
+                          if isinstance(item, (dict, str)) and (not isinstance(item, dict) or "text" in item)]
+    return texts
+
+
+def test_the_snapshot_holds_every_demo_and_example_request_of_30_november():
+    texts = _demo_and_example_requests()
+    assert len(DEMO_ROUTES) == 99 and set(DEMO_ROUTES) <= set(texts)
+
+
+@pytest.mark.parametrize("text", sorted(DEMO_ROUTES))
+def test_a_demo_or_example_request_routes_exactly_as_before(text):
+    assert routed(text) == DEMO_ROUTES[text]

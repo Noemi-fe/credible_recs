@@ -122,8 +122,10 @@ def test_a_lookalike_the_rules_leave_to_the_model_is_placed_by_it():
 def test_the_model_can_place_a_haircare_product():
     # Changed on purpose 14 Oct 2026 (the general category): a heat protectant is a haircare type the rules route now,
     # so a scalp scrub, which no type lists, takes its place. Was: "heat protectant spray for fine hair".
-    query = parse_query("scalp scrub for build-up", model=FakeModel({"category": "haircare", "product": "scalp scrub"}))
-    assert (query.status, query.category, query.product_type) == ("ok", "haircare", "scalp scrub")
+    # Changed on purpose 30 Nov 2026 (the 80/20 round, PLAN.md WS-1): a scalp scrub is a haircare type the rules route
+    # now, so edge control, which no type lists, takes its place. Was: "scalp scrub for build-up".
+    query = parse_query("edge control for 4c hair", model=FakeModel({"category": "haircare", "product": "edge control"}))
+    assert (query.status, query.category, query.product_type) == ("ok", "haircare", "edge control")
     assert query.subreddits == list(SUBREDDITS["haircare"])
 
 

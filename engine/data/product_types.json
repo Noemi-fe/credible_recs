@@ -1333,6 +1333,45 @@
    ]
   },
   {
+   "name": "coffee pod machine",
+   "plural": "coffee pod machines",
+   "category": "kitchen",
+   "keywords": [
+    "coffee pod machine",
+    "coffee pod machines",
+    "pod coffee machine",
+    "pod coffee machines",
+    "pod machine",
+    "capsule coffee machine",
+    "capsule machine",
+    "nespresso machine",
+    "nespresso",
+    "dolce gusto",
+    "dolce gusto machine",
+    "keurig",
+    "tassimo",
+    "nespresso vertuo"
+   ],
+   "title_words": [
+    "nespresso",
+    "pod machine",
+    "keurig"
+   ],
+   "subreddits": [
+    "Coffee",
+    "espresso",
+    "Appliances",
+    "BuyItForLife"
+   ],
+   "lookalikes": [
+    "nespresso pods",
+    "nespresso capsules",
+    "dolce gusto pods",
+    "keurig pods",
+    "tassimo pods"
+   ]
+  },
+  {
    "name": "hair gel",
    "plural": "hair gels",
    "category": "haircare",
@@ -1393,6 +1432,75 @@
     "Hair",
     "femalehairadvice",
     "malehairadvice"
+   ]
+  },
+  {
+   "name": "scalp scrub",
+   "plural": "scalp scrubs",
+   "category": "haircare",
+   "keywords": [
+    "scalp scrub",
+    "scalp scrubs",
+    "scalp exfoliator",
+    "scalp exfoliant",
+    "scalp exfoliators"
+   ],
+   "title_words": [
+    "scalp scrub",
+    "scalp exfoliator"
+   ],
+   "subreddits": [
+    "HaircareScience",
+    "Hair",
+    "Dandruff",
+    "curlyhair"
+   ]
+  },
+  {
+   "name": "bond repair",
+   "plural": "bond repair treatments",
+   "category": "haircare",
+   "keywords": [
+    "bond repair",
+    "bond repair treatment",
+    "bond repair treatments",
+    "bond builder",
+    "bond building treatment",
+    "bond repairing treatment"
+   ],
+   "title_words": [
+    "bond repair",
+    "bond builder",
+    "olaplex"
+   ],
+   "subreddits": [
+    "HaircareScience",
+    "Hair",
+    "femalehairadvice",
+    "curlyhair"
+   ]
+  },
+  {
+   "name": "purple shampoo",
+   "plural": "purple shampoos",
+   "category": "haircare",
+   "keywords": [
+    "purple shampoo",
+    "purple shampoos",
+    "silver shampoo",
+    "silver shampoos",
+    "toning shampoo",
+    "toning shampoos",
+    "blue shampoo"
+   ],
+   "title_words": [
+    "purple shampoo",
+    "silver shampoo"
+   ],
+   "subreddits": [
+    "Hair",
+    "HaircareScience",
+    "femalehairadvice"
    ]
   },
   {
@@ -1618,7 +1726,6 @@
     "quilt",
     "down duvet",
     "down comforter",
-    "weighted blanket",
     "summer duvet",
     "winter duvet"
    ],
@@ -1665,9 +1772,6 @@
     "Bedding",
     "Mattress",
     "HomeDecorating"
-   ],
-   "lookalikes": [
-    "sheet mask"
    ]
   },
   {
@@ -1723,7 +1827,6 @@
    ],
    "lookalikes": [
     "garden bed",
-    "raised bed",
     "flower bed",
     "bed bug",
     "bed rail",
@@ -2359,10 +2462,7 @@
    ],
    "lookalikes": [
     "water heater",
-    "pool heater",
-    "patio heater",
-    "outdoor heater",
-    "garden heater"
+    "pool heater"
    ]
   },
   {
@@ -3015,11 +3115,6 @@
    "department": "home",
    "keywords": [
     "alarm clock",
-    "sunrise alarm clock",
-    "sunrise alarm",
-    "wake up light",
-    "wake-up light",
-    "sunrise lamp",
     "alarm clocks",
     "digital alarm clock"
    ],
@@ -3085,7 +3180,6 @@
    ],
    "lookalikes": [
     "bin bag",
-    "compost bin",
     "storage bin"
    ]
   },
@@ -3136,6 +3230,156 @@
    ]
   },
   {
+   "name": "weighted blanket",
+   "plural": "weighted blankets",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "weighted blanket",
+    "weighted blankets",
+    "cooling weighted blanket",
+    "knitted weighted blanket",
+    "gravity blanket"
+   ],
+   "title_words": [
+    "weighted blanket"
+   ],
+   "subreddits": [
+    "Bedding",
+    "BuyItForLife",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "silk pillowcase",
+   "plural": "silk pillowcases",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "silk pillowcase",
+    "silk pillowcases",
+    "silk pillow case",
+    "silk pillow cases",
+    "satin pillowcase",
+    "satin pillowcases",
+    "satin pillow case",
+    "satin pillow cases",
+    "mulberry silk pillowcase"
+   ],
+   "title_words": [
+    "silk pillowcase",
+    "satin pillowcase",
+    "silk pillow"
+   ],
+   "subreddits": [
+    "Bedding",
+    "curlyhair",
+    "Hair",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "wake-up light",
+   "plural": "wake-up lights",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "wake-up light",
+    "wake-up lights",
+    "wake up light",
+    "wake up lights",
+    "sunrise alarm clock",
+    "sunrise alarm clocks",
+    "sunrise alarm",
+    "sunrise lamp",
+    "sunrise clock",
+    "light alarm clock"
+   ],
+   "title_words": [
+    "wake up light",
+    "sunrise alarm",
+    "sunrise lamp"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Lighting",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "paper shredder",
+   "plural": "paper shredders",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "paper shredder",
+    "paper shredders",
+    "shredder",
+    "shredders",
+    "cross cut shredder",
+    "cross-cut shredder",
+    "micro cut shredder",
+    "micro-cut shredder",
+    "document shredder"
+   ],
+   "title_words": [
+    "shredder"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Frugal"
+   ],
+   "lookalikes": [
+    "garden shredder",
+    "leaf shredder",
+    "wood shredder",
+    "cheese shredder"
+   ]
+  },
+  {
+   "name": "whiteboard",
+   "plural": "whiteboards",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "whiteboard",
+    "whiteboards",
+    "white board",
+    "dry erase board",
+    "glass whiteboard",
+    "magnetic whiteboard"
+   ],
+   "title_words": [
+    "whiteboard"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "footrest",
+   "plural": "footrests",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "footrest",
+    "footrests",
+    "foot rest",
+    "foot rests",
+    "under desk footrest",
+    "ergonomic footrest"
+   ],
+   "title_words": [
+    "footrest",
+    "foot rest"
+   ],
+   "subreddits": [
+    "OfficeChairs",
+    "BuyItForLife"
+   ]
+  },
+  {
    "name": "laptop",
    "plural": "laptops",
    "category": "general",
@@ -3167,7 +3411,6 @@
     "Frugal"
    ],
    "lookalikes": [
-    "laptop stand",
     "laptop cooler",
     "laptop cooling pad",
     "laptop skin",
@@ -3911,7 +4154,6 @@
     "point and shoot",
     "point-and-shoot",
     "compact camera",
-    "film camera",
     "vlogging camera",
     "instant camera",
     "travel camera",
@@ -4395,6 +4637,76 @@
    ],
    "subreddits": [
     "smartwatch",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "laptop stand",
+   "plural": "laptop stands",
+   "category": "general",
+   "department": "tech",
+   "keywords": [
+    "laptop stand",
+    "laptop stands",
+    "laptop riser",
+    "laptop risers",
+    "laptop holder",
+    "vertical laptop stand"
+   ],
+   "title_words": [
+    "laptop stand",
+    "laptop riser"
+   ],
+   "subreddits": [
+    "battlestations",
+    "laptops",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "wrist rest",
+   "plural": "wrist rests",
+   "category": "general",
+   "department": "tech",
+   "keywords": [
+    "wrist rest",
+    "wrist rests",
+    "keyboard wrist rest",
+    "mouse wrist rest",
+    "palm rest",
+    "palm rests"
+   ],
+   "title_words": [
+    "wrist rest",
+    "palm rest"
+   ],
+   "subreddits": [
+    "MechanicalKeyboards",
+    "battlestations",
+    "MouseReview"
+   ]
+  },
+  {
+   "name": "film camera",
+   "plural": "film cameras",
+   "category": "general",
+   "department": "tech",
+   "keywords": [
+    "film camera",
+    "film cameras",
+    "35mm camera",
+    "35mm film camera",
+    "analogue camera",
+    "analog camera",
+    "point and shoot film camera"
+   ],
+   "title_words": [
+    "film camera",
+    "35mm"
+   ],
+   "subreddits": [
+    "photography",
+    "Cameras",
     "BuyItForLife"
    ]
   },
@@ -5541,6 +5853,30 @@
    ]
   },
   {
+   "name": "dry bag",
+   "plural": "dry bags",
+   "category": "general",
+   "department": "outdoor",
+   "keywords": [
+    "dry bag",
+    "dry bags",
+    "drybag",
+    "drybags",
+    "waterproof dry bag",
+    "roll top dry bag"
+   ],
+   "title_words": [
+    "dry bag",
+    "drybag"
+   ],
+   "subreddits": [
+    "Kayaking",
+    "Paddleboarding",
+    "CampingGear",
+    "BuyItForLife"
+   ]
+  },
+  {
    "name": "jeans",
    "plural": "jeans",
    "category": "general",
@@ -5879,8 +6215,6 @@
    "keywords": [
     "bra",
     "bras",
-    "sports bra",
-    "sports bras",
     "bralette",
     "nursing bra",
     "underwire bra",
@@ -6168,10 +6502,7 @@
     "walking shoes",
     "comfortable shoes",
     "everyday shoes",
-    "work shoes",
     "ballet flats",
-    "nursing shoes",
-    "shoes for standing all day",
     "wide fit shoes",
     "barefoot shoes",
     "minimalist shoes"
@@ -6621,6 +6952,56 @@
    ]
   },
   {
+   "name": "work shoes",
+   "plural": "work shoes",
+   "category": "general",
+   "department": "clothing",
+   "keywords": [
+    "work shoes",
+    "shoes for work",
+    "shoes for standing all day",
+    "nursing shoes",
+    "shoes for nurses",
+    "hospitality shoes",
+    "non slip work shoes",
+    "non-slip work shoes"
+   ],
+   "title_words": [
+    "work shoes",
+    "shoes for work"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "femalefashionadvice",
+    "malefashionadvice"
+   ]
+  },
+  {
+   "name": "supportive shoes",
+   "plural": "supportive shoes",
+   "category": "general",
+   "department": "clothing",
+   "keywords": [
+    "supportive shoes",
+    "orthopaedic shoes",
+    "orthopedic shoes",
+    "shoes for plantar fasciitis",
+    "arch support shoes",
+    "shoes with arch support",
+    "shoes with good arch support"
+   ],
+   "title_words": [
+    "supportive shoes",
+    "arch support",
+    "plantar fasciitis"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "RunningShoeGeeks",
+    "running"
+   ]
+  },
+  {
    "name": "stroller",
    "plural": "strollers",
    "category": "general",
@@ -6679,9 +7060,6 @@
     "NewParents",
     "beyondthebump",
     "BabyBumps"
-   ],
-   "lookalikes": [
-    "car seat cover"
    ]
   },
   {
@@ -7125,6 +7503,133 @@
    ]
   },
   {
+   "name": "nappy bin",
+   "plural": "nappy bins",
+   "category": "general",
+   "department": "baby",
+   "keywords": [
+    "nappy bin",
+    "nappy bins",
+    "diaper pail",
+    "diaper pails",
+    "diaper bin",
+    "diaper bins",
+    "nappy disposal bin",
+    "diaper genie"
+   ],
+   "title_words": [
+    "nappy bin",
+    "diaper pail",
+    "diaper genie"
+   ],
+   "subreddits": [
+    "NewParents",
+    "beyondthebump",
+    "BabyBumps",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "bottle warmer",
+   "plural": "bottle warmers",
+   "category": "general",
+   "department": "baby",
+   "keywords": [
+    "bottle warmer",
+    "bottle warmers",
+    "baby bottle warmer",
+    "baby bottle warmers",
+    "milk warmer"
+   ],
+   "title_words": [
+    "bottle warmer"
+   ],
+   "subreddits": [
+    "NewParents",
+    "beyondthebump",
+    "BabyBumps"
+   ]
+  },
+  {
+   "name": "lunch box",
+   "plural": "lunch boxes",
+   "category": "general",
+   "department": "baby",
+   "keywords": [
+    "lunch box",
+    "lunch boxes",
+    "lunchbox",
+    "lunchboxes",
+    "bento box",
+    "bento boxes",
+    "bento lunch box",
+    "kids lunch box"
+   ],
+   "title_words": [
+    "lunch box",
+    "lunchbox",
+    "bento"
+   ],
+   "subreddits": [
+    "Mommit",
+    "NewParents",
+    "BuyItForLife",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "baby bath",
+   "plural": "baby baths",
+   "category": "general",
+   "department": "baby",
+   "keywords": [
+    "baby bath",
+    "baby baths",
+    "baby bath seat",
+    "bath seat",
+    "baby bathtub",
+    "baby bath tub",
+    "infant bath",
+    "baby bath support"
+   ],
+   "title_words": [
+    "baby bath",
+    "bath seat",
+    "bathtub"
+   ],
+   "subreddits": [
+    "NewParents",
+    "beyondthebump",
+    "BabyBumps"
+   ]
+  },
+  {
+   "name": "night light",
+   "plural": "night lights",
+   "category": "general",
+   "department": "baby",
+   "keywords": [
+    "night light",
+    "night lights",
+    "nightlight",
+    "nightlights",
+    "baby night light",
+    "kids night light",
+    "toddler night light",
+    "plug in night light"
+   ],
+   "title_words": [
+    "night light",
+    "nightlight"
+   ],
+   "subreddits": [
+    "NewParents",
+    "Mommit",
+    "beyondthebump",
+    "Lighting"
+   ]
+  },
+  {
    "name": "dog harness",
    "plural": "dog harnesses",
    "category": "general",
@@ -7312,16 +7817,12 @@
     "cat bowls",
     "raised dog bowl",
     "elevated dog bowl",
-    "automatic feeder",
-    "pet feeder",
-    "cat feeder",
     "dog food bowl",
     "cat food bowl",
     "food bowl"
    ],
    "title_words": [
-    "bowl",
-    "feeder"
+    "bowl"
    ],
    "subreddits": [
     "dogs",
@@ -7646,6 +8147,100 @@
    ],
    "subreddits": [
     "Aquariums"
+   ]
+  },
+  {
+   "name": "automatic pet feeder",
+   "plural": "automatic pet feeders",
+   "category": "general",
+   "department": "pets",
+   "keywords": [
+    "automatic pet feeder",
+    "automatic pet feeders",
+    "automatic feeder",
+    "automatic feeders",
+    "pet feeder",
+    "pet feeders",
+    "cat feeder",
+    "cat feeders",
+    "automatic cat feeder",
+    "automatic cat feeders",
+    "automatic dog feeder",
+    "automatic dog feeders",
+    "auto feeder",
+    "automatic food dispenser",
+    "pet food dispenser",
+    "cat food dispenser",
+    "dog food dispenser",
+    "timed feeder",
+    "microchip feeder",
+    "smart pet feeder"
+   ],
+   "title_words": [
+    "automatic feeder",
+    "feeder"
+   ],
+   "subreddits": [
+    "cats",
+    "CatAdvice",
+    "dogs",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "dog car seat cover",
+   "plural": "dog car seat covers",
+   "category": "general",
+   "department": "pets",
+   "keywords": [
+    "dog car seat cover",
+    "dog car seat covers",
+    "car seat cover for dogs",
+    "car seat covers for dogs",
+    "dog seat cover",
+    "dog seat covers",
+    "dog hammock",
+    "dog car hammock",
+    "pet seat cover",
+    "pet car seat cover",
+    "back seat cover for dogs",
+    "seat cover for dogs",
+    "seat covers for dogs"
+   ],
+   "title_words": [
+    "seat cover",
+    "dog hammock"
+   ],
+   "subreddits": [
+    "dogs",
+    "BuyItForLife",
+    "cars"
+   ]
+  },
+  {
+   "name": "pet hair remover",
+   "plural": "pet hair removers",
+   "category": "general",
+   "department": "pets",
+   "keywords": [
+    "pet hair remover",
+    "pet hair removers",
+    "pet hair roller",
+    "dog hair remover",
+    "cat hair remover",
+    "fur remover",
+    "pet fur remover"
+   ],
+   "title_words": [
+    "pet hair remover",
+    "fur remover",
+    "pet hair roller"
+   ],
+   "subreddits": [
+    "dogs",
+    "cats",
+    "CleaningTips",
+    "BuyItForLife"
    ]
   },
   {
@@ -8332,6 +8927,51 @@
    ]
   },
   {
+   "name": "shaker bottle",
+   "plural": "shaker bottles",
+   "category": "general",
+   "department": "fitness",
+   "keywords": [
+    "shaker bottle",
+    "shaker bottles",
+    "protein shaker",
+    "protein shakers",
+    "shaker cup",
+    "blender bottle",
+    "protein shaker bottle"
+   ],
+   "title_words": [
+    "shaker bottle",
+    "protein shaker"
+   ],
+   "subreddits": [
+    "Fitness",
+    "homegym",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "sports bra",
+   "plural": "sports bras",
+   "category": "general",
+   "department": "fitness",
+   "keywords": [
+    "sports bra",
+    "sports bras",
+    "high impact sports bra",
+    "running bra",
+    "running bras"
+   ],
+   "title_words": [
+    "sports bra"
+   ],
+   "subreddits": [
+    "ABraThatFits",
+    "xxfitness",
+    "running"
+   ]
+  },
+  {
    "name": "drill",
    "plural": "drills",
    "category": "general",
@@ -8594,7 +9234,6 @@
     "tool set",
     "tool kit",
     "toolkit",
-    "socket set",
     "mechanics tool set",
     "mechanic tool set",
     "spanner set",
@@ -8603,13 +9242,11 @@
     "household tool kit",
     "basic tool kit",
     "home tool kit",
-    "starter tool kit",
-    "ratchet set"
+    "starter tool kit"
    ],
    "title_words": [
     "tool set",
-    "tool kit",
-    "socket set"
+    "tool kit"
    ],
    "subreddits": [
     "Tools",
@@ -9146,6 +9783,338 @@
     "gardening",
     "BuyItForLife",
     "homeowners"
+   ]
+  },
+  {
+   "name": "workbench",
+   "plural": "workbenches",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "workbench",
+    "workbenches",
+    "work bench",
+    "work benches",
+    "folding workbench",
+    "garage workbench"
+   ],
+   "title_words": [
+    "workbench",
+    "work bench"
+   ],
+   "subreddits": [
+    "woodworking",
+    "Tools",
+    "HomeImprovement",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "toolbox",
+   "plural": "toolboxes",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "toolbox",
+    "toolboxes",
+    "tool box",
+    "tool boxes",
+    "tool chest",
+    "tool chests",
+    "tool bag",
+    "tool bags",
+    "rolling tool box"
+   ],
+   "title_words": [
+    "toolbox",
+    "tool box",
+    "tool chest",
+    "tool bag"
+   ],
+   "subreddits": [
+    "Tools",
+    "HomeImprovement",
+    "MechanicAdvice",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "spirit level",
+   "plural": "spirit levels",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "spirit level",
+    "spirit levels",
+    "bubble level",
+    "bubble levels",
+    "torpedo level"
+   ],
+   "title_words": [
+    "spirit level",
+    "bubble level",
+    "torpedo level"
+   ],
+   "subreddits": [
+    "Tools",
+    "HomeImprovement",
+    "woodworking",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "lubricant spray",
+   "plural": "lubricant sprays",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "lubricant spray",
+    "lubricant sprays",
+    "spray lubricant",
+    "wd40",
+    "wd-40",
+    "wd 40",
+    "penetrating oil",
+    "silicone spray",
+    "multi purpose lubricant",
+    "multi-purpose lubricant"
+   ],
+   "title_words": [
+    "wd40",
+    "wd-40",
+    "lubricant",
+    "penetrating oil"
+   ],
+   "subreddits": [
+    "Tools",
+    "MechanicAdvice",
+    "HomeImprovement",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "socket set",
+   "plural": "socket sets",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "socket set",
+    "socket sets",
+    "ratchet set",
+    "ratchet sets",
+    "socket wrench set",
+    "ratchet and socket set",
+    "impact socket set"
+   ],
+   "title_words": [
+    "socket set",
+    "ratchet set"
+   ],
+   "subreddits": [
+    "Tools",
+    "MechanicAdvice",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "cabinet paint",
+   "plural": "cabinet paints",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "cabinet paint",
+    "cupboard paint",
+    "kitchen cabinet paint",
+    "kitchen cupboard paint",
+    "paint for kitchen cupboards",
+    "paint for kitchen cabinets",
+    "paint for cupboards",
+    "paint for cabinets"
+   ],
+   "title_words": [
+    "cabinet paint",
+    "cupboard paint",
+    "painting cabinets",
+    "painting kitchen cabinets"
+   ],
+   "subreddits": [
+    "HomeImprovement",
+    "homeowners",
+    "HomeDecorating"
+   ]
+  },
+  {
+   "name": "raised garden bed",
+   "plural": "raised garden beds",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "raised garden bed",
+    "raised garden beds",
+    "raised bed",
+    "raised beds",
+    "raised planter",
+    "raised planters",
+    "raised vegetable bed",
+    "raised vegetable beds"
+   ],
+   "title_words": [
+    "raised bed",
+    "raised garden bed"
+   ],
+   "subreddits": [
+    "gardening",
+    "BuyItForLife",
+    "HomeImprovement"
+   ]
+  },
+  {
+   "name": "compost bin",
+   "plural": "compost bins",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "compost bin",
+    "compost bins",
+    "composter",
+    "composters",
+    "compost tumbler",
+    "compost tumblers",
+    "hot composter"
+   ],
+   "title_words": [
+    "compost bin",
+    "composter",
+    "compost tumbler"
+   ],
+   "subreddits": [
+    "gardening",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "patio heater",
+   "plural": "patio heaters",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "patio heater",
+    "patio heaters",
+    "outdoor heater",
+    "outdoor heaters",
+    "garden heater",
+    "garden heaters",
+    "gas patio heater",
+    "electric patio heater",
+    "infrared patio heater"
+   ],
+   "title_words": [
+    "patio heater",
+    "outdoor heater"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "homeowners",
+    "HomeImprovement"
+   ]
+  },
+  {
+   "name": "solar garden lights",
+   "plural": "solar garden lights",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "solar garden lights",
+    "solar garden light",
+    "solar lights",
+    "solar light",
+    "garden lights",
+    "garden light",
+    "solar path lights",
+    "solar fairy lights",
+    "outdoor solar lights"
+   ],
+   "title_words": [
+    "solar lights",
+    "garden lights",
+    "solar light"
+   ],
+   "subreddits": [
+    "gardening",
+    "Lighting",
+    "HomeImprovement",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "greenhouse",
+   "plural": "greenhouses",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "greenhouse",
+    "greenhouses",
+    "mini greenhouse",
+    "polytunnel",
+    "polytunnels",
+    "walk-in greenhouse",
+    "lean-to greenhouse"
+   ],
+   "title_words": [
+    "greenhouse",
+    "polytunnel"
+   ],
+   "subreddits": [
+    "gardening",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "bird feeder",
+   "plural": "bird feeders",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "bird feeder",
+    "bird feeders",
+    "squirrel proof bird feeder",
+    "window bird feeder",
+    "bird table",
+    "bird tables",
+    "smart bird feeder"
+   ],
+   "title_words": [
+    "bird feeder",
+    "bird table"
+   ],
+   "subreddits": [
+    "birding",
+    "gardening",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "weed killer",
+   "plural": "weed killers",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "weed killer",
+    "weed killers",
+    "weedkiller",
+    "weedkillers",
+    "herbicide",
+    "pet safe weed killer"
+   ],
+   "title_words": [
+    "weed killer",
+    "weedkiller",
+    "herbicide"
+   ],
+   "subreddits": [
+    "gardening",
+    "lawncare",
+    "BuyItForLife"
    ]
   },
   {
@@ -10082,6 +11051,43 @@
    "shown": "IPL device"
   },
   {
+   "name": "face mask",
+   "plural": "face masks",
+   "category": "general",
+   "department": "beauty",
+   "keywords": [
+    "face mask",
+    "face masks",
+    "sheet mask",
+    "sheet masks",
+    "clay mask",
+    "clay masks",
+    "hydrating mask",
+    "overnight mask",
+    "mud mask",
+    "facial mask",
+    "peel off mask",
+    "peel-off mask"
+   ],
+   "title_words": [
+    "face mask",
+    "sheet mask",
+    "clay mask"
+   ],
+   "subreddits": [
+    "SkincareAddiction",
+    "AsianBeauty",
+    "BuyItForLife"
+   ],
+   "lookalikes": [
+    "surgical face mask",
+    "covid face mask",
+    "disposable face mask",
+    "cloth face mask",
+    "n95 face mask"
+   ]
+  },
+  {
    "name": "guitar",
    "plural": "guitars",
    "category": "general",
@@ -10278,7 +11284,6 @@
    "keywords": [
     "notebook",
     "journal",
-    "planner",
     "notepad",
     "bullet journal",
     "dot grid notebook",
@@ -10286,13 +11291,11 @@
     "moleskine",
     "notebooks",
     "journals",
-    "daily planner",
     "diary"
    ],
    "title_words": [
     "notebook",
-    "journal",
-    "planner"
+    "journal"
    ],
    "subreddits": [
     "notebooks",
@@ -10435,6 +11438,28 @@
    ]
   },
   {
+   "name": "planner",
+   "plural": "planners",
+   "category": "general",
+   "department": "hobbies",
+   "keywords": [
+    "planner",
+    "planners",
+    "daily planner",
+    "weekly planner",
+    "academic planner"
+   ],
+   "title_words": [
+    "planner"
+   ],
+   "subreddits": [
+    "notebooks",
+    "fountainpens",
+    "pens",
+    "BuyItForLife"
+   ]
+  },
+  {
    "name": "dash cam",
    "plural": "dash cams",
    "category": "general",
@@ -10468,8 +11493,6 @@
     "tyres",
     "tires",
     "car tires",
-    "winter tyres",
-    "winter tires",
     "all season tyres",
     "all-season tyres",
     "all season tires",
@@ -10722,6 +11745,224 @@
     "cars"
    ],
    "shown": "OBD scanner"
+  },
+  {
+   "name": "car seat cover",
+   "plural": "car seat covers",
+   "category": "general",
+   "department": "car",
+   "keywords": [
+    "car seat cover",
+    "car seat covers",
+    "seat covers for car",
+    "leather seat covers",
+    "seat cover",
+    "seat covers"
+   ],
+   "title_words": [
+    "seat cover",
+    "seat covers"
+   ],
+   "subreddits": [
+    "cars",
+    "AutoDetailing",
+    "BuyItForLife"
+   ],
+   "lookalikes": [
+    "toilet seat cover",
+    "bike seat cover",
+    "chair seat cover"
+   ]
+  },
+  {
+   "name": "wiper blades",
+   "plural": "wiper blades",
+   "category": "general",
+   "department": "car",
+   "keywords": [
+    "wiper blades",
+    "wiper blade",
+    "windscreen wipers",
+    "windshield wipers",
+    "windscreen wiper",
+    "windshield wiper",
+    "wipers",
+    "wiper",
+    "car wipers"
+   ],
+   "title_words": [
+    "wiper",
+    "wipers",
+    "wiper blades"
+   ],
+   "subreddits": [
+    "cars",
+    "MechanicAdvice",
+    "AutoDetailing"
+   ]
+  },
+  {
+   "name": "car battery charger",
+   "plural": "car battery chargers",
+   "category": "general",
+   "department": "car",
+   "keywords": [
+    "car battery charger",
+    "car battery chargers",
+    "battery charger for car",
+    "trickle charger",
+    "trickle chargers",
+    "battery maintainer",
+    "battery maintainers",
+    "car battery maintainer",
+    "battery tender"
+   ],
+   "title_words": [
+    "battery charger",
+    "trickle charger",
+    "battery maintainer",
+    "battery tender"
+   ],
+   "subreddits": [
+    "MechanicAdvice",
+    "cars",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "sat nav",
+   "plural": "sat navs",
+   "category": "general",
+   "department": "car",
+   "keywords": [
+    "sat nav",
+    "sat navs",
+    "satnav",
+    "satnavs",
+    "gps navigator",
+    "car gps",
+    "gps for car"
+   ],
+   "title_words": [
+    "sat nav",
+    "satnav",
+    "gps"
+   ],
+   "subreddits": [
+    "cars",
+    "Garmin",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "car floor mats",
+   "plural": "car floor mats",
+   "category": "general",
+   "department": "car",
+   "keywords": [
+    "car floor mats",
+    "car floor mat",
+    "car mats",
+    "car mat",
+    "floor mats for car",
+    "floor mats for my car",
+    "all weather floor mats",
+    "rubber car mats",
+    "floor mats",
+    "floor mat"
+   ],
+   "title_words": [
+    "floor mats",
+    "car mats"
+   ],
+   "subreddits": [
+    "cars",
+    "AutoDetailing",
+    "BuyItForLife"
+   ],
+   "lookalikes": [
+    "kitchen floor mat",
+    "bathroom floor mat",
+    "anti fatigue floor mat",
+    "gym floor mat",
+    "baby floor mat",
+    "play floor mat",
+    "exercise floor mat",
+    "yoga floor mat"
+   ]
+  },
+  {
+   "name": "car cover",
+   "plural": "car covers",
+   "category": "general",
+   "department": "car",
+   "keywords": [
+    "car cover",
+    "car covers",
+    "outdoor car cover",
+    "waterproof car cover",
+    "indoor car cover"
+   ],
+   "title_words": [
+    "car cover"
+   ],
+   "subreddits": [
+    "cars",
+    "AutoDetailing",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "engine oil",
+   "plural": "engine oils",
+   "category": "general",
+   "department": "car",
+   "keywords": [
+    "engine oil",
+    "engine oils",
+    "motor oil",
+    "motor oils",
+    "synthetic oil",
+    "fully synthetic oil",
+    "5w30",
+    "5w-30",
+    "0w20",
+    "0w-20"
+   ],
+   "title_words": [
+    "engine oil",
+    "motor oil",
+    "synthetic oil"
+   ],
+   "subreddits": [
+    "MechanicAdvice",
+    "cars",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "winter tyres",
+   "plural": "winter tyres",
+   "category": "general",
+   "department": "car",
+   "keywords": [
+    "winter tyres",
+    "winter tires",
+    "winter tyre",
+    "winter tire",
+    "snow tyres",
+    "snow tires"
+   ],
+   "title_words": [
+    "winter tyres",
+    "winter tires",
+    "snow tires"
+   ],
+   "subreddits": [
+    "Tires",
+    "cars",
+    "MechanicAdvice"
+   ]
   }
  ]
 }

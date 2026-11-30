@@ -61,8 +61,11 @@ def placed(text: str, answer: dict) -> tuple:
      ("ok", "kitchen", "baby food maker", None)),
     ("hair toner for brassy hair", {"category": "beauty", "product": "hair toner"},
      ("ok", "haircare", "hair toner", None)),
-    ("sheet masks that are actually worth it", {"category": "beauty", "product": "sheet mask"},
-     ("ok", "skincare", "sheet mask", None)),
+    # Changed on purpose 30 Nov 2026 (the 80/20 round, PLAN.md WS-1): a sheet mask is a name of the face mask type the
+    # rules route now (test_query_8020.py), so toning pads, which no type lists, take its place. Was: "sheet masks
+    # that are actually worth it", placed in skincare as "sheet mask".
+    ("toning pads that actually work", {"category": "beauty", "product": "toning pads"},
+     ("ok", "skincare", "toning pads", None)),
 ])
 def test_the_models_product_goes_where_its_own_words_say(text, answer, expected):
     assert placed(text, answer) == expected

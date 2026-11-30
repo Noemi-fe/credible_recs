@@ -686,11 +686,16 @@ def section(text: str, heading: str) -> str:
 
 
 def test_the_instructions_list_every_product_type_exactly():
+    from engine.config import KINDS_ADDED_30_NOV
     from engine.query import PRODUCT_TYPES
 
     listed = section(instructions_text(), "Product type")
     names = listed[listed.index("Use one of these names"):listed.index("Otherwise")]
-    assert re.findall(r'"([^"]+)"', names) == [p.name for p in PRODUCT_TYPES]
+    # Changed on purpose 30 Nov 2026 (the 80/20 round, PLAN.md WS-1: no change to the extraction instructions): the
+    # kinds this round adds aren't listed; the AI types their products in its own plain words, which their names match
+    # (config.KINDS_ADDED_30_NOV). Was: every type, exactly.
+    assert set(KINDS_ADDED_30_NOV) <= {p.name for p in PRODUCT_TYPES}
+    assert re.findall(r'"([^"]+)"', names) == [p.name for p in PRODUCT_TYPES if p.name not in KINDS_ADDED_30_NOV]
 
 
 def test_the_instructions_define_every_evidence_level_and_tag():

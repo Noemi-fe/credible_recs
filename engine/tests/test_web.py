@@ -700,7 +700,10 @@ def test_getting_ready_leaves_the_taxonomys_types_to_their_first_visitors(monkey
     # of blush and setting spray. Was: 398. Still never warmed at getting ready, as above.
     # Changed on purpose 5 Nov 2026 (Noemi's "Split both"): 2 more types, lip tint and brow gel, split out of lipstick
     # and brow pencil. Was: 401. Still never warmed at getting ready, as above.
-    assert len(web.WARM_TAXONOMY_TYPES) == 403 and "robot vacuum" in web.WARM_TAXONOMY_TYPES
+    # Changed on purpose 30 Nov 2026 (the 80/20 round, PLAN.md WS-1): 49 more types, the new and narrower kinds the 300
+    # everyday requests ask about (an automatic pet feeder split out of the pet bowl, a nappy bin, a sat nav...). Was:
+    # 403. Still never warmed at getting ready, as above.
+    assert len(web.WARM_TAXONOMY_TYPES) == 452 and "robot vacuum" in web.WARM_TAXONOMY_TYPES
     warmed = web.warm_requests()
     assert len(warmed) == len(set(warmed))  # each once
     likely = {text for path in web.WARM_FIRST_FILES for text in web._requests_in(path)}

@@ -251,7 +251,7 @@ HAIR_FORM_WORDS = frozenset({
     "serum", "serums", "spray", "sprays", "gel", "gels", "mousse", "cream", "creams", "wax", "pomade", "powder",
     "treatment", "treatments", "tonic", "tonics", "rinse", "lotion", "lotions", "butter", "balm", "perm", "shampoo",
     "shampoos", "conditioner", "conditioners", "paste", "clay", "putty", "primer", "elixir", "milk", "water"})
-# Something put on the skin that the model named a beauty product ("sheet mask", "hand cream"): skincare. Not when it is
+# Something put on the skin that the model named a beauty product ("toning pads", "hand cream"): skincare. Not when it is
 # for nails, lashes, brows, a beard or make-up, or a massage or a shave.
 SKIN_FORM_WORDS = frozenset({
     "mask", "masks", "lotion", "lotions", "cream", "creams", "serum", "serums", "mist", "mists", "essence", "essences",
@@ -330,7 +330,8 @@ def _placed(product: str, category: str, department: str | None) -> tuple[str, s
     2. what makes, keeps or serves food or drink is the kitchen's ("baby food maker"; since 18 Oct 2026 also the two
        written as one word, "stockpot");
     3. what is put on the hair or scalp is haircare ("hair toner");
-    4. what is put on the skin, named a beauty product, is skincare ("sheet mask")."""
+    4. what is put on the skin, named a beauty product, is skincare ("toning pads"; a sheet mask is the face mask
+       type's since 30 Nov 2026)."""
     from engine.query import _find_matches  # here: engine.query imports this module
 
     words = product.split()
