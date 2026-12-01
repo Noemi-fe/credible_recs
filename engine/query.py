@@ -1075,8 +1075,8 @@ _OPERATION_MASK = (
 # blood pressure"). One that only lists them among its features stays itself ("a blood pressure smartwatch", "a
 # smartwatch with blood pressure monitoring", "a fitness tracker that measures blood pressure"; the coordinator's call:
 # the head noun decides). Chosen by Claude.
-_MEASURED = (r"(?:blood pressure|bp|blood sugars?|blood glucose|glucose(?:\s+levels?)?|(?:blood\s+)?sugar\s+levels?"
-             r"|ketones?|cholesterol)")
+_BODY_MEASURE = (r"(?:blood pressure|bp|blood sugars?|blood glucose|glucose(?:\s+levels?)?|(?:blood\s+)?sugar\s+levels?"
+                 r"|ketones?|cholesterol)")
 _A_DEVICE = r"(?:monitors?|meters?|machines?|devices?|gadgets?|cuffs?|kits?|testers?)"
 _A_WEARABLE = (r"(?:(?:smart|fitness|health)\s?watch(?:es)?|watch(?:es)?|(?:fitness|activity|health)\s+trackers?"
                r"|trackers?|(?:fitness|smart)\s+bands?|(?:smart|oura)\s+rings?|wearables?|fitbits?"
@@ -1091,8 +1091,8 @@ _MEASURE_WAY = (r"(?:(?:can|could|will|would|also|easily|regularly|help|helps|le
 # "to monitor" and "to watch" are set aside (LOOKALIKES) before a treatment is read, so a gap of eight spaces or more
 # stands for them ("a watch to monitor my blood pressure").
 _MEASURING = rf"(?:{_MEASURE_WAY}{_MEASURE}|{_MEASURE_WAY}\s{{7,}})"
-_ITS_MEASURE = rf"\s+(?:(?:{_SOMEONES}|the|a|an)\s+)?(?:[\w'’-]+\s+)?{_MEASURED}\b"
-_ONES_MEASURE = rf"\s+{_SOMEONES}\s+(?:[\w'’-]+\s+)?{_MEASURED}\b"
+_ITS_MEASURE = rf"\s+(?:(?:{_SOMEONES}|the|a|an)\s+)?(?:[\w'’-]+\s+)?{_BODY_MEASURE}\b"
+_ONES_MEASURE = rf"\s+{_SOMEONES}\s+(?:[\w'’-]+\s+)?{_BODY_MEASURE}\b"
 _TO_MEASURE = (r"(?:\s+(?:to|for|so\s+(?:that\s+)?(?:i|he|she|they|we|you|(?:my|our|his|her|their)\s+[\w'’-]+)"
                r"\s+(?:can|could))\s+|(?=\s{8}))")
 _DEVICE_TO_MEASURE = (
@@ -1377,7 +1377,7 @@ def _said_later(aside: str, names: list[tuple[int, int]]) -> list[re.Match]:
 
 
 # A device word said before a clause that says it checks a body's blood pressure or blood sugar (_measured_later; see
-# _MEASURED): a monitor, a watch, a smartwatch, a fitness tracker or a smart ring with nothing said of it in its own
+# _BODY_MEASURE): a monitor, a watch, a smartwatch, a fitness tracker or a smart ring with nothing said of it in its own
 # phrase but who it is for ("a monitor for my mum, she has to check her blood pressure every day"), though never
 # another kind's name ("a coffee machine, my doctor says i need to watch my blood pressure", "a gaming monitor"), a
 # monitor for a desk or a computer (_ANOTHER_MONITOR), one said with what it has ("a monitor with speakers"), the verb
