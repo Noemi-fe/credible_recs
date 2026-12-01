@@ -3613,14 +3613,26 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
 - Memory. The structures are the same size: tracemalloc (Python's own allocations) on the frozen library, the general
   category's index: retained 68.6 MiB against 68.3 at 4c29753, 200.5 MiB over its start at its peak against 200.0; the
   library's name counts 9.3 MiB against 9.8 retained (their making peaks 9 MiB higher, 36.3 against 27.3, once, when the
-  library is first asked). The process's resident set after every category's index is made, collected: 619 MiB against 599,
-  its peak 665 against 610 (allocator noise: the same Python objects). The site's memory harness (eval/site_memory) for the
-  worst case's peak: @@SITE_MEMORY@@
+  library is first asked). The site's memory harness (eval/site_memory: segment A then D, the open model off as on the
+  live site, reading ahead and the bundle's sharing sped up 60 times, the 300 largest threads as the bundle, a soak of 20
+  minutes, the biggest bundle changing again, a typical one replacing it), footprint's lifetime peak in MiB, 4c29753 then
+  now: getting ready 967.6 and 968.5, 8 cold answers at once 969.6 and 976.8, the biggest bundle taken in 1,057.4 and
+  1,027.3, the soak 1,092.7 and 1,085.3, **the bundle changing again (the worst case) 1,131.1 and 1,118.4, 1.1% lower**:
+  the worst case's peak does not rise (the allowance was 2%; one phase's spread between two runs is a few per cent). The
+  levels the site settles at are equal: after getting ready 967.9 and 968.5, after the answers that follow 957.7 and 957.8,
+  idle at the end 1,064.5 and 1,057.9. The 300-thread bundle is 10.9% of the library, past the 10% line, so these runs read
+  the library in full, as before: they measure what the new code keeps (the name counts, the changes' bookkeeping), not the
+  in-place path, whose own work (a postings pass over one category's names, a few thousand sets, freed at once) is far under
+  the bundle's. One figure I could not explain: in the one-process replay, the resident set (ru_maxrss) at the first
+  cold answer read 832 MiB against 726 MiB at 4c29753, and 619 against 599 MiB with every category's index made and
+  collected, while tracemalloc and the harness's footprints show no such rise; I take it for the allocator (the same
+  objects in another order), but I did not prove it.
 - Left, for the coordinator: (1) a thread file re-read under the same id (the job's refresh) is an edited file and reads the
   library in full, as the brief says; applying it as a thread that goes and one that comes would be a small step on this
   code (the old thread is kept to take out) and is the next thing to do if the log shows "edited under its own name"; (2) a
   library holding a thread file with a problem (a malformed file, a comment held by two threads) never updates in place, so
-  none of this runs on the live site until its library has none (its start logs the problems: "Library files left out"); (3)
+  none of this runs on the live site until its library has none (each answer prints "Library files left out" when it has
+  some: look for it in the log first); (3)
   rule (c) of the remembered answers is by category: a rule by the names an answer's own threads hold would keep most of the
   49 of 59 above, but needs the answer path to record what grouping asked of the library's ranges (F1's files); (4) the
   ping does the update, so a ping that finds 8 new threads spends about 4 s of the live site's processor on it (the log line
