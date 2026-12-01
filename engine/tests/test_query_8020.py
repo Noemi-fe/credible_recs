@@ -1753,6 +1753,28 @@ def test_a_cutting_machine_for_a_budget_a_person_or_a_craft_is_the_craft_kind(te
 def test_shooting_with_a_camera_or_a_lens_is_photography(text, product_type):
     assert routed(text)[2] == product_type
 
+# Dogs' common names, two-word breeds and crosses are owners (item 12: main and round 1 read some of these)
+@pytest.mark.parametrize("text, product_type", [
+    ("a harness for my german shepherd", "dog harness"), ("a bed for my german shepherd under £100", "dog bed"),
+    ("a bed for my lab under £50", "dog bed"), ("a bed for my doggo", "dog bed"),
+    ("a harness for my jack russell", "dog harness"), ("a harness for my jack russell pls", "dog harness"),
+    ("a harness for my lab, she pulls like mad", "dog harness"), ("a harness for my shih tzu", "dog harness"),
+    ("a harness for my cockerpoo", "dog harness"), ("a coat for my lab", "dog coat"),
+    ("a coat for my jack russell", "dog coat"), ("a coat for my great dane", "dog coat"),
+    ("a bed for my dobermann", "dog bed"), ("a bed for my rottie", "dog bed"), ("a coat for my sprocker", "dog coat"),
+    ("a bed for my boxer", "dog bed"), ("boxer shorts", "underwear"),
+    ("a coat for my jack russell x chihuahua", "dog coat"), ("a coat for my boxer x staffy", "dog coat"),
+    ("a coat for my lab x collie", "dog coat"), ("a feeder for my kitten pls x", "automatic pet feeder"),
+])
+def test_a_dogs_common_name_a_two_word_breed_or_a_cross_is_an_owner(text, product_type):
+    assert routed(text)[2] == product_type
+
+
+@pytest.mark.parametrize("text", ["tablets for my german shepherd", "tablets for my jack russell",
+                                  "tablets for my old lab"])
+def test_a_breeds_tablets_get_the_polite_no(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [

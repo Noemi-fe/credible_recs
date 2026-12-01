@@ -1153,7 +1153,7 @@ def _body_thermometer(lowered: str) -> bool:
                 return False  # what it measures; after the person, a place where people only are is none
         elif person is None and (_YEAR_OLD.search(" ".join(words)) or _MONTH_OLD.search(" ".join(words))
                                  or _THERMOMETER_PERSON.fullmatch(head) or _ILLNESS.fullmatch(head)
-                                 or head in _ANIMAL_OWNERS):
+                                 or head in _ANIMAL_WORDS):
             person = begun
     if person is not None:
         rest = lowered[person:]
@@ -1164,7 +1164,7 @@ def _body_thermometer(lowered: str) -> bool:
         if any(_THERMOMETER_PLACE.fullmatch(w) for w in whose):
             return False
         if any(w in ("my", "his", "her", "their", "your", "our") or _THERMOMETER_PERSON.fullmatch(w)
-               or w in _ANIMAL_OWNERS for w in whose):
+               or w in _ANIMAL_WORDS for w in whose):
             return True
     if _THERMOMETER_IN.search(lowered):  # where it goes: "to hang in the greenhouse"
         return False
@@ -1635,7 +1635,7 @@ def _bare_tablet(aside: str, named: list[tuple[int, int, ProductType]]) -> str |
         return "question"
     before = re.search(r"([^\s,;:.!?()]+)\s*$", aside[:start])
     word = before.group(1) if before else ""
-    if re.sub(r"(?:'s|s'|’s)$", "", word) in _ANIMAL_OWNERS:
+    if re.sub(r"(?:'s|s'|’s)$", "", word) in _ANIMAL_WORDS:
         return "health"
     if not word or (_TABLET_FITS.fullmatch(word) and not _TABLET_HOUSEHOLD.fullmatch(word)):
         return None
@@ -2247,7 +2247,15 @@ _DOGS = ("labrador", "labradors", "retriever", "retrievers", "spaniel", "spaniel
          "terrier", "staffie", "staffy", "westie", "schnauzer", "collie", "sheepdog", "husky", "malamute", "alsatian",
          "greyhound", "whippet", "lurcher", "chihuahua", "yorkie", "pomeranian", "bichon", "cavalier", "corgi",
          "doberman", "rottweiler", "akita", "shiba", "dalmatian", "vizsla", "weimaraner", "mastiff", "samoyed",
-         "doggy", "doggie", "pooch", "pup", "pups")
+         "doggy", "doggie", "pooch", "pup", "pups",
+         # Since the third re-review of 1 Dec 2026 (item 12) also dogs' common names, two-word breeds among them ("a
+         # harness for my german shepherd", "a bed for my doggo"), and "lab" and "boxer" only after my, our, your, his,
+         # her or their in an owner's phrase (_OWNED_ONLY: "a bed for my boxer", never "boxer shorts" nor "a fridge for
+         # the lab"). Chosen by Claude, reported to Noemi.
+         "german shepherd", "german shepherds", "jack russell", "jack russells", "shih tzu", "shih tzus", "great dane",
+         "great danes", "cockerpoo", "cockerpoos", "dobermann", "dobermanns", "rottie", "rotties", "sprocker",
+         "sprockers", "doggo", "doggos", "lab", "labs", "boxer")
+_OWNED_ONLY = frozenset({"lab", "labs", "boxer"})
 _CATS = ("kitty", "kitties", "moggy", "moggie", "ragdoll", "siamese", "bengal", "sphynx", "shorthair")
 _SMALL_PETS = ("hamster", "hamsters", "gerbil", "gerbils", "rabbit", "rabbits", "bunny", "bunnies", "ferret", "ferrets",
                "chinchilla", "chinchillas", "rat", "rats", "budgie", "budgies", "parrot", "parrots", "cockatiel",
@@ -2267,9 +2275,11 @@ OWNER_NAMES: dict[str, tuple[str, ...]] = {
     **{word: ("kids", "child", "children's") for word in ("kid", "kids", "child", "children", "year old")},
 }
 _ANIMAL_OWNERS = frozenset(word for word, names in OWNER_NAMES.items() if "pet" in names)
+_ANIMAL_WORDS = _ANIMAL_OWNERS - _OWNED_ONLY  # an animal's words anywhere in a request, not only in an owner's phrase
 # A body a treatment treats (the third re-review of 1 Dec 2026, item 1: _treats_no_body): an owner's word, a person or a
 # part of a body; never a possessive ("my dog's bed" is the bed's).
-_A_BODY = re.compile(r"\b(?:" + "|".join(sorted(map(re.escape, OWNER_NAMES), key=len, reverse=True))
+_A_BODY = re.compile(r"\b(?:" + "|".join(sorted(map(re.escape, OWNER_NAMES.keys() - _OWNED_ONLY), key=len,
+                                                  reverse=True))
                      + r"|me|myself|him|them|us|son|sons|daughter|daughters|boy|boys|girl|girls|husband|wife|partner"
                      r"|mum|mom|mother|dad|father|nan|nana|gran|granny|grandma|grandad|grandpa|brother|sister|family"
                      r"|teens?|teenagers?|horses?|pony|ponies|hands?|feet|foot|toes?|toenails?|nails?|fingers?|skin"
@@ -2325,13 +2335,18 @@ _PEOPLE = frozenset({"son", "sons", "daughter", "daughters", "boy", "boys", "gir
                      "granddaughter", "nephew", "niece"})
 
 
-def _owner_words(words: list[str]) -> list[str]:
+def _owner_words(words: list[str], owned: bool = True) -> list[str]:
     """Who X is for in "X for my Y" (OWNER_NAMES' words): the head of Y, its last word before any that ends it, so an
     animal or a child that only says what X suits is no owner ("for bird photography", "for dog walking", "for dog
     owners", "for the kids room"; the review of 1 Dec 2026). A child's age names a toddler up to TODDLER_AGE, a
-    baby up to 12 months, and a child ("year old") up to CHILD_AGE; an older child is nobody's owner."""
+    baby up to 12 months, and a child ("year old") up to CHILD_AGE; an older child is nobody's owner. Since the third
+    re-review of 1 Dec 2026 (item 12) a head may be a two-word breed ("german shepherd"), "lab" and "boxer" are owners
+    only when Y is `owned` (after my, our, your, his, her or their), and an "x" between two breeds is a cross, never
+    the end of Y ("my jack russell x chihuahua")."""
     phrase = []
-    for word in words:
+    for i, word in enumerate(words):
+        if word == "x" and _breed_at(phrase[-2:], last=True) and _breed_at(words[i + 1:i + 3], last=False):
+            continue
         if word in _ENDS_AN_OWNER or (phrase and re.match(r"[£$€]?\d", word)):  # a price, never an age, after it
             break
         phrase.append(word)
@@ -2346,7 +2361,17 @@ def _owner_words(words: list[str]) -> list[str]:
         return ["toddler"] if number <= TODDLER_AGE else ["year old"] if number <= CHILD_AGE else []
     if re.search(r"\blittle ones?$", text):
         return ["little ones" if text.endswith("ones") else "little one"]
-    return [phrase[-1]] if phrase and phrase[-1] in OWNER_NAMES else []
+    two = " ".join(phrase[-2:]) if len(phrase) > 1 else ""
+    for owner in ([two] if two in _ANIMAL_OWNERS else []) + phrase[-1:]:
+        if owner in OWNER_NAMES and (owned or owner not in _OWNED_ONLY):
+            return [owner]
+    return []
+
+
+def _breed_at(words: list[str], last: bool) -> bool:
+    """Whether an animal's word, of one word or two, ends (`last`) or starts `words` ("jack russell", "collie")."""
+    return any(" ".join(words[-size:] if last else words[:size]) in _ANIMAL_OWNERS
+               for size in (1, 2) if len(words) >= size)
 
 
 # Y's words as they are read for its owner: up to six, so an age before an animal is the animal's ("a coat for my 10
@@ -2359,7 +2384,8 @@ _UNAGED_CHILDREN = frozenset({"kid", "kids", "child", "children", "children's", 
 
 def _whose(lowered: str, m: re.Match) -> list[str]:
     """Who X is for in a match of _REVERSED ("X for my Y"), read from up to six of Y's words (_owner_words)."""
-    return _owner_words(_OWNER_WINDOW.match(lowered, m.start(3)).group(0).split())
+    owned = re.search(r"\b(?:my|our|your|his|her|their)\s+\Z", lowered[m.start(1):m.start(3)]) is not None
+    return _owner_words(_OWNER_WINDOW.match(lowered, m.start(3)).group(0).split(), owned)
 
 
 def _toddlers_only(product: ProductType) -> bool:
@@ -2605,7 +2631,7 @@ def _clues_that_fit(found: list[ProductType], lowered: str) -> list[ProductType]
     return [p for p in found if p.category != "skincare"]
 
 
-_PET_WORD = re.compile(r"\b(?:pets?|" + "|".join(sorted(_ANIMAL_OWNERS, key=len, reverse=True)) + r")\b")
+_PET_WORD = re.compile(r"\b(?:pets?|" + "|".join(sorted(_ANIMAL_WORDS, key=len, reverse=True)) + r")\b")
 
 
 def _mentions_any(lowered: str, words: tuple[str, ...], skip_requirements: bool = False) -> bool:
