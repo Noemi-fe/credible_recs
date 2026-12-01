@@ -6,6 +6,9 @@ request here is made up or one of the 300; the rules alone route them, as on the
 tests).
 """
 
+import re
+from pathlib import Path
+
 import pytest
 
 from engine.config import GENERAL_DEPARTMENTS, MORE_PRODUCT_TYPES, SUBREDDITS
@@ -438,6 +441,55 @@ def test_the_second_typo_pass_never_runs_when_a_product_is_found_and_never_guess
     assert routed("a toaster to match my kettel")[2] == "toaster"  # the toaster is found: the first answer stands
     assert routed("gift for my dad who likes gadgets")[0] == "clarify"
     assert routed("something for my new puppy")[0] == "clarify"
+
+
+@pytest.mark.parametrize("text, never", [
+    # The review of 1 Dec 2026 (finding 1): each a real word mended into a word of another kind's name.
+    ("guitar tuner", "toner"),
+    ("a tuner for my violin", "toner"),
+    ("slug deterrent", "laundry detergent"),
+    ("fox deterrent", "laundry detergent"),
+    ("squirrel deterrent", "laundry detergent"),
+    ("mosquito deterrent", "laundry detergent"),
+    ("compute stick", "desktop computer"),
+    ("the best compute stick", "desktop computer"),
+])
+def test_the_second_typo_pass_never_mends_a_real_word(text, never):
+    assert routed(text)[2] != never
+
+
+def test_nor_a_real_words_plurals_or_its_ed_ing_and_er_forms():
+    from engine.query import _mends_again
+
+    assert _mends_again("deterrent deterrents tuner tuners compute computed computes") == []
+
+
+def test_nor_a_word_the_first_pass_protects_or_any_word_of_a_kinds_names():
+    from engine.query import _mends_again
+
+    assert _mends_again("filler fillers") == []  # the first pass's own (a stocking filler)
+    # Words of kinds' names, whatever their length: "padel" (a padel racket) is no "panel", "tyres" no "tires".
+    assert _mends_again("padel tyres hover waiter wiper shrub joist") == []
+
+
+WEB2 = Path("/usr/share/dict/web2")  # Webster's Second International (1934), public domain, on every Mac
+
+
+@pytest.mark.skipif(not WEB2.exists(), reason="no copy of Webster's Second here (the site's image has none)")
+def test_the_real_words_list_is_todays_dictionary_words_near_the_kinds_names():
+    from engine.query import REAL_WORDS_FILE, real_words_file_text
+
+    assert REAL_WORDS_FILE.read_text(encoding="utf-8") == real_words_file_text(WEB2.read_text().split())
+
+
+def test_the_real_words_list_is_small_sorted_and_read_whole():
+    from engine.query import REAL_WORDS_FILE, _real_word_near_names
+
+    words = [line for line in REAL_WORDS_FILE.read_text(encoding="utf-8").splitlines() if not line.startswith("#")]
+    assert words == sorted(set(words)) and all(re.fullmatch(r"[a-z]+", word) for word in words)
+    assert REAL_WORDS_FILE.stat().st_size < 100_000
+    assert all(_real_word_near_names(word) for word in words)
+    assert not any(_real_word_near_names(word) for word in ("kettel", "mattres", "dehumidifer", "deterr", "tune"))
 
 
 # --- Needs that name a product, and the polite no for supplements and medical devices (PLAN.md WS-1 item 5; D8) ---

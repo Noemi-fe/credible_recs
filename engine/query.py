@@ -14,10 +14,12 @@ Every request ends in one of three outcomes:
   the category", any other product people buy and use is in the general category, config.GENERAL_DEPARTMENTS).
 """
 
+import hashlib
 import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from functools import cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, model_validator
@@ -1486,8 +1488,9 @@ def correct_typos(text: str) -> str:
 # or more, with one letter wrong, missing or added, or two letters next to each other swapped ("kettel"). A word is
 # mended only when mending it alone finds a product one of whose names holds the mended word: "mattres for a bad back"
 # is a mattress, and "back" never becomes "black". Chosen by Claude, reported to Noemi. On every type's own name with one
-# letter of its longest word dropped, swapped or wrong (30 Nov 2026), 80%, 85% and 85% of the requests are understood
-# (36%, 6% and 38% before), and the demo and example requests route as before.
+# letter of its longest word dropped, swapped or wrong, 74%, 84% and 83% of the requests are understood (36%, 6% and 38%
+# before; 80%, 85% and 85% on 30 Nov 2026, before real words were kept as they are, 1 Dec 2026), and the demo and
+# example requests route as before.
 def _swapped_apart(a: str, b: str) -> bool:
     """Whether two letters next to each other, swapped, turn a into b ("kettel", "kettle")."""
     if len(a) != len(b) or a == b:
@@ -1592,23 +1595,188 @@ def _name_words(product_type: str) -> frozenset[str]:
     return frozenset(w for name in names for w in re.findall(r"[a-z]+", name))
 
 
+# Real words the second pass never mends (1 Dec 2026, the review of the 80/20 round, finding 1: "guitar tuner" had
+# become a toner, "slug deterrent" a laundry detergent and "compute stick" a desktop computer). A word is mended only
+# when it is no real English word, nor a real word's plural or its -ed, -ing or -er form. The site's image has no word
+# list, so the real words one letter or one swap away from a word of a kind's names are kept in a small file, made once
+# from Webster's Second International Dictionary (1934, public domain, the word list of every Mac,
+# /usr/share/dict/web2) and from the kinds' own names: real_words_file_text() makes it, and
+# engine/tests/test_query_8020.py checks it against today's names wherever the dictionary is there. It holds no
+# thread's text.
+REAL_WORDS_FILE = Path(__file__).resolve().parent / "data" / "real_words_near_names.txt"
+
+# Words a public repository doesn't spell out, swearing and slurs (1 Dec 2026: the repo is public and part of her job
+# search): never mended, and written in no list here, so kept as the SHA-256 of each word's plain form.
+_UNSPOKEN = frozenset("""
+08a841e996781e9e77d30a4e4420a8f501a280b00624e6d1224bf54aaff73eba
+0f28c4960d96647e77e7ab6d13b85bd16c7ca56f45df802cdc763a5e5c0c7863
+120f6e5b4ea32f65bda68452fcfaaef06b0136e1d0e4a6f60bc3771fa0936dd6
+158869a97379229b7681efae9d7f9c9214134e836d649ba53477c0c111414d59
+566f532d486c947709d3d0e6b7575af8380248db66dada211d58eb00ad585297
+6ac3c336e4094835293a3fed8a4b5fedde1b5e2626d9838fed50693bba00af0e
+796e43a5a8cdb73b92b5f59eb50610cea3efa8ce229cd7f0557983091b2b4552
+7bc671151cbfaee7f32cd56e86a87b0be30fde8dc72c7f236d3ab2ce42cddbd5
+80d71140f751394c4712bf46d6b65abfa0184a35553dc2cb1b41546fbe2afa1a
+85fc17f7069acd39a5c636cd0a6530651096128da447959f5e250824857dc559
+89133bc00e9b3eb8698d9b7660f45f0eb060a8d7272db6c99af712699bfcc71f
+8f5083e3e5c7dc8932f2bf58212f963f3a44752618c96297f82623f736c52738
+958ce5c321d2549986d4bee8c5ac187783128950aa14fb0f2a8e5eb5e5187a48
+9915ba2d822280f22c283df4e76584a40e0119fc58f73c5f84d4fdb04d04fa6f
+9ae315a94e428a7ee3b5e48adae6541965d93b86acf10ffa1c45b93b6fe577b4
+ad505b0be8a49b89273e307106fa42133cbd804456724c5e7635bd953215d92a
+c2c3b68b48832afd9a4dbdd474c1b6c81c8baecdb71446f9947dac72dd0fe93d
+c6c48631228774bb4a65f0b553aa404a75c56616ab27c7fe37896ab698a38ccf
+cbbd0f71af28b3bf363e4382bb5cf80fdd92ef595e3fc6a745d07b897c066f56
+d75a838dc758ba17f28bd8dbac605cb70c35465263d5733164521de2f7ef7926
+dd92623b0a4b255f87cc4aaee7990ee182d91db49189df6229ce65b5e9d960da
+e512a05583448f44790783f986b1f36925c8cfc42338ca0e1caa637755bd15ae
+e99d55248f67be7623332be8dabcd143ce2495eb923860b4ed0d963621ece901
+f50c51ed2315dcf3fa88181cf033f8029cac64f7dea4048327ca032ec102ea74
+""".split())
+
+
+def _doubles_its_last_letter(word: str) -> bool:
+    """Whether a word doubles its last letter before -ed, -ing and -er ("stop", "stopped"): one short vowel between
+    consonants at its end."""
+    return (len(word) >= 3 and word[-1] not in "aeiouwxy" and word[-2] in "aeiou" and word[-3] not in "aeiou")
+
+
+def _regular_forms(word: str) -> set[str]:
+    """A word with its plural and its -ed, -ing and -er forms, and their plurals, written the regular way ("bake",
+    "bakes", "baked", "baking", "baker", "bakers", "bakings")."""
+    forms = {word}
+    consonant_y = word.endswith("y") and len(word) > 1 and word[-2] not in "aeiou"
+    if word.endswith(("s", "x", "z", "ch", "sh")):
+        forms.add(word + "es")
+    elif consonant_y:
+        forms.add(word[:-1] + "ies")
+    else:
+        forms.add(word + "s")
+        if word.endswith("o"):
+            forms.add(word + "es")
+    for ending in ("ed", "er"):
+        if word.endswith("e"):
+            forms.add(word + ending[1:])
+        elif consonant_y:
+            forms.add(word[:-1] + "i" + ending)
+        else:
+            forms.add(word + ending)
+            if _doubles_its_last_letter(word):
+                forms.add(word + word[-1] + ending)
+    if word.endswith("e") and not word.endswith(("ee", "ye", "oe")):
+        forms.add(word[:-1] + "ing")
+    else:
+        forms.add(word + "ing")
+        if _doubles_its_last_letter(word):
+            forms.add(word + word[-1] + "ing")
+    return forms | {form + "s" for form in forms if form.endswith(("er", "ing"))}
+
+
+_ENDINGS_OF_FORMS = ("s", "es", "ies", "d", "ed", "ied", "r", "er", "ier", "ing", "rs", "ers", "iers", "ings")
+
+
+def _plain_forms_of(word: str) -> set[str]:
+    """Every word this one could be a regular form of, itself included (_regular_forms backwards, generously)."""
+    found = {word}
+    for ending in _ENDINGS_OF_FORMS:
+        if word.endswith(ending) and len(word) > len(ending) + 1:
+            stem = word[:-len(ending)]
+            found |= {stem, stem + "e", stem + "y", stem[:-1]}
+    return found
+
+
+def _unspoken(word: str) -> bool:
+    """Whether a word is one of _UNSPOKEN's, or a regular form of one."""
+    return any(hashlib.sha256(plain.encode()).hexdigest() in _UNSPOKEN for plain in _plain_forms_of(word))
+
+
+@cache
+def _short_name_words() -> frozenset[str]:
+    """The words of kinds' names too short for _VOCABULARY (which holds those of 6 letters or more) and long enough to
+    be mended: every kind's name, names people use, clue words and title words. A name's own word is never a typo
+    ("padel" isn't "panel")."""
+    texts = [t for p in PRODUCT_TYPES for t in (p.name, *p.keywords, *p.request_names, *p.hints)]
+    texts += [t for words in TITLE_WORDS.values() for t in words]
+    return frozenset(w for text in texts for w in re.findall(r"[a-z]+", text.lower()) if SECOND_TYPO_MIN <= len(w) < 6)
+
+
+@cache
+def _real_words_by_start() -> dict[str, str]:
+    """REAL_WORDS_FILE's words by their first two letters, each group one string ("\\nbaker\\nbakers\\n"): read once,
+    the first time the second pass runs, and kept in about a tenth of the memory a set of the words takes."""
+    groups: dict[str, list[str]] = {}
+    for line in REAL_WORDS_FILE.read_text(encoding="utf-8").splitlines():
+        if line and not line.startswith("#"):
+            groups.setdefault(line[:2], []).append(line)
+    return {start: "\n" + "\n".join(words) + "\n" for start, words in groups.items()}
+
+
+def _real_word_near_names(lowered: str) -> bool:
+    """Whether REAL_WORDS_FILE holds a word."""
+    return f"\n{lowered}\n" in _real_words_by_start().get(lowered[:2], "")
+
+
+def _known_word(lowered: str) -> bool:
+    """Whether the second pass leaves a word as it is, REAL_WORDS_FILE apart: too short, a word the first pass protects
+    (_VOCABULARY, _REAL_WORDS), one of _REAL_WORDS_AGAIN, a word of kinds' names, or unspoken."""
+    return (len(lowered) < SECOND_TYPO_MIN or lowered in _VOCABULARY or lowered in _REAL_WORDS
+            or lowered in _REAL_WORDS_AGAIN or lowered in _short_name_words() or _unspoken(lowered))
+
+
+def _mend_candidates(lowered: str) -> set[str]:
+    """The long words of kinds' names a word may be a typo of: one letter wrong, missing or added, or two next to each
+    other swapped, the first letter kept. Never the word's own plural or singular ("stand" isn't "stands" misspelt), but
+    the missing "s" of a double one ("mattres")."""
+    return {v for v in _second_vocabulary().get(lowered[0], ()) if v != lowered
+            and (one_edit_apart(lowered, v) or _swapped_apart(lowered, v))
+            and (not _plural_of(lowered, v) or (v == lowered + "s" and lowered.endswith("s")))}
+
+
 def _mends_again(text: str) -> list[tuple[int, int, str]]:
-    """The second pass's possible mends, (start, end, the word mended): a word not known as it is (_VOCABULARY,
-    _REAL_WORDS, _REAL_WORDS_AGAIN), whose fix is unambiguous and keeps its first letter. Never a word into its own plural or singular
-    ("stand" isn't "stands" misspelt), but a missing "s" of a double one ("mattres")."""
-    vocabulary = _second_vocabulary()
+    """The second pass's possible mends, (start, end, the word mended): a word that is no real word (_known_word,
+    REAL_WORDS_FILE) and whose fix is unambiguous (_mend_candidates)."""
     mends = []
     for match in re.finditer(r"[A-Za-z]+", text):
         lowered = match.group(0).lower()
-        if (len(lowered) < SECOND_TYPO_MIN or lowered in _VOCABULARY or lowered in _REAL_WORDS
-                or lowered in _REAL_WORDS_AGAIN):
+        if _known_word(lowered) or _real_word_near_names(lowered):
             continue
-        candidates = {v for v in vocabulary.get(lowered[0], ()) if v != lowered
-                      and (one_edit_apart(lowered, v) or _swapped_apart(lowered, v))
-                      and (not _plural_of(lowered, v) or (v == lowered + "s" and lowered.endswith("s")))}
+        candidates = _mend_candidates(lowered)
         if len(candidates) == 1:
             mends.append((match.start(), match.end(), candidates.pop()))
     return mends
+
+
+def real_words_near_names(dictionary: Iterable[str]) -> list[str]:
+    """What REAL_WORDS_FILE holds: the words of a dictionary and of the kinds' names, with their regular forms, that
+    the second pass could mend (one letter or one swap away from a long word of a kind's names, the first letter kept),
+    less the words it leaves as they are anyway (_known_word)."""
+    plain = {w.lower() for w in dictionary if w.isalpha()}
+    plain |= {w for p in PRODUCT_TYPES for t in (p.name, *p.keywords, *p.request_names, *p.hints)
+              for w in re.findall(r"[a-z]+", t.lower())}
+    letters = "abcdefghijklmnopqrstuvwxyz"
+    found = set()
+    for target in sorted(w for words in _second_vocabulary().values() for w in words):
+        near = {target[:i] + c + target[i:] for i in range(1, len(target) + 1) for c in letters}  # a letter added
+        near |= {target[:i] + target[i + 1:] for i in range(1, len(target))}  # one dropped
+        near |= {target[:i] + c + target[i + 1:] for i in range(1, len(target)) for c in letters}  # one wrong
+        near |= {target[:i] + target[i + 1] + target[i] + target[i + 2:] for i in range(1, len(target) - 1)}  # swapped
+        near |= {target[0] + target} | ({target[1:]} if target[1] == target[0] else set())  # the first letter twice
+        for word in near - found:
+            # A word near this target is a mend of it (_mend_candidates) unless one is the other's plural.
+            if (word != target and (not _plural_of(word, target) or (target == word + "s" and word.endswith("s")))
+                    and any(word in _regular_forms(p) for p in _plain_forms_of(word) if p in plain)
+                    and not _known_word(word)):
+                found.add(word)
+    return sorted(found)
+
+
+def real_words_file_text(dictionary: Iterable[str]) -> str:
+    """REAL_WORDS_FILE's text, made from a dictionary's words (/usr/share/dict/web2): a note, then a word a line."""
+    note = ("# Real words the second typo pass never mends (engine/query.py, REAL_WORDS_FILE): the words of Webster's "
+            "Second\n# International Dictionary (1934, public domain; /usr/share/dict/web2) and of the kinds' names, "
+            "with their\n# plurals and -ed, -ing and -er forms, one letter or one swap away from a long word of a "
+            "kind's names.\n# Made by engine.query.real_words_file_text; engine/tests/test_query_8020.py checks it.\n")
+    return note + "".join(word + "\n" for word in real_words_near_names(dictionary))
 
 
 def correct_typos_again(text: str) -> tuple[str, Routing] | None:
