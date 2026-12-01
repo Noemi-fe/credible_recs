@@ -956,8 +956,8 @@ _ITS_BODY = (r"\b(?:his|her|its|their|own)\s+(?:\w+\s+)?(?:paws?|feet|foot|legs?
              r"|\b(?:stitch(?:es)?|wounds?|itch(?:y|ing|es)?|rash(?:es)?|hot ?spots?|scabs?|sores?|fleas?|mites?|"
              r"allerg\w*|eczema|bald|skin|ears?|infect\w*)\b")
 _HOME = (r"\b(?:rooms?|bedrooms?|bathrooms?|kitchen|flat|house|home|apartment|basement|cellar|garage|loft|attic|walls?|"
-         r"windows?|ceilings?|wardrobes?|cupboards?|caravan|motorhome|boat|conservatory|utility|lounge|hallway|property|"
-         r"rental|place|indoors)\b")
+         r"windows?|ceilings?|wardrobes?|cupboards?|caravan|motorhome|boat|conservatory|utility|lounge|hallway|"
+         r"property|rental|place|indoors)\b")
 _STAIRS = r"(?:the\s+|our\s+|my\s+)?(?:stairs?|staircase)\b"
 NEEDS_TO_KINDS: tuple[Need, ...] = (
     Need("dehumidifier",
@@ -975,7 +975,8 @@ NEEDS_TO_KINDS: tuple[Need, ...] = (
           r"shoes|slippers|socks|legs|doors?|door frames?|carpets?|rugs?|walls?|cushions?|remote|toys))\b"
           r"|\b(?:stop|stops|stopping|prevent|keep)\s+" + _THE + r"(?:\w+\s+)?(?:dog|puppy|pup|doggy)\s+(?:from\s+)?"
           r"chewing\b"
-          r"|\b(?:something|anything|stuff|things?)\s+(?:for\s+(?:him|her|them|it|(?:my|our|the|a)\s+(?:\w+\s+)?\w+)\s+)?"
+          r"|\b(?:something|anything|stuff|things?)\s+"
+          r"(?:for\s+(?:him|her|them|it|(?:my|our|the|a)\s+(?:\w+\s+)?\w+)\s+)?"
           r"to\s+chew(?:\s+on)?\b"
           r"|\bteething\b"),
          _ITS_BODY + r"|\b(?:trouble|difficulty|problems?|pain|struggl\w*)\s+(?:with\s+)?chewing\b"
@@ -996,7 +997,8 @@ NEEDS_TO_KINDS: tuple[Need, ...] = (
          r"\b(?:slow(?:ly)?|puzzle|lick\w*|snuffle|fish)\b"),
     Need("cat tree",
          (_CATS,
-          r"\bscratch(?:es|ing)?\s+(?:up\s+|at\s+|on\s+)?(?:everything|anything|all sorts|things|stuff|it all|furniture|"
+          r"\bscratch(?:es|ing)?\s+(?:up\s+|at\s+|on\s+)?"
+          r"(?:everything|anything|all sorts|things|stuff|it all|furniture|"
           + _THE + r"(?:\w+\s+)?(?:sofa|couch|settee|furniture|carpets?|rugs?|doors?|door frames?|walls?|wallpaper|"
           r"stairs|banisters?|bed|mattress|chairs?|armchairs?|curtains?|legs))\b"
           r"|\bscratch(?:ing|y)?\s+(?:thing|post|pole|board|pad|mat|surface|toy|tower|tree|area|spot|station)s?\b"
@@ -1013,7 +1015,8 @@ NEEDS_TO_KINDS: tuple[Need, ...] = (
          r"flasks?)\b"),
     Need("baby gate",
          (r"\b(?:toddlers?|bab(?:y|ies)|little ones?|kids?|child|children)\b",
-          r"\b(?:fall(?:s|ing)?|tumbl\w*|climb(?:s|ing)?|crawl(?:s|ing)?|go(?:es|ing)?|get(?:s|ting)?|head(?:s|ing)?)\s+"
+          r"\b(?:fall(?:s|ing)?|tumbl\w*|climb(?:s|ing)?|crawl(?:s|ing)?|go(?:es|ing)?|get(?:s|ting)?"
+          r"|head(?:s|ing)?)\s+"
           r"(?:up\s+|down\s+|on\s+|onto\s+|near\s+)?" + _STAIRS +
           r"|\b(?:off|away from|out of|near)\s+" + _STAIRS +
           r"|\b(?:block(?:ing)?|clos(?:e|ing)|gat(?:e|ing)|fenc(?:e|ing)|section(?:ing)?|cordon(?:ing)?)\s+off\s+"
@@ -1026,7 +1029,8 @@ NEEDS_TO_KINDS: tuple[Need, ...] = (
          r"stickers?|decals?)\b"),
     Need("rice cooker", (r"\bcook(?:s|ing)?\s+rice\b|\brice\s+cooking\b",)),
     Need("steam iron",
-         (r"\birons?\b", r"\b(?:leak(?:s|ing|y)?|creases?|creased|wrinkles?|wrinkled|crumpled|crinkled|shirts?|ironing)\b"),
+         (r"\birons?\b",
+          r"\b(?:leak(?:s|ing|y)?|creases?|creased|wrinkles?|wrinkled|crumpled|crinkled|shirts?|ironing)\b"),
          r"\birons?[- ]?on\b|\b(?:cast|flat|curling|soldering|golf|waffle|hair|straightening|wrought|pumping|tyre|tire|"
          r"branding|angle|corrugated|crimping)[- ]?irons?\b"
          r"|\birons?\s+(?:supplements?|tablets?|pills?|deficiency|levels?|rich|skillet|pan|griddle|bed|gate|railings?|"
@@ -1371,8 +1375,9 @@ CHILD_AGE = 12  # the oldest a kids' kind is for; from 13 a child's products are
 FOR_OLDER_CHILDREN = frozenset({"car seat", "kids scooter", "lunch box", "night light", "trampoline"})
 # Words that end the name of who X is for ("for my dog when we go walking"); the person after an owner's word is
 # that owner ("my baby boy" is a baby, "my 5 year old son" a 5 year old).
-_ENDS_AN_OWNER = frozenset({"when", "while", "whilst", "that", "who", "which", "to", "and", "or", "with", "so", "because",
-                            "as", "on", "in", "at", "from", "is", "was", "if", "but", "for", "where", "of", "&"})
+_ENDS_AN_OWNER = frozenset({"when", "while", "whilst", "that", "who", "which", "to", "and", "or", "with", "so",
+                            "because", "as", "on", "in", "at", "from", "is", "was", "if", "but", "for", "where", "of",
+                            "&"})
 _PEOPLE = frozenset({"son", "sons", "daughter", "daughters", "boy", "boys", "girl", "girls", "twins", "grandson",
                      "granddaughter", "nephew", "niece"})
 

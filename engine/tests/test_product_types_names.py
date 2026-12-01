@@ -136,7 +136,8 @@ def test_a_name_people_use_finds_its_kind(text, kind):
     ("webcam", "zoom camera"), ("headphone amp", "portable amp"), ("digital piano", "beginner keyboard"),
     ("cot", "cradle"), ("scarf", "stole"), ("scarf", "muffler"), ("scarf", "cowl"), ("car seat cover", "seat cover"),
     ("car seat cover", "seat covers"), ("car floor mats", "floor mat"), ("car floor mats", "floor mats"),
-    ("baby bath", "bath seat"), ("paper shredder", "shredder"), ("paper shredder", "shredders"), ("perfume", "edc"), ("vacuum cleaner", "vac"),
+    ("baby bath", "bath seat"), ("paper shredder", "shredder"), ("paper shredder", "shredders"), ("perfume", "edc"),
+    ("vacuum cleaner", "vac"),
     ("dog harness", "chest harness"),
     # and Claude's second look at every name added on 30 Nov for a common other meaning (1 Dec 2026): a bookshop, a
     # car, a pram, a yarn, a sanitary liner, an ear infection, a verb, a drug, a desk, a jump starter, a fish tank's
@@ -162,7 +163,8 @@ def test_a_name_people_use_finds_its_kind(text, kind):
     ("camping water filter", "pump filter"), ("camping water filter", "gravity filter"),
     ("camping water filter", "gravity water filter"), ("printer", "inkjet"), ("printer", "ink jet"),
     ("printer", "ink-jet"), ("printer", "copier"), ("printer", "photocopier"),
-    # a dated console's name comes mostly with its games and controllers ("ps4 games" is a game, as "ps3" and "wii" were)
+    # a dated console's name comes mostly with its games and controllers ("ps4 games" is a game, as "ps3" and "wii"
+    # were)
     ("gaming console", "ps4"),
 ])
 def test_a_name_for_another_product_was_left_out(kind, name):
@@ -218,7 +220,8 @@ def test_a_name_that_is_mostly_something_else_finds_no_kind_of_its_own(text, nev
     ("someone stole my phone so i need a new one", "phone"), ("they stole my bike, need a new one", "bicycle"),
     ("cowl neck jumper", "jumper"), ("silk stole for a wedding", "scarf"), ("greenhouse heater", "space heater"),
     ("zoom webcam for my laptop", "webcam"), ("portable headphone amp for my iems", "headphone amp"),
-    ("beginner piano keyboard", "digital piano"), ("baby cradle", "cot"), ("car mats for a tesla model 3", "car floor mats"),
+    ("beginner piano keyboard", "digital piano"), ("baby cradle", "cot"),
+    ("car mats for a tesla model 3", "car floor mats"),
     ("baby bath seat", "baby bath"), ("cross cut shredder for home", "paper shredder"),
     ("stick vac for pet hair", "vacuum cleaner"), ("chest harness for my dog", "dog harness"),
     ("gopro chest harness", "action camera"), ("cricut or silhouette", "cutting machine"),

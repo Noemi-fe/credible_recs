@@ -405,8 +405,8 @@ def test_an_owner_names_the_product_it_is_for(text, product_type):
     assert routed(text)[0] == "ok" and routed(text)[2] == product_type
 
 
-# The review of 1 Dec 2026 (finding 4): a child past a toddler's age, or kids, had fallen back to a toddler's kind, and an
-# animal that only said what kind of thing ("for bird photography") had been taken for who it is for.
+# The review of 1 Dec 2026 (finding 4): a child past a toddler's age, or kids, had fallen back to a toddler's kind, and
+# an animal that only said what kind of thing ("for bird photography") had been taken for who it is for.
 @pytest.mark.parametrize("text, product_type", [
     ("a sleeping bag for my 8 year old for camping", "sleeping bag"),
     ("a sleeping bag for my kids", "sleeping bag"),
@@ -752,7 +752,8 @@ def test_a_beauty_or_sleep_mask_is_still_found(text, product_type):
     "flea tablets for my dog", "worming tablets for my cat", "calming tablets for my dog", "travel sickness tablets",
     "antacid tablets", "cold and flu tablets", "glutathione tablets", "steroid cream", "hydrocortisone cream",
     "bp monitor", "ecg monitor", "minoxidil serum", "ear wax vacuum",  # finding 11
-    "flea collar for my dog", "flea shampoo for dogs", "my puppy needs worming", "my cat has fleas and keeps scratching",
+    "flea collar for my dog", "flea shampoo for dogs", "my puppy needs worming",
+    "my cat has fleas and keeps scratching",
     "head lice shampoo", "antiseptic cream", "pain relief cream", "glucose meter", "ear cleaning camera",
 ])
 def test_a_medicine_or_device_named_with_a_products_word_gets_the_polite_no(text):
@@ -1058,7 +1059,8 @@ def test_while_the_buttons_are_off_a_typed_kind_and_colon_is_read_as_any_request
 
 @pytest.mark.parametrize("on", [False, True])
 @pytest.mark.parametrize("text", [
-    # The review of 1 Dec 2026 (finding 5): the form skipped the polite no for weapons, drugs, vaping and adult products.
+    # The review of 1 Dec 2026 (finding 5): the form skipped the polite no for weapons, drugs, vaping and adult
+    # products.
     "Pocket knife: a switchblade that opens fast", "Pocket knife: for self defence", "Phone: vape pen",
 ])
 def test_a_typed_kind_never_skips_the_polite_no(monkeypatch, on, text):
