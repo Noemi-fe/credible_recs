@@ -892,3 +892,18 @@ def test_a_folder_that_cannot_be_listed_reads_the_whole_library_again(tmp_path, 
     assert reads == [1] and after.checked == {}
     assert "a folder couldn't be listed" in capsys.readouterr().out
     assert_it_is_what_a_full_read_gives(root, after)
+
+
+def test_what_is_known_of_an_answer_is_kept_only_while_the_answer_is(site):
+    root = site
+    ask(root, KETTLE, WALLET, "something nice for my mum")
+    write_thread(root, "9wall01", "wallet", "Secrid wallet", category="general", title="Which leather wallet lasts?")
+    age(root, "9wall01.json")
+    the_site_hears_of_a_change(root)
+    assert web._footprints and set(web._footprints) <= set(web._answers)
+    assert all(not isinstance(value[2], bytes) for value in web._footprints.values())  # never the answer itself
+    web._answers.clear()
+    write_thread(root, "9wall02", "wallet", "Secrid wallet", category="general", title="Which bag lasts?")
+    age(root, "9wall02.json")
+    the_site_hears_of_a_change(root)
+    assert web._footprints == {}

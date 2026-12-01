@@ -1139,64 +1139,87 @@ def clear_answer_cache() -> None:
 # Where each folder's remembered answers are right for the library: the number of the last change of its kept library
 # (engine.library_cache.serial) that has been dealt with.
 _answers_through: dict[str, int] = {}
-# What an answer says that decides whether a change can alter it, kept for the answers still remembered: the answer's
-# body (the very bytes kept in _answers) -> (category, product type, ingredient led, thread ids, mention categories).
-_footprints: dict[int, tuple[bytes, tuple]] = {}
+# What an answer says that decides whether a change can alter it, kept for the answers still remembered, by their key:
+# (the answer's length, its hash, (category, product type, ingredient led, the ids of the threads it used)). Not the answer
+# itself: an answer let go of for its size must not be held here.
+_footprints: dict[tuple, tuple[int, int, tuple]] = {}
 
 
-def _footprint(body: bytes, kept) -> tuple | None:
-    """What the answer in `body` depends on, or None when it can't be told. ("none",) for an answer that never read the
-    library (module 1 asked a question or said no)."""
-    found = _footprints.get(id(body))
-    if found is not None and found[0] is body:
-        return found[1]
+def _footprint(key: tuple, body: bytes) -> tuple | None:
+    """What the answer in `body`, remembered under `key`, depends on, or None when it can't be told. ("none",) for an
+    answer that never read the library (module 1 asked a question or said no)."""
+    found = _footprints.get(key)
+    if found is not None and found[:2] == (len(body), hash(body)):
+        return found[2]
     try:
-        query = json.loads(body)["query"]
+        data = json.loads(body)
+        query = data["query"]
         if query["status"] != "ok":
             footprint: tuple | None = ("none",)
         else:
-            used = json.loads(body).get("threads_used") or []
-            categories = {_category_of(m) for tid in used if (result := kept.checked.get(tid)) is not None
-                          for m in result.kept}
-            footprint = (query["category"], query["product_type"], bool(query["ingredient_led"]), frozenset(used),
-                         frozenset(categories))
+            footprint = (query["category"], query["product_type"], bool(query["ingredient_led"]),
+                         frozenset(data.get("threads_used") or ()))
     except (ValueError, KeyError, TypeError, AttributeError):
         return None
-    _footprints[id(body)] = (body, footprint)
+    _footprints[key] = (len(body), hash(body), footprint)
     return footprint
 
 
-def _library_change_alters(key: tuple, response: tuple, folder: str, changes: list, kept, relevant: dict) -> bool:
-    """Whether an answer remembered under `key` can differ after `changes` (the notes above)."""
-    try:
-        if Path(key[1]).resolve() != Path(folder):
-            return False  # another library's answer
-    except OSError:
-        return True
+@dataclass
+class _WhatChanged:
+    """What the changes since the answers were last right (library_cache.changes_since) come to, for answers to be asked
+    against: the ids of the threads whose files came or went, those threads (the new object, or the old one of a thread
+    that went), and the categories of every mention in the extractions that came or went."""
+
+    folder: str
+    ids: frozenset
+    threads: list
+    categories: frozenset
+    kept: object  # the library as it is now
+    relevant: dict  # (thread id, product type) -> whether retrieval could offer the thread to a request for the type
+    categories_of_thread: dict  # thread id -> the categories of its mentions in the library now
+
+    @classmethod
+    def of(cls, folder: str, changes: list, kept) -> "_WhatChanged":
+        threads = {thread.id: thread for change in changes for thread in change.threads}
+        categories = frozenset(_category_of(m) for change in changes for results in (change.checked_in, change.checked_out)
+                               for result in results.values() for m in result.kept)
+        return cls(folder, frozenset().union(*(change.ids for change in changes)), list(threads.values()), categories, kept,
+                   {}, {})
+
+    def categories_in(self, thread_id: str) -> frozenset:
+        found = self.categories_of_thread.get(thread_id)
+        if found is None:
+            result = self.kept.checked.get(thread_id)
+            found = self.categories_of_thread[thread_id] = frozenset(
+                _category_of(m) for m in result.kept) if result is not None else frozenset()
+        return found
+
+
+def _library_change_alters(key: tuple, response: tuple, changed: _WhatChanged) -> bool:
+    """Whether an answer remembered under `key` can differ after the changes (the notes above)."""
+    if not _is_in_folder(key, changed.folder):
+        return False  # another library's answer
     status, _, body = response
-    footprint = _footprint(body, kept) if status == 200 else None
+    footprint = _footprint(key, body) if status == 200 else None
     if footprint is None:
         return True
     if footprint == ("none",):
         return False
-    category, product_type, ingredient_led, used, mention_categories = footprint
-    for change in changes:
-        if used & change.ids:
+    category, product_type, ingredient_led, used = footprint
+    if used & changed.ids:
+        return True
+    for thread in changed.threads:
+        if thread.category != category:
+            continue
+        if ingredient_led or not product_type:
             return True
-        for thread in change.threads:
-            if thread.category != category:
-                continue
-            if ingredient_led or not product_type:
-                return True
-            asked = (thread.id, product_type)
-            if asked not in relevant:
-                relevant[asked] = relevance(without_unusable_comments(thread), product_type) > 0
-            if relevant[asked]:
-                return True
-        if any(_category_of(m) in mention_categories for results in (change.checked_in, change.checked_out)
-               for result in results.values() for m in result.kept):
+        asked = (thread.id, product_type)
+        if asked not in changed.relevant:
+            changed.relevant[asked] = relevance(without_unusable_comments(thread), product_type) > 0
+        if changed.relevant[asked]:
             return True
-    return False
+    return any(not changed.categories.isdisjoint(changed.categories_in(thread_id)) for thread_id in used)
 
 
 def _forget_answers_after_a_change(library_dir: Path | None) -> int | None:
@@ -1218,14 +1241,13 @@ def _forget_answers_after_a_change(library_dir: Path | None) -> int | None:
         if changes is None:
             _answers_through[folder] = now
             return _answers.forget_if(lambda key, response: _is_in_folder(key, folder))
-        relevant: dict = {}
         _answers_through[folder] = max([through] + [change.serial for change in changes])
         if not changes:
             return 0
-        gone = _answers.forget_if(lambda key, response: _library_change_alters(key, response, folder, changes, kept, relevant))
-        current = {id(value[1][2]) for value in dict.values(_answers)}
-        for body_id in [body_id for body_id in _footprints if body_id not in current]:
-            del _footprints[body_id]  # a footprint is kept only while its answer is
+        changed = _WhatChanged.of(folder, changes, kept)
+        gone = _answers.forget_if(lambda key, response: _library_change_alters(key, response, changed))
+        for key in [key for key in _footprints if key not in _answers]:
+            del _footprints[key]  # a footprint is kept only while its answer is
         return gone
     except Exception:  # whatever went wrong, nothing is trusted: every answer is forgotten, as before
         _answers.clear()
