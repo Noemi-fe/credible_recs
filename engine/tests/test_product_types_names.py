@@ -133,7 +133,7 @@ def test_a_name_people_use_finds_its_kind(text, kind):
     ("exfoliant", "dead skin remover"), ("serum", "skin booster"), ("eye cream", "eye treatment"),
     ("lip balm", "lip treatment"), ("razor", "shaving blade"), ("razor", "wet shaver"), ("dash cam", "car black box"),
     # the review of 1 Dec 2026 (findings 3, 14 and 16): names that are mostly something else
-    ("webcam", "zoom camera"), ("headphone amp", "portable amp"), ("digital piano", "beginner keyboard"),
+    ("webcam", "zoom camera"), ("headphone amp", "portable amp"),
     ("cot", "cradle"), ("scarf", "stole"), ("scarf", "muffler"), ("scarf", "cowl"), ("car seat cover", "seat cover"),
     ("car seat cover", "seat covers"), ("car floor mats", "floor mat"), ("car floor mats", "floor mats"),
     ("baby bath", "bath seat"), ("paper shredder", "shredder"), ("paper shredder", "shredders"), ("perfume", "edc"),
@@ -141,9 +141,12 @@ def test_a_name_people_use_finds_its_kind(text, kind):
     ("dog harness", "chest harness"),
     # and Claude's second look at every name added on 30 Nov for a common other meaning (1 Dec 2026): a bookshop, a
     # car, a pram, a yarn, a sanitary liner, an ear infection, a verb, a drug, a desk, a jump starter, a fish tank's
-    # chiller, a planter, a living room stove, a storage crate, a mouse mat, futsal shoes, dinner plates, an air
-    # freshener, a cable, an oil roller, gym trousers, a serving dish, a jigsaw mat, a camera for sports, a shower seat,
-    # a 3d printer's first layer, a frame size, an exhaust part
+    # chiller, a planter, a living room stove, a storage crate, a mouse mat, futsal shoes, dinner plates, a cable, an
+    # oil roller, a serving dish, a jigsaw mat, a shower seat, a 3d printer's first layer, a frame size, an exhaust
+    # part.
+    # Changed on purpose 1 Dec 2026 (the second re-review, item 7, the coordinator's call: main's reading was right as
+    # built): "beginner keyboard", "vent clip", "training pants", "sports camera", "cordless grinder" and "battery
+    # grinder" are names again, with their look-alikes (test_a_name_back_with_its_look_alikes_finds_its_kind).
     ("knife sharpener", "waterstone"), ("moka pot", "mokka"), ("moka pot", "cafetera"), ("duvet", "doona"),
     ("sofa", "davenport"), ("jumper", "aran"), ("underwear", "panty"), ("underwear", "smalls"),
     ("swimwear", "swimmers"), ("swimwear", "bathers"), ("swimwear", "togs"), ("sneakers", "kicks"),
@@ -152,12 +155,12 @@ def test_a_name_people_use_finds_its_kind(text, kind):
     ("air conditioner", "cooling unit"), ("camping cookware", "outdoor pot"), ("camping stove", "multifuel stove"),
     ("camping stove", "multi fuel stove"), ("camping stove", "outdoor cooker"), ("camping stove", "outdoor stove"),
     ("dog crate", "folding crate"), ("game controller", "gaming pad"), ("slippers", "indoor shoes"),
-    ("slippers", "indoor footwear"), ("weight plates", "standard plates"), ("car phone mount", "vent clip"),
+    ("slippers", "indoor footwear"), ("weight plates", "standard plates"),
     ("dog lead", "long lead"), ("dog lead", "short lead"), ("dog lead", "double ended lead"),
-    ("fountain pen", "roller ball"), ("nappies", "training pants"), ("pet bowl", "food dish"),
-    ("play mat", "puzzle mat"), ("action camera", "sports camera"), ("action camera", "sports cam"),
+    ("fountain pen", "roller ball"), ("pet bowl", "food dish"),
+    ("play mat", "puzzle mat"), ("action camera", "sports cam"),
     ("camping chair", "portable seat"), ("camping chair", "sports chair"), ("base layer", "first layer"),
-    ("angle grinder", "cordless grinder"), ("angle grinder", "battery grinder"), ("balance bike", "boys bike"),
+    ("balance bike", "boys bike"),
     ("balance bike", "girls bike"), ("balance bike", "16 inch bike"), ("perfume", "fragrance spray"),
     ("perfume", "scent spray"), ("perfume", "spray fragrance"), ("car floor mats", "car mat"),
     ("camping water filter", "pump filter"), ("camping water filter", "gravity filter"),
@@ -228,6 +231,50 @@ def test_a_name_that_is_mostly_something_else_finds_no_kind_of_its_own(text, nev
     ("cutting machine for vinyl stickers", "cutting machine"),
 ])
 def test_a_lengthened_name_still_finds_its_kind(text, kind):
+    assert routed(text) == ("ok", kind)
+
+
+# The second re-review of 1 Dec 2026 (item 7, the coordinator's call): names the fix round had left out, whose reading
+# on main was right as built, are back, each as a reviewer typed it, and "robot vac" is new.
+@pytest.mark.parametrize("text, kind", [
+    ("training pants for my toddler", "nappies"), ("potty training pants", "nappies"),
+    ("a cordless grinder for my garage", "angle grinder"), ("a battery grinder for my dewalt", "angle grinder"),
+    ("a beginner keyboard for my daughter who wants piano lessons", "digital piano"),
+    ("a phone vent clip for my car", "car phone mount"), ("sports camera", "action camera"),
+    ("robot vac", "robot vacuum"), ("robot vac for pet hair", "robot vacuum"), ("robot vac and mop", "robot vacuum"),
+    # and their look-alikes: a gym's or a runner's training pants are trousers
+    ("training pants for the gym", "trousers"), ("gym training pants", "trousers"),
+    ("running training pants", "trousers"), ("training pants for running", "trousers"),
+    ("mens training pants", "trousers"), ("women's training pants", "trousers"),
+])
+def test_a_name_back_with_its_look_alikes_finds_its_kind(text, kind):
+    assert routed(text) == ("ok", kind)
+
+
+@pytest.mark.parametrize("text, never", [
+    ("vent clip air freshener", "car phone mount"), ("air freshener vent clip", "car phone mount"),
+    ("vent clip air fresheners for my car", "car phone mount"),
+    ("a vent clip for my car air freshener", "car phone mount"),
+])
+def test_an_air_fresheners_vent_clip_is_no_phone_mount(text, never):
+    assert routed(text)[1] != never
+
+
+# A name that only says what a product is like, beside a word a product of another kind shares ("cordless grinder",
+# "beginner keyboard", "sports camera"), is found only as written, and a name the request makes the other way round
+# inside it wins ("a cordless grinder for coffee" is a coffee grinder).
+@pytest.mark.parametrize("text, kind", [
+    ("a cordless grinder for coffee", "coffee grinder"), ("a cordless grinder for spices", "spice grinder"),
+    ("a battery grinder for salt and pepper", "pepper grinder"),
+    ("a battery grinder for coffee beans", "coffee grinder"),
+    ("keyboard for a beginner programmer", "keyboard"),
+    ("camera for sports photography", "camera"), ("a camera for sports", "camera"),
+    ("sports camera for football photography", "camera"), ("action camera for underwater photography", "action camera"),
+    ("gopro for underwater photography", "action camera"), ("beginner keyboard for programming", "keyboard"),
+    ("a beginner keyboard for typing", "keyboard"), ("beginner keyboard for my laptop", "keyboard"),
+    ("beginner keyboard for kids", "digital piano"),
+])
+def test_a_name_that_only_says_what_a_product_is_like_gives_way(text, kind):
     assert routed(text) == ("ok", kind)
 
 

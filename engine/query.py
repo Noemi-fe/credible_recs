@@ -860,7 +860,9 @@ FIRST_LOOKALIKES = (
 # a first type's word: a toner cartridge isn't a toner.
 _GENERAL_LOOKALIKES = tuple(phrase for entry in MORE_PRODUCT_TYPES for phrase in entry.get("lookalikes", ())) + (
     "toner cartridge",
-)
+    # An air freshener's vent clip is no car phone mount's "vent clip" (the second re-review of 1 Dec 2026, item 7).
+    "vent clip air freshener", "vent clip freshener", "air freshener vent clip", "freshener vent clip",
+) + tuple(f"vent clip for {the}{car}air freshener" for the in ("", "my ", "a ", "an ", "the ") for car in ("", "car "))
 # A phrase that is a product's own name is no look-alike (14 Oct 2026: "pizza oven", "vacuum sealer" and "beauty blender"
 # are names of the general category's types, or of the kitchen's); the longer name wins as it always has. Every phrase
 # module 1 knows as a look-alike, names included, is still another product than the type whose word it holds
@@ -1004,6 +1006,7 @@ def classify(text: str) -> Routing:
                        key=lambda match: match[0])
     turned = _reversed_name(aside)
     if turned is not None and not any(s <= turned[0] and turned[1] <= e and e - s > turned[1] - turned[0]
+                                       and not _loose(aside[s:e])  # "a cordless grinder for coffee": _LOOSE_NAMES
                                        for s, e, _ in named):  # "robot vacuum for pet hair" is a robot vacuum
         named = sorted([m for m in named if not (m[0] < turned[1] and turned[0] < m[1])] + [turned],
                        key=lambda match: match[0])
@@ -1604,6 +1607,18 @@ def _name_of(name: str) -> ProductType | None:
     return _NAME_INDEX.get(name) or _NAME_INDEX.get(name.removesuffix("s"))
 
 
+# Names that only say what a product is like, beside a word a product of another kind shares (the second re-review of
+# 1 Dec 2026, item 7: back as names, main's reading being right as built): found only as written, never made from "X
+# for Y" ("keyboard for a beginner programmer" is no beginner keyboard, "a camera for sports" no sports camera), and a
+# name the request makes the other way round inside one wins over it ("a cordless grinder for coffee" is a coffee
+# grinder, "sports camera for football photography" a photography camera). Chosen by Claude, reported to Noemi.
+_LOOSE_NAMES = frozenset({"beginner keyboard", "cordless grinder", "battery grinder", "sports camera"})
+
+
+def _loose(name: str) -> bool:
+    return name in _LOOSE_NAMES or name.removesuffix("s") in _LOOSE_NAMES
+
+
 def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
     """A product named in the other order, "X for my Y" for "Y X" (14 Oct 2026): "a bed for my dog" is a dog bed,
     "toys for my cat" cat toys, "a case for my iphone" an iPhone case, "shoes for running" running shoes; only when "Y X"
@@ -1630,7 +1645,7 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
                     continue
                 one = words[:-1] + [words[-1][:-1]] if re.search(r"[^s']s$", words[-1]) else words
                 for name in dict.fromkeys(f"{' '.join(w)} {x}{p}" for w in (words, one) for p in ("", plural)):
-                    product = _name_of(name)
+                    product = None if _loose(name) else _name_of(name)
                     if product is not None:
                         return start, m.end(2), product
         for owner in [] if photographed else _owner_words(others):

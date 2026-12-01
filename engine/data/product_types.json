@@ -2047,7 +2047,9 @@
     "mopping robot",
     "self driving vacuum",
     "automatic hoover",
-    "autonomous vacuum"
+    "autonomous vacuum",
+    "robot vac",
+    "robot vac and mop"
    ],
    "title_words": [
     "robot vacuum",
@@ -4774,7 +4776,15 @@
    ],
    "request_names": [
     "tkl",
-    "tenkeyless"
+    "tenkeyless",
+    "computer keyboard",
+    "pc keyboard",
+    "laptop keyboard",
+    "mac keyboard",
+    "typing keyboard",
+    "programming keyboard",
+    "coding keyboard",
+    "office keyboard"
    ],
    "title_words": [
     "keyboard"
@@ -5569,7 +5579,8 @@
    "request_names": [
     "slr",
     "digicam",
-    "mirrorless"
+    "mirrorless",
+    "photography camera"
    ],
    "title_words": [
     "camera",
@@ -5676,7 +5687,8 @@
     "pov camera",
     "adventure camera",
     "go-pro",
-    "360 cam"
+    "360 cam",
+    "sports camera"
    ],
    "title_words": [
     "action camera",
@@ -8245,7 +8257,15 @@
     "culottes",
     "palazzo pants",
     "wide leg pants",
-    "wide-leg pants"
+    "wide-leg pants",
+    "gym training pants",
+    "running training pants",
+    "football training pants",
+    "sports training pants",
+    "mens training pants",
+    "men's training pants",
+    "womens training pants",
+    "women's training pants"
    ],
    "hints": [
     "pants"
@@ -9694,7 +9714,8 @@
    "request_names": [
     "pull up pants",
     "pull-up pants",
-    "bedwetting pants"
+    "bedwetting pants",
+    "training pants"
    ],
    "title_words": [
     "nappies",
@@ -12351,7 +12372,9 @@
     "125mm grinder",
     "230mm grinder",
     "side grinder",
-    "sidegrinder"
+    "sidegrinder",
+    "cordless grinder",
+    "battery grinder"
    ],
    "title_words": [
     "angle grinder"
@@ -15168,7 +15191,8 @@
     "beginner piano keyboard",
     "first piano",
     "stage keyboard",
-    "arranger keyboard"
+    "arranger keyboard",
+    "beginner keyboard"
    ],
    "hints": [
     "piano"
@@ -15954,7 +15978,8 @@
     "air vent holder",
     "air vent mount",
     "cd slot mount",
-    "car phone stand"
+    "car phone stand",
+    "vent clip"
    ],
    "title_words": [
     "phone mount",
