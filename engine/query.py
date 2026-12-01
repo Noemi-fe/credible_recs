@@ -20,7 +20,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from pydantic import Field, model_validator
 
@@ -908,25 +908,109 @@ _COOKWARE_SET = re.compile(
 
 # Needs only one kind of product meets (30 Nov 2026, the 80/20 round, PLAN.md WS-1 item 5): a request naming no product
 # but a need only one kind meets asks for that kind ("something to stop condensation and damp in my bedroom" is a
-# dehumidifier, "something for dark spots" a serum). A short table, each row tested (engine/tests/test_query_8020.py):
-# (the patterns a request must all hold, the kind). Chosen by Claude, reported to Noemi.
-_PETS = r"\b(?:cats?|kittens?|kitty|dogs?|pupp(?:y|ies)|pets?)\b"
-NEEDS_TO_KINDS: tuple[tuple[tuple[str, ...], str], ...] = (
-    ((r"\b(?:condensation|damp|dampness)\b",), "dehumidifier"),
-    ((r"\b(?:pupp(?:y|ies)|dogs?)\b", r"\bchewing\b|\bto chew\b|\bchews (?:everything|things|on|up|through)\b"),
-     "dog toy"),
-    ((r"\bbottles?\b", r"\bcolic(?:ky)?\b"), "baby bottle"),
-    ((r"\b(?:dark (?:spots?|marks?|patches)|(?:hyper)?pigmentation|sun ?spots|age spots|melasma)\b",), "serum"),
-    ((r"\b(?:that|which) (?:automatically )?feeds?\b|\bautomatically feeds?\b", _PETS), "automatic pet feeder"),
-    ((r"\bscratching\b|\bto scratch\b|\bscratches (?:the|my|our|everything|things|furniture)\b",
-      r"\b(?:cats?|kittens?|kitty)\b"), "cat tree"),
-    ((r"\bwater\b", r"\b(?:moving|flowing|running|circulating)\b", _PETS), "pet water fountain"),
-    ((r"\bstairs?\b|\bstaircase\b", r"\b(?:toddlers?|bab(?:y|ies)|kids?|child|children)\b"), "baby gate"),
-    ((r"\bcook(?:s|ing)? rice\b|\brice cooking\b",), "rice cooker"),
-    ((r"(?<!cast )(?<!cast-)(?<!flat )(?<!curling )(?<!soldering )\biron\b",
-      r"\b(?:leak(?:s|ing|y)?|creases?|creased|wrinkles?|crumpled|shirts?)\b"), "steam iron"),
+# dehumidifier, "something for dark spots" a serum). Chosen by Claude, reported to Noemi.
+# Since 1 Dec 2026 (the review's findings 2, 9, 13 and 15): each row holds the need as people state it, not two words
+# found anywhere ("damp hair", "stair treads for my toddler" and "my dog keeps chewing his paws" had become a
+# dehumidifier, a baby gate and a dog toy). A row's `never` sets aside what only looks like its need: a pet's own body
+# and its health, a surface that isn't skin, an iron-on patch. And a row applies only where the rules placed the request
+# nowhere, or in its kind's own category and department (_kind_a_need_names): damp hair is haircare's. Each row tested
+# both ways (engine/tests/test_query_8020.py).
+class Need(NamedTuple):
+    kind: str
+    holds: tuple[str, ...]  # patterns a request (in small letters) must all hold
+    never: str = ""  # a pattern it must not hold
+
+
+_DOGS = r"\b(?:dogs?|pupp(?:y|ies)|pups?|doggy)\b"
+_CATS = r"\b(?:cats?|kittens?|kitty)\b"
+_PETS = r"\b(?:cats?|kittens?|kitty|dogs?|pupp(?:y|ies)|pups?|pets?)\b"
+_THE = r"(?:the|my|our|your|a|his|her|their)\s+"
+# What a pet chews or scratches on its own body is a matter for its health, not a toy's or a cat tree's.
+_ITS_BODY = (r"\b(?:his|her|its|their|own)\s+(?:\w+\s+)?(?:paws?|feet|foot|legs?|tail|skin|fur|coat|stitch(?:es)?|"
+             r"wounds?|ears?|eyes?|face|neck|head|chin|nails?|claws?|bum|bottom|belly|tummy|back|sides?|scabs?|cone)\b"
+             r"|\b(?:stitch(?:es)?|wounds?|itch(?:y|ing|es)?|rash(?:es)?|hot ?spots?|scabs?|sores?|fleas?|mites?|"
+             r"allerg\w*|eczema|bald|skin|ears?|infect\w*)\b")
+_HOME = (r"\b(?:rooms?|bedrooms?|bathrooms?|kitchen|flat|house|home|apartment|basement|cellar|garage|loft|attic|walls?|"
+         r"windows?|ceilings?|wardrobes?|cupboards?|caravan|motorhome|boat|conservatory|utility|lounge|hallway|property|"
+         r"rental|place|indoors)\b")
+_STAIRS = r"(?:the\s+|our\s+|my\s+)?(?:stairs?|staircase)\b"
+NEEDS_TO_KINDS: tuple[Need, ...] = (
+    Need("dehumidifier",
+         (r"\b(?:condensation|damp|dampness)\b",
+          _HOME + r"|\b(?:stop|stops|stopping|prevent|reduce|tackle|fight|beat|combat|control|get rid of|deal with|"
+                  r"help with|sort out|fix|dry out)\s+(?:the\s+|my\s+|our\s+|all\s+the\s+|this\s+)?"
+                  r"(?:condensation|damp|dampness)\b"),
+         r"\b(?:hair|curls?|skin|face|body|beard|scalp|meters?|proof(?:ing)?|paint|seal(?:er|ant)?|course|cloths?|"
+         r"sponges?|mops?|wipes?|towels?|tent|glasses|goggles|masks?|visor|lens|helmet|headlights?|windscreen|car|"
+         r"bottles?|cups?|pipes?)\b"),
+    Need("dog toy",
+         (_DOGS,
+          r"\bchew(?:s|ing)?\s+(?:up\s+|on\s+|through\s+)?(?:everything|anything|all sorts|things|stuff|it all|"
+          r"the house|furniture|" + _THE + r"(?:\w+\s+)?(?:sofa|couch|furniture|skirting(?:\s+boards?)?|cables?|wires?|"
+          r"shoes|slippers|socks|legs|doors?|door frames?|carpets?|rugs?|walls?|cushions?|remote|toys))\b"
+          r"|\b(?:stop|stops|stopping|prevent|keep)\s+" + _THE + r"(?:\w+\s+)?(?:dog|puppy|pup|doggy)\s+(?:from\s+)?"
+          r"chewing\b"
+          r"|\b(?:something|anything|stuff|things?)\s+(?:for\s+(?:him|her|them|it|(?:my|our|the|a)\s+(?:\w+\s+)?\w+)\s+)?"
+          r"to\s+chew(?:\s+on)?\b"
+          r"|\bteething\b"),
+         _ITS_BODY + r"|\b(?:trouble|difficulty|problems?|pain|struggl\w*)\s+(?:with\s+)?chewing\b"
+                     r"|\b(?:can'?t|cannot|unable to|struggles? to|hard to|hurts? to)\s+chew\b"
+                     r"|\b(?:bitter|spray|deterrent|gel|gum|gums|dental|food)\b"),
+    Need("baby bottle", (r"\bbottles?\b", r"\bcolic(?:ky)?\b"),
+         r"\b(?:hot water|gripe|drops|medicine|probiotics?|massage)\b"),
+    Need("serum",
+         (r"\b(?:dark (?:spots?|marks?|patches)|(?:hyper)?pigmentation|sun ?spots|age spots|melasma)\b",),
+         r"\b(?:patio|paving|slabs?|decking|deck|driveway|concrete|stone|tiles?|grout|floors?|carpets?|rugs?|sofa|"
+         r"mattress|tables?|wood(?:en)?|furniture|worktops?|counters?|walls?|ceilings?|lawn|grass|leaves|leaf|plants?|"
+         r"trees?|roses?|tomato(?:es)?|fruit|potato(?:es)?|bananas?|teeth|tooth|tongue|gums?|nails?|toenails?|clothes|"
+         r"shirts?|fabric|car|paint|bonnet|screens?|monitor|display|phone|tv|mirror|glass|camera|lens|photos?|"
+         r"pictures?|x-?rays?|scans?|lungs?|brain|vision|sight|eyes?|floaters|fish|tank|aquarium|dogs?|cats?|horses?|"
+         r"pets?|chickens?|birds?|mou?ld|damp)\b"),
+    Need("automatic pet feeder",
+         (_PETS, r"\b(?:that|which)\s+(?:automatically\s+)?feeds?\b|\bautomatically\s+feeds?\b"),
+         r"\b(?:slow(?:ly)?|puzzle|lick\w*|snuffle|fish)\b"),
+    Need("cat tree",
+         (_CATS,
+          r"\bscratch(?:es|ing)?\s+(?:up\s+|at\s+|on\s+)?(?:everything|anything|all sorts|things|stuff|it all|furniture|"
+          + _THE + r"(?:\w+\s+)?(?:sofa|couch|settee|furniture|carpets?|rugs?|doors?|door frames?|walls?|wallpaper|"
+          r"stairs|banisters?|bed|mattress|chairs?|armchairs?|curtains?|legs))\b"
+          r"|\bscratch(?:ing|y)?\s+(?:thing|post|pole|board|pad|mat|surface|toy|tower|tree|area|spot|station)s?\b"
+          r"|\b(?:something|anything|somewhere|stuff|things?)\s+(?:for\s+(?:him|her|them|it|(?:my|our|the|a)\s+"
+          r"(?:\w+\s+)?\w+)\s+)?to\s+(?:climb\s+(?:and|&)\s+)?scratch(?:\s+on)?\b"),
+         _ITS_BODY + r"|\b(?:lick(?:s|ing)?|fur loss|hair loss)\b"),
+    Need("pet water fountain",
+         (_PETS,
+          r"\b(?:moving|flowing|running|circulating|recirculating)\s+water\b"
+          r"|\bwater\s+(?:bowl\s+|dish\s+)?(?:that|which)\s+(?:keeps\s+|is\s+always\s+|stays\s+)?"
+          r"(?:moving|moves|flows|flowing|circulates|circulating|running|runs)\b"),
+         r"\b(?:while|when|for|go|going|goes|out|on\s+(?:a|my|our|the))\s+(?:running|run|runs|walks?|walking|hikes?|"
+         r"hiking)\b|\brunning\s+with\b|\b(?:carry|carrying|portable|travel|walks?|walking|hikes?|hiking|bottles?|"
+         r"flasks?)\b"),
+    Need("baby gate",
+         (r"\b(?:toddlers?|bab(?:y|ies)|little ones?|kids?|child|children)\b",
+          r"\b(?:fall(?:s|ing)?|tumbl\w*|climb(?:s|ing)?|crawl(?:s|ing)?|go(?:es|ing)?|get(?:s|ting)?|head(?:s|ing)?)\s+"
+          r"(?:up\s+|down\s+|on\s+|onto\s+|near\s+)?" + _STAIRS +
+          r"|\b(?:off|away from|out of|near)\s+" + _STAIRS +
+          r"|\b(?:block(?:ing)?|clos(?:e|ing)|gat(?:e|ing)|fenc(?:e|ing)|section(?:ing)?|cordon(?:ing)?)\s+off\s+"
+          + _STAIRS +
+          r"|\bblock(?:ing)?\s+" + _STAIRS +
+          r"|\b(?:baby|child|toddler)[- ]?proof(?:ing)?\s+" + _STAIRS +
+          r"|\b(?:stairs?|staircase)\s+(?:safe|safety)\b"),
+         r"\b(?:treads?|runners?|carpets?|rugs?|lights?|lighting|lamps?|night ?lights?|rails?|handrails?|paint|lift|"
+         r"stairlift|vacuums?|hoovers?|baskets?|storage|shelf|shelves|mats?|non[- ]?slip|anti[- ]?slip|grips?|nosing|"
+         r"stickers?|decals?)\b"),
+    Need("rice cooker", (r"\bcook(?:s|ing)?\s+rice\b|\brice\s+cooking\b",)),
+    Need("steam iron",
+         (r"\birons?\b", r"\b(?:leak(?:s|ing|y)?|creases?|creased|wrinkles?|wrinkled|crumpled|crinkled|shirts?|ironing)\b"),
+         r"\birons?[- ]?on\b|\b(?:cast|flat|curling|soldering|golf|waffle|hair|straightening|wrought|pumping|tyre|tire|"
+         r"branding|angle|corrugated|crimping)[- ]?irons?\b"
+         r"|\birons?\s+(?:supplements?|tablets?|pills?|deficiency|levels?|rich|skillet|pan|griddle|bed|gate|railings?|"
+         r"work|filings|oxide|man|maiden|fist|age|ore|sights?)\b"
+         r"|\b(?:transfers?|patch(?:es)?|vinyl|htv|decals?|appliqu\w*|badges?|labels?|name tags?|hem(?:ming)? tape|"
+         r"interfacing|fusible|heat press|anaemi\w*|anemi\w*|supplements?|tablets?|deficien\w*|golf|clubs?)\b"),
 )
-_NEEDS_TO_KINDS = tuple((tuple(re.compile(p) for p in patterns), kind) for patterns, kind in NEEDS_TO_KINDS)
+_NEEDS_TO_KINDS = tuple((tuple(re.compile(p) for p in need.holds), re.compile(need.never) if need.never else None,
+                         need.kind) for need in NEEDS_TO_KINDS)
 
 
 @cache
@@ -937,12 +1021,16 @@ def _beauty_and_sleep_masks() -> re.Pattern:
     return re.compile(r"\b(?:" + "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True)) + r")s?\b")
 
 
-def _kind_a_need_names(lowered: str) -> Routing | None:
+def _kind_a_need_names(lowered: str, found: Routing) -> Routing | None:
     """The routing of a request (in small letters) whose need only one kind meets (NEEDS_TO_KINDS), asked by
-    parse_query when the rules and the second typo pass find no product."""
-    for patterns, kind in _NEEDS_TO_KINDS:
-        if all(pattern.search(lowered) for pattern in patterns):
+    parse_query when the rules and the second typo pass find no product. `found`, the rules' own reading, must have
+    placed the request nowhere, or in the kind's own category and department: "products for damp hair" is haircare's,
+    never a dehumidifier's (the review of 1 Dec 2026)."""
+    for holds, never, kind in _NEEDS_TO_KINDS:
+        if all(pattern.search(lowered) for pattern in holds) and not (never and never.search(lowered)):
             product = next(p for p in PRODUCT_TYPES if p.name == kind)
+            if found.category not in (None, product.category) or found.department not in (None, product.department):
+                continue
             return Routing("ok", product.category, product.name, product.subreddits or SUBREDDITS[product.category],
                            department=product.department)
     return None
@@ -2116,7 +2204,7 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
             text, found = again[0], find_ingredients(again[0])
             routing, led = _with_ingredients(text, again[1], found)
     if routing.status == "clarify" and not routing.several and not led:  # a need only one kind meets
-        needed = _kind_a_need_names(text.lower())
+        needed = _kind_a_need_names(text.lower(), routing)
         if needed is not None:
             routing = needed
     model = default_query_model() if model is _DEFAULT else model

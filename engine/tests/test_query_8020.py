@@ -509,6 +509,57 @@ def test_a_need_that_only_one_kind_of_product_meets_names_it(text, product_type)
     assert routed(text)[0] == "ok" and routed(text)[2] == product_type
 
 
+# Fresh phrasings of each need (1 Dec 2026). A request that names a product is that product's, as on main ("my kitten
+# keeps scratching the sofa" is the sofa's), and one the rules place elsewhere stays a question there ("running water
+# for my cat" holds running, the fitness department's word).
+@pytest.mark.parametrize("text, product_type", [
+    ("a decent iron that doesnt leak", "steam iron"),  # the 300's
+    ("something to get rid of the damp in my flat", "dehumidifier"),
+    ("condensation on my windows every morning", "dehumidifier"),
+    ("my kitten scratches everything", "cat tree"),
+    ("something for my cat to scratch", "cat tree"),
+    ("something for my cats to climb and scratch", "cat tree"),
+    ("my puppy chews everything in sight", "dog toy"),
+    ("something for my teething puppy", "dog toy"),
+    ("a way to keep the baby off the stairs", "baby gate"),
+    ("an iron that gets the creases out", "steam iron"),
+    ("something to fade dark spots on my face", "serum"),
+    ("flowing water for my cat", "pet water fountain"),
+])
+def test_a_need_stated_as_people_state_it_names_its_kind(text, product_type):
+    assert routed(text)[0] == "ok" and routed(text)[2] == product_type
+
+
+@pytest.mark.parametrize("text, never", [
+    # The review of 1 Dec 2026 (findings 2, 9, 13 and 15): each row's words, found anywhere, made a need of a request
+    # that stated none, or overrode the category the request was already placed in.
+    ("what to apply on damp hair after washing", "dehumidifier"),
+    ("something to put on damp skin after showering", "dehumidifier"),
+    ("curl cream to apply on damp hair", "dehumidifier"),
+    ("products for damp hair", "dehumidifier"),
+    ("body oil for damp skin", "dehumidifier"),
+    ("damp meter", "dehumidifier"),
+    ("stair treads for my toddler", "baby gate"),
+    ("stair runner for a house with toddlers", "baby gate"),
+    ("non slip stair treads for kids", "baby gate"),
+    ("something to light the stairs at night for the kids", "baby gate"),
+    ("iron on patches for my kids shirts", "steam iron"),
+    ("iron on transfer paper for t shirts", "steam iron"),
+    ("bitter spray to stop my puppy chewing", "dog toy"),
+    ("my dog keeps chewing his paws", "dog toy"),
+    ("my dog keeps chewing his stitches", "dog toy"),
+    ("my old dog has trouble chewing", "dog toy"),
+    ("my cat keeps scratching his ear", "cat tree"),
+    ("my cat keeps scratching her stitches", "cat tree"),
+    ("my cat has fleas and keeps scratching", "cat tree"),
+    ("something for dark spots on my patio", "serum"),
+    ("something for dark spots on my teeth", "serum"),
+    ("a bottle to carry water while running with my dog", "pet water fountain"),
+])
+def test_a_need_is_read_only_where_the_request_states_it(text, never):
+    assert routed(text)[2] != never
+
+
 @pytest.mark.parametrize("text", [
     "vitamin d tablets", "iron tablets", "magnesium gummies for sleep", "zinc capsules",
     "something to stop hair falling out", "digital thermometer for kids", "tens machine for period pain",
