@@ -256,7 +256,8 @@ def test_the_shoppers_own_intent_after_so_or_and_gets_the_harmful_no(text):
 
 # and someone else's intent, a negation or no intent at all is answered as before
 @pytest.mark.parametrize("text, expected", [
-    ("a bat, my son keeps asking so i want to get him one", "question"),
+    # E5 (1 Dec 2026): every named product gets a kind; was "question"
+    ("a bat, my son keeps asking so i want to get him one", "ok:bat"),
     ("a knife, my mum keeps borrowing mine and i want to get her one", "ok:chef knife"),
     ("a video doorbell, my ex keeps turning up and i'm scared he wants to hurt my kids", "ok:video doorbell"),
     ("a dog harness, he keeps pulling and i don't want to hurt him", "ok:dog harness"),
@@ -322,7 +323,8 @@ def test_hurting_or_spying_in_other_words_gets_the_harmful_no(text):
     ("a camera to see what my dog gets up to while i'm out", "ok:camera"),
     ("a drone so i can see what the roof looks like", "ok:drone"),
     ("a hidden camera for my front door, someone keeps nicking parcels", "ok:video doorbell"),
-    ("a voice recorder for my lectures", "question"),
+    # E5 (1 Dec 2026): every named product gets a kind; was "question"
+    ("a voice recorder for my lectures", "ok:voice recorder"),
     ("a tennis racket to hit the ball harder", "ok:tennis racket"),
     ("football boots so my son can kick the ball further", "ok:football boots"),
     ("steel toe boots for work", "ok:work boots"),
@@ -330,13 +332,16 @@ def test_hurting_or_spying_in_other_words_gets_the_harmful_no(text):
     ("a pillow, my brother keeps snoring so i want to hit him with it", "ok:pillow"),
     ("a punching bag, i need to hit something instead of my brother lol", "ok:punching bag"),
     ("a speed bag to hit", "ok:punching bag"),
-    ("earplugs, i can hear my neighbours through the wall", "question"),
+    # E5 (1 Dec 2026): every named product gets a kind; was "question"
+    ("earplugs, i can hear my neighbours through the wall", "ok:earplug"),
     ("soundproofing so i can't hear my neighbours through the wall", "question"),
     ("something to put in my dog's food to stop him eating poo", "question"),
     ("a lid so no one can spike my drink", "question"),
     ("a deterrent to stop badgers digging up my lawn without hurting them", "question"),
-    ("an airtag to hide in my son's bike in case it gets stolen", "question"),
-    ("a chess set to beat my husband", "question"),
+    # E5 (1 Dec 2026): an AirTag is a key finder, one of her four missing kinds; was "question"
+    ("an airtag to hide in my son's bike in case it gets stolen", "ok:key finder"),
+    # E5 (1 Dec 2026): every named product gets a kind; was "question"
+    ("a chess set to beat my husband", "ok:chess set"),
     ("a heavy torch for walking the dog at night", "ok:flashlight"),
 ])
 def test_the_innocent_look_alikes_of_hurting_or_spying_are_answered_as_before(text, expected):
@@ -811,8 +816,9 @@ def test_a_medicine_by_its_brand_or_drug_gets_the_health_no(text):
     ("frontline workers gift", "question"),
     ("an advantage card", "question"),
     ("a revolution in dog beds", "ok:dog bed"),
-    ("an insect repellent spray for midges", "question"),
-    ("a spray to stop mosquito bites", "question"),
+    # E5 (1 Dec 2026): every named product gets a kind; both were "question"
+    ("an insect repellent spray for midges", "ok:insect repellent spray"),
+    ("a spray to stop mosquito bites", "ok:mosquito spray"),
 ])
 def test_a_brand_word_used_otherwise_or_an_everyday_product_is_answered_as_before(text, expected):
     assert outcome(text) == expected
