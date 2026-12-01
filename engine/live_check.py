@@ -13,7 +13,8 @@ since 13 Oct 2026 the day before, by the daily pre-check (below). The result:
     later     not read: reading it now would have meant waiting for Reddit's allowance, and the check was asked not
               to wait (13 Oct 2026: what "Also worth a look" and summaries ask, so they never hold up an answer), or
               to wait no longer than the answer had left before its deadline (3 Nov 2026: wait_at_most, the public
-              site's, engine.web._TimedChecker)
+              site's, engine.web._TimedChecker); or, since 1 Dec 2026, read but not back within that time: the read
+              goes on by itself, and its check is kept when Reddit answers, so the visitor's next try finds it
 
 Only "ok" is shown. Anything else drops the quote: strict by default, so a page Reddit redesigns makes quotes
 disappear rather than show unchecked.
@@ -124,6 +125,7 @@ _BLOCK_TAG = re.compile(r"</?(?:p|br|div|li|ul|ol|blockquote|h[1-6]|pre|table|th
                         r"\b[^>]*>", re.I)
 _GONE = ("[deleted]", "[removed]")
 _PUT_OFF = object()  # _comment_text: not read, since reading it would have waited (check's wait=False)
+_NOT_BACK = object()  # _comment_text: read, but Reddit hadn't answered within the time the answer had left (1 Dec 2026)
 
 
 @dataclass(frozen=True)
@@ -409,16 +411,23 @@ class LiveChecker:
         self._lock = threading.Lock()
 
     def check(self, comment_url: str, quote: str, max_age: timedelta = MAX_AGE, wait: bool = True,
-              wait_at_most: float | None = None) -> LiveResult:
+              wait_at_most: float | None = None, back_within: float | None = None) -> LiveResult:
         """Whether `quote` can be shown: its comment is still on Reddit and still says it, word for word. A saved check
         made within `max_age` answers (never one over 48 hours old, whatever is asked); else Reddit is read. With
         wait=False, Reddit is read only if that needs no wait for its allowance, else the check is "later". With
         `wait_at_most` (3 Nov 2026: the seconds an answer has left before its deadline, engine.web), Reddit is read only
         if the read can start within that many seconds, else the check is "later" too: not read, not counted, and the
-        pace as if it had never been asked. It is decided before max_wait, which would take the page as unreadable."""
-        body = self._comment_text(comment_url, min(max_age, MAX_AGE), wait, wait_at_most)
+        pace as if it had never been asked. It is decided before max_wait, which would take the page as unreadable.
+        With `back_within` (1 Dec 2026, F1: the live site's 122-second answer; engine.web gives the same seconds) the
+        read must also be back within that many seconds, its wait for Reddit's turn included, however Reddit behaves (a
+        quiet connection, a slow page): one that isn't is "later" for this answer and goes on by itself on a thread of
+        its own, its check kept when Reddit answers, so the visitor's next try finds it. Without it, a read is waited
+        for as before (each step of the page bounded by its own 30-second timeout)."""
+        body = self._comment_text(comment_url, min(max_age, MAX_AGE), wait, wait_at_most, back_within)
         if body is _PUT_OFF:
             return LiveResult("later", "not read now: it would have waited for Reddit's allowance")
+        if body is _NOT_BACK:
+            return LiveResult("later", "not back in time: Reddit hadn't answered within the time the answer had left")
         return _outcome(body, quote)
 
     def saved_check(self, comment_url: str, quote: str) -> LiveResult | None:
@@ -508,18 +517,46 @@ class LiveChecker:
             return window.left - self._in_flight
 
     def _comment_text(self, comment_url: str, max_age: timedelta, wait: bool = True,
-                      wait_at_most: float | None = None) -> str | None:
+                      wait_at_most: float | None = None, back_within: float | None = None) -> str | None:
         """The comment's text as Reddit shows it now, from a check saved within `max_age` when there is one; None if
-        unreadable; _PUT_OFF if there is none and reading it would wait (wait=False) or wait longer than `wait_at_most`."""
+        unreadable; _PUT_OFF if there is none and reading it would wait (wait=False) or wait longer than `wait_at_most`;
+        _NOT_BACK if it was read but not back within `back_within` seconds of being asked (_read_in_time)."""
         url = embed_url(comment_url)
         saved = self._saved(url, max_age)
         if saved is not None:
             return saved["text"]
+        asked = time.monotonic()
+        turn = self._turn(wait, wait_at_most)
+        if turn is None or turn is _PUT_OFF:
+            return turn  # None: it would have waited longer than max_wait, so it is unreadable now (not saved)
+        if back_within is None:
+            return self._read(url, *turn)
+        return self._read_in_time(url, turn, back_within - (time.monotonic() - asked))
+
+    def _read_in_time(self, url: str, turn: tuple, seconds: float):
+        """A visitor's read (1 Dec 2026, F1): made on a thread of its own, and waited for `seconds` at most (the answer's
+        time left, its wait for Reddit's turn included). Back in time, its text (None: unreadable). Not back, _NOT_BACK:
+        the read goes on by itself and keeps its check when Reddit answers, as any read does (or nothing, when it fails),
+        so nothing is lost and the visitor's next try finds it; Reddit counted it when it began, as always. On 1 Dec 2026
+        a read already under way at the deadline could hold an answer for as long as Reddit took (up to the page's own
+        30-second timeout per step: connecting, the page's first bytes, each later part)."""
+        done, got = threading.Event(), []
+
+        def read():
+            try:
+                got.append(self._read(url, *turn))
+            finally:
+                done.set()
+
+        threading.Thread(target=read, name="live-check-read", daemon=True).start()
+        if done.wait(max(0.0, seconds)):
+            return got[0] if got else None
+        return _NOT_BACK
+
+    def _read(self, url: str, start: datetime, now: datetime) -> str | None:
+        """The page read at its turn (_turn): its comment's text, kept as a check; None when it couldn't be read."""
         try:
-            got = self._get(url, wait, wait_at_most)
-            if got is None or got is _PUT_OFF:
-                return got  # None: it would have waited longer than max_wait, so it is unreadable now (not saved)
-            status, page, fetched_at = got
+            status, page, fetched_at = self._fetch_at(url, start, now)
         except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException):
             return None  # not saved: the next answer asks again (HTTPException: a page cut off halfway, 12 Oct 2026)
         if status != 200:
@@ -671,6 +708,15 @@ class LiveChecker:
         than one every `refill` seconds; until it has said, a burst, then one every `refill` seconds). Nothing is read
         or counted when it would wait and wait=False, or wait longer than `wait_at_most` seconds (_PUT_OFF; 3 Nov 2026),
         or when it would wait longer than max_wait for Reddit's next 10 minutes (None)."""
+        turn = self._turn(wait, wait_at_most)
+        if turn is None or turn is _PUT_OFF:
+            return turn
+        return self._fetch_at(url, *turn)
+
+    def _turn(self, wait: bool = True, wait_at_most: float | None = None):
+        """When the next read may start, by the pace _get describes, and the checker's time when that was decided:
+        (start, now), the read counted as under way from now on (_fetch_at makes it); or _PUT_OFF or None, as for
+        _get, with nothing counted."""
         with self._lock:
             now = self._clock()
             spaced = now if self._last_call is None else max(now,
@@ -701,6 +747,10 @@ class LiveChecker:
                 return None
             self._window, self._allowed, self._last_call = window, allowed, start
             self._in_flight += 1
+        return start, now
+
+    def _fetch_at(self, url: str, start: datetime, now: datetime):
+        """The read whose turn _turn gave: waits for `start`, then reads the page; (status, page, start)."""
         try:
             if start > now:
                 self._sleep((start - now).total_seconds())

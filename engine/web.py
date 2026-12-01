@@ -742,7 +742,10 @@ class _TimedChecker:
     With a `deadline` (3 Nov 2026, the load fix before the Show HN; seconds on _clock, set for a visitor of the public
     site) it also keeps the answer from waiting for Reddit past it. A check already saved from the last 48 hours answers
     as always. Any other is made only if its read can start before the deadline; later, or once the deadline has passed,
-    it is not made now ("later": not read, not counted), exactly as for a read asked not to wait. For the comments only
+    it is not made now ("later": not read, not counted), exactly as for a read asked not to wait. Since 1 Dec 2026 (F1:
+    a read already under way had held a visitor's answer as long as Reddit took) a read made must also be back by the
+    deadline: one that isn't is "later" too, and goes on by itself, its check kept for the visitor's next try
+    (engine.live_check.LiveChecker.check, back_within). For the comments only
     "Also worth a look" and the summaries quote, that is the road already built (engine.pipeline._check_live): what stands
     on them is left out and the answer isn't remembered. For the comments the picks need, the answer can't be finished
     without showing a quote unchecked or changing the picks, so AnswerCutShort ends it ("busy"). The checks made are
@@ -767,7 +770,7 @@ class _TimedChecker:
     def _check_by_the_deadline(self, comment_url: str, quote: str, args: tuple, kwargs: dict):
         left = self._deadline - _clock()
         if left > 0:
-            result = self._checker.check(comment_url, quote, *args, wait_at_most=left, **kwargs)
+            result = self._checker.check(comment_url, quote, *args, wait_at_most=left, back_within=left, **kwargs)
         else:  # the time is up: only a check already saved can answer, and no read is started
             result = self._checker.saved_check(comment_url, quote)
             if result is None:
