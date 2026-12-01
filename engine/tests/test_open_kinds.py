@@ -881,3 +881,20 @@ def test_a_childs_bed_named_is_a_bed_frame(text):
 ])
 def test_a_bare_bed_for_a_child_is_read_from_the_childs_age_as_before(text, product_type):
     assert kind_of(text) == product_type
+
+
+# --- A saved thread about the product as wished, by its title (for WS-3's finding 23: a thin answer to "leather wallet"
+# is judged by the leather-wallet threads, never all wallets'; the on-demand rule calls this at the merge) ---
+
+@pytest.mark.parametrize("request_text, product_type, title, about", [
+    ("leather wallet", "wallet", "Best leather wallet that lasts?", True),
+    ("leather wallet", "wallet", "BIFL wallet - full grain leather", True),
+    ("leather wallet", "wallet", "Wallet recommendations", False),
+    ("leather wallet", "wallet", "Looking for a minimalist wallet, not leather", False),
+    ("leather wallet", "wallet", "Faux leather wallet any good", False),
+    ("merino wool socks", "socks", "Merino socks for hiking", True),
+    ("merino wool socks", "socks", "Wool socks that last", False),
+    ("wallet", "wallet", "Wallet recommendations", True),  # no wishes: every thread of the kind counts
+])
+def test_a_thread_is_about_the_wished_product_when_its_title_shows_each_wish(request_text, product_type, title, about):
+    assert wishes.thread_about(wishes.request_wishes(request_text, product_type), title) is about

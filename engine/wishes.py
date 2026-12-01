@@ -435,6 +435,14 @@ def matches(wishes: Iterable[Wish], names: Iterable[str], links: Iterable[str], 
     return True
 
 
+def thread_about(wishes: Iterable[Wish], title: str) -> bool:
+    """Whether a saved thread is about the product as wished, by its title (E5, 1 Dec 2026, for WS-3's finding 23: the
+    threads that count for "leather wallet" are the leather-wallet threads, never every wallet's): each wish the kind's
+    own name doesn't say is shown in the title, read as a researched note is (judge), so "not leather" or "faux
+    leather" counts against it and a title silent on it doesn't count. With no wishes every thread of the kind counts."""
+    return all(judge(wish, [], [], [title]) is True for wish in wishes if not wish.inherent)
+
+
 def line_matches(wishes: Iterable[Wish], line: str) -> bool:
     """Whether a "Look for" line may be shown for these wishes: by its own words, as a product by its name."""
     return matches(wishes, [line], [], [])
