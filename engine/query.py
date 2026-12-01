@@ -1810,9 +1810,10 @@ _SEEKING_AFTER = ("buying", "choosing", "getting", "picking", "finding", "purcha
 # Since 16 Oct 2026 (the interview-fixes builder) also what a product is easy, gentle or kind on, or won't dull, blunt or
 # damage, with or without "my" or "the": "cutting board that's easy on knives" or "won't blunt my knives" asks for a
 # cutting board, not for a knife too. Since 30 Nov 2026 (the 80/20 round) also what it connects, syncs or pairs with
-# ("bathroom scales that connect to phone" ask for bathroom scales, not a phone too).
+# ("bathroom scales that connect to phone" ask for bathroom scales, not a phone too). Since the second re-review of
+# 1 Dec 2026 (item 17) also what it is to practise or play: "small amp to practise guitar" asks for no guitar too.
 _CONTEXT_MARKER = re.compile(
-    r"\b(?P<word>for|with|without|compatible with|that fits|to fit|fits|fitting)\s+"
+    r"\b(?P<word>for|with|without|compatible with|that fits|to fit|fits|fitting|to practi[sc]e|to play)\s+"
     r"(?:(?:my|our|your|his|her|their|a|an|the|this|that)\s+)?"
     r"|\b(?:on|in|into|onto|to|under|inside)\s+(?:my|our|your|his|her|their|a|an|the)\s+"
     r"|\b(?:easy|easier|gentle|gentler|kind|kinder|soft|softer|hard|harsh|rough|safe)\s+(?:on|to)\s+"
@@ -1879,8 +1880,10 @@ def _in_context(match: tuple[int, int, ProductType], ranges: list[tuple[int, int
     return any(start <= match[0] < end for start, end in ranges)
 
 
-_REVERSED = re.compile(r"\b([a-z][a-z'-]*?)(s?)\s+for\s+(?:(?:my|our|your|his|her|their|a|an|the)\s+)?"
-                       r"([a-z0-9'-]+(?:\s+[a-z0-9'-]+){0,2})")
+# Since the second re-review of 1 Dec 2026 (item 17) also "X to practise Y" and "X to play Y": "small amp to practise
+# guitar at home" is a guitar amp, never the guitar. Chosen by Claude, reported to Noemi.
+_REVERSED = re.compile(r"\b([a-z][a-z'-]*?)(s?)\s+(?:for|to\s+(?:practi[sc]e|play))\s+"
+                       r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?([a-z0-9'-]+(?:\s+[a-z0-9'-]+){0,2})")
 
 
 # Owners (30 Nov 2026, the 80/20 round, PLAN.md WS-1): in "X for my Y", an animal or a young child is who X is for, and
@@ -2021,7 +2024,8 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
     records visitors" is a front door camera), and an owner names X with its own word (OWNER_NAMES). Y's last word
     is tried in the singular too, before any owner's word: "a feeder for the garden birds" is a bird feeder, never a
     pet's feeder. Since the second re-review of 1 Dec 2026 (item 14) an animal in a request about photographs is what
-    is photographed, never who X is for (_PHOTOGRAPHY): "a camera for cat photography" is no cat camera."""
+    is photographed, never who X is for (_PHOTOGRAPHY): "a camera for cat photography" is no cat camera. Since its
+    item 17 also "X to practise Y" and "X to play Y" (_REVERSED): "small amp to practise guitar" is a guitar amp."""
     photographed = _PHOTOGRAPHY.search(lowered) is not None
     for m in _REVERSED.finditer(lowered):
         thing, plural, others = m.group(1), m.group(2), m.group(3).split()

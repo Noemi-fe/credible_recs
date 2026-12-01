@@ -509,6 +509,20 @@ def test_an_owners_age_is_read_whoever_it_belongs_to(text, product_type):
     assert routed(text)[:3:2] == ("ok", product_type)
 
 
+# The second re-review of 1 Dec 2026 (item 17): "X to practise Y" and "X to play Y" name "Y X" as "X for Y" does: a
+# small amp to practise guitar is a guitar amp, never the guitar (as on 2d4e032).
+@pytest.mark.parametrize("text, product_type", [
+    ("small amp to practise guitar at home", "guitar amp"),
+    ("an amp to practice guitar", "guitar amp"),
+    ("a small amp to play my guitar through", "guitar amp"),
+    ("a mat to practise yoga", "yoga mat"), ("a keyboard to practise piano", "digital piano"),
+    ("a guitar to practise at home", "guitar"),
+    ("a guitar to play at home", "guitar"),
+])
+def test_a_thing_to_practise_or_play_with_is_named_the_other_way_round(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
+
 def test_a_clue_word_gives_way_to_an_animal_owner():
     # "bed" alone is only a clue to a bed frame: for a rabbit, it is asked about.
     assert routed("a bed for my rabbit")[0] == "clarify"
