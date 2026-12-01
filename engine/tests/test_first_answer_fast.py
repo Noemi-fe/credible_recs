@@ -24,7 +24,7 @@ from engine.tests.test_live_check import QUOTE, URL, page
 from engine.tests.test_live_check_pace import urls
 from engine.tests.test_web import REQUEST, kettle_library
 from engine.tests.test_web_busy import shown_links
-from engine.tests.test_web_public import PUBLIC, public_send, start, stop
+from engine.tests.test_web_public import PUBLIC, function_body, public_send, script_of, start, stop
 
 
 @pytest.fixture(autouse=True)
@@ -543,6 +543,20 @@ def test_the_page_asks_again_when_hosting_gave_up_on_a_busy_site():
     # Run itself, should it give up on a request it held (the site's own 429 says "too_many_requests" and is shown).
     script = page_script()
     assert "!data.code && response.status >= 429" in script
+
+
+def test_a_first_busy_is_asked_again_quietly_as_checking_is():
+    # FX1, 1 Dec 2026 (the review's second finding): when a reading was ready, the page asked for its answer while another
+    # answer held the turn; the first reply was "busy", and the page showed the busy notice in place of the reading's
+    # steps and never asked again, so the visitor didn't get the answer they had waited minutes for. Only a "busy" after
+    # a "checking" was asked again. Now a first "busy" is asked again as "checking" is: after its Retry-After, with the
+    # same quiet line, for 3 minutes at most, then the busy notice.
+    fetching = function_body(script_of(page_script()), "async function fetchAnswer(request, signal)")
+    asks_again = next(line for line in fetching.splitlines() if "break;" in line and '"checking"' in line)
+    assert 'data.code === "busy"' in asks_again and "since &&" not in asks_again
+    assert "since = since || Date.now();" in fetching  # the 3 minutes count from the first reply that is asked again
+    assert "status.textContent = LABELS.checking;" in fetching  # the existing quiet line: no new words
+    assert 'if (Date.now() - since + wait >= CHECK_FOR_MS) { data.code = data.code && "busy"; break; }' in fetching
 
 
 # --- Acceptance: no visitor's reply over 50 s, whatever the fakes do (1 Dec 2026, F1) ---
