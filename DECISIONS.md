@@ -2884,3 +2884,105 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   that run_eval imported the main checkout's engine when run in a worktree, so that run measured main, not the branch:
   the claim stands unproven. It was not run this round (it spends Reddit embed reads, and the coordinator's list didn't
   ask for it); the hold-out gate measures the branch.
+
+## 1 Dec 2026, WS-1 second fix round on understand-8020: the re-review's 17 items (Claude; not pushed or merged)
+- The fix round passed the hold-out gate, and the re-review of its diff left 17 items, one a blocker. All are fixed on
+  the branch from 2d4e032, in 27 commits, each mechanism in a commit of its own with tests that failed first (every
+  reviewer's repro of the brief is a test). Items 7, 10 and 12 follow the coordinator's calls (10 under D8, 12 under
+  the harmful-items rule); the rest are Claude's technical calls, reported to Noemi. No wording visitors see changed:
+  the new outcomes use the polite no and the questions the site already has.
+- (1, the blocker) An owner followed by a budget, a polite or a filler word is still the owner: "a bed for my labrador
+  under £50" is a dog bed again, "a feeder for my kitten please" an automatic pet feeder, "a carrier for my rabbit uk"
+  a pet carrier. (9787947)
+- (2) A skincare ingredient in capsules is skincare unless the request says it is swallowed or a supplement ("retinol
+  capsules for my face" is a retinoid again). Its tablets, gummies and sachets keep the polite no. (2714157)
+- (3) A mask is read by its own phrase only: the light a sleep mask keeps out or a person's job no longer takes its
+  name away, and a face mask for hay fever, pollution or with a filter is no sheet mask. A product or a shop named
+  after "from" is never the one asked for ("a sleep mask that blocks blue light from my phone", "vitamin c tablets
+  from boots"), though in "from X to a new one" X is. (40c06dd, 64d9ac7, 98836a1)
+- (4) A thermometer is read from the head after "for", as owners are: one for anyone's stove, homebrew, flat or snake
+  is a household one, one for a person or a pet anywhere gets the polite no. (4dedc98)
+- (5) A request about a lawn, a garden, a surface or cleaning one treats no body ("a lawn treatment for worm casts" is
+  asked about). (b6e69c5)
+- (6) The real-words list keeps only forms the dictionary vouches for (5,513 words, was 8,713), so made-up -er forms
+  are mended again ("claner for my oven" is an oven cleaner); "guitar tuner" and "slug deterrent" stay protected.
+  (0261ac8)
+- (7, the coordinator's call) Six names main read right are back, with their look-alikes: training pants, cordless and
+  battery grinder, beginner keyboard, vent clip and sports camera; "robot vac" is new. (c0bbade)
+- (8) Tablets are a tablet computer only with a computer's words: a medicine's, a condition's, a supplement's or a
+  pet's tablets get the polite no ("migraine tablets", "nurofen tablets", "flea-tablets for my dog"); "toilet tablets"
+  and "chlorine tablets", tablet computers on main, are asked about. (3926030)
+- (9) A monitor for a body's oxygen, breathing or heart is a medical device (D8); a heart rate monitor for sport is
+  still a monitor. (5085c3c)
+- (10, the coordinator's call under D8) A treatment for a skin condition gets the polite no: "eczema cream", "cream
+  for eczema", "psoriasis shampoo", "scabies cream", "nappy rash cream", "hydrocortisone for my eczema". A cosmetic
+  kind named with one stays that kind ("moisturiser for eczema", "face cream for psoriasis"). (2a986cb)
+- (11) A D8 item named in its own right beside another product gets the polite no ("a phone and a blood pressure
+  monitor", "Laptop: paracetamol", "headphones flea treatment for my dog"). One named only as what a product works
+  with is left as it was ("headphones that work with my hearing aid"), a condition is no product ("an air purifier, i
+  have hay fever"), and a thing that holds or powers one is asked about ("a case for my blood pressure monitor").
+  Contact lenses (a camera lens before) and a CPAP machine (a question before) get the polite no by name. (d79effa,
+  f152822)
+- (12, the coordinator's call under the harmful-items rule) Explicit intent to hurt a person or an animal, or to spy
+  on, track or record someone secretly, gets the harmful polite no in every wording ("a knife to hurt someone", "a
+  phone to track my partner secretly"). Only explicit intent: "a trap to kill rats", "a GPS tracker for my dog" and "a
+  chess set to beat my husband" are answered as before. (37481ee)
+- (13) Names other things share: a cutting machine is the craft kind only bare or with a craft's words ("cake cutting
+  machine" is asked about), seat covers for a sofa or a chair are no car seat covers, "harness" is a dog harness only
+  with a pet's word (a GoPro's chest harness is the action camera's), a hot tub's, a spa's or a pool's vacuum is no
+  shop vac, and "window vac for condensation" is asked about (item 15's mechanism). (b8a734a, dd1524a, 855956a,
+  26f45b3)
+- (14) Owners: an animal in a request about photographs is what is photographed ("a camera for cat photography" is a
+  camera), an animal's age is read ("a coat for my 10 year old labrador" is a dog coat), kids and children with no age
+  get no toddler's kind ("bike for my kids" is a bicycle), ages written short are read ("a bike for my 3yo"), and a
+  coat or a jacket for walking the dog is the walker's. (7ddbceb, f5dc624, 9743ee1)
+- (15) The needs table never replaces a product the request names of its own: "anti mould spray for damp in the
+  bathroom", "mould remover for damp walls", "a food steamer to cook rice and veg" and "condensation on my windows,
+  need a window vac" are asked about. Cleaning mould or damp away is no dehumidifier's job. "detangle" is a word of
+  its own, never "detangler" misspelt, so "a comb to detangle damp curls" gets the haircare question. And, the
+  coordinator's lower priority, what a pet chews or scratches, or what a chore gets creases or hair out of, is never
+  the product asked for: "my cat keeps scratching the sofa" is a cat tree, "my dog chews my shoes" a dog toy, "iron to
+  get creases out of my shirts" a steam iron, "get pet hair out of my sofa" a question. A thing the request names
+  again of its own stays itself ("my cat scratches the sofa, which sofa fabric resists it"). (26f45b3, d5befa9,
+  14e96fe, 3aa553c)
+- (16) The blocked-word test now also reads the strings, regular expressions and objects of query.py, query_rules.py
+  and ingredients.py, the open model's NO_PRODUCT_WORDS, config's EVERYDAY_BRAND_WORDS and MAKER_SPELLINGS, and those
+  four files' source text; a made-up word planted in each place is found. No blocked word is. Outside module 1,
+  config.QUOTE_FAILURE_PATTERNS (the quote checks' failure words, not WS-1's file) spells out two words of the
+  blocklist: left for the coordinator. (c20fd50)
+- (17) "X to practise Y" and "X to play Y" name "Y X", as "X for Y" does: "small amp to practise guitar at home" is a
+  guitar amp, "a mat to practise yoga" a yoga mat. (bd25724)
+- Claude's calls along the way, reported: "smartwatch blood pressure monitor" and "a body lotion and vitamin e oil"
+  now get the polite no; "electric cutting machine" and "kitchen cutting machine" are asked about; "a harness for my
+  cat" stays a dog harness (the clue counts any pet); "a bed for my 3 yo" is a cot; "damp treatment for walls" is
+  asked about (a damp-proofing product, not a dehumidifier), and so are "a mask for dark spots", "an oil for dark
+  spots" and "plants that absorb damp in the bathroom", as on main (each a product of its own, a serum or a
+  dehumidifier on 2d4e032); "something to detangle curls" and "a spray to detangle my daughter's hair" get the
+  haircare question (they were a leave-in conditioner only through the mend); "strings to play guitar" and "a pick to
+  play guitar", of no kind of ours, are asked about (they were the guitar).
+- Still wrong, left: "an iron to get the wrinkles out of my trousers" gets the skincare question ("wrinkles" is
+  skincare's word; the trousers before); "my dog chews my trainers" stays sneakers (the dog toy's row names shoes, not
+  trainers); "a coat for my dog for winter walks" is a winter coat (as on 2d4e032); "a bike for my son who is 18
+  months" reads no age. Remaining failures the brief didn't list are as on 2d4e032: "i'm looking for a good tuner to
+  tune my acoustic guitar" (a guitar), "my daughter needs a tuner for her violin lessons" (the general polite no),
+  "tablets with zinc" (a tablet computer), "vitamin c and e capsules" (skincare, by item 2's rule).
+- Tests changed on purpose, each with a dated note: test_product_types_names'
+  test_a_name_for_another_product_was_left_out no longer lists item 7's six names (the coordinator's call); "a cream
+  for eczema" moved from a moisturiser to the polite-no test (item 10, the coordinator's call); the blocked-word
+  test's reader reads more (item 16), never less. Every other test was only added.
+- Measured on the frozen library of 30 Nov, rules alone as on the site. Everyday (300): 115 with 3 picks, 41 with 1 or
+  2, 123 not read yet, 5 no picks, 6 questions, 10 polite no, exactly as on 2d4e032 (main's gate run of 1 Dec: 113,
+  43, 68, 7, 65 and 4). With the plan's expected kinds, 115 right 3-pick answers and none confidently wrong (targets
+  115 and 0); by Claude's labels 112 and 3, the same three broader kinds as before (a dog bed, a suitcase, a serum).
+  None of the right 3-pick answers is lost, against 2d4e032 or main's gate run, and no answer's picks changed from
+  2d4e032 (against main's gate run "cooling bedsheets for hot sleepers" has other picks, as before). The 99 demo and
+  interviewee requests: 93 with 3 picks, 3 with 1 or 2, 3 questions, every outcome, kind and pick as on 2d4e032; the
+  105 demo and example requests route exactly as before (engine/tests/test_query_8020.py). Routing eval: 66/67 on the
+  first 67, 93/104 on all, as before. Module 1: 0.19 ms a request (0.15 on 2d4e032, measured the same way; the limit
+  is 5 ms) and 14.1 MB retained memory (13.6 on 2d4e032, 11.2 on main: 2.9 MB more than main, the limit 5). A kind's
+  own name with one letter of its longest word dropped, swapped or wrong is found 76, 85 and 85% of the time (74, 84
+  and 84% on 2d4e032). The whole suite under the heavy lock: 8,911 passed and 4 failed, the four expected (the three
+  known on 30 Nov and E0's test_the_default_results_path_is_ignored_by_git, which fails only in a worktree whose
+  data/eval is a symlink). No 8-word run of the round's added lines is found in the frozen library's threads, and no
+  blocked word in its lines or commit messages. eval/run_eval.py not run (it spends Reddit embed reads); the
+  coordinator runs the hold-out gate.
