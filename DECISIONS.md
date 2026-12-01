@@ -3457,9 +3457,11 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
 - What limits it: Arctic Shift's search (only 23 of 78 search calls answered: 50 were busy and 5 too many; two kinds
   failed both tries and were read 4 to 12 minutes later), Gemini's busy answers (one thread waited 64 seconds), and
   taking the threads in on the site: the library read again (9 seconds on Noemi's computer) and the kind's first answer
-  after it (10 to 44 seconds), which also makes another kind's next answer slow once (30 and 4 seconds). End to end,
-  with the job's start (12 to 58 seconds) and the page's next look: about 2.5 minutes at the median and 4 at worst, so
-  visitors are told about 4 minutes (QUICK_READ_MINUTES) and 2 more for each quick read ahead.
+  after it (10 to 44 seconds), which also makes another kind's next answer slow once (30 and 4 seconds). End to end with
+  these, the job's start (12 to 58 seconds) and the page's next look: about 2.5 minutes at the median and 4 at worst.
+  With F1's live figure for the first answer after the library changes (about two minutes for a kind of the general
+  category), about 3.5 at the median and 6 at worst on the live site, so visitors are told about 5 minutes
+  (QUICK_READ_MINUTES; 4 before F1's figure) and 2 more for each quick read ahead.
 - Picks: from 4 or 5 threads, 4 of the 10 kinds get at least one pick and 2 a full top 3 (3 kinds from 3 threads); the
   normal 8-thread read gave a full top 3 to 1 of the 3 kinds measured with it (jump starter), whose first pick is the
   quick read's one pick (the same NOCO GB40, named a little differently). Most kinds need more threads than a first read
@@ -3472,23 +3474,26 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   when a visitor's page follows a reading, the request is marked for a quick read and the site starts the job at once
   (at most every 60 seconds). Each run reads marked requests first, a longer read gives way to one between two archive
   calls, and its threads go into the bundle in one write, counted among the request's 8. The site reads the queue at
-  most every 2 seconds for all the pages waiting, takes the threads in, reads the library again and works the answer out
-  once ahead, then says "ready", and the page asks for the answer (twice at most). The page shows the steps (searching,
-  reading N threads, checking every quote, drawing the answer) and stops at a newer search, a free limit or after 15
-  minutes; "Check again" stays. The same limits as any visitor's read: the month's time, the free-tier guard, Gemini's
-  calls for the day, the bundle's size, the run's time, and no quick read while Gemini rests after a busy spell. Several
-  visitors at once are each told how many quick reads are ahead and about how long; a free limit, no quick read possible
-  or nothing found quickly keep the approved sentences, with when to check back.
+  most every 2 seconds for all the pages waiting and takes the threads in, then says "ready", and the page asks for the
+  answer (twice at most) through F1's loop (first-answer-fast, merged the same day at 8fb65a4): F1's answer job reads
+  the library again with the threads and works the answer out, its visitor told "checking" while it takes longer.
+  Following a reading never reads the library or takes the answers' turn. The page shows the steps (searching, reading N
+  threads, checking every quote, drawing the answer) and stops at a newer search, a free limit or after 15 minutes;
+  "Check again" stays. The same limits as any visitor's read: the month's time, the free-tier guard, Gemini's calls for
+  the day, the bundle's size, the run's time, and no quick read while Gemini rests after a busy spell. Several visitors
+  at once are each told how many quick reads are ahead and about how long; a free limit, no quick read possible or
+  nothing found quickly keep the approved sentences, with when to check back.
 - Tests first, no network: 67 new tests, 75 with their cases (engine/tests/test_quick_read.py, test_parallel_gemini.py,
   test_quick_read_job.py, test_quick_read_site.py, test_quick_read_web.py, test_quick_read_page.py). Three changed, each
   only to this round's third call from the page (POST /api/reading) and each checking what it sends: test_web_ux's count
   of the page's fetches (2 to 3), test_region's (2 to 3; the reading's body holds the request alone, never the region,
   as Noemi's decision of 24 Oct 2026 has it) and test_request_privacy's list of addresses ("/api/reading" added, asked
-  with the request in a POST body: nothing typed sits in an address, her decision of 16 Oct 2026). Whole suite 9,539
-  passed, 3 skipped, 2 failed. The two failures: the base's test_the_default_results_path_is_ignored_by_git, and
-  test_the_page_stays_within_its_size_budget (the page is 125,263 bytes against 122,880: the base left 392 bytes and
-  this round adds 2,775), a decision for the coordinator (raise the budget, or serve the page without the template's
-  comments).
+  with the request in a POST body: nothing typed sits in an address, her decision of 16 Oct 2026). Before the merge of
+  F1 the whole suite gave 9,539 passed, 3 skipped, 2 failed (the base's test_the_default_results_path_is_ignored_by_git,
+  and the page budget); after it, both branches' targeted tests gave 974 passed, 1 failed, the whole suite left to the
+  coordinator's integration run. The failure: test_the_page_stays_within_its_size_budget, the page 126,267 bytes against
+  122,880 (F1's branch alone 122,636, integration-8020 with F1 123,492, this round's notice 2,775 more), a decision for
+  the coordinator (raise the budget, or serve the page without the template's comments).
 - Left, proposed: (1) the site's library read again makes the next answer of every kind slow once: take quick reads'
   threads in at most every so often, or add threads to the loaded library without reading it all again
   (engine/library_cache.py, not this round's), and clear only the kind's remembered answers (the answer path's); (2) a
