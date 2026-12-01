@@ -124,7 +124,7 @@ class _Following:
     # (0 for threads/, 1 for extracted/, file name) -> the hash of the file's bytes taken before it was read: of every file
     # that came while it was recent (changed_just_now), until it is no longer.
     unsettled: dict[tuple[int, str], str] = field(default_factory=dict)
-    changes: deque = field(default_factory=lambda: deque(maxlen=CHANGES_KEPT))  # LibraryChange, or a serial alone: read in full
+    changes: deque = field(default_factory=lambda: deque(maxlen=CHANGES_KEPT))  # LibraryChange, oldest first
     serial: int = 0  # the number of the last change, or full read of a library already kept
     lost: int = 0  # the number of the last change let go of (or read in full): changes_since can't tell any before it
 
@@ -304,17 +304,25 @@ def _digest(path: Path) -> str | None:
         return None
 
 
+class _ReadInFull(Exception):
+    """An update in place that can't be made (the reason is the message): the library is read in full."""
+
+
 def _bring_up_to_date(key: str, threads_dir: Path, found: tuple[tuple, KeptLibrary], now: tuple,
                       started: int) -> KeptLibrary | None:
     """The kept library, as the folder holds it now, made from the kept one by what came and went; the same library when
     nothing did. None when the change can't be applied in place and the library has to be read in full (the module
     docstring says which). A failure while applying it is a change that can't be classified, whatever it was."""
     then, library = found
-    follow = _following.setdefault(key, _Following())
-    if then == now and not follow.unsettled:
+    follow = _following.get(key)
+    if then == now and (follow is None or not follow.unsettled):
         return library
+    follow = _following.setdefault(key, _Following())
     try:
         return _update(key, threads_dir, then, library, now, started, follow)
+    except _ReadInFull as why:
+        print(f"Library not updated in place ({why}): it is read in full.", flush=True)
+        return None
     except Exception as error:  # a file that changed under us, a listener that failed: read in full, as always
         print(f"Library update in place failed ({type(error).__name__}); it is read in full instead.", flush=True)
         library.remembered.clear()  # it may be half brought along: what it holds is made again when asked
@@ -325,29 +333,29 @@ def _update(key: str, threads_dir: Path, then: tuple, library: KeptLibrary, now:
             follow: _Following) -> KeptLibrary | None:
     folders = (threads_dir, extracted_dir(threads_dir))
     if any(files is None for files in (*then, *now)):
-        return None
+        raise _ReadInFull("a folder couldn't be listed")
     before = [{name: rest for name, *rest in files} for files in then]
     after = [{name: rest for name, *rest in files} for files in now]
     came = [sorted(name for name in after[i] if name not in before[i]) for i in (0, 1)]
     went = [sorted(name for name in before[i] if name not in after[i]) for i in (0, 1)]
     if any(name in before[i] and before[i][name] != rest for i in (0, 1) for name, rest in after[i].items()):
-        return None  # a file edited under its own name
+        raise _ReadInFull("a file was edited under its own name")
     # The files not yet trusted (they came while recent): still what was read? A file edited at the same size and date
     # as before is told by its content only.
     for (i, name), digest in list(follow.unsettled.items()):
         if name not in after[i]:
             del follow.unsettled[(i, name)]
         elif _digest(folders[i] / name) != digest:
-            return None
+            raise _ReadInFull("a file that came just now was written again")
         elif not changed_just_now(after[i][name][1], started, RECENT_SECONDS):
             del follow.unsettled[(i, name)]
     stems = sorted({name.removesuffix(".json") for i in (0, 1) for name in (*came[i], *went[i])})
     if not stems:
         return library  # nothing came or went: the files not yet trusted were looked at again
     if len(stems) > max(IN_PLACE_ALWAYS, IN_PLACE_MOST_OF_THE_LIBRARY * len(library.threads)):
-        return None
+        raise _ReadInFull(f"{len(stems)} threads changed, past the share read in place")
     if any(problem.startswith(f"{folders[0].name}/") for problem in library.problems):
-        return None  # a thread left out for a problem still counted its comments for a full read's check below
+        raise _ReadInFull("a thread file with a problem is in the library")
     began = time.perf_counter()
     stem_set = set(stems)
     old_by_id = {t.id: t for t in library.threads}
@@ -358,7 +366,7 @@ def _update(key: str, threads_dir: Path, then: tuple, library: KeptLibrary, now:
         for name in came[i]:
             if changed_just_now(after[i][name][1], started, RECENT_SECONDS):
                 if (digest := _digest(folders[i] / name)) is None:
-                    return None
+                    raise _ReadInFull("a file that came couldn't be read")
                 digests[(i, name)] = digest
     with tempfile.TemporaryDirectory(prefix="library-in-place-") as staging:
         # The files that came, seen as a folder of their own (links), read by the code that reads a whole folder, so a
@@ -378,7 +386,7 @@ def _update(key: str, threads_dir: Path, then: tuple, library: KeptLibrary, now:
 
         read_threads = load_some_threads(threads_staged, skip_broken=True, problems=new_problems, each=read)
         if ids_read and not ids_read.isdisjoint(c.id for t in library.threads for c in t.comments):
-            return None  # a comment another thread holds: which of the two a full read leaves out is for it to say
+            raise _ReadInFull("a comment of a new thread is in another thread")
         new_by_id = {t.id: t for t in read_threads}
 
         def thread_of(stem: str) -> Thread | None:
@@ -413,10 +421,11 @@ def _update(key: str, threads_dir: Path, then: tuple, library: KeptLibrary, now:
     except Exception as error:  # what the listener keeps isn't in step: nothing is trusted, the library is read in full
         print(f"Library update in place: a listener failed ({type(error).__name__}); the library is read in full instead.",
               flush=True)
+        library.remembered.clear()  # what it kept may be half brought along
         return None
     follow.serial = change.serial
     if len(follow.changes) == follow.changes.maxlen:
-        follow.lost = max(follow.lost, follow.changes[0].serial if isinstance(follow.changes[0], LibraryChange) else follow.lost)
+        follow.lost = max(follow.lost, follow.changes[0].serial)  # the oldest is let go: changes_since can't tell it
     follow.changes.append(change)
     follow.unsettled.update(digests)
     _say(change, index_seconds)

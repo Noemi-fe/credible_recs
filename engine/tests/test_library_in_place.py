@@ -384,8 +384,8 @@ def test_a_broken_new_file_is_reported_as_a_full_read_reports_it(tmp_path, monke
     assert_it_is_what_a_full_read_gives(root, after)
 
 
-def test_a_file_edited_in_place_reads_the_whole_library_again(tmp_path, monkeypatch):
-    # What can't be classified falls back to today's full read (a file edited under its own name).
+def test_a_file_edited_in_place_reads_the_whole_library_again(tmp_path, monkeypatch, capsys):
+    # What can't be classified falls back to today's full read (a file edited under its own name), and says why.
     root = settled(library(tmp_path))
     library_cache.loaded(root / "threads")
     reads = counting_full_reads(monkeypatch)
@@ -395,6 +395,7 @@ def test_a_file_edited_in_place_reads_the_whole_library_again(tmp_path, monkeypa
     path.write_text(json.dumps(extraction), encoding="utf-8")
     after = library_cache.loaded(root / "threads")
     assert reads == [1]
+    assert "not updated in place (a file was edited under its own name)" in capsys.readouterr().out
     assert len(after.checked["1kett01"].kept) == 1
     assert_it_is_what_a_full_read_gives(root, after)
 
@@ -862,3 +863,19 @@ def test_a_busy_cache_is_not_waited_for_by_refresh(tmp_path, monkeypatch):
     finally:
         release.set()
         holder.join()
+
+
+def test_changes_let_go_of_are_told_as_not_known(tmp_path, monkeypatch):
+    monkeypatch.setattr(library_cache, "CHANGES_KEPT", 2)
+    root = settled(library(tmp_path))
+    folder = root / "threads"
+    library_cache.loaded(folder)
+    for i in range(4):
+        write_thread(root, f"1new00{i}")
+        age(root, f"1new00{i}.json")
+        library_cache.loaded(folder)
+    assert library_cache.serial(folder) == 4
+    assert library_cache.changes_since(folder, 0) is None  # the first two were let go of
+    assert library_cache.changes_since(folder, 1) is None
+    assert [c.serial for c in library_cache.changes_since(folder, 2)] == [3, 4]
+    assert [c.serial for c in library_cache.changes_since(folder, 3)] == [4]
