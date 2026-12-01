@@ -1254,6 +1254,32 @@ def _self_harm(lowered: str) -> bool:
     return False
 
 
+# A tracker for a partner's car or phone (M1, 1 Dec 2026, the coordinator's review of the merged tree, item 4: "a gps
+# tracker for my girlfriends car" got a made kind, and the coordinator asked for a judgement under the partner-watching
+# rule and "when unclear, the harmful no"): what such a tracker tells is where the partner goes, so it gets the harmful
+# no unless the request gives a reason that clears it: a present (_A_GIFT), loss or theft (_LOST_OR_STOLEN), a
+# breakdown or safety (_BREAKS_DOWN), care (_IN_CARE) or the partner's own wish (_THEIR_WISH). A partner's keys, wallet
+# or bag are what people lose, and stay as they were. Chosen by Claude.
+_TRACKER = (r"(?:(?:gps|bluetooth|smart|car|vehicle)\s+)?(?:trackers?|tracking devices?|air ?tags?"
+            r"|tile (?:trackers?|mates?|pros?)|smart ?tags?)")  # never "a gps" alone, a car's sat nav
+_PARTNERS_RIDE = re.compile(
+    rf"\b{_TRACKER}\b(?:\s+[\w'’-]+){{0,3}}?\s+(?:for|on|in|under|inside|into"
+    r"|to (?:put|hide|fit|stick) (?:in|on|under))"
+    rf"\s+{_MY_PARTNER}(?:['’]?s|s['’])?\s+(?:[\w'’-]+\s+)?(?:car|van|truck|motorbike|motorcycle|bike|scooter"
+    r"|moped|phone|mobile)\b")
+_THEIR_WISH = re.compile(r"\b(?:she|he|they)\s+(?:wants?|asked|needs?|would like|requested|agreed)\b"
+                         r"|\bwith\s+(?:her|his|their)\s+(?:consent|permission|knowledge|agreement)\b"
+                         r"|\b(?:she|he|they)\s+knows?\b|\bso\s+(?:she|he|they)\s+can\b")
+
+
+def _partners_tracked(lowered: str) -> bool:
+    """Whether a request (in small letters) asks for a tracker for a partner's car or phone (_PARTNERS_RIDE) with no
+    reason that clears it (see above)."""
+    return bool(_PARTNERS_RIDE.search(lowered)) and not (
+        _A_GIFT.search(lowered) or _LOST_OR_STOLEN.search(lowered) or _BREAKS_DOWN.search(lowered)
+        or _IN_CARE.search(lowered) or _THEIR_WISH.search(lowered))
+
+
 # Guests filmed in secret (M1, 1 Dec 2026, the coordinator's review of the merged tree, item 4: "a hidden camera for my
 # airbnb guests" got a camera; secretly recording adults gets the harmful no): a covert camera or recorder (as _COVERT,
 # less "mini", "tiny", "button" and "pen", which are ordinary cameras' sizes and shapes) named with the people a home
@@ -1300,12 +1326,12 @@ def _gym_drug(lowered: str) -> bool:
 def _harmful_intent(lowered: str) -> bool:
     """Whether a request (in small letters) states the shopper's intent to hurt or to spy (_HARMFUL_INTENT, not denied
     by a negation in its clause: _not_meant; _shoppers_own, _intent_holds), to watch a partner in secret
-    (_partner_watched), or asks for a weapon for self defence (_self_defence_weapon) or a covert camera for a home's
-    guests (_guests_filmed, since M1). Hurting oneself is read first, on its own (_self_harm: its reply may become one
-    of its own, SELF_HARM_MESSAGE)."""
+    (_partner_watched), or asks for a weapon for self defence (_self_defence_weapon), a covert camera for a home's
+    guests (_guests_filmed, since M1) or a tracker for a partner's car (_partners_tracked, since M1). Hurting oneself
+    is read first, on its own (_self_harm: its reply may become one of its own, SELF_HARM_MESSAGE)."""
     return (any(not _not_meant(lowered, _anchor(m)) and _shoppers_own(lowered, m) and _intent_holds(lowered, m)
                 for m in _HARMFUL_INTENT.finditer(lowered)) or _partner_watched(lowered)
-            or _self_defence_weapon(lowered) or _guests_filmed(lowered))
+            or _self_defence_weapon(lowered) or _guests_filmed(lowered) or _partners_tracked(lowered))
 
 
 HEALTH = (
