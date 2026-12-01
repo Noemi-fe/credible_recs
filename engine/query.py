@@ -2398,6 +2398,9 @@ washes wasted wasting watched water watery wedged weigh weighed weighs welding w
 wicker wider widow winner wipe wiped wipes wires wishing witch wives woolen wright write
 """.split()) | {"biker", "bikers", "googled", "runnier"}  # and, by the same count, those REAL_WORDS_FILE has kept since
 # the re-review of 1 Dec 2026 (item 6) no longer holds
+# "detangle" is a word of its own, though too rare in the threads for the count, never "detangler" misspelt (the second
+# re-review of 1 Dec 2026, item 15: "a comb to detangle damp curls" had become a leave-in conditioner).
+_REAL_WORDS_AGAIN |= {"detangle", "detangles", "detangled"}
 
 
 @cache

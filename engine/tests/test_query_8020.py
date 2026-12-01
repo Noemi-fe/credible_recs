@@ -784,6 +784,12 @@ def test_a_product_the_request_names_is_never_replaced_by_a_needs_kind(text):
     assert routed(text)[0] == "clarify" and routed(text)[2] is None
 
 
+# Nor is "detangle" a typo of "detangler": the second typo pass had made these a leave-in conditioner (item 15).
+@pytest.mark.parametrize("text", ["a comb to detangle damp curls", "a brush to detangle curls"])
+def test_detangle_is_a_word_of_its_own(text):
+    assert routed(text)[:3] == ("clarify", "haircare", None)
+
+
 @pytest.mark.parametrize("text, product_type", [
     ("a machine to stop condensation", "dehumidifier"),  # a machine, a gadget or a thing is no product of its own
     ("a machine that cooks rice perfectly", "rice cooker"),
