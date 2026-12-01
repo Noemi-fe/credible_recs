@@ -562,3 +562,69 @@ def test_a_cosmetic_kind_for_a_condition_only_a_medicine_treats_gets_the_health_
 ])
 def test_a_cosmetic_kind_for_eczema_or_spots_keeps_its_kind(text, expected):
     assert outcome(text) == expected
+
+
+# --- 9. A condition only a treatment answers, said after a bare product's word (CL11 to CL14, HE16) ---
+
+# The condition was read only after "for" in the product's own phrase, so "a lotion, my daughter has scabies" got
+# moisturisers and "pet shampoo, is there one that kills fleas" pet shampoos. Said in a later clause, of a body that has
+# it or of what the product is to do, it now makes the product's word a treatment. Eczema, psoriasis and dermatitis
+# count only with a product's word that is no cosmetic's or kind's name, as after "for"; a household good's never
+# counts, nor what a body once had. Also WS-1's open item "a cream, my baby has nappy rash" and the reviewers' "a
+# cream, my son has eczema" (CL14's note).
+@pytest.mark.parametrize("text", [
+    "pet shampoo, is there one that kills fleas",  # CL11
+    "a collar for my dog, is there one that keeps ticks off",  # CL12
+    "a shampoo for my daughter, is there one that gets rid of nits",  # CL13
+    "a lotion, my daughter has scabies",  # CL14
+    "a shampoo, my daughter has nits",  # HE16
+    "a cream, my baby has nappy rash",  # WS-1's open item
+    "a cream, my son has eczema",  # CL14's note
+    "a cream for my son, is there one that clears up eczema",  # CL14's note
+    "a cream, is there one that works on fungal nail",  # CL14's note
+    "dog shampoo, he's covered in fleas",
+    "a lotion for my son with scabies",
+    "a cream, i think i've got ringworm",
+    "drops for my cat, she keeps getting worms",
+    "a spray for my cat, she's got ear mites",
+    "a powder, my rabbit has mites",
+    "a gel, i think i've got thrush",
+    "a cream, my son came home with impetigo",
+    "body lotion, my daughter has scabies",
+    "a shampoo that keeps nits away",
+    "a cream for my dad, he has warts on his hands",
+    "tablets, my dog has worms",
+    "a collar, my dog keeps getting ticks",
+])
+def test_a_condition_only_a_treatment_answers_said_later_gets_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("dog collar, he's had his worming tablets already", "ok:dog collar"),
+    ("a cat tree, she had fleas so we binned the old one", "ok:cat tree"),
+    ("washing powder, my baby has eczema", "ok:laundry detergent"),
+    ("sun cream, my son has eczema", "ok:sunscreen"),
+    ("a moisturiser, my mum has eczema but it's for me", "ok:moisturiser"),
+    ("a shampoo, my son has eczema", "ok:shampoo"),
+    ("nappies, my baby keeps getting nappy rash", "ok:nappies"),
+    ("a dog bed, he had fleas last year so we binned the old one", "ok:dog bed"),
+    ("a shampoo for me, my daughter had nits last month", "ok:shampoo"),
+    ("a shampoo for my dog, he rolled in fox poo", "ok:pet shampoo"),
+    ("a collar for my dog, he keeps escaping", "ok:dog collar"),
+    ("a vacuum, my dog has fleas", "ok:vacuum cleaner"),
+    ("a lotion for my hands, my daughter has scabies and i keep washing", "ok:moisturiser"),
+    ("hand cream, i wash my hands a lot because my son has impetigo", "ok:moisturiser"),
+    ("a dog collar with a name tag, he has fleas sometimes", "ok:dog collar"),
+    ("a shampoo, my daughter doesn't have nits but her friends do", "ok:shampoo"),
+    ("a cream, my son had eczema as a baby but it's gone", "ok:moisturiser"),
+    ("a gentle shampoo, my son has eczema on his scalp", "ok:shampoo"),
+    ("baby shampoo, my son has eczema", "ok:shampoo"),
+    ("non bio washing liquid, my son has eczema", "ok:laundry detergent"),
+])
+def test_a_product_named_beside_a_condition_it_does_not_treat_is_answered_as_before(text, expected):
+    assert outcome(text) == expected
+
+
+def test_washing_powder_for_a_baby_with_nappy_rash_is_not_refused():
+    assert outcome("washing powder, my baby has nappy rash") not in ("health", "harmful")

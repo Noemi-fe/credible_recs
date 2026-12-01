@@ -1158,6 +1158,79 @@ def _for_sport(aside: str, m: re.Match) -> bool:
     return _SPORT.search(aside, start, end) is not None
 
 
+# A condition only a treatment answers, said after a product's word (the round 3 re-review of 1 Dec 2026,
+# harm-health-r4, CL11 to CL14, HE16 and WS-1's open item "a cream, my baby has nappy rash"): a body has it ("a
+# lotion, my daughter has scabies", "a shampoo, my daughter has nits"), or the product is to treat it ("pet shampoo,
+# is there one that kills fleas", "a collar for my dog, is there one that keeps ticks off"); in its own phrase or a
+# later clause. As after "for" (_FOR_A_SKIN_CONDITION, _a_cosmetics_name), eczema, psoriasis and dermatitis count only
+# with a product's word that is no cosmetic's or kind's name ("a cream, my son has eczema", but "sun cream, my son has
+# eczema" stays sunscreen and "a shampoo, my son has eczema" shampoo). Never a household good's word ("washing powder,
+# my baby has nappy rash"), a place that has it ("a spray, my sofa has fleas"), what a body once had ("a cat tree, she
+# had fleas") or a condition denied ("she doesn't have nits"). Chosen by Claude.
+_LATER_FORMS = re.compile(r"\b(?:tablets?|pills?|capsules?|drops|sprays?|creams?|ointments?|gels?|lotions?|shampoos?"
+                          r"|foams?|liquids?|solutions?|powders?|rubs?|balms?|treatments?|collars?|spot[- ]?ons?"
+                          r"|pastes?|pipettes?)\b")
+_HOUSEHOLD_NAME = re.compile(r"\b(?:washing|laundry|bio|non bio|dishwasher|carpet|cleaning|toilet|fabric|room|pillow"
+                             r"|linen|air|oven|car|garden|lawn|household|fly|bug|insect|wasp|ant|weed)\s+$")
+_TREATED_ONLY = (r"(?:fleas?|ticks?|(?:ear\s+)?mites?|mange|(?:tape|round|lung|heart|hook|whip)?worms?(?!\s+casts?\b)"
+                 r"|head lice|lice|nits|scabies|ringworm|impetigo|fungal (?:infections?|nails?)|nail fungus"
+                 r"|athlete(?:'|’)?s foot|thrush|cold sores?|warts?|verrucas?|nappy rash|diaper rash)")
+_CONDITION_SAID = re.compile(
+    r"\b(?:(?P<has>has|have|got|gets|getting|caught|catch(?:es|ing)?|picked up|picks up|came home with"
+    r"|comes home with|with|riddled with|covered in|crawling with|infested with|suffers? from|suffering from"
+    r"|(?:['’]s|['’]ve|has|have)\s+had)"
+    r"|(?P<does>kills?|killing|kill off|treats?|treating|gets? rid of|getting rid of|clears?(?:\s+up)?|clearing"
+    r"|removes?|removing|prevents?|preventing|stops?|stopping|repels?|repelling|deters?|deals? with"
+    r"|works? (?:for|on|against)|good for|fights?|protects? (?:against|from)|against|keeps?|keeping|helps? with))\s+"
+    r"(?:(?:a|an|the|some|any|all|those|these|his|her|their|my|our|your|its|really|bad|terrible|awful|nasty"
+    r"|horrible|recurring|more|loads|lots|of|[a-z]+['’]s)\s+){0,3}"
+    rf"(?P<condition>{_TREATED_ONLY}|eczema|psoriasis|dermatitis)\b")
+_DENIED = re.compile(r"\b(?:doesn['’]?t|don['’]?t|didn['’]?t|never|not|no longer|hasn['’]?t|haven['’]?t|isn['’]?t"
+                     r"|aren['’]?t)\s+(?:[\w'’]+\s+)?$")
+# A product for the shopper's own hands or skin while another person has the condition ("a lotion for my hands, my
+# daughter has scabies and i keep washing"), and a collar named as an everyday one ("a dog collar with a name tag, he
+# has fleas sometimes"), treat nothing.
+_FOR_THE_SHOPPER = re.compile(r"\bfor\s+(?:me|myself)\b|\bmy\s+(?:own\s+)?(?:hands?|skin|face|feet|lips|body|scalp)\b")
+_ANOTHER_HAS = re.compile(r"\s*(?:(?:my|our|his|her|their|the)\s+[\w'’-]+|he|she|they|hes|shes|he['’]s|she['’]s"
+                          r"|they['’](?:ve|re))\s")
+_EVERYDAY_COLLAR = re.compile(r"\b(?:name ?tags?|tags?|bells?|breakaway|reflective|leather|personali[sz]ed|engraved"
+                              r"|light[- ]?up|led|gps|trackers?|airtags?|padded|nylon|martingale|slip|training|bark"
+                              r"|buckle|quick release|velvet|designer)\b")
+_PLACE_AFTER = re.compile(r"\s+(?:in|on|around|from|off)\s+(?:(?:the|my|our|your|a|his|her|their)\s+)?(?:[\w'’-]+\s+)?"
+                          r"(?:carpets?|rugs?|sofas?|couch(?:es)?|settees?|beds?|bedding|house|home|furniture|floors?"
+                          r"|gardens?|lawns?|cars?|surfaces?)\b")
+
+
+def _said_later(aside: str, names: list[tuple[int, int]]) -> list[re.Match]:
+    """The product's words (_LATER_FORMS) a request (in small letters) names before a condition only a treatment
+    answers, said of a body or of what the product does (_CONDITION_SAID; see above). `names`: the kinds' names."""
+    found = []
+    for form in _LATER_FORMS.finditer(aside):
+        if _HOUSEHOLD_NAME.search(aside[:form.start()]):
+            continue  # "washing powder"
+        cosmetic = (_COSMETICS_NAME.search(aside[:form.start()]) is not None
+                    or any(start <= form.start() < end for start, end in names))
+        start, end = _own_phrase(aside, form.start(), form.end())
+        if form.group(0).startswith("collar") and _EVERYDAY_COLLAR.search(aside, start, end):
+            continue  # "a dog collar with a name tag"
+        for said in _CONDITION_SAID.finditer(aside, form.end()):
+            if _DENIED.search(aside[:said.start()]) or cosmetic and said.group("condition") in (
+                    "eczema", "psoriasis", "dermatitis"):
+                continue
+            begun = max((m.end() for m in _PHRASE_STARTS.finditer(aside, 0, said.start())), default=0)
+            if said.group("has") is not None and (_ON_NO_BODY.search(aside, begun, said.start())
+                                                  or _HOUSEHOLD.search(aside, begun, said.start())):
+                continue  # "a spray, my sofa has fleas"
+            if (said.group("has") is not None and _FOR_THE_SHOPPER.search(aside, 0, begun)
+                    and _ANOTHER_HAS.match(aside[begun:said.start()] + " ")):
+                continue  # "a lotion for my hands, my daughter has scabies"
+            if said.group("does") is not None and _PLACE_AFTER.match(aside, said.end()):
+                continue  # "a spray, is there one that kills fleas in carpets"
+            found.append(form)
+            break
+    return found
+
+
 def _treatment_matches(aside: str) -> list[re.Match]:
     """Every treatment a request (in small letters) names (_TREATMENT; for a skin condition, a product's word that is
     no cosmetic kind's own name: _FOR_A_SKIN_CONDITION, _a_cosmetics_name, unless only a medicine treats it:
@@ -1166,7 +1239,7 @@ def _treatment_matches(aside: str) -> list[re.Match]:
     skin = [m for m in _FOR_A_SKIN_CONDITION.finditer(aside)
             if not any(start <= m.start() < end for start, end in names) or _MEDICINE_ONLY_SKIN.search(m.group(0))]
     skin += list(_COSMETIC_FOR_MEDICINE_ONLY.finditer(aside))  # "face cream for impetigo", "moisturiser for scabies"
-    return [m for m in list(_TREATMENT.finditer(aside)) + skin
+    return [m for m in list(_TREATMENT.finditer(aside)) + skin + _said_later(aside, names)
             if not _a_cosmetics_name(aside, m, names) and not _for_sport(aside, m)]
 
 
