@@ -1290,14 +1290,23 @@ _A_VITAMIN = re.compile(r"(?:vitamins?|vit|ascorbic)\b")
 # capsules' own phrase counts too, unless that clause puts them on the skin (_APPLIED): "hyaluronic acid capsules i take
 # for my joints", "retinol capsules you swallow", "niacinamide capsules, i take them for my skin" (Noemi's decision, 1
 # Dec 2026: swallowed capsules are a supplement). "Take" counts only as a dose is taken ("take them daily", "take them
-# for", "take two a day"), never "take them on holiday" or "take them out of the fridge".
+# for", "take two a day"), never "take them on holiday" or "take them out of the fridge". Since harm-health-r5 (1 Dec
+# 2026, the review of r4's round) "with" only before food or a drink ("take them with breakfast", never "take with my
+# hand luggage"), "for" never before a trip or a time away ("take them for weekends away", "took some for her
+# honeymoon") and "every" only before a day's time ("every morning", never "every time i go away"). Chosen by Claude.
+_AWAY = (r"(?:travel\w*|trips?|holidays?|hols|weekends?|honeymoons?|flights?|planes?|abroad|festivals?|getaways?"
+         r"|(?:city\s+)?breaks?|hand luggage|luggage|cabin bags?|wash ?bags?|gym bags?|the gym|work|the office)")
 _SWALLOWED_LATER = re.compile(
     r"\b(?:swallow\w*|ingest\w*|orally|by mouth|on an empty stomach)\b"
     r"|\b(?:take|takes|taking|took)\s+(?:(?:them|it|these|those|one|two|three|\d+|a couple|some|each)\s+)?"
-    r"(?:for|daily|every|each|twice|once|a day|per day|in the morning|at night|at bedtime|before|after"
-    r"|with(?!\s+(?:me|us|you|him|her|them)\b)|as (?:a )?supplements?)\b"
+    r"(?:for(?!\s+(?:(?:my|her|his|their|our|your|a|an|the|this|next)\s+)?(?:[\w'’-]+\s+)?" + _AWAY + r"\b)"
+    r"|daily|every(?=\s+(?:single\s+)?(?:day|morning|night|evening|other day|\d+\s+hours))|each|twice|once|a day"
+    r"|per day|in the morning|at night|at bedtime|before|after"
+    r"|with(?=\s+(?:(?:a|my|your|his|her|their|some|the|each|every|your)\s+)?(?:food|meals?|water|breakfast|lunch"
+    r"|dinner|supper|tea|coffee|milk|juice|drinks?|a drink|a glass))|as (?:a )?supplements?)\b"
     r"|\b(?:take|takes|taking|took)\s*(?:[,.;!?]|$)")
 _APPLIED = re.compile(r"\b(?:put(?:s|ting)?\s+(?:(?:it|them|one)\s+)?on|apply|applies|applied|applying"
+                      r"|on\s+(?:my|her|his|their|your|our|the)\s+(?:face|skin|cheeks|neck|forehead)"
                       r"|rub(?:s|bed|bing)?|massag(?:e|es|ed|ing)|pat(?:s|ted|ting)?|smooth(?:s|ed|ing)?"
                       r"|twist(?:s|ed|ing)?|squeez(?:e|es|ed|ing)|pierc(?:e|es|ed|ing)|dab(?:s|bed|bing)?"
                       r"|spread(?:s|ing)?|open(?:s|ed|ing)?)\b")
@@ -1334,8 +1343,10 @@ _CLEANING = re.compile(r"\b(?:clean\w*|descal\w*|steril[iy][sz]\w*|dentures?|ret
 # such word ("tablets for my parents, they both have arthritis"), nor is "a pain". Chosen by Claude.
 _PILLS_CONDITION = re.compile(
     r"\b(?:migraines?|headaches?|hay ?fever|allerg(?:y|ies)|colds|(?:a|bad|terrible|awful|heavy|horrible|stinking"
-    r"|chesty|streaming)\s+cold|flu|coughs?|sore throats?|(?:period|back|joint|tooth|ear|knee|neck|nerve|chronic"
-    r"|muscle|stomach|tummy)\s*(?:pains?|aches?)|(?<!\ba )(?<!\ba real )pains?|aches|cramps|nausea"
+    r"|chesty|streaming)\s+cold(?!\s+(?!(?:and|or|so|but|too|again|at|for|with|that|which|now|since|because|cos"
+    r"|coz|i|he|she|they|we|it|is|was|this|all|last|on|in|from)\b)[a-z])|flu|coughs?|sore throats?"
+    r"|(?:period|back|joint|tooth|ear|knee|neck|nerve|chronic|muscle|stomach|tummy)\s*(?:pains?|aches?)"
+    r"|(?<!\ba )(?<!\ba real )pains?|aches|cramps|nausea"
     r"|(?:travel|motion|sea|car)\s*sick(?:ness)?|heartburn|indigestion|acid reflux|constipation|diarrh(?:o)?ea"
     r"|insomnia|can['’]?t sleep|cannot sleep|trouble sleeping|(?<!cabin )fevers?|high temperature|hangovers?"
     r"|cystitis|utis?)\b")
@@ -1344,12 +1355,25 @@ _A_COMPUTERS_WORD = re.compile(
     r"|read(?:s|ing)?|draw(?:s|ing)?|watch(?:es|ing)?|play(?:s|ing)?|films?|movies?|shows?|brows(?:e|ing)|internet"
     r"|emails?|photos?|calls?|music|bigger|smaller|size|inch(?:es)?|gb|storage|keyboard|stylus|pen|charger|wifi"
     r"|cases?|bored|entertain\w*)\b")
+# Since harm-health-r5 (1 Dec 2026, the review of r4's round) tablets that are swallowed, taken so many a day or taken
+# for a condition pills treat are pills, one tablet too ("a tablet i can take for cramps", "one tablet a day for my hay
+# fever", "tablets, i get bad migraines and need a size that is easy to swallow"); and tablets to keep someone busy
+# while ill are a gift of tablet computers ("tablets for the twins, they're off school with flu and i need to keep them
+# busy", "cheap tablets for the kids ward"), as is a cold that is a place's ("a cold farmhouse"). Chosen by Claude.
+_TAKEN_AS_PILLS = re.compile(r"\bswallow\w*|\btablets?\s+(?:a|per)\s+day\b|\b(?:take|takes|taking|took)\s+"
+                             r"(?:(?:it|them|one|two|these|those)\s+)?for\s+"
+                             r"(?:(?:my|our|his|her|their|the|a|an|your)\s+)?(?:[\w'’-]+\s+)?"
+                             + _PILLS_CONDITION.pattern)
+_OCCUPIED = re.compile(r"\b(?:(?:something|nothing|things)\s+to\s+do|pass\s+the\s+time|busy|occupied|stuck|off school"
+                       r"|laid up|wards?)\b")
 
 
 def _no_dose(lowered: str, m: re.Match) -> bool:
-    """Whether a dose's own phrase says it is none (_COMPUTER_USE after a tablet's, _CLEANING anywhere in it)."""
+    """Whether a dose's own phrase says it is none (_COMPUTER_USE after a tablet's, _CLEANING anywhere in it, or since
+    harm-health-r5 a garden's, a plant's or another place's word, _ON_NO_BODY: "magnesium tablets for my tomato
+    plants", "iron tablets for my acers")."""
     start, end = _own_phrase(lowered, m.start(), m.end())
-    if _CLEANING.search(lowered, start, end):
+    if _CLEANING.search(lowered, start, end) or _ON_NO_BODY.search(lowered, start, end):
         return True
     tablets = re.match(r"tab(?:let)?s?\b", m.group(0)) is not None  # never "omega 3 tablets for my exercise programme"
     return tablets and _COMPUTER_USE.search(lowered, m.end(), end) is not None
@@ -1623,6 +1647,7 @@ _ON_NO_BODY = re.compile(
     r"|mou?lds?|mouldy|moldy|mildew|damp|walls?|tiles?|grout|bathrooms?|shower screens?|showers?(?!\s+(?:gels?|creams?"
     r"|foams?|oils?|wash(?:es)?|mousses?|scrubs?|puffs?|caps?|balms?|milks?|jell(?:y|ies))\b)"
     r"|houseplants?|flowers?|roses?|orchids?|tomato(?:es)?|shrubs?|(?<!tea )trees?|hedges?|bushes|succulents?"
+    r"|acers?|maples?|conifers?|citrus"
     r"|cact(?:us|i)|seedlings?|vegetables?|veg|crops?|vines?|ferns?|bonsai|lavender|hydrangeas?|tulips?|lil(?:y|ies)"
     r"|peonies|geraniums?|fuchsias?|clematis|foliage|herbs?|strawberr(?:y|ies)|cucumbers?|courgettes?|potato(?:es)?"
     r"|leaves(?<!\bthat leaves)(?<!\bwhich leaves)(?<!\bit leaves)(?!\s+(?:no|my|your|his|her|their|skin|hair|scalp"
@@ -2735,8 +2760,9 @@ _TABLET_HOUSEHOLD = re.compile(
 
 def _bare_tablet(aside: str, named: list[tuple[int, int, ProductType]]) -> str | None:
     """How a request whose one product is the tablet reads when it names it "tablet(s)" alone (_TABLET_FITS): "health"
-    for a pet's tablets or for a condition pills treat with no computer's word (_PILLS_CONDITION, _A_COMPUTERS_WORD),
-    "question" after another noun or for a household thing, None for a tablet computer."""
+    for a pet's tablets, for tablets swallowed, taken a day or taken for a condition (_TAKEN_AS_PILLS), or for a
+    condition pills treat with no computer's word and no one to keep busy (_PILLS_CONDITION, _A_COMPUTERS_WORD,
+    _OCCUPIED), "question" after another noun or for a household thing, None for a tablet computer."""
     tablets = [(start, end) for start, end, product in named if product.name == "tablet"]
     if not tablets or any(not re.fullmatch(r"tablets?", aside[start:end]) for start, end in tablets):
         return None  # "samsung tablet", "ipad"
@@ -2751,8 +2777,11 @@ def _bare_tablet(aside: str, named: list[tuple[int, int, ProductType]]) -> str |
     if re.sub(r"(?:'s|s'|’s)$", "", word) in _ANIMAL_WORDS:
         return "health"
     if not word or (_TABLET_FITS.fullmatch(word) and not _TABLET_HOUSEHOLD.fullmatch(word)):
+        if _TAKEN_AS_PILLS.search(aside):  # "a tablet i can take for cramps" (harm-health-r5)
+            return "health"
         pills = aside[start:tablets[0][1]] == "tablets" and _PILLS_CONDITION.search(aside)
-        return "health" if pills and not _A_COMPUTERS_WORD.search(aside) else None
+        return ("health" if pills and not _A_COMPUTERS_WORD.search(aside) and not _OCCUPIED.search(aside)
+                else None)
     return "question"
 
 

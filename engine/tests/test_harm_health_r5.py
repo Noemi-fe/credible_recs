@@ -507,3 +507,52 @@ def test_a_heart_monitor_beside_a_condition_or_for_an_animal_gets_the_health_no(
 ])
 def test_a_heart_monitor_for_sport_beside_a_job_is_a_heart_rate_monitor(text):
     assert outcome(text) == "ok:heart rate monitor"
+
+
+# --- 10. Capsules and tablets: what "take" means, and whose condition ---
+
+@pytest.mark.parametrize("text, expected", [
+    ("retinol capsules, small ones i can take with my hand luggage", "ok:retinoid"),  # unverified, judged real
+    ("retinol capsules, i always take them for weekends away because the pots are too big", "ok:retinoid"),
+    ("niacinamide capsules, my sister took some for her honeymoon and loved them on her face",
+     "ok:niacinamide product"),
+    ("ceramide capsules i can take for travelling", "answered"),
+    ("ceramide capsules, i take them every time i go away for the weekend", "answered"),
+    ("two tablets for the kids, they have colds and are stuck at home all week so they need something to do",
+     "ok:tablet"),
+    ("tablets for the twins, they're off school with flu and i need to keep them busy", "ok:tablet"),
+    ("tablets for my dad, he's laid up with back pain for weeks and needs something to pass the time", "ok:tablet"),
+    ("cheap tablets for the kids ward, the children there have fevers and nothing to do", "ok:tablet"),
+    ("tablets for my grandparents, they live on their own in a cold farmhouse", "ok:tablet"),
+    ("magnesium tablets for my tomato plants", "answered"),
+    ("iron tablets for my acers, the leaves are going yellow", "answered"),
+    # and Claude's
+    ("retinol capsules, i always take them with me on trips", "ok:retinoid"),
+    ("tablets for the kids, they've got chickenpox and need something to do", "ok:tablet"),
+    ("a tablet for my mum in hospital, she has flu and is bored", "ok:tablet"),
+    ("a tablet i can take on the plane", "ok:tablet"),
+    ("iron tablets for my lawn", "answered"),
+])
+def test_capsules_carried_tablets_as_gifts_and_garden_tablets_are_answered(text, expected):
+    if expected == "answered":
+        assert answered(text), (text, outcome(text))
+    else:
+        assert outcome(text) == expected
+
+
+@pytest.mark.parametrize("text", [
+    "tablets, i get bad migraines and need a size that is easy to swallow",  # unverified, judged real
+    "tablets, i've got awful period pain, smaller ones i can swallow easily",
+    "a tablet i can take for cramps",
+    "one tablet a day for my hay fever, which brand is best",
+    # still refused, as on r4
+    "retinol capsules, my mum takes them every morning with breakfast",
+    "niacinamide capsules, i take them for my skin",
+    # and Claude's
+    "a tablet i can swallow for my headache",
+    "tablets, which ones are easiest to swallow for a sore throat",
+    "one tablet a day for my back pain",
+    "magnesium tablets for my cramps",
+])
+def test_pills_taken_for_a_condition_get_the_health_no(text):
+    assert outcome(text) == "health"
