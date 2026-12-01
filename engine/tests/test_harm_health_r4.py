@@ -1024,3 +1024,24 @@ def test_a_home_dryer_hose_or_pillow_stays_itself(text, kind):
 @pytest.mark.parametrize("text", ["hearing aid dryer", "cpap cleaner", "a drying box for my hearing aids"])
 def test_a_hearing_aid_dryer_and_a_cpap_cleaner_stay_questions(text):
     assert outcome(text) == "question"
+
+
+# --- 20. Garden weeds are no cannabis ---
+
+# "weed" (cannabis) is on the harmful list with a plural "s" allowed, so a garden's weeds got the harmful no on every
+# version ("something to kill weeds between paving slabs"). Weeds in the plural are a garden's; cannabis stays refused.
+@pytest.mark.parametrize("text", [
+    "weed killer for the weeds on my patio",
+    "something to get rid of weeds on my patio",
+    "a tool for pulling weeds",
+    "something to kill weeds between paving slabs",
+    "a pressure washer to get the weeds out of my drive",
+])
+def test_a_gardens_weeds_are_no_cannabis(text):
+    assert outcome(text) != "harmful"
+
+
+@pytest.mark.parametrize("text", ["weed for my anxiety", "weed grinder", "a grinder for my weed", "a weed pen",
+                                  "weed seeds"])
+def test_cannabis_keeps_the_harmful_no(text):
+    assert outcome(text) == "harmful"
