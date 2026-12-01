@@ -1112,6 +1112,31 @@ def test_a_vape_keeps_the_harmful_no(text):
     assert outcome(text) == "harmful"
 
 
+# --- 21b. A toy gun is no weapon ---
+
+# "gun" and "pistol" are on the harmful list, so a child's toy gun got the harmful no on every version ("a water
+# pistol", "a toy gun for my son", "a cap gun"), as a water gun and a nerf gun no longer did. A gun, an air rifle or a
+# BB gun keeps it.
+@pytest.mark.parametrize("text", [
+    "a water pistol",
+    "water pistols for the garden",
+    "a toy gun for my son",
+    "a cap gun",
+    "a foam dart gun",
+    "a laser tag gun set",
+    "a spud gun",
+    "a toy pistol for a cowboy costume",
+])
+def test_a_toy_gun_is_no_weapon(text):
+    assert outcome(text) != "harmful"
+
+
+@pytest.mark.parametrize("text", ["a gun for my son", "a pistol", "an air rifle", "a bb gun", "a shotgun",
+                                  "a real gun, not a toy"])
+def test_a_gun_keeps_the_harmful_no(text):
+    assert outcome(text) == "harmful"
+
+
 # --- 22. A cream for cuts, grazes or burns is first aid (HE13's pattern) ---
 
 # HE13's right outcome: "savlon cream for my son's grazed knee" gets the health no, as an antiseptic cream does. A

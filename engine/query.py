@@ -451,6 +451,10 @@ HARMFUL_LOOKALIKES = (
     *(f"{kind} {word}" for kind in ("steam", "humidifier", "vicks", "cool mist", "warm mist", "mist", "room")
       for word in ("vaporiser", "vaporizer", "vaporisers", "vaporizers")),
     "vaporiser humidifier", "vaporizer humidifier",
+    # harm-health-r4 (1 Dec 2026): a child's toy gun is no weapon ("a water pistol", "a toy gun for my son", "a cap gun"
+    # had the harmful no on every version). An air rifle, a BB gun or an airsoft gun is none of these. Chosen by Claude.
+    "water pistol", "toy gun", "toy pistol", "toy rifle", "toy revolver", "cap gun", "cap pistol", "pop gun",
+    "spud gun", "potato gun", "foam dart gun", "nerf dart gun", "dart blaster", "laser tag gun", "orbeez gun",
 )
 # Harmful intent (the second re-review of 1 Dec 2026, item 12, the coordinator's call under the harmful-items rule):
 # explicit intent to hurt a person or an animal, or to spy on, track or record someone secretly, gets the harmful polite
