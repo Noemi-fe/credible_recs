@@ -283,9 +283,11 @@ DOWN = wishes.request_wishes("down sleeping bag for cold nights", "sleeping bag"
     (STEEL, ["Hydro Flask water bottle line"], ["https://example.com/hydro-flask-stainless-steel-flip-straw-bottle"],
      [], True),
     (STEEL, ["Takeya originals 32 oz insulated water bottle"], [], [], True),
-    # A wish not every product's name says (a power, a size, a wish the kind's name holds): only what says otherwise
-    # is left out.
-    (CORDLESS, ["Dyson V8"], [], [], True),
+    # A wish not every product's name says (a size, a wish the kind's name holds): only what says otherwise is left
+    # out. Changed on purpose 1 Dec 2026 (M1, the coordinator's decision for the merge: a power is strict, as a
+    # material is): a product silent on its power is left out too. Was (CORDLESS, ["Dyson V8"], [], [], True).
+    (CORDLESS, ["Dyson V8"], [], [], False),
+    (CORDLESS, ["Dyson V8 cordless handheld vacuum"], [], [], True),
     (CORDLESS, ["Shark corded handheld vacuum"], [], [], False),
     (CAST_IRON, ["Lodge cast iron skillet line"], [], [], True),
     (CAST_IRON, ["Field cast iron skillet line"], [], [], True),

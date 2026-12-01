@@ -366,3 +366,33 @@ def test_a_named_emollient_is_a_moisturiser_in_an_ointment_too(text):
 ])
 def test_an_ointment_that_treats_keeps_the_health_no(text):
     assert outcome(text) == "health"
+
+
+# --- A power is strict (item 8, decided by the coordinator for the merge) ---
+
+# "cordless stick vacuum" showed corded Miele, SEBO and Henry vacuums: a power left unsaid counted as matching. A power
+# ("cordless", "handheld") is now strict, as a material is: only what its name, links or page confirm is shown, the
+# title says it, and the answer says so as it does for a material.
+DRILL = wishes.request_wishes("cordless drill", "drill")
+STICK = wishes.request_wishes("cordless stick vacuum", "vacuum cleaner")
+
+
+def test_a_power_is_a_strict_wish():
+    assert wishes.POWER in wishes.STRICT_GROUPS
+    assert [w.strict for w in DRILL] == [True]
+
+
+@pytest.mark.parametrize("found, names, links, expected", [
+    (STICK, ["Miele Complete C3"], [], False), (STICK, ["SEBO X7"], [], False), (STICK, ["Henry Hoover"], [], False),
+    (STICK, ["Shark corded stick vacuum"], [], False), (STICK, ["Dyson V15 cordless vacuum"], [], True),
+    (STICK, ["Vax ONEPWR"], ["https://example.com/vax-onepwr-cordless-vacuum-cleaner"], True),
+    (DRILL, ["Makita DHP482"], [], False), (DRILL, ["Bosch 18V cordless combi drill"], [], True),
+])
+def test_only_a_product_confirmed_for_its_power_is_shown(found, names, links, expected):
+    assert wishes.matches(found, names, links, []) is expected
+
+
+def test_the_title_and_the_line_say_the_power():
+    assert wishes.wished_name("drill", DRILL) == "cordless drill"
+    assert wishes.wish_note(DRILL, "drills", 2, {"cordless": 2}) == "Both picks are cordless."
+    assert wishes.wish_note(DRILL, "drills", 0, {}) == wishes.WISH_NONE.format(products="drills", wishes="cordless")

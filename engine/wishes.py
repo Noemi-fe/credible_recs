@@ -9,8 +9,9 @@ A product matches by what it is, never by what Reddit says of it: its name as th
 (price, page, picture, range: their words), and the maker's page as researched (data/product_pages.json's notes, a
 brand line's names). A word that says the product is something else ("aluminium" in the link of a wallet shown for
 "leather wallet", "PTFE" for a non-toxic pan) rules it out; for a material, a form or a fixed meaning an unknown counts
-as not matching too (strict), so only what is confirmed is shown. A size, a power or a part ("king size", "cordless",
-"with a straw lid") is often no part of a name: only a product said to be otherwise is left out. A wish the kind's own
+as not matching too (strict), so only what is confirmed is shown; since M1 (1 Dec 2026) so does a power ("cordless",
+"handheld"). A size or a part ("king size", "with a straw lid") is often no part of a name: only a product said to be
+otherwise is left out. A wish the kind's own
 name holds ("cast iron" in a cast iron skillet answer) is checked the same loose way and never said back: the title
 says it.
 
@@ -28,7 +29,9 @@ from functools import lru_cache
 from typing import Collection, Iterable, Mapping
 
 MATERIAL, FORM, SIZE, POWER, MEANING, PART = "material", "form", "size", "power", "meaning", "part"
-STRICT_GROUPS = (MATERIAL, FORM, MEANING)  # an unknown counts as not matching
+# An unknown counts as not matching. Since M1 (1 Dec 2026, decided by the coordinator for the merge of E5 and r5) a
+# power too: "cordless stick vacuum" had shown corded Miele, SEBO and Henry vacuums, whose names say nothing of a cord.
+STRICT_GROUPS = (MATERIAL, FORM, POWER, MEANING)
 
 # Words around a wish that make it no wish of the product: it is what the product is for, cleans or goes on ("a cutting
 # board for leather", "polish for stainless steel", "a kettle for a glass top stove"). A part's words come after "with"
