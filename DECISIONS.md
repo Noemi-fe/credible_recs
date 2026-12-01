@@ -3389,3 +3389,59 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   6,792) with 5 and 38 Gemini calls (24 and 192). A run that finds nothing waiting still counts nothing, as
   test_a_run_with_nothing_waiting_writes_nothing pins. As before, the coordinator checks the guard projection in
   `status` and the reading job's Linux memory in Cloud Monitoring after the deploy.
+
+## 1 Dec 2026, E5 open-kinds: specific requests answered as written (Claude; not pushed, merged or deployed)
+- Noemi's rule of 1 Dec 2026: "I'm meaning exactly leather wallet, I don't mean wallet." A request that names a product
+  is answered as named. Branch open-kinds from integration-8020 (108ef61), 17 commits, one per mechanism, each with
+  tests that failed first. Built by two builders in turn (the first paused at the coordinator's request at 14:52 UTC,
+  the second finished the list it left).
+- (1) Every named product gets a kind. Her four missing kinds (skirt, reusable straw, LED strip light, key finder:
+  513d825). When no kind matches, one is made from the main product word and the words around it ("leather watch
+  strap" is a watch strap with the wish leather, "silicone baking mats" a baking mat), in the department its words
+  point to, reading only communities already decided for that department (d9e9127). The question stays only when no
+  product is named ("something for my mum").
+- (2) The words that define the product (material, form, size, power, part, and "non toxic" with its fixed meaning per
+  kind) are read from a short tested table, engine/wishes.py (cfff4f7). A wish word never becomes a kind.
+- (3) The check that a pick matches a defining wish is on (43171cf): a pick, an "Also worth a look" item or a "Look
+  for" line that doesn't match is not shown. It matches on what the product is (its name, its links, its maker's page
+  and the facts files), never on Reddit's words. For a material, a form or a fixed meaning an unknown counts as not
+  matching; for a size, a power or a part only a product said to be otherwise is left out (a size or a power is often
+  no part of a name). The makers' researched facts settle a wish first ("pfas_free" for "non toxic").
+- (4) No filler: a thin answer to a request with wishes starts an on-demand reading at once, whatever its kind holds,
+  and its queue entry carries the made kind's department and the wishes (098793b). (5) The answer says in one line
+  what it did with the wishes, and its title names the product as asked ("Top picks: leather wallet"). That wording is
+  PROPOSED, listed old and new for Noemi in the coordinator's work folder (e5/visible-changes.md); nothing ships before
+  her yes.
+- (6) WS-1's open items that stay module 1's own (baf4e07): "shampoo, my dog rolled in fox poo" is pet shampoo, "a bed,
+  it's for my dog" a dog bed, "a monitor for my baby's room" a baby monitor, "spf 50 lotion" sunscreen.
+- (7) The WS-1 round-3 re-review's 32 KINDS rows all route right, in nine mechanisms, each with look-alikes of our own
+  both ways: ages (a half year, an age in a clause of its own: 7cfd6b3), owners (more breeds and misspellings never
+  mended by the typo pass, a dog's looks before "lab", a fur baby, "my dog's bed", a dog's kind named for a horse, a
+  cat's breed naming a made kind: 2994415), watching ("so I can check on my cat": 2fe6937), from X to Y named the other
+  way round (18367ef), the step up from a balance bike (49afd8f), a child's bike with pedals and a keyboard to learn
+  piano (2b38c46), getting out of a harness, a crate or a swaddle (4474b29), an ingredient's powder (4d2b66e), and
+  other names of our kinds (b7cc801). The coordinator's calls are followed: OW07 a bicycle, OW08 the open kind hay
+  rack, OW19 the open kind horse head collar, OW25 a swaddle, and a bare "bed" for a toddler stays a cot as on the base
+  while a named toddler bed or single bed is a bed frame. engine/data/real_words_near_names.txt is regenerated (it
+  loses "basset", now an owner's word the typo pass leaves alone; test_query_8020.py checks the file). Nothing in the
+  harm and health blocks of engine/query.py (harm-health-r4's) was touched.
+- (8) For WS-3's finding 23 (the rule for reading more should count a wish's own threads, not the kind's):
+  engine.wishes.thread_about(wishes, title) says whether a saved thread is about the product as wished, by its title
+  (4ce7900). Nothing calls it yet: the coordinator wires it into engine/on_demand.py at the merge.
+- (9) With no matching pick but matching "Also worth a look" items, the wish line no longer says none is confirmed
+  ("bamboo bed sheets" and "wool overcoat" did, then showed confirmed items below): it says none "has enough evidence
+  to be a pick yet" (01c8f89, PROPOSED wording).
+- Measured on the frozen library, rules alone, against the integration base 108ef61: the whole suite 9,923 passed, 3
+  skipped, 1 failed (the worktree-only test_the_default_results_path_is_ignored_by_git), at b7cc801; the two commits
+  after it pass their own and the answer's, page's and pipeline's test files. eval/everyday.py: 8 of 300
+  answers changed, questions 5 (base 6), right 3-pick answers 109 (base 112); the 3 lost are her rule at work (only
+  memory foam pillows, only bean to cup machines, only handbags confirmed leather are shown). Demo 99: 2 of 98 changed
+  ("merino socks", "stainless steel pan for searing": only matching picks), questions 3 (base 3). eval/end_state.py:
+  none of her 15 asks a question (base 4), all 60 ask 1 (base 8), and every answer that shows something for a request
+  with wishes says what it did with them; by the evidence the check reads, no shown pick, item or "Look for" line
+  contradicts a wish.
+- Left, on purpose: "a bike for my son, he's 3 and loves bikes" asks balance bike or bicycle; "a mug for my dog mum"
+  makes the open kind "dog mug"; "wood filler" is still a question; "a keyboard for piano lessons" stays a keyboard and
+  "a bike with no pedals for my 2 year old" a bicycle, as on the base; a power wish such as "cordless" leaves out only
+  products said to be otherwise, so a corded vacuum whose name doesn't say so can still be shown for "cordless stick
+  vacuum" (the coordinator decides whether power becomes strict).
