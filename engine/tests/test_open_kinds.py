@@ -653,3 +653,68 @@ def test_a_half_year_and_an_age_in_its_own_clause_are_read(text, product_type):
 ])
 def test_an_older_child_or_no_age_keeps_the_grown_kind(text, product_type):
     assert kind_of(text) == product_type
+
+
+# Owners: more breeds and their misspellings (never mended by the typo pass), a dog's looks before "lab" or "boxer", a
+# fur baby, "my dog's bed", and a dog's or a cat's kind named for another animal.
+@pytest.mark.parametrize("text, product_type", [
+    ("a coat for my jack russel", "dog coat"),  # OW14
+    ("a bed for my maltipoo", "dog bed"),  # OW15
+    ("best bed for a large lab", "dog bed"),  # OW16
+    ("a bed for my fur baby", "dog bed"),  # OW22
+    ("my dog's bed is falling apart, need a new one", "dog bed"),  # OW13
+    ("a coat for my jack russell", "dog coat"), ("a bed for my cavachon", "dog bed"),
+    ("a harness for my dachsund", "dog harness"), ("a coat for my sausage dog", "dog coat"),
+    ("a collar for an old boxer", "dog collar"), ("a bed for my old lab", "dog bed"),
+    ("a coat for my cocker", "dog coat"), ("a bed for my basset", "dog bed"), ("a coat for my fur baby", "dog coat"),
+    ("my cat's bed is too small", "dog bed"), ("my dog's lead snapped", "dog lead"),
+])
+def test_an_animals_breed_looks_or_pet_name_makes_it_the_owner(text, product_type):
+    assert kind_of(text) == product_type
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("a lab coat", "lab coat"), ("boxer shorts for my husband", "underwear"), ("a bed for my baby", "cot"),
+    ("my son's bed is too small", "bed frame"), ("a persian rug", "rug"), ("a hoodie for my dog", "dog coat"),
+])
+def test_the_same_words_elsewhere_name_no_animal(text, product_type):
+    assert kind_of(text) == product_type
+
+
+def test_an_animals_breed_is_never_mended_into_another_word():
+    assert kind_of("a coat for my cocker") == "dog coat"
+    assert kind_of("best lab equipment for a school") != "dog bed"
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("a hoodie for my dog obsessed daughter", "hoodie"),  # OW09
+    ("a christmas jumper for my cat loving sister", "jumper"),
+])
+def test_an_animal_that_says_what_someone_is_like_is_no_owner(text, product_type):
+    assert kind_of(text) == product_type
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("a head collar for my horse", "horse head collar"),  # OW19
+    ("my horse needs a new head collar", "horse head collar"),
+])
+def test_a_dogs_kind_named_for_another_animal_is_a_kind_of_its_own(text, product_type):
+    query = parse_query(text, model=None)
+    assert (query.status, query.product_type, query.department) == ("ok", product_type, "pets")
+    assert query.open_kind
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("a dog bed for my rabbit", "dog bed"), ("a collar for my cat", "dog collar"),
+])
+def test_a_dogs_kind_asked_for_by_its_name_stays_whoever_it_is_for(text, product_type):
+    assert kind_of(text) == product_type
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("a coat for my ragdoll", "cat coat"), ("a coat for my persian", "cat coat"),
+    ("a jumper for my persian", "cat jumper"), ("a coat for my cat", "cat coat"),
+])
+def test_a_cats_breed_names_the_made_kind_for_a_cat(text, product_type):
+    query = parse_query(text, model=None)
+    assert (query.status, query.product_type, query.department) == ("ok", product_type, "pets")

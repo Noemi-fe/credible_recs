@@ -1561,6 +1561,8 @@ def classify(text: str) -> Routing:
         names, found = otherwise, [_name_of(name) for name in otherwise]
     if found and all(p.department != "pets" for p in found) and _an_animals_thing(aside):
         names, found = [], []  # "boots for my dog", "a horse rug" (the third re-review of 1 Dec 2026, item 14)
+    if found and _for_another_animal(aside, found):
+        names, found = [], []  # "a head collar for my horse" is no dog collar: the open kinds name it (E5, OW19)
     asked = [(s, e) for s, e, _ in own_named] + [(s, e) for s, e, _ in _find_matches(aside, strong=False)
                                                  if not _in_context((s, e, None), context)]
     if names and _of_its_own(lowered, items, items_context, every_name, asked):  # "Laptop: paracetamol" (item 11)
@@ -2337,9 +2339,25 @@ _DOGS = ("labrador", "labradors", "retriever", "retrievers", "spaniel", "spaniel
          # the lab"). Chosen by Claude, reported to Noemi.
          "german shepherd", "german shepherds", "jack russell", "jack russells", "shih tzu", "shih tzus", "great dane",
          "great danes", "cockerpoo", "cockerpoos", "dobermann", "dobermanns", "rottie", "rotties", "sprocker",
-         "sprockers", "doggo", "doggos", "lab", "labs", "boxer")
-_OWNED_ONLY = frozenset({"lab", "labs", "boxer"})
-_CATS = ("kitty", "kitties", "moggy", "moggie", "ragdoll", "siamese", "bengal", "sphynx", "shorthair")
+         "sprockers", "doggo", "doggos", "lab", "labs", "boxer",
+         # Since E5 (1 Dec 2026, the WS-1 round-3 re-review's KINDS rows OW14 to OW16) more breeds and crosses, and the
+         # ways people misspell the common ones ("a coat for my jack russel", "a bed for my maltipoo"); a word that is
+         # something else too ("pointer", "bully", "golden", "persian") only in an owner's phrase (_OWNED_ONLY), as
+         # "lab" and "boxer" are, which since then also takes "a large lab", "an old lab" (_A_DOGS_LOOKS).
+         "jack russel", "jack russels", "jack russells", "german sheperd", "german sheperds", "australian shepherd",
+         "aussie", "shitzu", "shih-tzu", "dachsund", "daschund", "sausage dog", "hound", "hounds",
+         "maltipoo", "maltipoos", "maltese", "cocker", "cockers", "cavachon", "cavapoochon", "bernedoodle",
+         "sheepadoodle", "aussiedoodle", "jackapoo", "puggle", "pomsky", "chug", "bernese", "newfie", "newfoundland",
+         "saint bernard", "st bernard", "basset", "beagles", "bloodhound", "pointer", "setter", "ridgeback", "bully",
+         "xl bully", "american bully", "pit bull", "pitbull", "pittie", "patterdale", "springador",
+         "sprollie", "lhasa apso", "shar pei", "havanese", "papillon", "frenchton", "goldie", "golden", "chow",
+         "puppers", "pupper")
+_OWNED_ONLY = frozenset({"lab", "labs", "boxer", "aussie", "cocker", "cockers", "chug", "pointer", "setter", "bully",
+                         "golden", "goldie", "chow", "newfoundland", "basset", "maltese", "persian", "persians"})
+_CATS = ("kitty", "kitties", "moggy", "moggie", "ragdoll", "siamese", "bengal", "sphynx", "shorthair",
+         # since E5 (1 Dec 2026, OW15's pattern) more cats' breeds
+         "maine coon", "maine coons", "british shorthair", "persian", "persians", "burmese", "russian blue", "tabby",
+         "tabbies", "scottish fold", "birman", "norwegian forest", "devon rex", "cornish rex", "abyssinian")
 _SMALL_PETS = ("hamster", "hamsters", "gerbil", "gerbils", "rabbit", "rabbits", "bunny", "bunnies", "ferret", "ferrets",
                "chinchilla", "chinchillas", "rat", "rats", "budgie", "budgies", "parrot", "parrots", "cockatiel",
                "bird", "birds", "tortoise", "tortoises", "turtle", "turtles", "lizard", "gecko", "snake", "dragon",
@@ -2350,6 +2368,10 @@ OWNER_NAMES: dict[str, tuple[str, ...]] = {
     **{word: ("cat", "kitten", "pet") for word in ("cat", "cats") + _CATS},
     **{word: ("kitten", "cat", "pet") for word in ("kitten", "kittens")},
     **{word: ("pet",) for word in _SMALL_PETS},
+    # Since E5 (1 Dec 2026, the re-review's KINDS row OW22) a fur baby is a dog's or a cat's (a bed for one is a dog bed,
+    # whose names hold "cat bed" and "pet bed"), never a baby's
+    **{word: ("dog", "cat", "pet") for word in ("fur baby", "fur babies", "furbaby", "furbabies", "fur kid", "fur kids",
+                                                "fur child", "fur children", "fur ball", "furball", "fluff ball")},
     **{word: ("baby", "infant", "newborn") for word in ("baby", "babies", "newborn", "newborns", "infant", "infants")},
     **{word: ("toddler", "kids", "baby", "child", "children's") for word in ("toddler", "toddlers")},
     **{word: ("kids", "child", "children's", "toddler") for word in ("little one", "little ones")},
@@ -2501,6 +2523,27 @@ def _owner_words(words: list[str], owned: bool = True) -> list[str]:
     return []
 
 
+# Words after an animal's word that make it say what someone is like, never whose X is (E5, 1 Dec 2026, the
+# re-review's KINDS row OW09): "my dog obsessed daughter", "my cat loving sister", "a dog mum".
+_DESCRIBING = frozenset({"obsessed", "mad", "crazy", "loving", "lover", "lovers", "fan", "fans", "person", "people",
+                         "lady", "ladies", "mum", "mom", "mama", "mummy", "dad", "daddy", "parent", "parents", "owner",
+                         "owners", "friendly", "nut", "nuts", "enthusiast", "enthusiasts"}) | _PEOPLE
+
+
+def _describes_someone(words: list[str], word: str) -> bool:
+    """Whether an animal's word among Y's `words` only says what someone is like (_DESCRIBING follows it)."""
+    return word in _ANIMAL_OWNERS and any(a == word and b in _DESCRIBING for a, b in zip(words, words[1:]))
+
+
+def _for_another_animal(aside: str, found: list) -> bool:
+    """Whether every kind found is a dog's or a cat's own, named by a word that isn't theirs, for an animal that is
+    neither (E5, 1 Dec 2026, the re-review's KINDS row OW19): "a head collar for my horse" is no dog collar, though "a
+    dog bed for my rabbit" is the dog bed asked for. The open kinds then name it with its animal ("horse head collar")."""
+    return (all(p.department == "pets" and p.name.split()[0] in ("dog", "cat") for p in found)
+            and (_ANIMAL_IT_IS_FOR.search(aside) or _ANIMAL_NEEDS_IT.search(aside)) is not None
+            and not _DOG_WORDS.search(aside) and not _CAT_WORDS.search(aside))
+
+
 def _breed_at(words: list[str], last: bool) -> bool:
     """Whether an animal's word, of one word or two, ends (`last`) or starts `words` ("jack russell", "collie")."""
     return any(" ".join(words[-size:] if last else words[:size]) in _ANIMAL_OWNERS
@@ -2516,6 +2559,12 @@ _AN_AGES_NUMBER = re.compile(r"\d{1,2}(?:\.\d)?(?:\s*(?:years?|yrs?|months?|mths
 _AGED = re.compile(r"\baged?\s+(\d{1,2}(?:\.\d)?|" + "|".join(_AGES)
                    + r")\b(?!\s*(?:-|years?|yrs?|months?|mths?|mos?|y/?o)\b)")
 _Y_O = re.compile(r"(?<=\d)\s*y\.\s*o\b\.?")
+# A dog's looks, size, age or temper before an owner's word that is something else too (_OWNED_ONLY), after "a", "an" or
+# "the": "a large lab", "an old boxer", "the black lab" are dogs (E5, 1 Dec 2026, the re-review's KINDS row OW16).
+_A_DOGS_LOOKS = re.compile(r"(?:(?:large|big|giant|huge|small|little|tiny|old|older|elderly|senior|young|black|yellow"
+                           r"|chocolate|golden|fox\s+red|red|white|cream|silver|working|rescue|anxious|nervous"
+                           r"|greedy|hyper|energetic|lazy|fat|chunky|heavy|strong|\d{1,2}\s*(?:years?|yrs?)[\s-]*old)"
+                           r"\s+)+(?:labs?|boxers?|cockers?|goldens?|pointers?|setters?|bully|bullies|aussies?)\b")
 # A child's age in a clause of its own after "for my son" or "for my daughter" (E5, 1 Dec 2026, the re-review's KINDS
 # row CL20): "a sleeping bag for my daughter, she's 10 months" is a baby's.
 _AGE_IN_A_CLAUSE = re.compile(r"[^,;.!?]*[,;.!?]\s*(?:and\s+|but\s+)?(?:she|he|they)\s*(?:'s|’s|is|are|'re|’re)?\s+"
@@ -2532,7 +2581,9 @@ _UNAGED_CHILDREN = frozenset({"kid", "kids", "child", "children", "children's", 
 
 def _whose(lowered: str, m: re.Match) -> list[str]:
     """Who X is for in a match of _REVERSED ("X for my Y"), read from up to six of Y's words (_owner_words)."""
-    owned = re.search(r"\b(?:my|our|your|his|her|their)\s+\Z", lowered[m.start(1):m.start(3)]) is not None
+    owned = re.search(r"\b(?:my|our|your|his|her|their)\s+\Z", lowered[m.start(1):m.start(3)]) is not None or (
+        re.search(r"\b(?:a|an|the)\s+\Z", lowered[m.start(1):m.start(3)]) is not None
+        and _A_DOGS_LOOKS.match(lowered, m.start(3)) is not None)  # "best bed for a large lab" (E5, OW16)
     rest = _Y_O.sub("yo", _AGED.sub(r"\1 year old", lowered[m.start(3):m.start(3) + 120]))
     rest = _AND_A_HALF.sub(lambda h: f"{_AGES.get(h[1], h[1])}.5", rest)  # "my 2 and a half year old" (E5, OW17)
     words = _OWNER_WINDOW.match(rest).group(0).split()
@@ -2638,10 +2689,16 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
             runs = [others[i:] for i in range(len(others) - 1)]
             runs += [others[i:i + size] for size in range(len(others) - 1, 1, -1) for i in range(len(others) - size)]
             runs += [[w] for w in reversed(others)]
+            # An owner of two words is read whole (E5, 1 Dec 2026, OW22): "baby" of "my fur baby" names no cot
+            pairs = [others[i:i + 2] for i in range(len(others) - 1) if " ".join(others[i:i + 2]) in OWNER_NAMES]
             for start, x in things:
                 for words in runs:
                     if (photographed or walker) and any(word in _ANIMAL_OWNERS for word in words):
                         continue
+                    if any(set(pair) & set(words) and " ".join(pair) not in " ".join(words) for pair in pairs):
+                        continue
+                    if len(words) == 1 and _describes_someone(others, words[0]):
+                        continue  # "a hoodie for my dog obsessed daughter" is no dog hoodie (E5, OW09)
                     one = words[:-1] + [words[-1][:-1]] if re.search(r"[^s']s$", words[-1]) else words
                     named = ([_AS_IN_A_NAME.get(words[0], words[0])] if n == 0 and bare and not skincare
                              and words == others[:1] and not (others[1:2] and others[1] in OWNER_NAMES) else words)
@@ -2669,9 +2726,16 @@ _ITS_OWN_THING = re.compile(r"\b(?:my|our)\s+(?P<owner>[a-z]+(?:\s+[a-z]+)?)\s+(
                             r"(?P<thing>[a-z][a-z'-]*?)(?P<plural>s?)\b")
 
 
+# Since E5 (1 Dec 2026, the re-review's KINDS row OW13) also my or our animal's thing: "my dog's bed is falling apart" is
+# a dog bed.
+_ITS_THING = re.compile(r"\b(?:my|our)\s+(?P<owner>[a-z]+(?:\s+[a-z]+)?)['’]s\s+(?:own\s+|new\s+|old\s+)?"
+                        r"(?P<thing>[a-z][a-z'-]*?)(?P<plural>s?)\b")
+
+
 def _its_own_thing(lowered: str) -> tuple[int, int, ProductType] | None:
-    """An animal's own thing, named with its owner's word (OWNER_NAMES): "my dog chews his bed" is a dog bed."""
-    for m in _ITS_OWN_THING.finditer(lowered):
+    """An animal's own thing, named with its owner's word (OWNER_NAMES): "my dog chews his bed" and "my dog's bed is
+    falling apart" are a dog bed."""
+    for m in [*_ITS_OWN_THING.finditer(lowered), *_ITS_THING.finditer(lowered)]:
         words = m["owner"].split()
         owner = next((w for w in (" ".join(words), words[-1], words[0]) if w in _ANIMAL_OWNERS), None)
         for word in OWNER_NAMES[owner] if owner else ():
@@ -3006,6 +3070,8 @@ def _typo_vocabulary() -> tuple[frozenset[str], dict[str, tuple[str, ...]]]:
     # slip would turn real words into ("bitter" into "butter", "soothing" into "smoothing", "tuning" into "toning").
     protected = targets | long_words(k for p in PRODUCT_TYPES for k in p.keywords + p.hints + p.request_names)
     protected |= long_words(t for words in TITLE_WORDS.values() for t in words)
+    # An owner's words (OWNER_NAMES' breeds; E5, 1 Dec 2026) are never mended either: "my cocker" is no "cooker".
+    protected |= {w for owner in OWNER_NAMES for w in owner.split() if len(w) >= 5}
     by_letter: dict[str, list[str]] = {}
     for word in targets:
         by_letter.setdefault(word[0], []).append(word)
@@ -4190,6 +4256,9 @@ def _what_it_is_for(lowered: str, head: str, end: int, any_head: bool = False) -
             return [_one(pest.group(0))]
     if head not in _OPEN_TOO_WIDE and not any_head:
         return []
+    breed = _A_BREED.match(lowered, end)
+    if breed is not None:  # "a coat for my ragdoll" is a cat's (E5, 1 Dec 2026, OW15's pattern)
+        return ["cat" if breed["breed"] in _CATS else "dog"]
     stop = re.compile(r"[,;.!?()]").search(lowered, end)
     for after in _OPEN_FOR.finditer(lowered[:stop.start() if stop else len(lowered)], end):
         x = after["x"]
@@ -4218,6 +4287,12 @@ _A_SERVICE = re.compile(r"\b(?:financial|wedding|party|event|events|travel|holid
                         r"|\bbmi\b")
 
 
+# A dog's or a cat's breed after my, our, his, her or their (E5, 1 Dec 2026, OW15's pattern): "a coat for my ragdoll"
+# is a cat coat, "a jumper for my persian" a cat jumper.
+_A_BREED = re.compile(r"\s*(?<![a-z'])for\s+(?:my|our|his|her|their)\s+(?:[a-z']+\s+)?(?P<breed>"
+                      + "|".join(sorted(map(re.escape, _DOGS + _CATS), key=len, reverse=True)) + r")\b")
+
+
 def _its_animal(lowered: str, at: int) -> str | None:
     """The animal a product module 1 set aside is for ("boots for my dog", "a horse rug"), or None."""
     pet = _ANIMAL_IT_IS_FOR.search(lowered, at)
@@ -4227,7 +4302,12 @@ def _its_animal(lowered: str, at: int) -> str | None:
                      r"|cats?|kittens?)\b", lowered[at:])
     if near is not None:
         return "cat" if near["animal"].startswith(("cat", "kitten")) else "dog"
+    breed = _A_BREED.search(lowered, at)
+    if breed is not None:  # "a coat for my ragdoll" is a cat coat (E5, 1 Dec 2026, OW15's pattern)
+        return "cat" if breed["breed"] in _CATS else "dog"
     before = re.search(r"\b(?P<animal>dog|cat|horse|pony|rabbit)s?\s+(?:[a-z'-]+\s+)?$", lowered[:at])
+    if before is None:  # "my horse needs a new head collar" (E5, OW19)
+        before = _ANIMAL_NEEDS_IT.search(lowered[:at])
     return _one(before["animal"]) if before is not None else None
 
 
