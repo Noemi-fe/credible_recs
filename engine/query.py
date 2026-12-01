@@ -2526,41 +2526,71 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
     is tried in the singular too, before any owner's word: "a feeder for the garden birds" is a bird feeder, never a
     pet's feeder. Since the second re-review of 1 Dec 2026 (item 14) an animal in a request about photographs is what
     is photographed, never who X is for (_PHOTOGRAPHY): "a camera for cat photography" is no cat camera. Since its
-    item 17 also "X to practise Y" and "X to play Y" (_REVERSED): "small amp to practise guitar" is a guitar amp."""
+    item 17 also "X to practise Y" and "X to play Y" (_REVERSED): "small amp to practise guitar" is a guitar amp.
+    Since the third re-review of 1 Dec 2026 (item 14) each phrase after X is read in turn (_phrases_after), the first
+    with its owner: "a coat for my husband for dog walks" is the husband's, "boots for my son to play football"
+    football boots."""
     photographed = _photographed(lowered)
     lowered = _past_shops(lowered)
     for m in _REVERSED.finditer(lowered):
-        thing, plural, others = m.group(1), m.group(2), m.group(3).split()
-        head = []
-        for word in others:  # Y's words before any that ends it ("dog" in "for my dog for walks")
-            if word in _ENDS_AN_OWNER:
-                break
-            head.append(word)
-        walker = bool(_WORN_BY_BOTH.fullmatch(thing + plural)) and any(_WALKED.fullmatch(word) for word in head)
+        thing, plural = m.group(1), m.group(2)
         before = re.search(r"\b([a-z][a-z'-]*)\s+$", lowered[:m.start(1)])
         things = ([(before.start(1), f"{before.group(1)} {thing}")] if before else []) + [(m.start(1), thing)]
-        runs = [others[i:] for i in range(len(others) - 1)]
-        runs += [others[i:i + size] for size in range(len(others) - 1, 1, -1) for i in range(len(others) - size)]
-        runs += [[w] for w in reversed(others)]
-        for start, x in things:
-            for words in runs:
-                if (photographed or walker) and any(word in _ANIMAL_OWNERS for word in words):
-                    continue
-                one = words[:-1] + [words[-1][:-1]] if re.search(r"[^s']s$", words[-1]) else words
-                for name in dict.fromkeys(f"{' '.join(w)} {x}{p}" for w in (words, one) for p in ("", plural)):
-                    product = None if _loose(name) else _name_of(name)
-                    if product is not None and not (_toddlers_only(product) and _UNAGED_CHILDREN.intersection(words)):
-                        return start, m.end(2), product  # "bike for my kids" is no kids bike (item 14)
-        for owner in [] if photographed or walker else _whose(lowered, m):
+        for n, others in enumerate(_phrases_after(lowered, m)):
+            head = []
+            for word in others:  # Y's words before any that ends it ("dog" in "for my dog with a long back")
+                if word in _ENDS_AN_OWNER:
+                    break
+                head.append(word)
+            walker = bool(_WORN_BY_BOTH.fullmatch(thing + plural)) and any(_WALKED.fullmatch(word) for word in head)
+            runs = [others[i:] for i in range(len(others) - 1)]
+            runs += [others[i:i + size] for size in range(len(others) - 1, 1, -1) for i in range(len(others) - size)]
+            runs += [[w] for w in reversed(others)]
             for start, x in things:
-                for word in OWNER_NAMES[owner]:
-                    product = _name_of(f"{word} {x}") or _name_of(f"{word} {x}{plural}")
-                    if product is None or (word == "pet" and product.name.split()[0] in ("dog", "cat")):
+                for words in runs:
+                    if (photographed or walker) and any(word in _ANIMAL_OWNERS for word in words):
                         continue
-                    if owner in _UNAGED_CHILDREN and _toddlers_only(product):
-                        continue  # a 5 year old's bike is no balance bike, nor an 8 year old's sleeping bag a baby's
-                    return start, m.end(2), product
+                    one = words[:-1] + [words[-1][:-1]] if re.search(r"[^s']s$", words[-1]) else words
+                    for name in dict.fromkeys(f"{' '.join(w)} {x}{p}" for w in (words, one) for p in ("", plural)):
+                        product = None if _loose(name) else _name_of(name)
+                        if product is not None and not (_toddlers_only(product)
+                                                        and _UNAGED_CHILDREN.intersection(words)):
+                            return start, m.end(2), product  # "bike for my kids" is no kids bike (item 14)
+            for owner in [] if n or photographed or walker else _whose(lowered, m):
+                for start, x in things:
+                    for word in OWNER_NAMES[owner]:
+                        product = _name_of(f"{word} {x}") or _name_of(f"{word} {x}{plural}")
+                        if product is None or (word == "pet" and product.name.split()[0] in ("dog", "cat")):
+                            continue
+                        if owner in _UNAGED_CHILDREN and _toddlers_only(product):
+                            continue  # a 5 year old's bike is no balance bike, an 8 year old's sleeping bag no baby's
+                        return start, m.end(2), product
     return None
+
+
+# A later phrase that says what X is for ("for dog walks" in "a coat for my husband for dog walks", "to play football").
+_ANOTHER_PHRASE = re.compile(r"\s+(?:for|to\s+(?:practi[sc]e|play))\s+(?:(?:my|our|your|his|her|their|a|an|the)\s+)?"
+                             r"([a-z0-9'-]+(?:\s+[a-z0-9'-]+){0,2})")
+
+
+def _phrases_after(lowered: str, m: re.Match) -> list[list[str]]:
+    """The words of each phrase after X in a match of _REVERSED, up to three phrases: Y's up to any later "for" or
+    "to", then each later phrase's, read from the text ("a coat for my husband for dog walks": husband, dog walks)."""
+    phrases, start, end = [], m.start(3), m.end(3)
+    while len(phrases) < 3:
+        words, at = [], start
+        for w in re.finditer(r"[a-z0-9'-]+", lowered[start:end]):
+            if w.group(0) in ("for", "to"):
+                break
+            words.append(w.group(0))
+            at = start + w.end()
+        more = _ANOTHER_PHRASE.match(lowered, at) if words else None
+        if words:
+            phrases.append(words)
+        if more is None:
+            break
+        start, end = more.start(1), more.end(1)
+    return phrases
 
 
 def _animal_owner(lowered: str) -> bool:

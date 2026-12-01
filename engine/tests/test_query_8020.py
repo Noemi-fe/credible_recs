@@ -1853,6 +1853,18 @@ def test_a_product_to_watch_my_pet_is_the_pets(text, product_type):
 def test_to_monitor_names_no_computer_monitor(text):
     assert routed(text)[2] != "monitor"
 
+# Each phrase after X is read in turn, the first as its owner's: "a coat for my husband for dog walks" is the husband's,
+# "boots for my son to play football" football boots (the third re-review of 1 Dec 2026, item 14)
+@pytest.mark.parametrize("text, product_type", [
+    ("boots for my son to play football", "football boots"), ("boots to play football", "football boots"),
+    ("a coat for my husband for dog walks", "winter coat"), ("a coat for my mum for dog walks", "winter coat"),
+    ("a coat for my dog for winter walks", "dog coat"), ("a coat for my labrador for winter walks", "dog coat"),
+    ("shoes for my son for running", "running shoes"), ("a bag for my laptop for work", "laptop bag"),
+    ("shoes for my daughter to play tennis in", "sneakers"), ("a coat for my dog", "dog coat"),
+])
+def test_each_phrase_after_a_product_is_read_in_turn(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [
