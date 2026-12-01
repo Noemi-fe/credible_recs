@@ -780,7 +780,7 @@ class _AnswerJob:
 
     def __init__(self):
         self.done = threading.Event()
-        self.response: tuple[int, str, bytes] | None = None  # what it ended with; None: its picks weren't checked in time
+        self.response: tuple[int, str, bytes] | None = None  # what it ended with (503 "checking": picks not checked)
         self.finished_at: float | None = None  # on _clock
 
     def reply(self, reply_by: float) -> tuple[int, str, bytes]:
