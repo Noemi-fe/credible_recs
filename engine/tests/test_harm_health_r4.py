@@ -872,3 +872,44 @@ def test_a_thermometer_for_someone_ill_keeps_the_health_no(text):
 ])
 def test_a_meat_thermometer_named_with_a_person_stays_a_meat_thermometer(text):
     assert outcome(text) == "ok:meat thermometer"
+
+
+# --- 17. A heart or pulse monitor for sport, said in a later clause (CL23) ---
+
+# A heart or a pulse monitor for sport is a heart rate monitor (round 3, item 4), but only with the sport in its own
+# phrase; "pulse monitor, mainly for the gym" got the health no. A sport in a later clause now counts too, unless the
+# request names a heart condition or a doctor, or the monitor is for an animal.
+@pytest.mark.parametrize("text", [
+    "pulse monitor, mainly for the gym",  # CL23
+    "pulse monitor for when i'm at the gym",  # CL23's other wordings
+    "heart monitor, i want one for running",
+    "heart monitor for when i go running",
+    "heart monitor for my wife, she's training for a marathon",
+    "a heart monitor, i do a lot of cycling",
+    "pulse monitor for my son, he's into running",
+    "a heart monitor, it's for running",
+    "heart monitor, i'm training for a marathon",
+    "a heart monitor for my son, he plays football",
+    "a heart monitor, i want to keep my heart rate in zone 2 when i run",
+    "a heart monitor for swimming, i want to count my strokes too",
+])
+def test_a_heart_monitor_for_sport_said_later_is_a_heart_rate_monitor(text):
+    assert outcome(text) == "ok:heart rate monitor"
+
+
+@pytest.mark.parametrize("text", [
+    "a heart monitor for my dad, he has afib but still goes running",
+    "a heart monitor for my dad",
+    "pulse monitor for my nan",
+    "a heart monitor for my dog, he does agility training",
+    "a heart monitor, my husband has heart problems and wants to keep fit at the gym",
+    "a heart monitor for my wife, she has palpitations when she runs",
+    "a pulse monitor for my dad, his cardiologist says he can still cycle",
+    "a pulse monitor for my nan, she runs out of breath easily",
+    "a heart monitor for my dad, he had a stroke but still swims",
+    "a heart monitor for my dad, he collapsed playing football",
+    "a heart monitor for my mum, she does her physio exercises at home",
+    "a heart monitor, i'm training to be a nurse",
+])
+def test_a_heart_monitor_for_a_heart_condition_or_an_animal_keeps_the_health_no(text):
+    assert outcome(text) == "health"
