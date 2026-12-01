@@ -879,3 +879,16 @@ def test_changes_let_go_of_are_told_as_not_known(tmp_path, monkeypatch):
     assert library_cache.changes_since(folder, 1) is None
     assert [c.serial for c in library_cache.changes_since(folder, 2)] == [3, 4]
     assert [c.serial for c in library_cache.changes_since(folder, 3)] == [4]
+
+
+def test_a_folder_that_cannot_be_listed_reads_the_whole_library_again(tmp_path, monkeypatch, capsys):
+    import shutil
+
+    root = settled(library(tmp_path))
+    library_cache.loaded(root / "threads")
+    reads = counting_full_reads(monkeypatch)
+    shutil.rmtree(root / "extracted")
+    after = library_cache.loaded(root / "threads")
+    assert reads == [1] and after.checked == {}
+    assert "a folder couldn't be listed" in capsys.readouterr().out
+    assert_it_is_what_a_full_read_gives(root, after)

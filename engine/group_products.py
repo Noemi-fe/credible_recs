@@ -612,8 +612,10 @@ def library_name_index(mentions: Iterable[ProductMention],
     for p in PRODUCT_TYPES[len(FIRST_PRODUCT_TYPES):]:
         more[p.category].append((_type_words(p.name), _type_phrases(p.name)))
     forget_names()  # 5 Nov 2026: the words worked out of every name here are not needed again (match_products.forget_names)
-    pairs: dict = {}
-    names = {category: {words: _freeze(kinds, pairs) for words, kinds in own.items()} for category, own in counts.items()}
+    pairs: dict = {}  # the same pair, and the same tuple of pairs, one object for every name that has it
+    entries: dict = {}
+    names = {category: {words: entries.setdefault(entry := _freeze(kinds, pairs), entry) for words, kinds in own.items()}
+             for category, own in counts.items()}
     return LibraryNameIndex(names, {category: first + more[category] for category in names}, aliases,
                             lambda category: first + more[category], in_threads)
 

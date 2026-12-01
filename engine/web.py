@@ -358,7 +358,10 @@ threads about is queued and the reading job started; the answer says so ("on_dem
 threads it reads are taken into the library folder first of all as the server gets ready, then at the keep-warm ping
 (every ping while a request it queued waits, at most hourly otherwise; reload_on_demand_if_due), and answers use them
 like any other, every quote shown checked live. This server writes the queue (only over the version it read), never
-the threads.
+the threads. Since 1 Dec 2026 (F2, library-in-place) threads coming in or going out are applied to the library the
+server keeps in memory, and to what it worked out of it, in place (engine.library_cache), and only the remembered
+answers the change can alter are forgotten (_forget_answers_after_a_change); before, every answer was forgotten and the
+next one read the whole library and made module 4's name index again (about two minutes on the live site).
 
 Command line:
     python -m engine.web [--port N] [--library DIR]    serves the page at http://127.0.0.1:8765/ (Ctrl+C stops it)
