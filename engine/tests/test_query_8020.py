@@ -792,6 +792,44 @@ def test_a_beauty_or_sleep_mask_is_still_found(text, product_type):
     assert routed(text)[2] == product_type
 
 
+# The re-review of 1 Dec 2026 (item 3): only the mask's own phrase says that it protects or treats, up to two words
+# before "mask" or what follows "mask for", "against", "with", "to stop", "to protect"... A word elsewhere in the
+# request (the light a sleep mask keeps out, a steam room, a person's job) leaves an everyday sleep or sheet mask as it
+# is.
+@pytest.mark.parametrize("text, product_type", [
+    ("a sleep mask that blocks blue light", "sleep mask"), ("blue light blocking sleep mask", "sleep mask"),
+    ("a sleep mask because the led on the tv keeps me awake", "sleep mask"),
+    ("a sleep mask for my daughter who's a medical student", "sleep mask"),
+    ("sleep mask for a medical student on night shifts", "sleep mask"), ("a medical grade sleep mask", "sleep mask"),
+    ("a sleep mask for my flight, I always catch the flu on planes", "sleep mask"),
+    ("sleep mask for flights during flu season", "sleep mask"), ("a sleep mask for flu recovery", "sleep mask"),
+    ("a sleep mask for my mum, she gets dry eyes", "sleep mask"),
+    ("a silk sleep mask for my mum who has dry eyes", "sleep mask"),
+    ("a sleep mask that doesn't compress my eyelashes", "sleep mask"),
+    ("a sheet mask for after the steam room", "face mask"), ("a sheet mask after a steam shower", "face mask"),
+    ("a hydrating face mask after my steam room session", "face mask"),
+    ("sheet masks to use after my red light therapy", "face mask"), ("oxygen bubble face mask", "face mask"),
+])
+def test_a_word_outside_the_masks_own_phrase_leaves_a_sleep_or_sheet_mask_as_it_is(text, product_type):
+    assert routed(text)[:3] == ("ok", "general", product_type)
+
+
+# And a protective word in the mask's own phrase makes a face mask no sheet mask (on main "face mask for hay fever" had
+# been given the polite no), an eye condition or an operation makes an eye mask no sleep mask: a question or the polite
+# no. Nor does another product named beside such a mask become the kind.
+@pytest.mark.parametrize("text", [
+    "face mask for hay fever", "face mask against pollution", "face mask for wildfire smoke", "protective face mask",
+    "face mask with filter", "face mask for hospital visits", "face mask to stop catching colds",
+    "face mask for allergies", "face mask for pollen", "protective face mask for cycling in traffic",
+    "face mask against infection", "face mask for tuberculosis", "face masks to avoid germs on the plane",
+    "reusable face masks to protect against viruses", "eye mask for conjunctivitis", "eye mask for a chalazion",
+    "eye mask after eye surgery", "kn95 face mask and a phone", "a face mask for hay fever and a tablet for netflix",
+    "Face mask: n95 for wildfire smoke",
+])
+def test_a_mask_whose_own_phrase_protects_or_treats_gets_a_question_or_the_polite_no(text):
+    assert routed(text)[0] != "ok"
+
+
 @pytest.mark.parametrize("text", [
     "flea tablets for my dog", "worming tablets for my cat", "calming tablets for my dog", "travel sickness tablets",
     "antacid tablets", "cold and flu tablets", "glutathione tablets", "steroid cream", "hydrocortisone cream",

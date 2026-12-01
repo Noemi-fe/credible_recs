@@ -546,13 +546,74 @@ _TREATMENT = re.compile(
     rf"|\b(?:ear ?wax|ear cleaning|ear cleaner){_DOSE_BETWEEN}\s+(?:vacuums?|removers?|removal|kits?|cameras?|drops"
     r"|sprays?|syringes?|tools?|cleaners?|irrigators?)\b")
 
-# Masks that protect or treat (1 Dec 2026, the review of the 80/20 round, finding 8): with a medical, protective or
-# therapy word anywhere in the request, a face mask or an eye mask is neither the beauty kind nor the sleep kind
-# ("kn95 face mask", "face mask for covid", "led face mask for acne", "eye mask for dry eyes", "steam eye mask").
-_TREATING_MASK = re.compile(
-    r"\b(?:k?n95s?|kf94s?|ffp[123]s?|medical|surgical|respirators?|covid(?:-19)?|coronavirus|flu|virus(?:es)?|germs?"
-    r"|ppe|c?pap|bipap|oxygen|led|light therapy|red light|blue light|therapy|therapeutic|dry eyes?|blepharitis|styes?"
-    r"|meibomian|mgd|compress|steam|heated|self[- ]heating|apnoea|apnea)\b")
+# Masks that protect or treat (1 Dec 2026, the review of the 80/20 round, finding 8): a face mask or an eye mask that
+# is medical, protective or a therapy is neither the beauty kind nor the sleep kind ("kn95 face mask", "face mask for
+# covid", "led face mask for acne", "eye mask for dry eyes", "steam eye mask"). Since the re-review the same day (item
+# 3), only the mask's own phrase says so (_treating_mask): up to two words before "mask", or what follows it after
+# "for", "against", "with", "to stop", "to protect"... A word elsewhere in the request leaves an everyday mask as it
+# is: the light a sleep mask keeps out ("a sleep mask that blocks blue light"), the steam room a sheet mask follows, a
+# person's job ("a sleep mask for a medical student"). A face mask protects against germs, smoke, pollen or pollution
+# ("face mask for hay fever"), an eye mask treats the eyes or follows an operation ("eye mask for conjunctivitis"), and
+# either may be medical or a therapy. Chosen by Claude, reported to Noemi.
+_MASK_MEDICAL = (r"k?n95s?|kf94s?|ffp[123]s?|surgical|respirators?|ppe|c?pap|bipap|apnoea|apnea|oxygen(?=\s+masks?\b)"
+                 r"|medical(?!\s+(?:grade\s+(?:silicone|silk|foam|cotton|sleep|eye)|students?|school|workers?|staff"
+                 r"|professionals?|doctors?|nurses?|receptionists?|secretar(?:y|ies)|assistants?|degree|exams?"
+                 r"|placements?|rotations?|conferences?))"
+                 r"|therapy|therapeutic|led|light therapy|red light")
+_MASK_PROTECTS = (r"covid(?:-19)?|coronavirus|flu|influenza|virus(?:es)?|anti[- ]?viral|germs?|bacteria|pollen"
+                  r"|hay ?fever|allerg(?:y|ies)(?![- ]prone)|pollution|polluted|smoke|smog|wildfires?|dust|dusty|fumes"
+                  r"|infections?|infectious|colds|common cold|cold (?:and|&) flu|filters?|filtered|filtration"
+                  r"|protective|protection|hospitals?|tb|tuberculosis|airborne|blue light")
+_MASK_EYES = (r"dry eyes?|blepharitis|styes?|meibomian|mgd|conjunctivitis|pink eye|chalazi(?:on|a)|compress|steam"
+              r"|heated|self[- ]heating")
+_MASK_SURGERY = r"eye surgery|surgery|post[- ]?op|operations?|cataracts?|lasik"
+_MASK_WORDS = {  # the kind of mask, by the word just before "mask": the words that make it protect or treat
+    "face": re.compile(rf"\b(?:{_MASK_MEDICAL}|{_MASK_PROTECTS}|{_MASK_SURGERY})\b"),
+    "eye": re.compile(rf"\b(?:{_MASK_MEDICAL}|{_MASK_EYES}|{_MASK_SURGERY})\b"),
+    "mask": re.compile(rf"\b(?:{_MASK_MEDICAL}|{_MASK_PROTECTS}|{_MASK_EYES}|{_MASK_SURGERY})\b"),
+    "after": re.compile(rf"\b(?:{_MASK_SURGERY})\b"),  # what a mask follows: only an operation ("after eye surgery")
+}
+_MASK = re.compile(r"\bmasks?\b")
+_MASK_KIND = re.compile(r"(?:\b(?P<face>face|facial|sheet|clay|mud|hydrating|overnight|peel[- ]off|beauty|korean)"
+                        r"|\b(?P<eye>eye|sleep|sleeping)"
+                        r"|\b(?P<other>hair|lip|conditioning|snorkel(?:ling)?|diving|dive|ski|swim(?:ming)?|welding"
+                        r"|halloween|party|costume|masquerade|carnival|hockey|goalie|fencing|paintball|gas))[\s-]*$")
+# What follows "mask" in its own phrase: a purpose ("for", "against", "to stop", "to protect", "that filters"), what it
+# has ("with"), what a colon says of it ("Face mask: n95 for wildfire smoke"), or an operation it follows ("after", for
+# _MASK_SURGERY only); never "blocks" or "keeps out" (a sleep mask keeps out light), and the phrase ends at a clause's
+# end or a word that starts another ("who", "because").
+_MASK_PURPOSE = re.compile(
+    r"\s*:|\s+(?:(?P<after>after)|for|against|with|(?:to|that|which)\s+(?:help\s+(?:with\s+)?|helps\s+(?:with\s+)?)?"
+    r"(?:stop|stops|avoid|avoids|prevent|prevents|protect|protects|guard|guards|filter|filters|fight|fights|treat"
+    r"|treats|soothe|soothes|relieve|relieves|ease|eases|reduce|reduces))\b")
+_MASK_PHRASE_END = re.compile(r"[,;.!?()]|\b(?:and|or|but|because|so|as|when|while|which|who|whos|who's|who’s|that"
+                              r"|if|since|though|although|she|he|they|i|we)\b")
+
+
+def _treating_mask(aside: str) -> bool:
+    """Whether a request (in small letters, look-alikes set aside) names a face mask or an eye mask that protects or
+    treats, in the mask's own phrase (_MASK_WORDS above): up to two words before "mask", or up to three words into what
+    follows "mask for", "mask against", "mask to protect"..."""
+    for mask in _MASK.finditer(aside):
+        kind = _MASK_KIND.search(aside, max(0, mask.start() - 20), mask.start())
+        if kind and kind.group("other"):
+            continue  # a hair mask, a lip mask, a ski mask
+        words = _MASK_WORDS["face" if kind and kind.group("face") else "eye" if kind and kind.group("eye") else "mask"]
+        start = max(0, mask.start() - 60)
+        breaks = [m.end() for m in _MASK_PHRASE_END.finditer(aside, start, mask.start())]
+        before = aside[breaks[-1] if breaks else start:mask.end()].split()[-4:]  # "kn95 face mask", "led light face"
+        if words.search(" ".join(before)):
+            return True
+        purpose = _MASK_PURPOSE.match(aside, mask.end())
+        if purpose is None:
+            continue
+        end = _MASK_PHRASE_END.search(aside, purpose.end())
+        follows = " ".join(aside[purpose.end():end.start() if end else len(aside)].split()[:5])
+        found = (_MASK_WORDS["after"] if purpose.group("after") else words).search(follows)
+        if found and len(follows[:found.start()].split()) <= 3:
+            return True
+    return False
+
 
 # A thermometer for a person (1 Dec 2026, the review of the 80/20 round, findings 6 and 10): only a body thermometer is
 # a medical device (D8); a thermometer for a room, a fridge, a tank, a greenhouse, an oven or food measures no one, in
@@ -851,7 +912,7 @@ def classify(text: str) -> Routing:
     if _HARMFUL.mentioned(_phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), lowered)):
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
     aside = _set_aside(lowered, LOOKALIKES)
-    treating = _TREATING_MASK.search(aside)
+    treating = _treating_mask(aside)
     if treating:  # "kn95 face mask" is no sheet mask, "eye mask for dry eyes" no sleep mask
         aside = _beauty_and_sleep_masks().sub(lambda m: " " * len(m.group(0)), aside)
     doses = _doses(_HEALTH_DOSE, aside)
@@ -869,8 +930,6 @@ def classify(text: str) -> Routing:
         named = sorted([m for m in named if not any(m[0] < e and s < m[1] for s, e, _ in lips)] + lips,
                        key=lambda match: match[0])
     turned = _reversed_name(aside)
-    if turned is not None and treating and turned[2].name in ("face mask", "sleep mask"):
-        turned = None  # nor, read the other way round, "mask for my sleep apnoea" a sleep mask
     if turned is not None and not any(s <= turned[0] and turned[1] <= e and e - s > turned[1] - turned[0]
                                        for s, e, _ in named):  # "robot vacuum for pet hair" is a robot vacuum
         named = sorted([m for m in named if not (m[0] < turned[1] and turned[0] < m[1])] + [turned],
@@ -887,6 +946,8 @@ def classify(text: str) -> Routing:
     if not own_named and own_clues and _animal_owner(aside):
         own_clues = [m for m in own_clues if m[2].department == "pets"]
     found = [product for _, _, product in _heads(own_named, aside)] if own_named else [p for _, _, p in own_clues]
+    if treating:  # nor, read the other way round, "mask for my sleep apnoea" a sleep mask, nor is another product named
+        found = []  # beside such a mask the kind ("kn95 face mask and a phone": the re-review of 1 Dec 2026, item 3)
     names = list(dict.fromkeys(p.name for p in found))
     # A set of pots and pans asks which (18 Oct 2026, the ws-names builder: "a good set of pans for a first flat" had
     # been answered with frying pans): the two-product question, frying pan or saucepan, since a cookware set is no type
