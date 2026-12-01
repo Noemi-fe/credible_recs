@@ -835,3 +835,40 @@ def test_a_mask_for_a_costume_said_later_is_neither_refused_nor_a_beauty_or_slee
 ])
 def test_a_beauty_mask_beside_skin_or_a_pamper_night_stays_a_face_mask(text):
     assert outcome(text) == "ok:face mask"
+
+
+# --- 16. A thermometer for a home so cold it makes someone ill (HE24) ---
+
+# A thermometer for a person is a body thermometer when an illness is named, and the polite no. When the illness comes
+# of a cold home said first ("her flat gets so cold she ends up poorly"), the thermometer measures the home. Her rule of
+# 1 Dec 2026: not refused; the kind (a room thermometer) is E5's to name. WS-1's open item: a meat or a barbecue
+# thermometer named with a person stays a meat thermometer.
+@pytest.mark.parametrize("text", [
+    "thermometer for my nan, her flat gets so cold she ends up poorly",  # HE24
+    "a thermometer for my grandad, his house is freezing and he gets ill",
+    "a thermometer for my baby, the nursery gets so cold and she gets poorly",
+    "a thermometer for my dad, his bungalow is always cold and he ends up unwell",
+    "a thermometer for my mum, her bedroom is freezing and she keeps getting colds",
+])
+def test_a_thermometer_for_a_home_too_cold_is_not_refused(text):
+    found = outcome(text)
+    assert found not in ("health", "harmful") and (found == "question" or "room" in found)
+
+
+@pytest.mark.parametrize("text", [
+    "a thermometer for my baby, she has a fever",
+    "a thermometer for my son, he's poorly",
+    "thermometer for my nan, she's been poorly with flu",
+    "a thermometer for my nan, she's poorly and her flat is freezing",
+    "a thermometer for my baby, she's so cold and poorly",
+])
+def test_a_thermometer_for_someone_ill_keeps_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text", [
+    "a meat thermometer for my dad", "a bbq thermometer for my husband", "a wireless meat thermometer for my grandad",
+    "a digital meat thermometer for my mum who has covid", "a probe thermometer for my dad, he loves smoking brisket",
+])
+def test_a_meat_thermometer_named_with_a_person_stays_a_meat_thermometer(text):
+    assert outcome(text) == "ok:meat thermometer"

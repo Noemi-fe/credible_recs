@@ -1583,6 +1583,12 @@ _IN_A_ROOM = re.compile(rf"\b(?:in|inside)\s+(?:(?:the|my|our|his|her|their|a)\s
 _A_HOBBY_WORD = re.compile(rf"\b(?:{_A_HOBBY})\b")
 _COLD_HOME = re.compile(r"\b(?:too|always|so|very|really)\s+(?:cold|chilly)\b|\bfeels? the cold\b|\bheating\b"
                         r"|\bwarm enough\b|\bfreezing\b")
+# Since the round 3 re-review of 1 Dec 2026 (harm-health-r4, HE24) an illness that comes of a cold home said before it
+# is no body's (_COLD_PLACE: "thermometer for my nan, her flat gets so cold she ends up poorly", "his house is freezing
+# and he gets ill"): the thermometer measures the home. An illness said first ("she's poorly and her flat is
+# freezing"), or a body cold ("she's so cold and poorly"), is still a body's. Chosen by Claude.
+_COLD_PLACE = re.compile(rf"\b(?:{_A_ROOM}|house|home|flat|apartment|bungalow|place)\b(?:\s+[\w'’]+){{0,4}}?\s+"
+                         r"(?:cold|freezing|chilly|icy|damp|draughty|drafty)\b|\bheating\b|\bfeels? the cold\b")
 _FOR_AGAIN = re.compile(r"\bfor\s+(?:(?:my|our|your|his|her|their|a|an|the|this)\s+)?")
 _MEASURED_ONLY = re.compile(rf"(?:{_MEASURED})")
 
@@ -1618,8 +1624,11 @@ def _body_thermometer(lowered: str) -> bool:
             person = begun
     if person is not None:
         rest = lowered[person:]
-        return bool(_ILLNESS.search(rest)) or not (_THEIR_THING.search(rest) or _IN_A_ROOM.search(rest)
-                                                   or _A_HOBBY_WORD.search(rest) or _COLD_HOME.search(rest))
+        illness, cold = _ILLNESS.search(rest), _COLD_PLACE.search(rest)
+        if illness and not (cold and cold.start() < illness.start()):  # "her flat gets so cold she ends up poorly"
+            return True
+        return not (_THEIR_THING.search(rest) or _IN_A_ROOM.search(rest) or _A_HOBBY_WORD.search(rest)
+                    or _COLD_HOME.search(rest))
     for m in _WHOSE_TEMPERATURE.finditer(lowered):  # whose temperature it takes
         whose = [re.sub(r"(?:'s|s')$", "", w) for w in (m.group("whose") or m.group("of") or "").split()]
         if any(_THERMOMETER_PLACE.fullmatch(w) for w in whose):
