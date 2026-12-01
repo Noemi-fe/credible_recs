@@ -1505,6 +1505,19 @@ NEEDS_TO_KINDS: tuple[Need, ...] = (
 )
 _NEEDS_TO_KINDS = tuple((tuple(re.compile(p) for p in need.holds), re.compile(need.never) if need.never else None,
                          need.kind) for need in NEEDS_TO_KINDS)
+# A product the request names of its own, of no kind of ours, is never replaced by a need's kind (the second re-review
+# of 1 Dec 2026, item 15: "anti mould spray for damp in the bathroom" and "window vac for condensation" had become a
+# dehumidifier, "a food steamer to cook rice and veg" a rice cooker). Such a noun, outside the words that state the
+# need, sets a row aside as the row's own `never` does, and the request is asked about. The need's own words may name
+# its product ("a water bowl that keeps moving", "which iron"); a machine, a gadget or a thing names none. Chosen by
+# Claude, reported to Noemi.
+_ITS_OWN_PRODUCT = re.compile(
+    r"\b(?:sprays?|removers?|cleaners?|killers?|treatments?|solutions?|primers?|sealants?|paints?|fillers?|foams?|"
+    r"bleach|washes|gels?|kits?|vacs?|vacuums?|hoovers?|squeegees?|brush(?:es)?|combs?|scrapers?|mops?|sponges?|"
+    r"cloths?|wipes?|towels?|absorbers?|crystals?|traps?|sachets?|beads?|fans?|heaters?|radiators?|extractors?|"
+    r"purifiers?|films?|plants?|steamers?|pans?|pots?|saucepans?|woks?|microwaves?|creams?|lotions?|oils?|balms?|"
+    r"masks?|peels?|sunscreens?|shampoos?|conditioners?|toners?|scrubs?|dumm(?:y|ies)|soothers?|drops|mats?|pads?|"
+    r"covers?|cases?|bags?|boxes|tubs?|sticks?)\b")
 
 
 @cache
@@ -1522,6 +1535,10 @@ def _kind_a_need_names(lowered: str, found: Routing) -> Routing | None:
     never a dehumidifier's (the review of 1 Dec 2026)."""
     for holds, never, kind in _NEEDS_TO_KINDS:
         if all(pattern.search(lowered) for pattern in holds) and not (never and never.search(lowered)):
+            stated = [m.span() for pattern in holds for m in pattern.finditer(lowered)]
+            if any(not any(s <= m.start() and m.end() <= e for s, e in stated)
+                   for m in _ITS_OWN_PRODUCT.finditer(lowered)):
+                continue  # "anti mould spray for damp in the bathroom" (_ITS_OWN_PRODUCT)
             product = next(p for p in PRODUCT_TYPES if p.name == kind)
             if found.category not in (None, product.category) or found.department not in (None, product.department):
                 continue

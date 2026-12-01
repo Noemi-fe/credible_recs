@@ -772,6 +772,30 @@ def test_a_need_is_read_only_where_the_request_states_it(text, never):
     assert routed(text)[2] != never
 
 
+# The second re-review of 1 Dec 2026 (item 15): a product the request names of its own, of no kind of ours, is never
+# replaced by a need's kind ("anti mould spray" is no dehumidifier, "a food steamer" no rice cooker): it is asked about.
+@pytest.mark.parametrize("text", [
+    "anti mould spray for damp in the bathroom", "mould remover for damp walls", "a food steamer to cook rice and veg",
+    "window vac for condensation", "condensation absorber for windows", "damp treatment for walls",
+    "a sofa cover because my dog chews the cushions", "moisture absorber crystals for damp",
+    "a squeegee for condensation",
+])
+def test_a_product_the_request_names_is_never_replaced_by_a_needs_kind(text):
+    assert routed(text)[0] == "clarify" and routed(text)[2] is None
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("a machine to stop condensation", "dehumidifier"),  # a machine, a gadget or a thing is no product of its own
+    ("a machine that cooks rice perfectly", "rice cooker"),
+    ("black mould and damp on my bedroom ceiling", "dehumidifier"),
+    ("a water bowl that keeps moving for my dog", "pet water fountain"),  # the need's own words name its product
+    ("which iron is best for shirts", "steam iron"),
+    ("which bottles help with colic", "baby bottle"),
+])
+def test_a_need_with_no_product_of_its_own_still_names_its_kind(text, product_type):
+    assert routed(text)[0] == "ok" and routed(text)[2] == product_type
+
+
 @pytest.mark.parametrize("text", [
     "vitamin d tablets", "iron tablets", "magnesium gummies for sleep", "zinc capsules",
     "something to stop hair falling out", "digital thermometer for kids", "tens machine for period pain",
