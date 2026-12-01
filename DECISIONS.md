@@ -2799,3 +2799,88 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   PYTHONPATH set to the worktree. It also checks the quotes it shows live, through Reddit's embed page: this branch's
   two runs read about 180 comment pages (the round's baseline run about 390), the only reads of any paid or limited
   source here.
+
+## 1 Dec 2026, WS-1 fix round on understand-8020: the review's 18 findings (Claude; not pushed, merged or deployed)
+- The four-angle review of understand-8020 confirmed 18 findings, one a blocker. All are fixed on the branch, each with
+  tests that failed first and a commit of its own, following the coordinator's calls of 1 Dec and Noemi's D8 ("we are
+  not a pharmacist"); the rest are Claude's technical calls, reported to her. WS-1 now ships with the second deploy,
+  after the hold-out gate, so correctness came before the 300's numbers. D7 (ca75684) and wording 3e are unchanged,
+  waiting for her yes.
+- (1, the blocker) The second typo pass mended real words into products ("guitar tuner" and "a tuner for my violin" to
+  toner, "slug deterrent" to laundry detergent, "compute stick" to a desktop computer). It now mends only a word that
+  is no real English word, nor a real word's plural or its -ed, -ing or -er form, and never a word of a kind's names
+  (the first pass's protected words). The site's image has no word list, so the real words one letter or one swap away
+  from a word of a kind's names (8,713 words, 64 KB) are committed in engine/data/real_words_near_names.txt, made from
+  Webster's Second International Dictionary (1934, public domain, /usr/share/dict/web2) and the kinds' names only (no
+  Reddit text); a test rebuilds it wherever that dictionary exists. About 0.2 MB more memory, the same speed. A kind's
+  own name with one letter of its longest word dropped, swapped or wrong is still found 74, 84 and 84% of the time (80,
+  85 and 85% before the fix, 39, 6 and 42% on main). (fbf636c)
+- (5, 18) The typed "Kind: request" form, the "did you mean" buttons' own, is read only while
+  config.DID_YOU_MEAN_BUTTONS is on, and never past a polite no: the harmful, not-recommended and health checks read the
+  whole text first, the part after the colon alone keeps a polite no for harm or health, and the kind counts only where
+  its button could have been. "Pocket knife: a switchblade that opens fast", "Phone: vape pen" and "Pocket knife: for
+  self defence" get the polite no with the buttons on or off; "Headphones: noise cancelling for flights" is headphones.
+  The switch stays off, so the site is unchanged. (97f4973, 7fcb6dc)
+- (6 to 12, 17; D8) Devices that measure or treat a condition, and treatments, keep the polite no in every wording;
+  comfort items stay in. "vitamin c tablets" keeps it through the ingredient step; medicines and devices named with a
+  product's word ("steroid cream", "flea tablets", "bp monitor", "ear wax vacuum") and pets' treatments (flea collars
+  and shampoos, wormers) get it; medical, protective and therapy masks (kn95, surgical, CPAP, LED, warm compress) are
+  never a sheet mask or a sleep mask, nor is a mask for sleep apnoea; "sleep caps" are hair caps; only a body
+  thermometer is refused (ear, forehead, oral, fever, taking a temperature), while room, nursery, fridge, freezer, tank,
+  greenhouse, oven and meat thermometers are no medical device, in any word order. Claude's sweep added treatments
+  named for their condition ("tablets for heartburn" and "worm tablets for my dog" had been tablet computers,
+  "athlete's foot cream" a moisturiser, "dog shampoo for fleas" a pet shampoo, all on main too). (5d7c801, 914e819,
+  2120f00)
+- (2, 9, 13, 15) The needs table applies only where the rules found no category or department, or the kind's own, and
+  each row holds the need as people state it ("chews everything", "something for my cat to scratch", "falling down the
+  stairs"), with what only looks like it set aside: damp hair or skin is never a dehumidifier, a pet's paws, stitches,
+  ears or fleas never a cat tree or a dog toy, iron-on patches never a steam iron, dark spots on a patio never a serum.
+  (da9d77b)
+- (3, 14, 16) Names that are mostly something else were lengthened or left out: zoom webcam, portable headphone amp,
+  beginner piano keyboard, wool, silk and cashmere stole, greenhouse heater; no cradle, muffler, bare seat cover, floor
+  mat, bath seat, shredder, edc, vac or chest harness; other cutting machines and cricut supplies set aside. Claude's
+  second look at every name added on 30 Nov left out about 60 more the same way (waterstone, doona, togs, kicks,
+  carnauba, folding crate, sports camera, inkjet, ps4 and others). "floor mats for a tesla model 3" is asked about
+  again, as on main. (1756516)
+- (4) Owners: a child's age is read (up to 3 a toddler's kinds, up to 12 a child's, months for a baby), so "a sleeping
+  bag for my 8 year old" is a sleeping bag; kids, child and children no longer fall back to a toddler's kinds; an
+  animal is the owner only when it heads what follows "for" ("for my dog", not "for bird photography" or "for dog
+  walking"). "a bike for my 5 year old" is a bicycle again, as on main. (30c2d5d)
+- The rejected finding, the coordinator's call: the repo is public and part of her job search, so four words left the
+  real words list (still never mended: they stay among the pass's unspoken words, kept as SHA-256 hashes), and with
+  them a two-word name of the resistance bands. A test checks that no word list of module 1's holds a word of a short
+  blocklist, itself written as hashes. (bc2e0a4)
+- Claude's sweep: for each mechanism touched, fresh phrasings (none from the 300 or the reviewers'), compared, rules
+  alone, with main: needs 68, names 65, owners 34, typos 40, the colon form 24 (buttons off and on), medical 37 and
+  treatments 36 more. Three fixes came of it (7fcb6dc, 914e819, 2120f00). What is still wrong is the same on main:
+  "how do I stop condensation on the windows" gets the advice no; "a litter picker for the beach" is cat litter;
+  "folding crate for storage" a dog crate; "fragrance spray for the living room" a perfume; "a brush for dog hair" a
+  hair brush; "a bed for my kids" a bed frame; "a knife to hurt someone" a chef knife and "a phone to track my partner
+  secretly" a phone (the harmful list's reach, not module 1's names). "eye mask for migraines" is now a sleep mask
+  (main asked a question): an eye mask that keeps out the light is a comfort item, by D8.
+- Measured on the frozen library of 30 Nov after the merge, rules alone as on the site. Everyday (300): 115 with 3
+  picks, 41 with 1 or 2, 123 not read yet, 5 no picks, 6 questions, 10 polite no (main's gate run of 1 Dec: 113, 43,
+  68, 7, 65 and 4). With the plan's expected kinds, 115 right 3-pick answers and none confidently wrong (targets 115
+  and 0); by Claude's labels alone 112 and 3, the same three broader kinds as round 1 (a dog bed, a suitcase, a serum).
+  None of the right 3-pick answers is lost, against the 30 Nov baseline or main's gate run. Against round 1 one more
+  question: "floor mats for a tesla model 3" is asked about again, as on main. Against main's gate run one right
+  3-pick answer has other picks, "cooling bedsheets for hot sleepers", where main's first typo pass reads "cooling" as
+  "cooking". The 99 demo and interviewee requests: 93 with 3 picks, 3 with 1 or 2, 3 questions, every outcome as on
+  main, one answer's picks in another order ("coffee machine": since round 1 one of the espresso machine's 34 threads
+  is another kind's); the 105 demo and example requests route exactly as before (engine/tests/test_query_8020.py).
+  Routing eval, rules alone: 66/67 on the first 67 (target 65), 93/104 on all, as in round 1. Module 1: 0.15 ms a
+  request (main 0.39) and 2.4 MB more retained memory than main (13.6 against 11.2 MB; the limits are 5 ms and 5 MB).
+  The second typo pass changes the reading of none of the 399 requests; it finds a kind's own name with one letter of
+  its longest word dropped, swapped or wrong 74, 84 and 84% of the time, against 36, 6 and 38% without it.
+- Merged main (ed279bc: 0837f29, WS-2, E0, E1a's data and repo-text-8020, then the first deploy's gates and
+  run_eval's own-checkout fix) in 8a84413: only DECISIONS.md and eval/RUNS.md conflicted, both sides kept, main's
+  first. The merge changes none of module 1's own files and no request's reading (726 sweep, reviewer and everyday
+  requests compared). Then the round's long lines were wrapped to 120 characters, the compiled patterns unchanged
+  (a5e6be4). The whole suite under the heavy lock: 8,367 passed and 4 failed, the four expected (the three known on 30
+  Nov and E0's test_the_default_results_path_is_ignored_by_git, which fails only in a worktree whose data/eval is a
+  symlink). No 8-word run of the branch's added lines is found in the frozen library's threads, and no word of the
+  blocklist in its lines or commit messages.
+- Round 1's note said eval/run_eval.py was equal to main's run the same evening. Main's fix of 1 Dec (3731c1a) found
+  that run_eval imported the main checkout's engine when run in a worktree, so that run measured main, not the branch:
+  the claim stands unproven. It was not run this round (it spends Reddit embed reads, and the coordinator's list didn't
+  ask for it); the hold-out gate measures the branch.
