@@ -133,9 +133,12 @@ def test_the_json_has_the_documented_shape(tmp_path):
     # recommendations across two threads, shown apart after the picks, and "worth_note", the words under its heading.
     # Changed on purpose 13 Oct 2026 (active ingredients): the answer's "title" as shown, the "ingredient" asked for and
     # the "ingredient_note" under the title (null for a request naming none).
+    # Changed on purpose 1 Dec 2026 (E5, Noemi's rule "I'm meaning exactly leather wallet, I don't mean wallet"): the
+    # "wish_note", the one line saying what the answer did with the words defining the product (null for a request
+    # naming none). Was: no such key.
     assert set(data["answer"]) == {"category", "product_type", "picks", "look_for", "skip", "message",
                                    "needs_more_threads", "quotes_dropped", "care_note", "worth_a_look", "worth_note",
-                                   "ingredient", "ingredient_note", "title"}
+                                   "ingredient", "ingredient_note", "title", "wish_note"}
     # Changed on purpose 9 Oct 2026 (care tips, Noemi): each pick also has its "care" list, "How to make it last".
     # Changed on purpose 9 Oct 2026 (availability, Noemi's note): each pick also says where it is sold, "availability".
     # Changed on purpose 9 Oct 2026 (product facts, decided by Claude): each pick also has its "cautions", the facts

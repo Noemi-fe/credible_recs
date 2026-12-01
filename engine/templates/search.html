@@ -1668,6 +1668,7 @@ details[open] > summary .icon { transform: rotate(180deg); }
     const parts = [answerHead(title, query, answer.picks.length > 0),
       data.on_demand ? onDemandNotice(data.on_demand, request) : null,
       answer.ingredient_note ? withIcon("check", el("p", { class: "ingredient-note" }, answer.ingredient_note)) : null,
+      answer.wish_note ? withIcon("check", el("p", { class: "ingredient-note" }, answer.wish_note)) : null,
       readingStrip(data.reading, ingredient)];
     if (answer.message && !(data.on_demand && !(data.reading && data.reading.threads))) parts.push(notice("honest", null, answer.message));
     parts.push(glanceTable(answer.picks));

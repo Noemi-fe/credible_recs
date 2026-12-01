@@ -318,6 +318,109 @@ def test_a_look_for_line_is_kept_only_when_it_matches(found, line, expected):
     assert wishes.line_matches(found, line) is expected
 
 
+# --- The answer: only matching products, no filler, one plain line ---
+
+WALLETS = {"Secrid wallet": 6, "Saddleback leather wallet": 5, "Popov leather wallet": 4, "Ridge wallet": 4,
+           "Bellroy wallet": 3, "Ashland leather wallet": 2}
+
+
+def wallet_ranking(counts=WALLETS):
+    items = [m for name, n in counts.items() for m in mentions(n, name, category="general")]
+    return rank_products(items, "general"), bodies_for(*items)
+
+
+def test_a_leather_wallet_answer_shows_only_leather_wallets():
+    ranking, bodies = wallet_ranking()
+    answer = write_answer(ranking, bodies, "wallet", request="leather wallet")
+    assert [pick.name for pick in answer.picks] == ["Saddleback leather wallet", "Popov leather wallet"]
+    assert [item.name for item in answer.worth_a_look] == ["Ashland leather wallet"]
+    assert answer.wish_note == "Both picks are leather."
+    assert answer.title == "Top picks: leather wallet"
+    assert answer.needs_more_threads  # too few: reading more starts, never the broader kind instead
+
+
+def test_the_shown_link_must_be_the_matching_product():
+    from engine.prices import Price, PriceCheck
+
+    ranking, bodies = wallet_ranking({"Secrid wallet": 6, "Bellroy wallet": 5, "Saddleback leather wallet": 4})
+    secrid, bellroy = (next(p for p in ranking.products if p.name == name) for name in ("Secrid wallet",
+                                                                                         "Bellroy wallet"))
+
+    def price(url):
+        return PriceCheck(Price(product="x", category="general", price=40.0, currency="GBP", shop="Shop", url=url,
+                                checked_on=date(2026, 11, 30)), "no budget")
+
+    prices = {secrid.key: price("https://secrid.com/en-gb/cardprotector-teal"),
+              bellroy.key: price("https://www.amazon.co.uk/Bellroy-Mag-Wallet-Leather-Magnetic/dp/B0FN")}
+    answer = write_answer(ranking, bodies, "wallet", request="leather wallet", prices=prices)
+    assert [pick.name for pick in answer.picks] == ["Bellroy wallet", "Saddleback leather wallet"]
+
+
+def test_with_no_matching_product_the_answer_says_so_and_reads_more():
+    ranking, bodies = wallet_ranking({"Secrid wallet": 6, "Ridge wallet": 5})
+    answer = write_answer(ranking, bodies, "wallet", request="leather wallet")
+    assert answer.picks == [] and answer.worth_a_look == []
+    assert answer.wish_note == "None of the wallets we’ve read about so far is confirmed as leather, so none is shown."
+    assert answer.needs_more_threads
+
+
+def test_three_matching_picks_say_so():
+    ranking, bodies = wallet_ranking({"Saddleback leather wallet": 6, "Popov leather wallet": 5,
+                                      "Ashland leather wallet": 4, "Secrid wallet": 3})
+    answer = write_answer(ranking, bodies, "wallet", request="a slim leather wallet")
+    assert answer.wish_note == "All three picks are leather."
+    assert not answer.needs_more_threads
+
+
+def test_a_request_with_no_wish_is_answered_as_before():
+    ranking, bodies = wallet_ranking()
+    answer = write_answer(ranking, bodies, "wallet", request="wallet")
+    assert [pick.name for pick in answer.picks] == ["Secrid wallet", "Saddleback leather wallet",
+                                                    "Popov leather wallet"]
+    assert answer.wish_note is None and answer.title == "Top picks: wallet"
+
+
+def test_look_for_lines_that_dont_match_the_wish_are_left_out():
+    items = mentions(3, "Saddleback leather wallet", category="general")
+    notes = [note("full grain leather wallet", "t1", quote="A full grain leather wallet lasts decades, mine did."),
+             note("knock off Ridge wallet", "t2", quote="A knock off Ridge wallet does the job for a tenner.")]
+    answer = write_answer(rank_products(items, "general", notes, {}), bodies_for(*items, *notes), "wallet",
+                          request="leather wallet")
+    assert [(item.advice, item.kind) for item in answer.look_for] == [(wording.LOOK_FOR, "full grain leather wallet")]
+
+
+def test_non_toxic_says_what_it_means():
+    items = (mentions(5, "De Buyer carbon steel pan", category="kitchen")
+             + mentions(4, "HexClad hybrid pan", category="kitchen")
+             + mentions(3, "GreenPan ceramic pan", category="kitchen"))
+    answer = write_answer(rank_products(items, "kitchen"), bodies_for(*items), "frying pan",
+                          request="non toxic frying pan")
+    assert [pick.name for pick in answer.picks] == ["De Buyer carbon steel pan", "GreenPan ceramic pan"]
+    assert answer.wish_note == ("We read non toxic as no PTFE (Teflon-type) coating: stainless steel, cast iron, "
+                                "carbon steel, enamel, ceramic or a coating its maker says is PFAS-free. Both picks "
+                                "meet that.")
+
+
+def test_a_size_is_said_back_and_only_a_contradiction_hides():
+    items = (mentions(5, "Acme linen duvet cover", category="general")
+             + mentions(4, "Acme single linen duvet cover", category="general"))
+    answer = write_answer(rank_products(items, "general"), bodies_for(*items), "duvet cover",
+                          request="linen duvet cover king size")
+    assert [pick.name for pick in answer.picks] == ["Acme linen duvet cover"]
+    assert answer.wish_note == "The pick is linen. Choose king size when you buy."
+
+
+def test_the_wish_line_is_in_the_page_and_the_markdown():
+    from engine.answer import answer_to_dict, render_markdown
+
+    ranking, bodies = wallet_ranking()
+    answer = write_answer(ranking, bodies, "wallet", request="leather wallet")
+    assert answer_to_dict(answer)["wish_note"] == "Both picks are leather."
+    assert "Both picks are leather." in render_markdown(answer)
+    page = (REPO / "engine" / "templates" / "search.html").read_text(encoding="utf-8")
+    assert "answer.wish_note" in page
+
+
 # --- The queue: a new kind and its wishes go to on-demand reading ---
 
 def test_the_queue_entry_carries_the_department_and_the_wishes():

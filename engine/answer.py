@@ -131,6 +131,7 @@ from functools import cache, lru_cache
 
 from engine import best_for
 from engine import config  # the upvote rule's settings, read as the answer is written (14 Oct 2026)
+from engine import wishes as wish_rules  # what defines the product a request names (E5, 1 Dec 2026)
 from engine.best_for import Label
 from engine.brand_lines import BrandLine, is_source_page
 from engine.care_tips import CareTip, CareTips, is_left_out, similar_tips, tips_by_agreement
@@ -689,6 +690,10 @@ class Answer:
     ingredient: str | None = None
     ingredient_note: str | None = None
     title: str = ""  # the answer's title, as shown ("Top picks: salicylic acid products")
+    # What the answer did with the words that define the product the request names (E5, 1 Dec 2026, Noemi's rule: "I'm
+    # meaning exactly leather wallet"), in one line under the title ("All three picks are leather."); None when the
+    # request names none (engine/wishes.py; PROPOSED wording).
+    wish_note: str | None = None
 
 
 def answer_to_dict(answer: Answer) -> dict:
@@ -792,9 +797,19 @@ def write_answer(ranking: RankingResult, bodies: Mapping[str, str], product_type
     check.given_away = _given_away(ranking, bodies, needs)  # 5 Nov 2026, part 4
     check.hidden_needs = said.hidden
     said = dataclasses.replace(said, given_away=check.given_away)
+    # Noemi's rule of 1 Dec 2026 (E5): a product that doesn't match the words defining the one the request names (a
+    # material, a form, a size, a power: engine/wishes.py) is no pick and no item, and nothing comes in its place but
+    # the next matching one; fewer than 3 then reads more (needs_more_threads). Its name, its links and its maker's page
+    # say what it is, never Reddit.
+    wished = wish_rules.request_wishes(request, product_type)
+    evidence = _WishEvidence(prices, pages, ranges, models, leading, product_notes,
+                             _facts_confirmed(ranking, asks, product_type) if wished else {})
+    unwished = {p.key for p in ranking.products if wished and not wish_rules.matches(wished, *evidence(p.key, p.name))}
     for product in ranking.qualifying:
         if len(picks) == PICKS_SHOWN:
             break
+        if product.key in unwished:
+            continue
         quotes = _pick_quotes(product, check, asks, needs, product_type)
         if len(quotes) >= MIN_QUOTES_PER_PICK:
             price = shown_price(prices.get(product.key), region)
@@ -814,8 +829,8 @@ def write_answer(ranking: RankingResult, bodies: Mapping[str, str], product_type
             _with_page(picks[-1], pages.get(product.key))
     # A product the upvote rule lifted (14 Oct 2026) may be an item and a pick shown: then it is a pick only.
     shown_picks = {pick.product_key for pick in picks}
-    worth = _worth_items(ranking, check, prices, cautions, summaries, set(worth_left_out) | shown_picks, asks, needs,
-                         product_type, said, region)
+    worth = _worth_items(ranking, check, prices, cautions, summaries, set(worth_left_out) | shown_picks | unwished,
+                         asks, needs, product_type, said, region)
     for item in worth:
         item.form = forms.get(item.product_key)
         item.range = shown_range(ranges.get(item.product_key))
@@ -839,6 +854,8 @@ def write_answer(ranking: RankingResult, bodies: Mapping[str, str], product_type
                          forms_asked, needs, _picks_names(ranking, picks),
                          _Once(lambda: _lines_products(ranking, [*picks, *worth], product_type)),
                          other_types_threads=other_types_threads, also_shown=_picks_names(ranking, worth))
+    if wished:  # a "Look for" line shows only what matches the wishes, by its own words (E5)
+        look_for = [line for line in look_for if line.advice != LOOK_FOR or wish_rules.line_matches(wished, line.kind)]
     care_note = _care_note([care.get(pick.product_key) for pick in picks], picks, check)
     # Shown thanks to a comment standing out in its thread (14 Oct 2026): the messages and the note say how.
     standing_out = {p.key for p in ranking.products if p.by_standout}
@@ -869,8 +886,71 @@ def write_answer(ranking: RankingResult, bodies: Mapping[str, str], product_type
                     if worth else None),
         ingredient=ingredient,
         ingredient_note=_ingredient_note(product_type, ingredient, forms_asked),
-        title=answer_title(product_type, ingredient),
+        title=answer_title(wish_rules.wished_name(product_type, wished) if wished and product_type else product_type,
+                           ingredient),
+        wish_note=_wish_note(wished, product_type, picks, evidence),
     )
+
+
+class _WishEvidence:
+    """What says what a product is, for the wishes' check (E5, 1 Dec 2026): (names, links, notes) by its key. Its names
+    as shown and sold (its own, its most named model, its leading model, its price entry's), the links an answer shows
+    for it or its leading model (price, page, picture, range), and its maker's researched words (the page's note and
+    other names, its brand line's names, its checked notes) and the facts its entry confirms. Never a commenter's
+    words."""
+
+    def __init__(self, prices, pages, ranges, models, leading, product_notes, facts=None):
+        self.prices, self.pages, self.ranges = prices or {}, pages or {}, ranges or {}
+        self.models, self.leading, self.product_notes = models or {}, leading or {}, product_notes or {}
+        self.facts = facts or {}
+
+    def __call__(self, key: str, name: str) -> tuple[list[str], list[str], list[str], frozenset[str]]:
+        names, links, notes = [name, self.models.get(key)], [], list(self.product_notes.get(key, []))
+        keys = [key]
+        lead = self.leading.get(key)
+        if lead is not None:
+            names.append(lead.product.name)
+            keys.append(lead.product.key)
+        for each in keys:
+            check = self.prices.get(each)
+            for price in (check.price, check.availability) if check is not None else ():
+                if price is not None:
+                    names.append(price.product)
+                    links.append(price.url)
+            page = self.pages.get(each)
+            if page is not None:
+                names.append(page.product)
+                links += [page.page, page.image, page.image_page]
+                notes += [page.note, *page.also_called]
+        line = self.ranges.get(key)
+        if line is not None:
+            links += [line.range_page, line.from_price_url]
+            notes += [line.brand, *line.also_called]
+        return ([n for n in names if n], [link for link in links if link], [n for n in notes if n],
+                self.facts.get(key, frozenset()))
+
+
+def _facts_confirmed(ranking: RankingResult, asks: tuple[str, ...],
+                     product_type: str | None) -> dict[str, frozenset[str]]:
+    """{product key: the researched facts its entry (or the name it is shown under) confirms for the request}: the
+    request's hard facts (config.PRODUCT_FACT_RULES that its asks name, for a type that has them: "pfas_free" for "non
+    toxic frying pan") for each product the pipeline left none of them unconfirmed (ProductScore.unconfirmed; a fact
+    that clashes left it out before, engine.pipeline._suited_to_request)."""
+    allowed = config.PRODUCT_FACTS_BY_TYPE.get(product_type or "", ())
+    hard = frozenset(rule["fact"] for rule in config.PRODUCT_FACT_RULES.values()
+                     if rule["hard"] and rule.get("confirm", True) and set(rule["asks"]) & set(asks)
+                     and rule["fact"] in allowed
+                     and ("confirm_types" not in rule or product_type in rule["confirm_types"]))
+    return {p.key: hard for p in ranking.products if p.unconfirmed == 0} if hard else {}
+
+
+def _wish_note(wished, product_type: str | None, picks: list, evidence: _WishEvidence) -> str | None:
+    """The answer's one line about its wishes (wish_rules.wish_note), counting the picks shown that confirm each."""
+    if not wished or not product_type:
+        return None
+    confirmed = {wish.name: sum(wish_rules.judge(wish, *evidence(pick.product_key, pick.name)) is True
+                                for pick in picks) for wish in wished}
+    return wish_rules.wish_note(wished, plural(product_type), len(picks), confirmed)
 
 
 def _named_above(name: str, shown: Iterable[str], category: str, product_type: str | None) -> bool:
@@ -4273,6 +4353,8 @@ def render_markdown(answer: Answer) -> str:
     lines = [f"# {title}", ""]
     if answer.ingredient_note:
         lines += [answer.ingredient_note, ""]
+    if answer.wish_note:
+        lines += [answer.wish_note, ""]
     if answer.message:
         lines += [answer.message, ""]
     for pick in answer.picks:
