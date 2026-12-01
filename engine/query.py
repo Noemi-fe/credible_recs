@@ -1584,11 +1584,14 @@ def _stretch(lowered: str, start: int) -> tuple[int, int]:
 
 # Where something comes from, or where to buy it (the re-review of 1 Dec 2026, items 3 and 8): a product named after
 # "from" is never the one asked for ("a sleep mask that blocks blue light from my phone", "vitamin c tablets from
-# boots", "a moisturiser from boots"), and in "from X to Y" Y is ("upgrading from my old macbook to a new laptop").
+# boots", "a moisturiser from boots"), and in "from X to Y" Y is ("upgrading from my old macbook to a new laptop"),
+# though X is when Y is only "a new one" ("upgrade from my old tablet to a new one").
 # Read by classify only: to the needs (engine.needs) a brand after "from" is still the brand to buy. Chosen by Claude,
 # reported to Noemi.
 _FROM = re.compile(r"\bfrom\s+(?:(?:my|our|your|his|her|their|a|an|the)\s+)?")
 _FROM_TO = re.compile(r"\bto\s+(?:(?:my|our|your|his|her|their|a|an|the)\s+)?")
+_ONE_AGAIN = re.compile(r"(?:(?:new|newer|better|bigger|smaller|cheaper|faster|different|another|nicer|decent)\s+){0,2}"
+                        r"ones?\b")
 
 
 def _from_ranges(lowered: str) -> tuple[list[tuple[int, int]], set[int]]:
@@ -1599,6 +1602,8 @@ def _from_ranges(lowered: str) -> tuple[list[tuple[int, int]], set[int]]:
         start, end = _stretch(lowered, m.end())
         stop = _CLAUSE_BREAK.search(lowered, start)
         to = _FROM_TO.search(lowered, start, stop.start() if stop else len(lowered))
+        if to and _ONE_AGAIN.match(lowered, to.end()):
+            continue
         if to:
             onto.add(to.end())
             end = min(end, to.start())

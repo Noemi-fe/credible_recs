@@ -863,6 +863,9 @@ def test_a_mask_whose_own_phrase_protects_or_treats_gets_a_question_or_the_polit
     ("Sleep mask: blocks blue light from my phone", "sleep mask"),
     ("a moisturiser from boots", "moisturiser"), ("a cheap kettle from argos", "electric kettle"),
     ("upgrading from my old macbook air to a new laptop", "laptop"),  # and in "from X to Y", Y is
+    # unless Y is only "a new one" (Claude's sweep for item 8: a question since 64d9ac7, a tablet on main)
+    ("upgrade from my old tablet to a new one", "tablet"),
+    ("moving from my old kettle to a better one", "electric kettle"),
 ])
 def test_a_product_named_after_from_is_never_the_one_asked_for(text, product_type):
     assert routed(text)[2] == product_type
