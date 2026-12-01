@@ -2729,3 +2729,10 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   now tells the two apart (Bucket.lookup, then that version read), and save_bright_data_memory never writes over the
   bucket's when it couldn't be read, and says so. Three tests in engine/tests/test_precheck_bright_data_memory.py, all
   failing before the fix. The whole suite under the heavy lock: 7,586 passed and 4 failed (the same four as above).
+- 1 Dec 2026 (Claude, the orchestrator): eval/run_eval.py now imports the engine of its own checkout, as eval/everyday.py,
+  eval/latency.py and eval/end_state.py already did. Python puts a script's folder first on its path, and the venv holds
+  an editable install of the main checkout, so run in a worktree it had measured the main checkout's engine and written
+  main's eval/metrics.json (how WS-1's run of 30 Nov dirtied it). So the 80/20 builders' "run_eval no regression" checks
+  on their branches measured main, not their changes. The first deploy's gates of 1 Dec are not affected: they ran on
+  main, at the commit being deployed (0837f29), whose library was the frozen copy byte for byte. A new test,
+  engine/tests/test_eval_scripts_use_their_checkout.py, keeps every eval tool on its own checkout.
