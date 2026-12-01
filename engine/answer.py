@@ -888,7 +888,7 @@ def write_answer(ranking: RankingResult, bodies: Mapping[str, str], product_type
         ingredient_note=_ingredient_note(product_type, ingredient, forms_asked),
         title=answer_title(wish_rules.wished_name(product_type, wished) if wished and product_type else product_type,
                            ingredient),
-        wish_note=_wish_note(wished, product_type, picks, evidence),
+        wish_note=_wish_note(wished, product_type, picks, evidence, len(worth)),
     )
 
 
@@ -944,13 +944,14 @@ def _facts_confirmed(ranking: RankingResult, asks: tuple[str, ...],
     return {p.key: hard for p in ranking.products if p.unconfirmed == 0} if hard else {}
 
 
-def _wish_note(wished, product_type: str | None, picks: list, evidence: _WishEvidence) -> str | None:
-    """The answer's one line about its wishes (wish_rules.wish_note), counting the picks shown that confirm each."""
+def _wish_note(wished, product_type: str | None, picks: list, evidence: _WishEvidence, items: int = 0) -> str | None:
+    """The answer's one line about its wishes (wish_rules.wish_note), counting the picks shown that confirm each and
+    the "Also worth a look" items shown (`items`, all matching)."""
     if not wished or not product_type:
         return None
     confirmed = {wish.name: sum(wish_rules.judge(wish, *evidence(pick.product_key, pick.name)) is True
                                 for pick in picks) for wish in wished}
-    return wish_rules.wish_note(wished, plural(product_type), len(picks), confirmed)
+    return wish_rules.wish_note(wished, plural(product_type), len(picks), confirmed, items)
 
 
 def _named_above(name: str, shown: Iterable[str], category: str, product_type: str | None) -> bool:

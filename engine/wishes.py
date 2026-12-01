@@ -451,6 +451,8 @@ def line_matches(wishes: Iterable[Wish], line: str) -> bool:
 # --- What the answer says (PROPOSED wording, CP/e5/visible-changes.md) ---
 
 WISH_NONE = "None of the {products} we’ve read about so far is confirmed as {wishes}, so none is shown."
+# With matching "Also worth a look" items but no pick (E5b, 1 Dec 2026; PROPOSED): never "none is confirmed".
+WISH_NONE_PICKED = "None of the {wished} we’ve read about so far has enough evidence to be a pick yet."
 WISH_ARE = {1: "The pick is {wishes}.", 2: "Both picks are {wishes}.", 3: "All three picks are {wishes}."}
 WISH_MEANING_MET = {1: "The pick meets that.", 2: "Both picks meet that.", 3: "All three picks meet that."}
 WISH_PART = {1: "It comes with {part}.", 2: "Both come with {part}.", 3: "All three come with {part}."}
@@ -468,9 +470,11 @@ def said_back(wishes: Iterable[Wish]) -> list[Wish]:
     return [wish for wish in wishes if not wish.inherent]
 
 
-def wish_note(wishes: Iterable[Wish], products: str, picks: int, confirmed: Mapping[str, int]) -> str | None:
+def wish_note(wishes: Iterable[Wish], products: str, picks: int, confirmed: Mapping[str, int],
+              items: int = 0) -> str | None:
     """The one line saying what an answer did with its wishes; None when it has none to say back. `products` is the
-    product type's plural, `picks` how many picks are shown, `confirmed` how many of them confirm each wish."""
+    product type's plural, `picks` how many picks are shown, `confirmed` how many of them confirm each wish, `items`
+    how many "Also worth a look" items are shown (each matches the wishes, or it wouldn't be)."""
     wishes = said_back(wishes)
     if not wishes:
         return None
@@ -478,6 +482,8 @@ def wish_note(wishes: Iterable[Wish], products: str, picks: int, confirmed: Mapp
     if picks == 0:
         if not defining:
             return None
+        if items:  # "None of the leather wallets we've read about so far has enough evidence to be a pick yet."
+            return WISH_NONE_PICKED.format(wished=" ".join([w.adjective for w in defining] + [products]))
         return WISH_NONE.format(products=products, wishes=_joined([w.adjective for w in defining]))
     n = min(picks, 3)
     are = [w.adjective for w in wishes if w.group in (MATERIAL, FORM)

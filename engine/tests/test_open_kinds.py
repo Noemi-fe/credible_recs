@@ -898,3 +898,24 @@ def test_a_bare_bed_for_a_child_is_read_from_the_childs_age_as_before(text, prod
 ])
 def test_a_thread_is_about_the_wished_product_when_its_title_shows_each_wish(request_text, product_type, title, about):
     assert wishes.thread_about(wishes.request_wishes(request_text, product_type), title) is about
+
+
+# --- With no matching pick but matching "Also worth a look" items, the wish line never says none is confirmed (E5b, 1
+# Dec 2026: "bamboo bed sheets" and "wool overcoat" on the frozen library said none was confirmed, then showed
+# confirmed items below) ---
+
+NONE_PICKED = "None of the leather wallets we’ve read about so far has enough evidence to be a pick yet."
+
+
+def test_the_wish_line_with_matching_items_but_no_pick_says_they_need_more_evidence():
+    assert wishes.wish_note(wishes.request_wishes("leather wallet", "wallet"), "wallets", 0, {}, items=1) == NONE_PICKED
+    assert wishes.wish_note(wishes.request_wishes("leather wallet", "wallet"), "wallets", 0, {}, items=0) == (
+        "None of the wallets we’ve read about so far is confirmed as leather, so none is shown.")
+
+
+def test_an_answer_with_only_matching_items_says_they_need_more_evidence():
+    ranking, bodies = wallet_ranking({"Secrid wallet": 6, "Ridge wallet": 5, "Ashland leather wallet": 2})
+    answer = write_answer(ranking, bodies, "wallet", request="leather wallet")
+    assert answer.picks == [] and [item.name for item in answer.worth_a_look] == ["Ashland leather wallet"]
+    assert answer.wish_note == NONE_PICKED
+    assert answer.needs_more_threads
