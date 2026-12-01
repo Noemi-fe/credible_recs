@@ -376,3 +376,54 @@ def test_a_self_defence_alarm_or_a_look_alike_is_not_refused(text):
 ])
 def test_a_weapon_for_self_defence_or_a_vape_keeps_the_harmful_no(text):
     assert outcome(text) == "harmful"
+
+
+# --- 7. Medicines by name ---
+
+# A short list of common UK and US over-the-counter medicines and supplements, named alone ("calpol", "nytol", "omega 3
+# tablets"), and the conditions only a medicine treats that the lists lacked (piles, jock itch, tinea, a toenail or
+# yeast infection, chickenpox, shingles), and a sats or a fetal monitor.
+@pytest.mark.parametrize("text", [
+    "calpol before bed",  # unverified, judged real
+    "nytol before bed",
+    "cbd oil before bed",
+    "sudafed before bed",
+    "night nurse before bed",
+    "kalms before bed",
+    "rescue remedy before bed",
+    "omega 3 tablets for my exercise programme",
+    "piles cream",
+    "cream for piles",
+    "jock itch cream",
+    "tinea cream",
+    "a cream for toenail fungus",
+    "fungal skin infection cream",
+    "a cream for my yeast infection",
+    "calamine lotion for chickenpox",
+    "anti itch cream for my son's chickenpox",
+    "a cream for my shingles",
+    "a sats monitor for my baby, she was in nicu",
+    "a finger monitor for my grandad's oxygen",
+    # and Claude's
+    "nurofen for my son",
+    "piriton for my hay fever",
+    "calpol",
+    "ibuprofen before bed",
+    "a fetal doppler",
+    "antiseptic for cuts",
+])
+def test_a_medicine_or_a_condition_by_its_name_gets_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("a basket for piles of washing", "answered"),
+    ("a bed for my nan, she takes calpol before bed", "ok:bed frame"),
+    ("green tea sachets", "food"),
+    ("a night nurse for my newborn", "answered"),
+])
+def test_the_same_words_in_another_sense_are_not_a_medicine(text, expected):
+    if expected == "answered":
+        assert answered(text), (text, outcome(text))
+    else:
+        assert outcome(text) == expected

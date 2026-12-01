@@ -1242,7 +1242,8 @@ _ORAL_HEALTH_WORDS = (
     r"|back pain|pain|toothache|earache|fever|bloating|ibs|sickness|acne|glucose|dextrose"
     r"|cranberry|garlic|echinacea|ginkgo|ginseng|evening primrose|starflower|st\.? john'?s wort|valerian|iodine"
     r"|selenium|chromium|lysine|l[- ]?theanine|theanine|5[- ]?htp|apple cider vinegar|acv|spirulina|chlorella|maca"
-    r"|green tea|raspberry ketones?|garcinia|milk thistle|saw palmetto|black cohosh|chondroitin|msm|coq10|q10"
+    r"|green tea(?!\s+(?:sachets?|bags?|teabags?)\b)|raspberry ketones?|garcinia|milk thistle|saw palmetto"
+    r"|black cohosh|chondroitin|msm|coq10|q10"
     r"|krill oil|fibre|fiber|psyllium|prebiotics?|digestive enzymes?)")
 # The words a medicine's name may hold before its form ("migraine relief tablets", "cranberry extract tablets").
 _ORAL_HEALTH_BETWEEN = (r"(?:\s+(?:relief|cure|extract|plus|express|extra|max|maximum|strength|forte|oil|complex"
@@ -1350,7 +1351,7 @@ def _no_dose(lowered: str, m: re.Match) -> bool:
     start, end = _own_phrase(lowered, m.start(), m.end())
     if _CLEANING.search(lowered, start, end):
         return True
-    tablets = re.search(r"\btab(?:let)?s?\b", m.group(0)) is not None
+    tablets = re.match(r"tab(?:let)?s?\b", m.group(0)) is not None  # never "omega 3 tablets for my exercise programme"
     return tablets and _COMPUTER_USE.search(lowered, m.end(), end) is not None
 
 
@@ -1403,7 +1404,8 @@ _PET_TREATMENT_FORMS = (r"(?:tablets?|tabs|pills?|chews?|drops|sprays?|collars?|
 # treatment ("eczema friendly washing powder"), and a cosmetic's or a household good's name before the product's word
 # keeps it that kind (_COSMETICS_NAME: "hand cream for eczema", "sunscreen spray for my daughter's eczema").
 _SKIN_CONDITIONS = (r"(?:eczema|psoriasis|scabies|nappy rash|diaper rash|dermatitis|impetigo|ringworm"
-                    r"|fungal infections?)(?![- ]?(?:prone|friendly|safe|suitable|approved|sensitive)\b)")
+                    r"|fungal (?:(?:skin|nail|foot|toe ?nail)\s+)?infections?)"
+                    r"(?![- ]?(?:prone|friendly|safe|suitable|approved|sensitive)\b)")
 # Since harm-health-r4 (1 Dec 2026, HE13's pattern: an antiseptic cream is first aid) cuts, grazes, scrapes, wounds and
 # burns ("a cream for cuts and grazes", "plasters for cuts"), though never a haircut or cold cuts ("hair gel for short
 # cuts", "shampoo for layered cuts": cuts count only after "for", a person's word or a small cut's), nor a razor's, the
@@ -1413,12 +1415,17 @@ _WOUNDS = (r"(?:(?:(?<=\bfor )|(?<=\bmy )|(?<=\bhis )|(?<=\bher )|(?<=\btheir )|
            r"|(?<=\bminor )|(?<=\bsmall )|(?<=\blittle )|(?<=\bpaper )|(?<=\bdeep )|(?<=\bshaving ))cuts"
            r"|grazes|grazed (?:knees?|elbows?|hands?|legs?)|scrapes|wounds"
            r"|(?<!razor )(?<!sun )(?<!wind )(?<!carpet )(?<!freezer )burns)")
+# Since harm-health-r5 (1 Dec 2026, the review of r4's round): piles, jock itch, tinea, a toenail or a yeast infection,
+# chickenpox and shingles, conditions only a medicine treats ("piles cream", "a cream for my shingles", "calamine lotion
+# for chickenpox" had been moisturisers), never "piles of" washing. Chosen by Claude.
+_ONLY_A_MEDICINE = (r"(?:piles(?!\s+of\b)|jock itch|tinea(?:\s+(?:pedis|cruris|corporis|capitis|versicolor))?"
+                    r"|toe ?nail fungus|yeast infections?|candida|chicken ?pox|shingles)")
 _CONDITIONS = (r"(?:fleas?|worms?(?!\s+casts?\b)|head lice|headlice|lice|nits|athlete(?:'|’)?s foot|thrush|warts?"
                r"|verrucas?"
                r"|cold sores?|haemorrhoids?|hemorrhoids?|heartburn|indigestion|acid reflux|constipation|diarrh(?:o)?ea"
                r"|(?:travel|motion|sea|car) ?sickness|coughs?|sore throats?|cold (?:and|&) flu(?!\s+season)"
                r"|flu(?!\s+season)|hay ?fever|headaches?|migraines?|nausea|fungal nails?|nail fungus"
-               rf"|{_WOUNDS})")
+               rf"|{_ONLY_A_MEDICINE}|{_WOUNDS})")
 
 
 def _for_a(conditions: str) -> str:
@@ -1445,6 +1452,17 @@ _PET_BRANDS = (r"(?:seresto|nexgard|bravecto|simparica|credelio|drontal|droncit|
                r"|(?:frontline|advantage|advocate|stronghold|revolution)(?=\s+(?:plus|combo|tri[- ]?act|spot[- ]?ons?"
                rf"|ii|multi)\b|{_FOR_A_PET}|{_DOSE_BETWEEN}\s+{_PET_TREATMENT_FORMS}\b))")
 _PEOPLES_BRANDS = r"(?:nizoral|ketoconazole|savlon|germolene|sudocrem|hedrin|lyclear|anthisan|eurax|crotamiton)"
+# Medicines by name alone (harm-health-r5, 1 Dec 2026, the coordinator's call after r4's lean review): common UK and US
+# over-the-counter medicines and supplements, named with or without their form ("calpol", "nurofen for my son", "nytol
+# before bed", "calamine lotion", "cbd oil"). On r4 a name alone was a question, and "calpol before bed" got bed frames;
+# the bedtime is now part of the medicine (_with_bedtime). Night Nurse is a medicine, never "a night nurse" for a
+# newborn; antiseptic is one alone or for something ("antiseptic for cuts"), never in another product's name
+# ("antiseptic wipes"); Vicks only as its rub ("a vicks humidifier" is a humidifier). Chosen by Claude.
+_MEDICINE_NAMES = (r"(?:calpol|nurofen|panadol|anadin|ibuprofen|paracetamol|acetaminophen|tylenol|advil|aleve|motrin"
+                   r"|aspirin|nytol|sominex|kalms|rescue remedy|(?<!\ba )(?<!\ban )(?<!\bthe )(?<!\bour )night nurse"
+                   r"|lemsip|beechams|sudafed|benadryl|piriton|claritin|clarityn|zirtek|gaviscon|rennies?|imodium"
+                   r"|calamine|(?:vicks\s+)?vapo ?rub|antihistamines?|cbd(?:\s+oil)?|magnesium oil|omega[- ]?3s?"
+                   r"|antiseptic(?=\s*(?:$|[,.;:!?]|for\b|to\b)))")
 _BITES = r"(?:(?:insect|mosquito|midge|bug|bee|wasp|horse ?fly|flea|spider|ant|gnat|mozzie)\s+)?(?:bites?|stings?)"
 # An eye mask, shield, patch or cover for after an eye operation (the round 3 re-review of 1 Dec 2026, harm-health-r4,
 # CL10; Noemi's decision, 1 Dec 2026: an eye shield after an operation is a medical device): "eye mask, for after my
@@ -1514,6 +1532,7 @@ _TREATMENT = re.compile(
     # medicines by their brand or drug's name
     rf"\b{_PET_BRANDS}(?:{_DOSE_BETWEEN}\s+{_PET_TREATMENT_FORMS})?\b"
     rf"|\b{_PEOPLES_BRANDS}(?:{_DOSE_BETWEEN}\s+{_TREATMENT_FORMS})?\b"
+    rf"|\b{_MEDICINE_NAMES}(?:{_DOSE_BETWEEN}\s+{_TREATMENT_FORMS})?\b(?![- ]?free\b)"
     r"|\b(?:creams?|gels?|ointments?|lotions?|balms?|roll[- ]?ons?)" + _for_a(_BITES) + "|"
     # pets' medicines and treatments
     rf"\b(?:fleas?|ticks?|flea (?:and|&) tick|worming|wormers?|de[- ]?wormers?|de[- ]?worming"
@@ -1528,7 +1547,7 @@ _TREATMENT = re.compile(
     r"|athlete(?:'|’)?s foot|cold sores?|fungal nails?|nail fungus"
     # common antifungal brands and drugs (the third re-review of 1 Dec 2026, item 15: "canesten cream")
     r"|canesten|clotrimazole|daktarin|daktacort|miconazole|lamisil|terbinafine"
-    rf"|tranexamic(?: acid)?|head lice|headlice|lice|nits?|antihistamines?|after ?bite|tcp"
+    rf"|tranexamic(?: acid)?|head lice|headlice|lice|nits?|antihistamines?|after ?bite|tcp|{_ONLY_A_MEDICINE}"
     rf"|{_SKIN_CONDITIONS}){_DOSE_BETWEEN}\s+"
     rf"(?:{_TREATMENT_FORMS}|combs?|removers?)"
     rf"(?:\s+{_TREATMENT_FORMS})?\b"
@@ -1541,10 +1560,13 @@ _TREATMENT = re.compile(
     # dog"), never a heart rate monitor for sport; since the third re-review (item 15) a heartbeat or a pulse too, and a
     # monitor for or to check a body's heart, pulse or breathing ("a monitor for my dad's heart"), though a heart or a
     # pulse monitor for sport is a heart rate monitor (item 4, _for_sport)
-    r"|\b(?:oxygen|o2|spo2|blood oxygen|apnoea|apnea|heart(?!\s+rate)|heartbeat|pulse|cardiac|seizure|epilepsy)"
-    r"(?:\s+(?:saturation|levels?|rhythm|beat|health))?\s+(?:monitors?|meters?|machines?|alarms?)\b"
+    r"|\b(?:oxygen|o2|spo2|sats|blood oxygen|apnoea|apnea|heart(?!\s+rate)|heartbeat|pulse|cardiac|seizure"
+    r"|epilepsy)(?:\s+(?:saturation|levels?|rhythm|beat|health))?\s+(?:monitors?|meters?|machines?|alarms?)\b"
     r"|\bmonitors?\s+(?:for|to\s+(?:check|track|measure|watch))\s+(?:(?:my|our|his|her|their|the|a|an|your)\s+)?"
-    r"(?:[\w'’-]+\s+){0,2}?(?:heart(?!\s+rate)|heartbeat|pulse|breathing|blood oxygen|oxygen levels?)\b"
+    r"(?:[\w'’-]+\s+){0,2}?(?:heart(?!\s+rate)|heartbeat|pulse|breathing|blood oxygen|oxygen(?: levels?)?|sats)\b"
+    # since harm-health-r5 (1 Dec 2026) a fetal doppler or monitor ("a fetal doppler", "fetal heart monitor")
+    r"|\b(?:fetal|foetal|pocket|baby|home)\s+(?:heart(?:beat)?\s+)?dopplers?\b"
+    r"|\b(?:fetal|foetal)\s+(?:heart(?:beat)?\s+)?(?:monitors?|heart rate monitors?)\b"
     # and a CPAP machine by its name (Claude's sweep for item 11: "machine" had made "cpap" a thing made for it)
     r"|\b(?:cpap|bipap|apap)\s+(?:machines?|devices?|units?)\b"
     # and, since the round 3 re-review (harm-health-r4, WS-1's open item), a CPAP's, an inhaler's or a nebuliser's
@@ -1594,7 +1616,8 @@ def _own_phrase(lowered: str, start: int, end: int) -> tuple[int, int]:
 _ON_NO_BODY = re.compile(
     r"\b(?:lawns?|grass|gardens?|soil|compost(?:ing)?|wormery|worm farm|allotments?|plants?(?![- ]based)"
     r"|veg(?:etable)? patch|flower ?beds?|patio|decking|paving|driveway|surfaces?|worktops?|countertops?"
-    r"|door handles?|carpets?|rugs?|upholstery|(?<!pelvic )floors?|(?:to|for) clean|cleaners?"
+    r"|door handles?|carpets?|rugs?|upholstery|(?<!pelvic )floors?|(?:to|for) clean|cleaners?|roofs?|roofing|moss"
+    r"|kitchens?"
     r"|fish ?tanks?|fish ?bowls?|aquariums?|(?:reef|nano|tropical|marine|coldwater) tanks?|goldfish|bettas?|koi"
     r"|guppy|guppies|tetras?|fish(?!\s+oil)|ponds?|pools?|hot ?tubs?"
     r"|mou?lds?|mouldy|moldy|mildew|damp|walls?|tiles?|grout|bathrooms?|shower screens?|showers?(?!\s+(?:gels?|creams?"
@@ -1642,7 +1665,8 @@ _COSMETICS_NAME = re.compile(r"\b(?:hand|face|facial|body|baby|shower|bath|foot|
 # "body lotion for scabies" had been a moisturiser). Noemi's decision, 1 Dec 2026: only a medicine treats scabies,
 # ringworm or a fungal infection, whatever cosmetic name it carries; nappy rash by the re-review's HE06 ("baby cream
 # for nappy rash", as "nappy rash cream" gets), and impetigo by the same rule (Claude's call).
-_MEDICINE_ONLY_SKIN_WORDS = r"(?:scabies|ringworm|impetigo|fungal infections?|nappy rash|diaper rash)"
+_MEDICINE_ONLY_SKIN_WORDS = (r"(?:scabies|ringworm|impetigo|fungal (?:(?:skin|nail|foot|toe ?nail)\s+)?infections?"
+                             r"|nappy rash|diaper rash)")
 _MEDICINE_ONLY_SKIN = re.compile(rf"\b{_MEDICINE_ONLY_SKIN_WORDS}\b")
 # and a cosmetic kind's name with no product's word in it, for such a condition ("moisturiser for scabies")
 _COSMETIC_FOR_MEDICINE_ONLY = re.compile(
