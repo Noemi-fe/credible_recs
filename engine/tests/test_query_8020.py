@@ -1823,6 +1823,19 @@ def test_a_kids_bike_is_a_bicycle_unless_an_age_says_a_balance_bike(text, produc
 def test_a_childs_age_with_a_half_year_or_after_aged_is_read(text, product_type):
     assert routed(text)[:3:2] == ("ok", product_type)
 
+# The shop a product comes from is never what it is for: "from <shop>" is read past (the third re-review of 1 Dec 2026,
+# item 14: "a bike from decathlon for my 3 year old" was a bicycle on every version)
+@pytest.mark.parametrize("text, product_type", [
+    ("a bike from decathlon for my 3 year old", "balance bike"), ("a bed from ikea for my labrador", "dog bed"),
+    ("a coat from john lewis for my dog", "dog coat"), ("a harness from amazon for my puppy", "dog harness"),
+])
+def test_a_shop_before_an_owner_is_read_past(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
+
+def test_a_pets_tablets_from_a_shop_get_the_polite_no():
+    assert parse_query("tablets from boots for my dog", model=None).message == HEALTH_MESSAGE
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [

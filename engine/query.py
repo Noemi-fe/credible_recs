@@ -1628,8 +1628,8 @@ def _bare_tablet(aside: str, named: list[tuple[int, int, ProductType]]) -> str |
     if not tablets or any(not re.fullmatch(r"tablets?", aside[start:end]) for start, end in tablets):
         return None  # "samsung tablet", "ipad"
     start = tablets[0][0]
-    whose = _REVERSED.match(aside, start)
-    if whose and any(owner in _ANIMAL_OWNERS for owner in _whose(aside, whose)):
+    whose = _REVERSED.match(_past_shops(aside), start)  # "tablets from boots for my dog"
+    if whose and any(owner in _ANIMAL_OWNERS for owner in _whose(_past_shops(aside), whose)):
         return "health"
     if whose and _TABLET_HOUSEHOLD.search(whose.group(3)):
         return "question"
@@ -2235,6 +2235,13 @@ def _in_context(match: tuple[int, int, ProductType], ranges: list[tuple[int, int
 # guitar at home" is a guitar amp, never the guitar. Chosen by Claude, reported to Noemi.
 _REVERSED = re.compile(r"\b([a-z][a-z'-]*?)(s?)\s+(?:for|to\s+(?:practi[sc]e|play))\s+"
                        r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?([a-z0-9'-]+(?:\s+[a-z0-9'-]+){0,2})")
+# The shop a product comes from, before "for", is never what it is for (the third re-review of 1 Dec 2026, item 14: "a
+# bike from decathlon for my 3 year old" is a balance bike): read past, as spaces, before X and its owner are read.
+_FROM_A_SHOP = re.compile(r"\s+from\s+(?:the\s+)?[a-z0-9'&.-]+(?:\s+[a-z0-9'&.-]+){0,2}?(?=\s+for\s)")
+
+
+def _past_shops(lowered: str) -> str:
+    return _FROM_A_SHOP.sub(lambda m: " " * len(m.group(0)), lowered)
 
 
 # Owners (30 Nov 2026, the 80/20 round, PLAN.md WS-1): in "X for my Y", an animal or a young child is who X is for, and
@@ -2507,6 +2514,7 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
     is photographed, never who X is for (_PHOTOGRAPHY): "a camera for cat photography" is no cat camera. Since its
     item 17 also "X to practise Y" and "X to play Y" (_REVERSED): "small amp to practise guitar" is a guitar amp."""
     photographed = _photographed(lowered)
+    lowered = _past_shops(lowered)
     for m in _REVERSED.finditer(lowered):
         thing, plural, others = m.group(1), m.group(2), m.group(3).split()
         head = []
@@ -2544,6 +2552,7 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
 def _animal_owner(lowered: str) -> bool:
     """Whether the request says what it asks for is for an animal, "X for my Y" (OWNER_NAMES); never one it photographs
     ("lens for photographing birds" is a camera lens: _PHOTOGRAPHY)."""
+    lowered = _past_shops(lowered)
     return not _photographed(lowered) and any(owner in _ANIMAL_OWNERS for m in _REVERSED.finditer(lowered)
                                                     for owner in _whose(lowered, m))
 
