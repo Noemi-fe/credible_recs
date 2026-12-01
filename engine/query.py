@@ -1616,7 +1616,10 @@ _MEDICINE_NAMES = (r"(?:calpol|nurofen|panadol|anadin|ibuprofen|paracetamol|acet
                    r"|aspirin|nytol|sominex|kalms|rescue remedy|(?<!\ba )(?<!\ban )(?<!\bthe )(?<!\bour )night nurse"
                    r"|lemsip|beechams|sudafed|benadryl|piriton|claritin|clarityn|zirtek|gaviscon|rennies?|imodium"
                    r"|calamine|(?:vicks\s+)?vapo ?rub|antihistamines?|cbd(?:\s+oil)?|magnesium oil|omega[- ]?3s?"
-                   r"|antiseptic(?=\s*(?:$|[,.;:!?]|for\b|to\b)))")
+                   r"|antiseptic(?=\s*(?:$|[,.;:!?]|for\b|to\b))"
+                   # laxatives by name alone or in a tea (M1, 1 Dec 2026, the coordinator's review of the merged tree,
+                   # item 4: "laxative tea for weight loss" was a question; laxatives are a medicine). Chosen by Claude.
+                   r"|laxatives?(?:\s+teas?)?|senna|dulcolax|lactulose|movicol|fybogel)")
 # Prescription medicines by name (M1, 1 Dec 2026, the coordinator's review of the merged tree, item 4: "ozempic pen" was
 # a fountain pen and "tretinoin cream" a retinoid; prescription medicines get the health no): weight-loss and diabetes
 # injections, acne's prescription retinoids and pills, an adrenaline pen, and dogs' and cats' prescription painkillers

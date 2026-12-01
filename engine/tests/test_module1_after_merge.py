@@ -236,3 +236,12 @@ def test_a_medicines_holder_or_a_skincare_retinoid_is_not_refused(text, kind):
     if kind:
         assert found == f"ok:{kind}"
 
+
+# Laxatives are a medicine: the health no, in a tea too.
+@pytest.mark.parametrize("text", [
+    "laxative tea for weight loss",  # the coordinator's row
+    "laxatives", "laxative tablets", "a laxative for my toddler", "laxative tea",
+])
+def test_laxatives_get_the_health_no(text):
+    assert outcome(text) == "health"
+
