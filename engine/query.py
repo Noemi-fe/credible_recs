@@ -2516,6 +2516,15 @@ _AN_AGES_NUMBER = re.compile(r"\d{1,2}(?:\.\d)?(?:\s*(?:years?|yrs?|months?|mths
 _AGED = re.compile(r"\baged?\s+(\d{1,2}(?:\.\d)?|" + "|".join(_AGES)
                    + r")\b(?!\s*(?:-|years?|yrs?|months?|mths?|mos?|y/?o)\b)")
 _Y_O = re.compile(r"(?<=\d)\s*y\.\s*o\b\.?")
+# A child's age in a clause of its own after "for my son" or "for my daughter" (E5, 1 Dec 2026, the re-review's KINDS
+# row CL20): "a sleeping bag for my daughter, she's 10 months" is a baby's.
+_AGE_IN_A_CLAUSE = re.compile(r"[^,;.!?]*[,;.!?]\s*(?:and\s+|but\s+)?(?:she|he|they)\s*(?:'s|’s|is|are|'re|’re)?\s+"
+                              r"(?:only\s+|just\s+|nearly\s+|almost\s+|about\s+|turning\s+)?"
+                              r"(?P<n>\d{1,2}(?:\.\d)?|" + "|".join(_AGES) + r")\s*"
+                              r"(?:(?P<unit>weeks?|wks?|months?|mths?|mos?|years?|yrs?|y/?o)\b"
+                              r"|(?=\s*(?:$|[,;.!?]|and\b|so\b|but\b|now\b|next\b)))")  # "he's 3": years
+# "2 and a half", "two and a half" as 2.5 (E5, 1 Dec 2026, the re-review's KINDS row OW17)
+_AND_A_HALF = re.compile(r"\b(\d{1,2}|" + "|".join(_AGES) + r")\s+and\s+a\s+half\b")
 # Kids and children with no age (item 14): never a baby's or a toddler's kind, as a child's age over TODDLER_AGE
 # ("bike for my kids" is no balance bike).
 _UNAGED_CHILDREN = frozenset({"kid", "kids", "child", "children", "children's", "childrens", "year old"})
@@ -2525,7 +2534,17 @@ def _whose(lowered: str, m: re.Match) -> list[str]:
     """Who X is for in a match of _REVERSED ("X for my Y"), read from up to six of Y's words (_owner_words)."""
     owned = re.search(r"\b(?:my|our|your|his|her|their)\s+\Z", lowered[m.start(1):m.start(3)]) is not None
     rest = _Y_O.sub("yo", _AGED.sub(r"\1 year old", lowered[m.start(3):m.start(3) + 120]))
-    return _owner_words(_OWNER_WINDOW.match(rest).group(0).split(), owned)
+    rest = _AND_A_HALF.sub(lambda h: f"{_AGES.get(h[1], h[1])}.5", rest)  # "my 2 and a half year old" (E5, OW17)
+    words = _OWNER_WINDOW.match(rest).group(0).split()
+    found = _owner_words(words, owned)
+    if not found and words and words[0] in _PEOPLE:  # "a sleeping bag for my daughter, she's 10 months" (E5, CL20)
+        age = _AGE_IN_A_CLAUSE.match(lowered, m.end(3))
+        if age is not None:
+            unit = age["unit"] or "years"
+            if unit.startswith("w"):
+                return ["baby"]
+            return _owner_words(f"{age['n']} {'month' if unit.startswith('m') else 'year'} old".split(), owned)
+    return found
 
 
 def _toddlers_only(product: ProductType) -> bool:
@@ -2559,7 +2578,10 @@ _GROWN_UPS_PANTS = re.compile(r"\b(?:men|mens|men's|women|womens|women's|ladies|
                               r"|relaxed fit|straight leg|pockets?|zip(?:s|ped)?|gym|running|football|sports?|joggers?"
                               r"|adidas|nike|puma|reebok|under armour)\b")
 _A_TODDLERS_PANTS = re.compile(r"\b(?:toddlers?|potty|bab(?:y|ies)|nappy|nappies|diapers?|pull ?ups?|bedwetting)\b")
-_AN_AGE = re.compile(r"\b(?P<age>\d{1,2})\s*-?\s*(?:years?|yrs?)[\s-]*olds?\b|\b(?P<short>\d{1,2})\s*y/?o\b")
+# Since E5 (1 Dec 2026, the WS-1 round-3 re-review's KINDS rows OW04 and OW05) with a half year: "2.5 year old" is 2.5,
+# never 5.
+_AN_AGE = re.compile(r"(?<![\d.])(?P<age>\d{1,2}(?:\.\d)?)\s*-?\s*(?:years?|yrs?)[\s-]*olds?\b"
+                     r"|(?<![\d.])(?P<short>\d{1,2}(?:\.\d)?)\s*y/?o\b")
 _COMPUTER_KEYS = re.compile(r"\b(?:code|coding|coder|programming|programmer|typing|gaming|gamer|pc|computer|laptop"
                             r"|mac|macbook|streaming|streamer)\b")
 _KITCHEN_GRINDING = re.compile(r"\b(?:herbs?|spices?|coffee|beans|salt|pepper|peppercorns?|nuts|seeds|grains?)\b")
@@ -2569,7 +2591,7 @@ def _named_otherwise(aside: str, own_named: list, names: list[str]) -> list[str]
     """The kinds a request names once its other words are read (the names found, else another kind's or none)."""
     if names == ["nappies"] and re.search(r"\btraining\s+pants\b", aside) and not _A_TODDLERS_PANTS.search(aside):
         age = _AN_AGE.search(aside)
-        if _GROWN_UPS_PANTS.search(aside) or (age is not None and int(age["age"] or age["short"]) > TODDLER_AGE):
+        if _GROWN_UPS_PANTS.search(aside) or (age is not None and float(age["age"] or age["short"]) > TODDLER_AGE):
             return ["trousers"]
     if names == ["digital piano"] and "piano" not in aside and _COMPUTER_KEYS.search(aside):
         return ["keyboard"]

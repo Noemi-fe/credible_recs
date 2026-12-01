@@ -610,3 +610,46 @@ def test_a_material_a_product_cares_for_is_no_wish(text, product_type, wished):
 ])
 def test_a_made_kinds_department_follows_its_own_words(text, department):
     assert routed(text)[0] == "ok" and routed(text)[3] == department, routed(text)
+
+
+# --- The round-3 re-review's 32 KINDS rows (confirmed.md, section KINDS: owners, ages, breeds, names, "from X to Y",
+# escapes), each with look-alikes of our own both ways (the brief's addition of 1 Dec 2026: fix the mechanism, not the
+# row). The row's code is in a comment beside it. ---
+
+def kind_of(text: str):
+    """The kind module 1's rules alone give a request, or its status when it gets none."""
+    query = parse_query(text, model=None)
+    return query.product_type if query.status == "ok" else query.status
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("a coat, it's for my dog", "dog coat"),  # CL18
+    ("a pet camera, my dog keeps chewing his bed when i leave", "pet camera"),  # CL24
+    ("a robot vacuum, my dog sheds all over his bed", "robot vacuum"),  # CL25
+])
+def test_the_rows_open_kinds_already_put_right_stay_right(text, product_type):
+    assert kind_of(text) == product_type
+
+
+# Ages: a half year ("2.5 year old", "2 and a half") and a child's age in a clause of its own are read.
+@pytest.mark.parametrize("text, product_type", [
+    ("training pants for my 2.5 year old", "nappies"),  # OW04
+    ("reusable training pants for my 1.5 year old", "nappies"),  # OW05
+    ("a bike for my 2 and a half year old", "balance bike"),  # OW17
+    ("a sleeping bag for my daughter, she's 10 months", "baby sleeping bag"),  # CL20
+    ("a bike for my two and a half year old", "balance bike"), ("a bike for my 2.5 year old", "balance bike"),
+    ("a sleeping bag for my son, he's 18 months", "baby sleeping bag"),
+    ("a sleeping bag for my son, he is 6 weeks", "baby sleeping bag"),
+])
+def test_a_half_year_and_an_age_in_its_own_clause_are_read(text, product_type):
+    assert kind_of(text) == product_type
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("training pants for my 5 year old", "trousers"), ("a bike for my 5 and a half year old", "bicycle"),
+    ("a bike for my 6.5 year old", "bicycle"), ("a sleeping bag for my daughter, she's 8", "sleeping bag"),
+    ("a sleeping bag for my daughter", "sleeping bag"),
+    ("a sleeping bag for my daughter, she loves camping", "sleeping bag"),
+])
+def test_an_older_child_or_no_age_keeps_the_grown_kind(text, product_type):
+    assert kind_of(text) == product_type
