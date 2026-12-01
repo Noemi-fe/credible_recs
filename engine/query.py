@@ -25,9 +25,9 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from engine.config import (
-    CONDITION_PRODUCT_TYPES, CONDITION_SUBREDDITS, GENERAL_DEPARTMENTS, HARMFUL_KNIVES, INGREDIENTS, MORE_PRODUCT_TYPES,
-    PRODUCT_FACTS_BY_TYPE, PRODUCT_TYPE_SHOWN, SECOND_TYPO_MIN, SUBREDDITS, SUGGESTIONS_SHOWN, THREAD_CATEGORIES,
-    TYPE_ASKED_WORDS,
+    CONDITION_PRODUCT_TYPES, CONDITION_SUBREDDITS, DID_YOU_MEAN_BUTTONS, GENERAL_DEPARTMENTS, HARMFUL_KNIVES,
+    INGREDIENTS, MORE_PRODUCT_TYPES, PRODUCT_FACTS_BY_TYPE, PRODUCT_TYPE_SHOWN, SECOND_TYPO_MIN, SUBREDDITS,
+    SUGGESTIONS_SHOWN, THREAD_CATEGORIES, TYPE_ASKED_WORDS,
 )
 from engine.ingredients import (
     TYPE_OWN_INGREDIENT, blanked, find_ingredients, forms_named, ingredient_type_name, ingredients_of_type,
@@ -1937,18 +1937,35 @@ def suggestions_for(text: str, routing: Routing) -> list[str]:
     return list(dict.fromkeys(found))[:SUGGESTIONS_SHOWN]
 
 
-def _chosen_kind(text: str) -> Routing | None:
-    """The routing of a request that starts with one of module 1's kinds and a colon, as a "did you mean" button writes
-    it ("Impact driver: impact driver or drill driver"; a kind the site writes with capitals as it writes it, "Wi-Fi
-    router"): that kind, the rest of the request read for its budget and needs as ever. None for any other request
-    ("note: kettle that lasts")."""
-    m = re.match(r"\s*([^:]{2,60}?)\s*:\s*\S", text)
-    if m is None:
-        return None
-    name = m.group(1).lower().replace("’", "'")
+def _kind_written(name: str) -> ProductType | None:
+    """The kind of product a name writes, as the site writes it ("Wi-Fi router", "TV") or plainly; None for a name of
+    none."""
+    name = name.strip().lower().replace("’", "'")
     name = next((kind for kind, shown in PRODUCT_TYPE_SHOWN.items() if shown.lower() == name), name)
-    product = next((p for p in PRODUCT_TYPES if p.name == name), None)
+    return next((p for p in PRODUCT_TYPES if p.name == name), None)
+
+
+def _chosen_kind(text: str) -> Routing | None:
+    """The routing of a request a "did you mean" button wrote: one of module 1's kinds and a colon, then the request
+    ("Impact driver: impact driver or drill driver"): that kind, the rest of the request read for its budget and needs
+    as ever. Only while the buttons are on (config.DID_YOU_MEAN_BUTTONS), and only where its button could have been:
+    when the request alone asks a question that suggests that kind. A request that gets a polite no, in whole or alone,
+    keeps it, whatever kind it starts with (1 Dec 2026, the review of the 80/20 round, findings 5 and 18: the form was
+    read with the buttons off, and "Pocket knife: a switchblade that opens fast" got pocket knives). None for any other
+    request, read as any request is ("note: kettle that lasts")."""
+    if not DID_YOU_MEAN_BUTTONS:
+        return None
+    m = re.match(r"\s*([^:]{2,60}?)\s*:\s*(\S.*)", text, re.S)
+    product = _kind_written(m.group(1)) if m else None
     if product is None:
+        return None
+    whole = classify(text)
+    if whole.status == "out_of_scope":
+        return whole
+    alone = parse_query(m.group(2), model=None)
+    if alone.status == "out_of_scope":
+        return Routing("out_of_scope", message=alone.message)
+    if alone.status != "clarify" or product.name not in alone.suggestions:
         return None
     return Routing("ok", product.category, product.name, product.subreddits or SUBREDDITS[product.category],
                    department=product.department)

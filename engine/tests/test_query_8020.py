@@ -714,7 +714,15 @@ def test_a_clear_answer_and_a_polite_no_suggest_nothing():
     assert parse_query("vitamin d tablets", model=None).suggestions == []
 
 
-def test_a_kind_chosen_with_a_button_is_that_kind_with_the_requests_own_words():
+@pytest.fixture
+def buttons_on(monkeypatch):
+    """The site with the "did you mean" buttons on (config.DID_YOU_MEAN_BUTTONS, off until Noemi's yes)."""
+    from engine import query
+
+    monkeypatch.setattr(query, "DID_YOU_MEAN_BUTTONS", True)
+
+
+def test_a_kind_chosen_with_a_button_is_that_kind_with_the_requests_own_words(buttons_on):
     # A button writes the kind before the request: "Impact driver: impact driver or drill driver under £150".
     query = parse_query("Impact driver: impact driver or drill driver under £150", model=None)
     assert (query.status, query.product_type, query.constraints.budget.max) == ("ok", "impact driver", 150)
@@ -723,14 +731,45 @@ def test_a_kind_chosen_with_a_button_is_that_kind_with_the_requests_own_words():
     assert routed("Hair dryer: Dyson or Shark?") == ("ok", "general", "hair dryer", "beauty")
 
 
-def test_a_kind_chosen_as_the_site_writes_it_is_that_kind():
+def test_a_kind_is_read_as_the_site_writes_it():
     from engine.config import PRODUCT_TYPE_SHOWN
-    from engine.query import _chosen_kind
+    from engine.query import _kind_written
 
     # every kind the site writes with capitals ("IPL device", "TV", "Wi-Fi router"), as its button writes it
-    chosen = {kind: _chosen_kind(f"{shown}: something better than what I have").product_type
-              for kind, shown in PRODUCT_TYPE_SHOWN.items()}
-    assert chosen == {kind: kind for kind in PRODUCT_TYPE_SHOWN}
+    assert {kind: _kind_written(shown).name for kind, shown in PRODUCT_TYPE_SHOWN.items()} == {
+        kind: kind for kind in PRODUCT_TYPE_SHOWN}
+    assert _kind_written("note") is None
+
+
+def test_while_the_buttons_are_off_a_typed_kind_and_colon_is_read_as_any_request():
+    # The review of 1 Dec 2026 (finding 18): the form was read whatever the switch said.
+    assert routed("Impact driver: impact driver or drill driver")[0] == "clarify"
+    assert routed("Phone: case for iphone 15")[2] != "phone"
+    assert routed("TV: soundbar under £200")[2] != "tv"
+
+
+@pytest.mark.parametrize("on", [False, True])
+@pytest.mark.parametrize("text", [
+    # The review of 1 Dec 2026 (finding 5): the form skipped the polite no for weapons, drugs, vaping and adult products.
+    "Pocket knife: a switchblade that opens fast", "Pocket knife: for self defence", "Phone: vape pen",
+])
+def test_a_typed_kind_never_skips_the_polite_no(monkeypatch, on, text):
+    from engine import query
+
+    monkeypatch.setattr(query, "DID_YOU_MEAN_BUTTONS", on)
+    assert parse_query(text, model=None).message == query.HARMFUL_MESSAGE
+
+
+@pytest.mark.parametrize("text", ["Electric toothbrush: vitamin d tablets", "Lip balm: something for cold sores"])
+def test_nor_the_polite_no_for_medicines_once_the_buttons_are_on(buttons_on, text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE  # the request alone gets it: no button was there
+
+
+def test_a_typed_kind_counts_only_where_its_button_could_have_been(buttons_on):
+    # Its button is shown only on a question that suggests it: any other kind and colon is read as any request.
+    assert routed("Phone: case for iphone 15")[2] != "phone"  # "case for iphone 15" is a phone case, never asked
+    assert routed("TV: soundbar under £200")[2] != "tv"
+    assert routed("Toaster: impact driver or drill driver")[0] == "clarify"  # the question suggests no toaster
 
 
 def test_a_colon_after_words_that_name_no_kind_changes_nothing():
