@@ -1697,6 +1697,22 @@ def test_a_name_beside_a_pool_or_an_air_freshener_is_set_aside(text, product_typ
     assert routed(text)[0] == ("ok" if product_type else "clarify") and routed(text)[2] == product_type
 
 
+# Names the request's other words make another kind's (item 9: main and round 1 read these)
+@pytest.mark.parametrize("text, product_type", [
+    ("slim fit training pants with zip pockets", "trousers"), ("training pants for men", "trousers"),
+    ("adidas training pants for my 12 year old son", "trousers"), ("training pants for my toddler", "nappies"),
+    ("beginner keyboard for my son, he wants to learn to code", "keyboard"),
+    ("beginner keyboard for typing", "keyboard"), ("beginner keyboard", "digital piano"),
+    ("cordless grinder", "angle grinder"), ("a cordless grinder for my dog's nails", "pet nail clippers"),
+])
+def test_a_names_own_words_decide_its_kind(text, product_type):
+    assert routed(text)[0] == ("ok" if product_type else "clarify") and routed(text)[2] == product_type
+
+
+@pytest.mark.parametrize("text", ["a cordless grinder for herbs", "a cordless grinder for spices"])
+def test_a_cordless_grinder_for_the_kitchen_is_no_angle_grinder(text):
+    assert routed(text)[2] in (None, "coffee grinder", "spice grinder")
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [

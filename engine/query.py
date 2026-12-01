@@ -1519,6 +1519,9 @@ def classify(text: str) -> Routing:
     if treating:  # nor, read the other way round, "mask for my sleep apnoea" a sleep mask, nor is another product named
         found = []  # beside such a mask the kind ("kn95 face mask and a phone": the re-review of 1 Dec 2026, item 3)
     names = list(dict.fromkeys(p.name for p in found))
+    otherwise = _named_otherwise(aside, own_named, names)  # "slim fit training pants with zip pockets" (item 9)
+    if otherwise != names:
+        names, found = otherwise, [_name_of(name) for name in otherwise]
     asked = [(s, e) for s, e, _ in own_named] + [(s, e) for s, e, _ in _find_matches(aside, strong=False)
                                                  if not _in_context((s, e, None), context)]
     if names and _of_its_own(lowered, items, items_context, every_name, asked):  # "Laptop: paracetamol" (item 11)
@@ -2358,6 +2361,34 @@ _LOOSE_NAMES = frozenset({"beginner keyboard", "cordless grinder", "battery grin
 def _loose(name: str) -> bool:
     return name in _LOOSE_NAMES or name.removesuffix("s") in _LOOSE_NAMES
 
+
+# A name the request's other words make another kind's, or none (the third re-review of 1 Dec 2026, item 9): training
+# pants with a grown-up's fit, pockets or age are trousers ("slim fit training pants with zip pockets"), unless a
+# toddler's word says otherwise; a beginner keyboard for code, typing or games is a computer keyboard ("beginner
+# keyboard for my son, he wants to learn to code"); and a cordless grinder for herbs, spices, coffee, salt or pepper is
+# no angle grinder (asked about: "a cordless grinder for herbs"). Chosen by Claude, reported to Noemi.
+_GROWN_UPS_PANTS = re.compile(r"\b(?:men|mens|men's|women|womens|women's|ladies|adults?|slim|skinny|tapered|regular fit"
+                              r"|relaxed fit|straight leg|pockets?|zip(?:s|ped)?|gym|running|football|sports?|joggers?"
+                              r"|adidas|nike|puma|reebok|under armour)\b")
+_A_TODDLERS_PANTS = re.compile(r"\b(?:toddlers?|potty|bab(?:y|ies)|nappy|nappies|diapers?|pull ?ups?|bedwetting)\b")
+_AN_AGE = re.compile(r"\b(?P<age>\d{1,2})\s*-?\s*(?:years?|yrs?)[\s-]*olds?\b|\b(?P<short>\d{1,2})\s*y/?o\b")
+_COMPUTER_KEYS = re.compile(r"\b(?:code|coding|coder|programming|programmer|typing|gaming|gamer|pc|computer|laptop"
+                            r"|mac|macbook|streaming|streamer)\b")
+_KITCHEN_GRINDING = re.compile(r"\b(?:herbs?|spices?|coffee|beans|salt|pepper|peppercorns?|nuts|seeds|grains?)\b")
+
+
+def _named_otherwise(aside: str, own_named: list, names: list[str]) -> list[str]:
+    """The kinds a request names once its other words are read (the names found, else another kind's or none)."""
+    if names == ["nappies"] and re.search(r"\btraining\s+pants\b", aside) and not _A_TODDLERS_PANTS.search(aside):
+        age = _AN_AGE.search(aside)
+        if _GROWN_UPS_PANTS.search(aside) or (age is not None and int(age["age"] or age["short"]) > TODDLER_AGE):
+            return ["trousers"]
+    if names == ["digital piano"] and "piano" not in aside and _COMPUTER_KEYS.search(aside):
+        return ["keyboard"]
+    if (names == ["angle grinder"] and _KITCHEN_GRINDING.search(aside)
+            and any(_loose(aside[s:e]) for s, e, _ in own_named)):
+        return []
+    return names
 
 
 def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
