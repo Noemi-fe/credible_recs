@@ -1483,6 +1483,19 @@ def test_a_wash_named_with_a_skin_condition_gets_the_question_it_gets_alone(text
     assert routed(text)[0] == "clarify"
 
 
+# Items 2 and 3: an oil goes on the skin, so vitamin e oil is no supplement. Alone or for the face or scars it gets the
+# skincare question, and beside a moisturiser the request is the moisturiser (all three versions refused the first
+# three, 6709a37 the last two).
+@pytest.mark.parametrize("text", ["vitamin e oil for my face", "vitamin e oil for scars", "vitamin e oil"])
+def test_vitamin_e_oil_gets_the_skincare_question(text):
+    assert routed(text)[:2] == ("clarify", "skincare")
+
+
+@pytest.mark.parametrize("text", ["a body lotion and vitamin e oil", "a moisturiser and some vitamin e oil"])
+def test_vitamin_e_oil_beside_a_moisturiser_leaves_the_moisturiser(text):
+    assert routed(text)[:3:2] == ("ok", "moisturiser")
+
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [

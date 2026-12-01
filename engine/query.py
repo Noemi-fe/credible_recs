@@ -1033,9 +1033,11 @@ NOT_RECOMMENDED = ((HEALTH, HEALTH_MESSAGE), (FOOD_AND_DRINK, FOOD_MESSAGE), (ME
 # thing made for it (THING_WORDS below: "wine rack", "baby food maker", "medicine cabinet", "games table") names that
 # thing, and these phrases name products too: both are set aside before the polite nos' words are looked for, so the
 # request is asked about, or placed by the open model. Never for HARMFUL: a gun case is still its polite no.
+# Since the third re-review of 1 Dec 2026 (items 2 and 3) vitamin e oil too: an oil goes on the skin, so it is skincare,
+# never a supplement ("vitamin e oil for my face"; its capsules are still a dose).
 NOT_RECOMMENDED_LOOKALIKES = ("photo album", "camera film", "35mm film", "instant film", "polaroid film",
                               "film for my camera", "film for a camera", "film for my polaroid", "spa pool",
-                              "lay z spa", "lay-z-spa", "inflatable spa", "hot tub")
+                              "lay z spa", "lay-z-spa", "inflatable spa", "hot tub", "vitamin e oil", "vitamin-e oil")
 # Kept for code that imports it (the open model's answers in engine/query_model.py): nothing stays out by holding a
 # product's name any more (an air conditioner and an oven cleaner are products of the general category since 14 Oct).
 OUT_OF_SCOPE_LOOKALIKES = ()
@@ -1176,8 +1178,10 @@ CATEGORY_HINTS = {
 # module 1: "something for dark circles", "something for my dry lips", "cerave or la roche posay for eczema" had the
 # general question, with headphones and hiking boots as examples). Looked for after the three categories' words, so a
 # scalp's eczema or redness still asks about haircare.
+# Since the third re-review of 1 Dec 2026 (item 3) scars and vitamin e oil too ("vitamin e oil for scars").
 SKIN_CONCERN_HINTS = ("blackhead", "whitehead", "spots", "breakouts", "pimple", "pigmentation", "hyperpigmentation",
-                      "dark circle", "lip", "lips", "eczema", "rosacea", "melasma", "redness", "dermatitis")
+                      "dark circle", "lip", "lips", "eczema", "rosacea", "melasma", "redness", "dermatitis", "scar",
+                      "vitamin e oil")
 # The general category's departments, by their own words (config.GENERAL_DEPARTMENTS; 14 Oct 2026): "something for my
 # dog" asks within pets. After the three categories above, in the departments' order.
 DEPARTMENT_HINTS = {department: entry["hints"] for department, entry in GENERAL_DEPARTMENTS.items()}
