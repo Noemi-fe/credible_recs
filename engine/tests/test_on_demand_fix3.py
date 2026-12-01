@@ -15,6 +15,8 @@
 6. What a re-read's visitor is told: never anything false. A re-read under way is told a begun read's wait; one not
    begun, the day it is really read, in the existing sentence, "used up for now" only when the allowance is; "taking
    longer than usual" never follows a "check back tomorrow" that was right.
+7. An answer short only because Reddit couldn't be read during the live check starts no paid read: its threads are
+   there. Once Reddit reads again, a kind that is really thin is read.
 
 Every text is made up; every service is a stand-in (engine/tests/on_demand_fakes.py, fake_google.py): no test reaches
 the network.
@@ -35,7 +37,7 @@ from engine.tests.on_demand_fakes import NOW, FakeArchive, FakeGemini, Ticks
 from engine.tests.test_on_demand_8020 import many_teapots, runs_started
 from engine.tests.test_on_demand_backfill import PRODUCT_SECONDS, FakeGuard, with_candidates
 from engine.tests.test_on_demand_backfill import run as guarded
-from engine.tests.test_on_demand_job import NAME, THREADS, bucket, queued, run, the_bundle, the_queue
+from engine.tests.test_on_demand_job import NAME, QUEUE, THREADS, bucket, queued, run, the_bundle, the_queue
 from engine.tests.test_on_demand_thin import MORE, a_queue_with, answered, gadget, later, queue_thin, site
 
 TEAPOT = "teapot for loose leaf tea"
@@ -525,3 +527,43 @@ def test_at_backfills_bundle_line_a_waiting_re_read_not_begun_makes_way_at_the_s
                                                             config.ON_DEMAND_BACKFILL_BUNDLE_THREADS))
     assert site(tmp_path, google).after_answer(answered(TEAPOT, own=10, picks=1)) == Outcome(remember=False)
     assert the_queue(google).waiting() == []
+
+
+# --- 7. An answer short only because Reddit couldn't be read during the live check ---
+
+def reddit_unreadable(result, comments: int = 2):
+    """The live check couldn't read the comments' pages on Reddit (an outage, a 5xx, a timeout): it dropped them as
+    "unknown" (engine.pipeline's live_dropped, by status) and ranked again without them."""
+    result.live_dropped = {"unknown": comments}
+    return result
+
+
+def test_an_answer_short_only_because_reddit_couldnt_be_read_starts_no_paid_read(tmp_path):
+    # The review's finding 27: a kind at 10 threads whose answer shows 3 picks shows 1 while Reddit can't be read, and
+    # its visitor was told "We've read only a little" and a paid read started, though the threads were there.
+    google = FakeGoogle()
+    reader = site(tmp_path, google)
+    assert reader.after_answer(reddit_unreadable(answered(TEAPOT, own=10, picks=1))) == Outcome()
+    assert runs_started(google) == 0 and google.asked("POST") == []
+    assert (NAME, QUEUE) not in google.objects
+    # Once Reddit reads again, a kind that is really thin is still read.
+    told = reader.after_answer(answered(TEAPOT, own=10, picks=1)).state
+    assert told["message"].startswith("We've read only a little on Reddit about teapots so far")
+    assert runs_started(google) == 1
+
+
+def test_an_answer_whose_live_check_dropped_only_gone_or_changed_comments_is_still_read(tmp_path):
+    # Comments deleted or edited on Reddit really are gone from the kind: the answer is thin, so its kind is read.
+    google = FakeGoogle()
+    result = answered(TEAPOT, own=10, picks=1)
+    result.live_dropped = {"gone": 1, "changed": 1}
+    assert site(tmp_path, google).after_answer(result).state["state"] == "reading"
+    assert runs_started(google) == 1
+
+
+def test_under_6_threads_a_kind_is_read_whatever_the_live_check_could_read(tmp_path):
+    # The under-6 path stays as it was: so few threads are read whatever Reddit's pages said.
+    google = FakeGoogle()
+    assert site(tmp_path, google).after_answer(reddit_unreadable(answered(TEAPOT, own=3, picks=0))).state is not None
+    assert runs_started(google) == 1
+

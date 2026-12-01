@@ -803,6 +803,32 @@ def threads_are_old(product_type: str, newest: datetime | None, now: datetime) -
     return newest < _years_before(now, ON_DEMAND_OLD_YEARS)
 
 
+def answer_is_thin(result) -> bool:
+    """Whether an answer (engine.pipeline's PipelineResult) is short of picks in a way more threads mend (1 Dec 2026):
+    fewer than 3 picks (its `answer`'s needs_more_threads), unless the live check dropped some of its comments because
+    Reddit couldn't be read just then (third fix round, 1 Dec 2026, the review's finding 27: an outage left a kind at
+    10 threads with 1 pick, and a paid read started though its threads were there; the next ask, once Reddit reads
+    again, still finds a kind that is really thin). Comments deleted or edited on Reddit ("gone", "changed") are gone
+    from the kind, so they don't stop it."""
+    short = bool(getattr(getattr(result, "answer", None), "needs_more_threads", False))
+    return short and not (getattr(result, "live_dropped", None) or {}).get("unknown")
+
+
+def wants_reading(result, now: datetime, min_threads: int = ON_DEMAND_MIN_THREADS) -> bool:
+    """Whether on-demand reading reads for an answer, the site's rule (SiteReader.after_answer) that eval/everyday.py
+    counts too (third fix round, 1 Dec 2026, the review's finding 18): module 1 understood its kind, and the kind holds
+    fewer than `min_threads` threads, its newest is old (threads_are_old), or the answer is thin (answer_is_thin) while
+    the kind holds fewer than ON_DEMAND_THIN_MOST_THREADS. Whether it is then queued depends on the queue: a kind read
+    lately waits out its hold, a full line takes no one more."""
+    query = result.query
+    if query.status != "ok" or not query.product_type:
+        return False
+    own = result.own_threads_available
+    if own < min_threads or threads_are_old(query.product_type, result.newest_own_thread, now):
+        return True
+    return answer_is_thin(result) and own < ON_DEMAND_THIN_MOST_THREADS
+
+
 def gemini_day(now: datetime):
     """Gemini's day (its free allowance resets at midnight Pacific time; GEMINI_RESET_HOUR_UTC is never before it)."""
     return (now - timedelta(hours=GEMINI_RESET_HOUR_UTC)).date()
@@ -1441,21 +1467,22 @@ class SiteReader:
         understand, or whose library isn't thin, costs nothing: no call at all. Thin is fewer than `min_threads`
         threads about its kind, or since 1 Dec 2026 fewer than ON_DEMAND_THIN_MIN_THREADS for an answer with fewer than
         3 picks (its `answer`'s needs_more_threads), whatever `min_threads` says; and such an answer's kind is read
-        again while it holds fewer than ON_DEMAND_THIN_MOST_THREADS (a re-read, Entry.more)."""
+        again while it holds fewer than ON_DEMAND_THIN_MOST_THREADS (a re-read, Entry.more). The rule is wants_reading,
+        which eval/everyday.py counts too; an answer short only because Reddit couldn't be read during the live check
+        isn't thin (answer_is_thin, third fix round, 1 Dec 2026)."""
         query = result.query
-        if query.status != "ok" or not query.product_type:
-            return Outcome()
         now = self._now()
+        if not wants_reading(result, now, self.min_threads):
+            return Outcome()
         # Only the threads about the type count (25 Oct 2026): one titled as another product just names this one in its
         # post. And a fast-moving type whose newest thread is old is read again for newer ones.
         own = result.own_threads_available
         old = threads_are_old(query.product_type, result.newest_own_thread, now)
         # An answer with fewer than 3 picks (1 Dec 2026, Noemi: "yes on the 8 plus threads (even more if possible)"):
         # its kind is read while it holds fewer than ON_DEMAND_THIN_MIN_THREADS threads, the library's and those read on
-        # demand, and read again while it holds fewer than ON_DEMAND_THIN_MOST_THREADS.
-        thin = bool(getattr(getattr(result, "answer", None), "needs_more_threads", False))
-        if own >= self.min_threads and not old and not (thin and own < ON_DEMAND_THIN_MOST_THREADS):
-            return Outcome()
+        # demand, and read again while it holds fewer than ON_DEMAND_THIN_MOST_THREADS. Not when it is short only
+        # because Reddit couldn't be read during the live check (answer_is_thin, third fix round, 1 Dec 2026).
+        thin = answer_is_thin(result)
         refresh = old and own >= self.min_threads
         more = thin and not refresh and own >= max(self.min_threads, ON_DEMAND_THIN_MIN_THREADS)
         with self._lock:
