@@ -647,6 +647,21 @@ def test_a_home_or_a_pets_bedding_that_has_pests_is_no_body(text):
     assert outcome(text) not in ("health", "harmful")
 
 
+# "It" after a product's phrase that names such a place is the place ("a powder for my horse's stable, it has mites"),
+# while with no place named it is the animal ("a powder for my horse, it has mites").
+@pytest.mark.parametrize("text", [
+    "a powder for my horse's stable, it has mites",
+    "a powder for the chicken coop, it's got red mites",
+    "a powder for my rabbit's hutch, it has mites",
+])
+def test_a_place_named_before_it_has_pests_is_no_body(text):
+    assert outcome(text) not in ("health", "harmful")
+
+
+def test_an_animal_named_before_it_has_pests_keeps_the_health_no():
+    assert outcome("a powder for my horse, it has mites") == "health"
+
+
 # --- 10. A scent, a time or a verb is no place a treatment is for (HE01 to HE04) ---
 
 # A treatment treats no body when its own phrase names a place (a lawn, a plant, tiles, a shower). Round 3 read "tea

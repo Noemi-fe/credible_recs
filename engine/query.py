@@ -1367,6 +1367,11 @@ _PLACE_AFTER = re.compile(r"\s+(?:in|on|around|from|off)\s+(?:(?:the|my|our|your
 _PESTS_PLACE = re.compile(r"\b(?:mattress(?:es)?|pillows?|duvets?|cushions?|curtains?|blankets?|throws?|kennels?"
                           r"|hutch(?:es)?|cages?|coops?|hen ?houses?|stables?|crates?|baskets?|cat trees?"
                           r"|scratching posts?|litter (?:trays?|box(?:es)?))\b")
+# and "it" or "they" after a product's phrase that names one is that place ("a powder for my horse's stable, it has
+# mites"), while with no place named it is the body ("a powder for my horse, it has mites")
+_ITS_SUBJECT = re.compile(r"[\s,;:.!?-]*(?:(?:and|but)\s+)?"
+                          r"(?:(?:it|they|its|it['’]s|they['’](?:ve|re)|theyve|theyre)\s+)?"
+                          r"(?:(?:always|still|now|really|definitely|probably|also)\s+)?")
 
 
 def _said_later(aside: str, names: list[tuple[int, int]]) -> list[re.Match]:
@@ -1381,6 +1386,7 @@ def _said_later(aside: str, names: list[tuple[int, int]]) -> list[re.Match]:
         start, end = _own_phrase(aside, form.start(), form.end())
         if form.group(0).startswith("collar") and _EVERYDAY_COLLAR.search(aside, start, end):
             continue  # "a dog collar with a name tag"
+        place_named = any(place.search(aside, start, end) for place in (_ON_NO_BODY, _HOUSEHOLD, _PESTS_PLACE))
         for said in _CONDITION_SAID.finditer(aside, form.end()):
             if _DENIED.search(aside[:said.start()]) or cosmetic and said.group("condition") in (
                     "eczema", "psoriasis", "dermatitis"):
@@ -1390,6 +1396,8 @@ def _said_later(aside: str, names: list[tuple[int, int]]) -> list[re.Match]:
                                                   or _HOUSEHOLD.search(aside, begun, said.start())
                                                   or _PESTS_PLACE.search(aside, begun, said.start())):
                 continue  # "a spray, my sofa has fleas", "a spray, my mattress has mites"
+            if said.group("has") is not None and place_named and _ITS_SUBJECT.fullmatch(aside, end, said.start()):
+                continue  # "a powder for my horse's stable, it has mites": "it" is the stable
             if (said.group("has") is not None and _FOR_THE_SHOPPER.search(aside, 0, begun)
                     and _ANOTHER_HAS.match(aside[begun:said.start()] + " ")):
                 continue  # "a lotion for my hands, my daughter has scabies"
