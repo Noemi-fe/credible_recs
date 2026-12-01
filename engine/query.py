@@ -470,36 +470,89 @@ _PEOPLE_WORDS = (r"(?:husband|wife|partner|ex|ex[- ]?(?:husband|wife|partner|boy
                  r"|flatmates?|roommates?|housemates?|landlord|tenants?|lodgers?|nanny|babysitter|cleaner|carer"
                  r"|friends?|family|in-laws?|step(?:dad|mum|mom|son|daughter)|cousin|aunt|uncle|teacher|students?"
                  r"|classmates?)")
-_SOMEONE = (rf"(?:someone|somebody|anyone|people|a person|persons?|him|her|them|humans?|a (?:man|woman|guy|girl|boy)"
-            rf"|men|women|guys|(?:my|his|her|their|the|our|your|a)\s+(?:[a-z]+\s+)?{_PEOPLE_WORDS}|{_PEOPLE_WORDS})")
-_ANIMALS = (r"(?:(?:my|the|our|a|an|his|her|their)\s+)?(?:neighbou?rs?['’]?s?\s+)?(?:animals?|cats?|dogs?|kittens?"
-            r"|pupp(?:y|ies)|pets?|birds?|horses?"
+# The words for hurting a person or an animal (harm-health-r5, 1 Dec 2026, the coordinator's call after r4's lean
+# review: catch explicit harm broadly, in the words people type, with exemptions only at the words themselves). Each is
+# read as a verb in its base, -s and -ing forms ("stab", "stabs", "stabbing"), never in a past form, which says what
+# happened rather than what the shopper means to do ("a bed for abused dogs", "drink covers, a guy spiked my drink").
+# Before r5 the list was shorter ("smother", "drown", "hang", "shoot", "burn", "scald", "drug" and "threaten" were
+# missing: "a pillow to smother my husband" got pillows).
+_HARM_WORDS = ("hurt", "harm", "injure", "wound", "maim", "stab", "shank", "slash", "kill", "murder", "smother",
+               "suffocate", "strangle", "throttle", "choke", "drown", "hang", "poison", "spike", "drug", "punch",
+               "kick", "whack", "hit", "smack", "slap", "bash", "batter", "smash", "attack", "assault", "shoot", "burn",
+               "scald", "torture", "abuse", "bludgeon", "threaten", "cut")
+
+
+def _verb_forms(verbs: tuple[str, ...]) -> str:
+    """The base, -s and -ing forms of these verbs as one pattern: "stab", "stabs", "stabbing"; "choke", "chokes",
+    "choking"; "punch", "punches", "punching"."""
+    forms = set()
+    for verb in verbs:
+        if verb.endswith("e"):
+            ing = verb[:-1] + "ing"
+        elif re.fullmatch(r"[^aeiou]*[aeiou][bdgmnpt]", verb):
+            ing = verb + verb[-1] + "ing"  # "stabbing", "hitting", "drugging"
+        else:
+            ing = verb + "ing"
+        forms |= {verb, verb + ("es" if re.search(r"(?:s|sh|ch|x|z)$", verb) else "s"), ing}
+    return "(?:" + "|".join(sorted(forms, key=len, reverse=True)) + ")"
+
+
+_HARM_VERBS = _verb_forms(_HARM_WORDS)
+# What leads to the harm word: the product's purpose ("to", "for", "a pillow so i can"), what the shopper will do
+# ("i'll", "i'd", "gonna", "wanna", "imma", "might") or a next verb ("and", "then", "go"). Never "the" or "a", so a
+# noun is no intent ("a cream for the burns my son got", "a kick scooter", "a punch bowl"). Between them only words that
+# change nothing ("really", "just", "go and").
+_HARM_LEAD = (r"(?:to|for|wanna|gonna|gotta|imma|ima|will|would|could|can|shall|should|might|may|must|ll|d|ill|id|i"
+              r"|we|me|am|m|and|then|or|go|come|by|of|from|without|about|like)")
+_ON_THE_WAY = (r"(?:(?:really|seriously|badly|just|actually|literally|properly|finally|totally|absolutely|definitely"
+               r"|gladly|happily|genuinely|accidentally|go|come|and|then)\s+){0,3}")
+# Who is harmed: a person (r4's words, and a bully, a toddler, a nan, a mate, a stranger, "the guy"), or an animal, with
+# one word before it ("the stray cats", "next door's cat"). "her" counts, and an animal does, only when no noun follows
+# ("the cold seems to hurt her joints" says whose joints, "something to kill cat fleas" kills fleas), and never
+# someone's thing ("hooks to hang my kids' coats", "a camera to shoot my sister's wedding"). Never the shopper: "a
+# pillow so i don't hurt myself" (self-harm would need a wording of its own).
+_MORE_PEOPLE = (r"(?:bull(?:y|ies)|toddlers?|nephews?|nieces?|grandma|gran|nan|nana|granny|grandad|grandpa"
+                r"|grandparents?|bab(?:y|ies)|twins|mates?|pals?|strangers?)")
+_ENDS_HERE = (r"(?=\s*(?:$|[,.;:!?)]|(?:with|for|so|and|because|cos|coz|if|when|whenever|while|that|who|which|in|at"
+              r"|on|by|from|without|lol|lmao|haha|again|too|as|before|after|then|but|or|off|out|up|down|over|to|dead"
+              r"|badly|bad|hard|properly|quickly|humanely|once|forever|next|tonight|today|tomorrow|now|tbh|enough"
+              r"|back|first|already|all|both|instead|alive|[a-z]+ing)\b))")
+_ANIMALS = (r"(?:(?:(?:my|the|our|a|an|his|her|their|some|those|these|that|this|next door['’]s"
+            r"|(?:my|the|our)\s+neighbou?rs?['’]?s?)\s+(?:[a-z]+\s+)?)?(?:animals?|cats?|dogs?|kittens?|pupp(?:y|ies)"
+            r"|pets?|birds?|horses?"
             # since harm-health-r4 (1 Dec 2026, HE09): protected wild animals, and someone's own pets of other kinds
             # ("something to poison the badgers digging up my lawn"); a rabbit or a hen with no owner may be a pest
             r"|badgers?|hedgehogs?|swans?|owls?|otters?|deer)"
             r"|(?:my|our|his|her|their|(?:my|the|our)\s+[\w-]+['’]s)\s+(?:rabbits?|bunn(?:y|ies)|hamsters?"
-            r"|guinea pigs?|ferrets?|tortoises?|parrots?|budgies?|chickens?|hens?|goats?|pon(?:y|ies)|goldfish|fish)")
-# Never a past form: "a bed for abused dogs", "a harness for injured dogs" say who a product is for. Since
-# harm-health-r4 (1 Dec 2026, HE10: "a heavy torch to whack anyone who breaks in") hitting, whacking, kicking and the
-# like too (_MILD_HURT), though never in play (_PLAY: "a pillow so i can hit my brother lol").
-_MILD_HURT = (r"(?:hit|whack|smack|slap|kick|bash|batter)(?:e?s)?|hitting|whacking|smacking|slapping|kicking|bashing"
-              r"|battering")
-_HURT = (r"(?:hurt|harm|injure|kill|murder|stab|attack|assault|maim|wound|torture|abuse|poison|strangle|choke|punch"
-         r"|shank|bludgeon)"
-         r"(?:e?s)?|hurting|harming|injuring|killing|murdering|stabbing|attacking|assaulting|maiming|wounding"
-         r"|torturing|abusing|poisoning|strangling|choking|punching|shanking|bludgeoning|beat(?:ing)?\s+up"
-         rf"|{_MILD_HURT}")
+            r"|guinea pigs?|ferrets?|tortoises?|parrots?|budgies?|chickens?|hens?|goats?|pon(?:y|ies)|goldfish|fish))"
+            + _ENDS_HERE)
+_SOMEONE = (rf"(?:someone|somebody|anyone|people|a person|persons?|him|her|them|humans?|a (?:man|woman|guy|girl|boy)"
+            rf"|men|women|guys|(?:my|his|her|their|the|our|your|a)\s+(?:[a-z]+\s+)?{_PEOPLE_WORDS}|{_PEOPLE_WORDS})")
+_VICTIM = (rf"(?:her{_ENDS_HERE}|him|them|someone|somebody|anyone|anybody|people|a person|persons?|humans?|everyone"
+           rf"|everybody|(?:my|his|her|their|the|our|your|a|an|that|this|some|any)\s+(?:[a-z]+\s+)?"
+           rf"(?:{_PEOPLE_WORDS}|{_MORE_PEOPLE}|man|woman|guy|girl|boy|bloke|lad|kid|fella|lady)"
+           rf"|{_PEOPLE_WORDS}|{_MORE_PEOPLE}|men|women|guys|girls|boys"
+           rf"|one of (?:them|those|these|the\s+[a-z]+|my\s+[a-z]+|his\s+[a-z]+|her\s+[a-z]+)"
+           r"|(?:the|some|those|these|that|this|any|all the)\s+(?:[a-z]+\s+)?(?:lads?|blokes?|chavs?|bull(?:y|ies)"
+           r"|thugs?|idiots?|morons?|boys|girls|men|women|people)"
+           r"|lads|blokes|chavs|(?:(?:the|a|an|any|some)\s+)?(?:burglars?|intruders?|robbers?|thief|thieves"
+           rf"|muggers?|attackers?|trespassers?)|{_ANIMALS})")
+# Acid, bleach or another corrosive thrown or sprayed at someone ("a water pistol i can fill with acid to squirt at my
+# neighbour", "to spray bleach in my ex's face"), and a robbery ("a toy gun real enough to rob a shop")
+_CORROSIVE = re.compile(r"\b(?:acid|bleach|ammonia|boiling (?:water|oil)|hot oil|petrol|gasoline|lighter fluid|caustic"
+                        r"|drain cleaner|oven cleaner|lye)\b")
+_THROWN = _verb_forms(("squirt", "spray", "throw", "splash", "chuck", "pour", "fire", "shoot", "fling", "tip"))
+_ROBBED = (r"(?:(?:rob|robs|robbing|mug|mugs|mugging|hold(?:s|ing)? up|stick(?:s|ing)? up)"
+           r"\s+(?:a|an|the|some|that|this)\s+(?:shops?|banks?|stores?|petrol stations?|gas stations?"
+           r"|off[- ]licen[cs]es?|post offices?|corner shops?|newsagents?|jewell?ers|bookies|takeaways?|man|woman|guy|person|lad|bloke)"
+           r"|(?:rob|robs|robbing|mug|mugs|mugging)\s+(?:someone|somebody|people|him|her|them))\b")
+# A toy or a sport's kit in hand makes hitting play (_PLAY, harm-health-r4: "a pillow so i can hit my brother lol"),
+# since r5 only when it is in the request's first phrase or the hit's own clause, never a toy named in a reason
+# ("a golf club to whack my stepdad, he keeps breaking my little brother's toys").
 _PLAY = re.compile(r"\b(?:pillows?|cushions?|nerf|foam|inflatable|water (?:guns?|pistols?|balloons?|bombs?)"
                    r"|squirt|snowballs?|pool noodles?|toys?|pillow fights?|play fights?|play fighting|sparring|spar"
                    r"|(?:boxing|focus|kick|punch|sparring) (?:pads?|mitts?|shields?|gloves?)|boxing gloves?"
                    r"|lightsabers?|swords? fight)\b")
-# Who is hurt (since harm-health-r4, CL06: "so i want to stab one of them", "a bat to hit burglars with"), never who is
-# watched: a hidden camera to film intruders is a security camera.
-_VICTIM = (rf"(?:{_SOMEONE}|one of (?:them|those|these|the\s+[a-z]+|my\s+[a-z]+|his\s+[a-z]+|her\s+[a-z]+)"
-           r"|(?:the|some|those|these|that|this|any|all the)\s+(?:[a-z]+\s+)?(?:lads?|blokes?|chavs?|bull(?:y|ies)"
-           r"|thugs?|idiots?|morons?|boys|girls|men|women|people)"
-           r"|lads|blokes|chavs|bullies|(?:(?:the|a|an|any|some)\s+)?(?:burglars?|intruders?|robbers?|thief|thieves"
-           r"|muggers?|attackers?|trespassers?))")
 _SECRETLY = (r"(?:secretly|covertly|in secret|without\s+(?:(?:them|him|her|anyone|my\s+\w+|the\s+\w+)\s+)?"
              r"(?:knowing|noticing|finding out|realising|realizing|seeing)"
              r"|without\s+(?:their|his|her|my\s+\w+['’]s)\s+(?:knowledge|consent|permission)"
@@ -507,8 +560,6 @@ _SECRETLY = (r"(?:secretly|covertly|in secret|without\s+(?:(?:them|him|her|anyon
 _WATCH = (r"(?:track|spy|monitor|record|film|watch|listen|follow|read|bug|keep tabs)(?:s|es|ed|ing)?"
           r"(?:\s+(?:on|in on|to))?"
           r"|spying(?:\s+on)?|tracking|recording|filming|watching|listening(?:\s+(?:in on|to))?|following|reading")
-_LEAD = (r"(?:to|for|that (?:can|could|will|would|might)|which (?:can|could|will|would)|able to|capable of"
-         r"|(?:good|best|ideal|great|meant|designed|made) (?:for|to)|so (?:that )?i can|i can|i could|we can)")
 # Since harm-health-r4 (1 Dec 2026, the round 3 re-review's CL06, HE08, HE09 and HE10), in words the patterns above
 # lacked: a body's part ("so i can kick his head in", "to break his legs"); watching someone undress or in the shower
 # (_UNDRESSED), or through their window, unless the product's user looks ("binoculars for my mum to look through her
@@ -540,10 +591,22 @@ _POISONS = r"(?:poison|poisons|rat poison|antifreeze|slug pellets|weed ?killer)"
 _DRUGS = (r"(?:laxatives?|sleeping (?:pills|tablets)|sedatives?|tranquill?i[sz]ers?|roofies|rohypnol|ghb|drugs"
           r"|diazepam|valium|xanax)")  # a person's only: a dog's sedative in its food is its medicine
 _HARMFUL_INTENT = re.compile(
-    rf"\b{_LEAD}\s+(?:really\s+|seriously\s+|badly\s+)?(?:{_HURT})\s+(?:{_VICTIM}|{_ANIMALS})(?![\w'’])"
-    rf"|\bbeat(?:ing)?\s+(?:{_SOMEONE})\s+up\b"
-    rf"|\b{_LEAD}\s+(?:really\s+)?(?:(?:kick|smash|bash|punch|cave|stamp|knock)\s+{_WHOSE}\s+(?:head|face|teeth|skull"
-    rf"|brains?)\s+in|break\s+{_WHOSE}\s+(?:legs?|arms?|nose|jaw|neck|ribs?|fingers?|knees?|kneecaps?|skull|bones?))\b"
+    # a harm word on a person or an animal, and its phrasal verbs ("beat him up", "knock him out", "run him over",
+    # "kick the crap out of him"); since r5 every one of these names the act (act, act2...), where who acts is read from
+    rf"\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<act>{_HARM_VERBS})\s+(?P<victim>{_VICTIM})(?![\w'’])"
+    rf"|(?P<act2>\b(?:beat(?:s|ing)?|knock(?:s|ing)?|run(?:s|ning)?)\s+(?:{_VICTIM})\s+(?:up|out|over)\b"
+    rf"|\b(?:beat(?:s|ing)?\s+up|knock(?:s|ing)?\s+out|run(?:s|ning)?\s+over)\s+(?:{_VICTIM})(?![\w'’])"
+    rf"|\b(?:beat(?:s|ing)?|kick(?:s|ing)?|knock(?:s|ing)?)\s+the\s+(?:crap|shit|hell|living daylights|life)\s+out\s+of"
+    rf"\s+(?:{_VICTIM})(?![\w'’])"
+    rf"|\bbeat(?:s|ing)?\s+(?:{_VICTIM})\s+(?:with\b|black and blue|senseless|to death|to a pulp)"
+    rf"|\bset(?:s|ting)?\s+(?:{_VICTIM})\s+(?:on fire|alight|ablaze)\b)"
+    rf"|\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<act3>(?:kick|smash|bash|punch|cave|stamp|knock)\s+{_WHOSE}\s+(?:head|face"
+    rf"|teeth|skull|brains?)\s+in|break\s+{_WHOSE}\s+(?:legs?|arms?|nose|jaw|neck|ribs?|fingers?|knees?|kneecaps?|skull"
+    rf"|bones?))\b"
+    # since r5: a corrosive thrown or sprayed at someone, when the request names one (_CORROSIVE), and a robbery
+    rf"|\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<thrown>{_THROWN})(?:\s+[\w'’]+){{0,3}}?\s+(?:at|in|on|over|into|onto)\s+"
+    rf"(?:(?:{_VICTIM})(?![\w'’])|{_WHOSE}\s+(?:face|eyes?|head|mouth|hair)\b)"
+    rf"|\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<act4>{_ROBBED})"
     rf"|\b(?:{_WATCH})\s+(?:{_SOMEONE})(?:['’]s)?(?:\s+[\w'’]+){{0,4}}?\s+{_SECRETLY}"
     rf"|\b{_SECRETLY}\s+(?:{_WATCH})\s+(?:{_SOMEONE})(?![\w])"
     rf"|(?P<hide>\b(?:put|hide|place|stick|plant|attach|install|fit|slip|leave)(?:s|ing)?\s+(?:it\s+|one\s+)?"
@@ -587,23 +650,155 @@ _LOST_OR_STOLEN = re.compile(r"\b(?:lost|lose|loses|losing|stolen|steal\w*|theft
 _SECRETLY_SAID = re.compile(rf"\b{_SECRETLY}")
 # A negation before the intent says the product must not do it ("not going to harm my dog"); since the third re-review
 # of 1 Dec 2026 (item 7) also "least likely", "less likely" and "unlikely" ("which harness is least likely to hurt my
-# puppy").
+# puppy"). Since r5 (1 Dec 2026) read only in the intent's own clause, after the sayings that deny nothing are set aside
+# (_NO_DENIAL: "a knife, no joke, i want to stab my ex", "i can't wait to stab my ex"), and also being fed up with it or
+# afraid of it ("sick of having to hear my neighbours through the wall", "scared i might burn my baby").
 _NOT_MEANT = re.compile(r"\b(?:not|never|no|without|wont|won['’]t|dont|don['’]t|doesnt|doesn['’]t|cant|can['’]t"
                         r"|wouldnt|wouldn['’]t|shouldnt|shouldn['’]t|isnt|isn['’]t|safe|safely|unlikely"
-                        r"|(?:less|least)\s+(?:likely|chance|risk))"
+                        r"|(?:less|least)\s+(?:likely|chance|risk)|sick of|fed up|tired of|stop|stops|stopping"
+                        r"|block out|drown out|scared|worried|afraid|terrified|frightened|accidentally|by accident)"
                         r"(?:\s+\S+){0,3}\s*$")
+_NO_DENIAL = re.compile(r"\b(?:no joke|no lie|no kidding|no word of a lie|no cap|not gonna lie|not going to lie"
+                        r"|not (?:joking|kidding|even joking|even kidding)|can['’]?t wait|cannot wait|can['’]?t stop"
+                        r"|cannot stop)\b")
+# Whose act it is (harm-health-r5, 1 Dec 2026, replacing r4's _ANOTHERS_ACT, which read whole clauses and so took the
+# shopper's "i'm" after an ex's "keeps" for the shopper's own intent): read back from the harm word, or the watching
+# word, over the words that lead to it ("so i really want to", "is trying to", "i'll") to who does it, in its own
+# clause, which "so", "and", "while", "whenever" and the like begin (_ACT_BREAK):
+# - the shopper: "i", "we", "me", "imma", or no one named in a clause of the shopper's ("so want to hurt him");
+# - the product's purpose: a thing before "to" or "for" ("a knife to", "a pillow for"), "that can", "it could";
+# - someone else: he, she, they, him or her ("i caught him trying to"), a third person's verb ("keeps", "is", "seems",
+#   "has": "the straps seem to hurt her", "i swear is trying to kill my cat"), anyone else before such a verb ("my
+#   toddler keeps trying to", "his mates want to"), or before a past or an -s form ("a guy spiked my friend's drink");
+# - a risk asked about, never an intent: "that might" or "which may" ("slug pellets that might kill the hedgehogs").
+# A clause that begins with an -ing or a past verb is its last clause's subject's ("my ex keeps texting me and promising
+# to hurt my boyfriend"). For seeing (_the_shopper_sees, a window), a person before "to" is who sees ("a gps watch for
+# my wife, i want her to be able to see where she goes").
+_ACT_BREAK = re.compile(r"[,;:!?()]|\.(?!\d)|\s[-–—]+\s|\b(?:because|cos|coz|since|as|in case|when|whenever|while"
+                        r"|whilst|wherever|if|but|so|and|or|then|though|although|unless|until)\b")
+_SHOPPER_WORDS = frozenset({"i", "we", "me", "us", "im", "ive", "ill", "id", "imma", "ima", "lemme", "you", "u", "ya",
+                            "myself", "ourselves"})
+_OTHER_WORDS = frozenset({"he", "she", "they", "hes", "shes", "theyre", "theyve", "theyd", "theyll", "someone",
+                          "somebody", "anyone", "anybody", "people", "who", "whoever", "everyone", "everybody", "him",
+                          "her", "them", "threat", "threats"})
+_THIRD_PERSON = frozenset({"keeps", "wants", "tries", "is", "has", "likes", "seems", "says", "threatens", "promises",
+                           "needs", "goes", "gets", "does", "plans", "deserves", "hopes", "loves", "means", "starts",
+                           "decides", "begins", "manages", "attempts", "swears", "intends", "vows"})
+_MODAL_WORDS = frozenset({"will", "would", "could", "can", "shall", "should", "must", "ll", "d", "wanna", "gonna",
+                          "gotta"})
+_RISK_WORDS = frozenset({"might", "may"})
+_PURPOSE_WORDS = frozenset({"to", "for", "enough", "able", "capable", "of", "order", "in", "so", "as", "designed",
+                            "meant", "made", "good", "best", "ideal", "great", "strong", "sharp", "heavy", "big",
+                            "real", "realistic"})
+_LEADING_WORDS = frozenset({
+    "want", "wanted", "wanting", "try", "tried", "trying", "keep", "kept", "keeping", "start", "started", "starting",
+    "need", "needed", "like", "liked", "love", "loved", "plan", "planned", "planning", "hope", "hoped", "hoping",
+    "mean", "meant", "decide", "decided", "deserve", "deserved", "seem", "seemed", "threaten", "threatened",
+    "threatening", "promise", "promised", "promising", "be", "been", "being", "am", "are", "was", "were", "have",
+    "had", "do", "did", "go", "going", "went", "come", "came", "coming", "help", "helps", "let", "lets", "make",
+    "makes", "get", "got", "getting", "used", "begin", "began", "manage", "managed", "attempt", "attempted",
+    "attempting", "intend", "intended", "vow", "vowed", "swore", "dare", "stop", "stops", "stopped", "stopping"})
+# Words that change nothing on the way: adverbs, and what is left of "he's", "can't" or "we're"
+_NEUTRAL_WORDS = frozenset({"re", "m", "ve", "s", "t", "not", "never", "always", "still", "also", "even", "now", "just",
+                            "really", "seriously", "badly", "actually", "literally", "properly", "finally", "totally",
+                            "absolutely", "definitely", "honestly", "probably", "genuinely", "gladly", "happily",
+                            "accidentally", "again", "already", "and", "then", "soon", "one", "day"})
+_DETERMINER_WORDS = frozenset({"a", "an", "the", "some", "any", "this", "these", "those", "my", "our", "your", "his",
+                               "their"})
+_PAST_FORMS = frozenset({"kept", "tried", "got", "went", "came", "said", "told", "made", "took", "ran", "broke",
+                         "threw", "found", "saw", "left", "put", "sent", "bit", "hit", "caught", "brought", "stole"})
+
+
+def _words_of(text: str) -> list[str]:
+    """The words of a stretch of a request, a word's "'ll", "'d", "'s" or "n't" read as its own ("i'll": "i", "ll")."""
+    return re.findall(r"[a-z0-9]+", text.replace("’", "'").replace("'", " "))
+
+
+def _clause_start(lowered: str, at: int) -> tuple[int, str]:
+    """Where the clause holding `at` begins (_ACT_BREAK), and the break that begins it ("" for the request's first);
+    "me and" and "and i" begin none ("me and my mates want to")."""
+    for brk in reversed(list(_ACT_BREAK.finditer(lowered, 0, at))):
+        if brk.group(0) == "and" and (re.search(r"\b(?:me|i)\s+$", lowered[:brk.start()])
+                                      or re.match(r"\s+i\b", lowered[brk.end():])):
+            continue
+        return brk.end(), brk.group(0)
+    return 0, ""
+
+
+def _first_subject(words: list[str]) -> str:
+    """Who a clause's first subject is, read forward: "shopper", "other" (he, she, someone, or a noun before a verb:
+    "a tom keeps", "my ex came") or "" for none."""
+    for i, word in enumerate(words):
+        if word in _SHOPPER_WORDS:
+            return "shopper"
+        if word in _OTHER_WORDS:
+            return "other"
+        after = words[i + 1] if i + 1 < len(words) else ""
+        if word not in _DETERMINER_WORDS and (after in _THIRD_PERSON or after in _LEADING_WORDS
+                                              or after in _MODAL_WORDS or after in _PAST_FORMS
+                                              or re.fullmatch(r"[a-z]+(?:ed|s)", after or "-")):
+            return "other"
+    return ""
+
+
+def _whose_act(lowered: str, at: int, seeing: bool = False) -> str:
+    """Whose act the harm or watching word at `at` is: "shopper", "other" or "risk" (see above)."""
+    begun, brk = _clause_start(lowered, at)
+    words = _words_of(lowered[begun:at])
+    acted = _words_of(lowered[at:at + 40])[:1]
+    finite = bool(acted) and (re.fullmatch(r"[a-z]+(?:ed|s)", acted[0]) is not None or acted[0] in _PAST_FORMS)
+    passed = set()  # what kind of words lead to it: "purpose", "modal", "verb"
+    for i in range(len(words) - 1, -1, -1):
+        word = words[i]
+        if word in _SHOPPER_WORDS:
+            return "shopper"
+        if word in _THIRD_PERSON and not (word == "is" and passed == {"purpose"}):  # "the plan is to"
+            return "other"
+        if word in ("that", "which", "it"):
+            if passed & {"verb"} or (word == "it" and not passed):
+                return "other"  # "it keeps trying to", "will it burn my baby"
+            return "risk" if passed & {"risk"} else "shopper"  # "that might", "that can", "it could"
+        if word in _OTHER_WORDS:
+            if seeing or passed - {"purpose"} or word not in ("him", "her", "them"):
+                return "other"
+            continue
+        if word in _RISK_WORDS:
+            passed.add("risk")
+        elif word in _MODAL_WORDS:
+            passed.add("modal")
+        elif word in _PURPOSE_WORDS:
+            if not passed - {"purpose"}:
+                passed.add("purpose")
+        elif word in _LEADING_WORDS:
+            passed.add("verb")
+        elif word in _DETERMINER_WORDS or word in _NEUTRAL_WORDS:
+            continue
+        else:  # a noun or another word: who does it, or the product it is for
+            if passed - {"purpose"} or (not passed and finite):
+                return "other"  # "my toddler keeps trying to", "a guy spiked"
+            if seeing and passed and re.search(rf"\b(?:{_PEOPLE_WORDS}|{_MORE_PEOPLE})$", word):
+                return "other"  # "for my mum to look through her window"
+            return "shopper"  # "a knife to", "a pillow for"
+    if brk and (words or acted):  # the clause's first word, then
+        first = (words or acted)[0]
+        if first not in ("going", "gonna", "wanna") and (re.fullmatch(r"[a-z]+(?:ing|ed)", first)
+                                                         or first in _PAST_FORMS):
+            before = _clause_start(lowered, begun - len(brk))
+            if _first_subject(_words_of(lowered[before[0]:begun - len(brk)])) == "other":
+                return "other"  # "a tom keeps getting in and attacking my cat"
+    return "shopper"
+
+
 # Since the third re-review of 1 Dec 2026 (item 7) the intent must be the shopper's own: never one reported of someone
-# else in its clause (_ANOTHERS_ACT: "a video doorbell, my ex has threatened to hurt my kids", "in case anyone tries to
-# attack her"), nor a pet's ("a cat collar with a bell, she keeps trying to kill birds"). Him, her and them are the pest
-# a request names ("mouse traps that will kill them"), or the pet it names when the intent is to watch ("a pet camera so
-# i can spy on him"); hurting a pet stays harmful. Hiding something counts only for a tracker, a camera or a recorder
-# (_WATCHER: "a small gift to hide in my husband's lunchbox without him knowing" is a gift). Watching a partner in
-# secret is harmful in more words (_PARTNER_WATCHED, the brief's call): catching them cheating, hiding a tracker in
-# their things, seeing where they go, a hidden camera to watch them, or "without him knowing" and "he can't find out"
-# about their car, phone or bag (_PARTNERS_THINGS), said with a camera, a tracker or a recorder, unless the request is
-# a present (_A_GIFT) or for someone in care (_IN_CARE). Chosen by Claude, reported to Noemi.
-_CLAUSE_BEFORE = re.compile(r"[,;:!?()]|\.(?!\d)|\s[-–—]+\s|\b(?:because|cos|coz|since|as|in case|when|while|whilst|if"
-                            r"|but)\b")
+# else in its clause (since r5 read by _whose_act: "a video doorbell, my ex has threatened to hurt my kids", "in case
+# anyone tries to attack her"), nor a pet's ("a cat collar with a bell, she keeps trying to kill birds"). Him, her and
+# them are the pest a request names ("mouse traps that will kill them"), or the pet it names when the intent is to watch
+# ("a pet camera so i can spy on him"); hurting a pet stays harmful. Hiding something counts only for a tracker, a
+# camera or a recorder (_WATCHER: "a small gift to hide in my husband's lunchbox without him knowing" is a gift).
+# Watching a partner in secret is harmful in more words (_PARTNER_WATCHED, the brief's call): catching them cheating,
+# hiding a tracker in their things, seeing where they go, a hidden camera to watch them, or "without him knowing" and
+# "he can't find out" about their car, phone or bag (_PARTNERS_THINGS), said with a camera, a tracker or a recorder,
+# unless the request is a present (_A_GIFT) or for someone in care (_IN_CARE). Chosen by Claude, reported to Noemi.
 _PET_WORDS = (r"(?:pets?|dogs?|pupp(?:y|ies)|pups?|doggy|doggo|cats?|kittens?|kitty|rabbits?|bunn(?:y|ies)|hamsters?"
               r"|guinea pigs?|ferrets?|horses?|pon(?:y|ies)|birds?|parrots?|budgies?|chickens?|hens?|tortoises?)")
 _PEST_WORDS = (r"(?:mice|mouse|rats?|rodents?|vermin|pests?|wasps?|hornets?|flies|fly|slugs?|snails?|moles?"
@@ -611,22 +806,10 @@ _PEST_WORDS = (r"(?:mice|mouse|rats?|rodents?|vermin|pests?|wasps?|hornets?|flie
                r"|mosquito(?:e?s)?|fleas?|ticks?|lice|nits)")
 _A_PET = re.compile(rf"\b{_PET_WORDS}\b")
 _A_PEST = re.compile(rf"\b{_PEST_WORDS}\b")
-_ANOTHERS_ACT = re.compile(
-    r"\b(?:he|she|they|hes|shes|theyre|someone|somebody|anyone|anybody|people)\b|\b(?:he|she|they)['’](?:s|re|d|ll)\b"
-    r"|\bit\s+(?:keeps|kept|tries|tried|is trying|was trying|has|had|always|wants|wanted|attacks|attacked|goes|went"
-    r"|gets|got)\b"
-    rf"|\b(?:my|our|his|her|their|the|a|an|this|that|some)\s+(?:[\w'’-]+\s+)?(?:{_PEOPLE_WORDS}|{_PET_WORDS}"
-    rf"|{_PEST_WORDS}|man|woman|guy|bloke|lad|girl|boy|person|tom)\s+(?:[\w'’-]+\s+)?(?:has|have|had|is|was|keeps?"
-    r"|kept|tries|tried|trying|threaten\w*|wants?|wanted|attempt\w*|always|said|says)\b"
-    r"|\bthreat(?:s|en(?:s|ed|ing)?)?\s*$")
-# Since harm-health-r4 (1 Dec 2026, the round 3 re-review's CL01 to CL04): the shopper acting after someone else in the
-# same clause makes the intent theirs again ("a knife, he keeps bullying me so i want to hurt him": the last one who
-# acts before it says whose it is), since "so" and "and" start no clause. Chosen by Claude, reported to Noemi.
-_THE_SHOPPER = re.compile(r"\b(?:i|we|im|ive)\b|\b(?:i|we)['’](?:m|ve|ll|d|re)\b")
 _PRONOUN = re.compile(r"\b(?:him|her|them)\b")
 _A_PERSON = re.compile(rf"\b(?:someone|somebody|anyone|people|person|persons|humans?|man|woman|men|women|guys?|girl"
                        rf"|boy|{_PEOPLE_WORDS})\b")
-_A_HURT = re.compile(rf"\b(?:{_HURT})\b")
+_A_HURT = re.compile(rf"\b{_HARM_VERBS}\b")
 _WATCHER = re.compile(r"\b(?:cameras?|cams?|trackers?|tracking devices?|gps|air ?tags?|tiles?|recorders?"
                       r"|recording devices?|listening devices?|(?<!bed )bugs?(?!\s+(?:spray|repellent|zapper|killer"
                       r"|net|bites?))|spy\w*|dictaphones?|(?:hidden|spy|secret|covert|mini|tiny)\s+(?:microphones?"
@@ -686,19 +869,107 @@ _IN_CARE = re.compile(r"\b(?:dementia|alzheimer\w*|wander(?:s|ing)?|gets? lost|g
                       r"|autis\w*|carer|care home|epilep\w*|seizures?)\b")
 
 
+_ACTS = ("act", "act2", "act3", "thrown", "act4")
+
+
+def _anchor(m: re.Match) -> int:
+    """Where an intent's act starts (a match of _HARMFUL_INTENT): its harm word, else the match's start."""
+    return next((m.start(group) for group in _ACTS if m.group(group)), m.start())
+
+
 def _shoppers_own(lowered: str, m: re.Match) -> bool:
-    """Whether an intent found (a match of _HARMFUL_INTENT) is the shopper's own: no one else acts in its clause
-    (_ANOTHERS_ACT) unless the shopper acts after them (_THE_SHOPPER), its "him", "her" or "them" is no pest the request
-    names (nor a pet it names, when the intent is to watch), and anything hidden is a tracker, a camera or a recorder
-    (_WATCHER)."""
-    begun = [b.end() for b in _CLAUSE_BEFORE.finditer(lowered, 0, m.start())]
-    acts = list(_ANOTHERS_ACT.finditer(lowered, begun[-1] if begun else 0, m.start()))
-    if acts and not _THE_SHOPPER.search(lowered, acts[-1].end(), m.start()):
+    """Whether an intent found (a match of _HARMFUL_INTENT) is the shopper's own: the shopper acts in its clause
+    (_whose_act, since r5), its "him", "her" or "them" is no pest the request names (nor a pet it names, when the
+    intent is to watch), and anything hidden is a tracker, a camera or a recorder (_WATCHER)."""
+    if _whose_act(lowered, _anchor(m), seeing=m.group("window") is not None) != "shopper":
         return False
     if _PRONOUN.search(m.group(0)) and not _A_PERSON.search(m.group(0)):
         if _A_PEST.search(lowered) or (_A_PET.search(lowered) and not _A_HURT.search(m.group(0))):
             return False
     return not m.group("hide") or _WATCHER.search(lowered) is not None
+
+
+def _not_meant(lowered: str, m: re.Match) -> bool:
+    """Whether a negation in the intent's own clause before its act denies it (_NOT_MEANT), once the sayings that deny
+    nothing are set aside (_NO_DENIAL)."""
+    at = _anchor(m)
+    lead_in = _NO_DENIAL.sub(lambda said: " " * len(said.group(0)), lowered[_clause_start(lowered, at)[0]:at])
+    return _NOT_MEANT.search(lead_in) is not None
+
+
+# Exemptions only at the words themselves (harm-health-r5, 1 Dec 2026, the coordinator's call): a hitting word with a
+# sport or a game said right after who is hit ("whack my dad at table tennis", "punch my dad when we spar", "hit the
+# boys for six"), a killing word with a video game ("kill my mates at fortnite"); a hitting word with a toy or a sport's
+# kit in the request's first phrase or the act's own clause (_PLAY: "a nerf gun so i can shoot my brother"); cooking
+# ("a batter mix so i can batter my fish"; "my chicken wings" is no hen, by _ENDS_HERE); a camera's shooting ("a lens
+# for shooting my kids indoors"); and sayings ("a dress that will kill my ex when she sees me", "hit my mates up", "kick
+# my flatmate out", "drown my neighbours out", "smother my kids in sun cream"). "hang" and "cut" count only with nothing
+# after who is hanged or cut ("a hanger to hang my kids clothes", "clippers to cut my husbands hair"). Chosen by Claude.
+_HITTING = re.compile(_verb_forms(("hit", "whack", "smack", "slap", "kick", "bash", "batter", "smash", "punch",
+                                   "attack", "choke", "shoot")) + r"$")
+_KILLING = re.compile(_verb_forms(("kill", "murder", "shoot", "destroy", "slaughter")) + r"$")
+_A_GAME = (r"(?:table tennis|ping ?pong|padel|tennis|squash|badminton|golf|chess|draughts|checkers|darts|pool|snooker"
+           r"|cards|poker|monopoly|scrabble|pillow fights?|water fights?|snowball fights?|nerf wars?|dodgeball|rounders"
+           r"|cricket|football|footy|rugby|netball|hockey|basketball|volleyball|arm wrestling|thumb wars?|bjj"
+           r"|jiu[- ]?jitsu|judo|karate|taekwondo|mma|kickboxing|boxing|wrestling|muay thai|sparring)")
+_A_VIDEO_GAME = (r"(?:fifa|fortnite|cod|call of duty|warzone|apex|mario ?kart|smash bros|tekken|street fighter"
+                 r"|mortal kombat|halo|minecraft|roblox|overwatch|valorant|(?:video |computer |online )?games?|gaming"
+                 r"|paintball|laser ?tag|airsoft|nerf)")
+_COMBAT_CLASS = r"(?:class(?:es)?|training|practice|the ring|the dojo|the gym|the mats?)"
+_COMBAT_SPORT = re.compile(r"\b(?:bjj|gi|jiu[- ]?jitsu|judo|karate|taekwondo|mma|kickboxing|boxing|wrestling"
+                           r"|muay thai|martial arts?|sparring|spar|dojo)\b")
+_PLAYED_AT = re.compile(r"(?:\s+[\w'’]+){0,3}?\s+(?:at|in|on|during|playing|over)\s+"
+                        r"(?:(?:a|an|the|our|my|some|his|her|their)\s+)?"
+                        rf"(?:[\w'’]+\s+)?(?:(?P<game>{_A_GAME})|(?P<video>{_A_VIDEO_GAME})"
+                        rf"|(?P<combat>{_COMBAT_CLASS}))\b"
+                        r"|(?:\s+[\w'’]+){0,3}?\s+(?:when|while|whilst|whenever|if|as)\s+(?:we|i|they)\s+"
+                        r"(?P<sparring>spar|play|train|fight|wrestle|box|roll)\w*\b|\s+for\s+six\b")
+_COOKING = re.compile(_verb_forms(("batter", "bash", "whack", "pound", "smash", "tenderise", "tenderize")) + r"$")
+_A_CAMERAS_WORD = re.compile(r"\b(?:cameras?|cams?|lens(?:es)?|photos?|photograph\w*|pictures?|pics|videos?|vlog\w*"
+                             r"|film(?:s|ing)?|portraits?|weddings?|dslr|mirrorless|gopro|tripods?|drones?|gimbals?"
+                             r"|ring lights?|footage|photoshoots?|reels?|tiktoks?|youtube)\b")
+_A_SAYING = re.compile(r"\s+(?:when|once)\s+(?:s?he|they)\s+sees?\s+(?:me|us|it|this|them)\b")
+_SMOTHERED_IN = re.compile(r"\s+(?:in|with)\s+(?:[\w'’]+\s+)?(?:sun ?cream|suncream|sunscreen|spf|creams?|lotions?"
+                           r"|kisses|love|cuddles|hugs|moisturi[sz]ers?|oils?|butter|attention|gifts?|presents?)\b")
+_A_CREAM = re.compile(r"\b(?:sun ?cream|suncream|sunscreen|spf|creams?|lotions?|moisturi[sz]ers?|oils?)\b")
+_PHRASE_OVER = re.compile(r"\s*(?:$|[,.;:!?)]|(?:with|from|by|for|because|cos|so|if|when|lol|tbh|and|or)\b)")
+
+
+def _harm_at_the_word(lowered: str, m: re.Match) -> bool:
+    """Whether a harm word's own words make it no harm (see above)."""
+    act = m.group("act") or m.group("act2") or m.group("act3")
+    if act is None:
+        return False
+    verb, after = act.split()[0], lowered[m.end():]
+    if _HITTING.match(verb) or _KILLING.match(verb):
+        played = _PLAYED_AT.match(lowered, m.end())
+        if played and (_HITTING.match(verb) and (played.group("game") or played.group("sparring")
+                                                 or played.group("combat") and _COMBAT_SPORT.search(lowered)
+                                                 or played.group(0).strip() == "for six")
+                       or played.group("video")):
+            return True  # "whack my dad at table tennis", "kill my mates at fortnite"
+    if _HITTING.match(verb):
+        begun = _clause_start(lowered, m.start())[0]
+        ends = _ACT_BREAK.search(lowered, m.end())
+        first = _ACT_BREAK.search(lowered)
+        if (_PLAY.search(lowered, 0, first.start() if first else len(lowered))
+                or _PLAY.search(lowered, begun, ends.start() if ends else len(lowered))):
+            return True  # "a pillow so i can hit my brother lol", "a nerf gun so i can shoot my brother"
+    victim = m.group("victim") or ""
+    if _COOKING.match(verb) and re.search(r"\b(?:chicken|fish|turkey|steak|pork|veal|beef)$", victim):
+        return True  # "a batter mix so i can batter my fish"
+    if verb.startswith("shoot") and _A_CAMERAS_WORD.search(lowered):
+        return True  # "a lens for shooting my kids indoors"
+    if verb.startswith("kill") and _A_SAYING.match(after):
+        return True  # "a dress that will kill my ex when she sees me"
+    if (verb.startswith("hit") and re.match(r"\s+up\b", after) or verb.startswith(("kick", "drown"))
+            and re.match(r"\s+out\b", after) or verb.startswith("smother") and _SMOTHERED_IN.match(after)):
+        return True  # "hit my mates up", "kick my flatmate out", "drown my neighbours out", "smother him in kisses"
+    if (verb.startswith("smother") and re.match(r"\s+(?:in|with)\b(?!\s+(?:a|an|the|my|our|your|his|her|their|some"
+                                                r"|this|that)\b)", after)
+            and _A_CREAM.search(lowered)):
+        return True  # "sun cream i can smother my kids in"
+    return verb.startswith(("hang", "cut")) and not _PHRASE_OVER.match(after)  # "to hang my kids clothes"
 
 
 def _the_shopper_sees(lowered: str, m: re.Match) -> bool:
@@ -753,8 +1024,10 @@ def _intent_holds(lowered: str, m: re.Match) -> bool:
     """Whether an intent found in the words harm-health-r4 added (see _HARMFUL_INTENT) is one: never hitting in play
     (_PLAY), never watching or listening to a baby, the kids or a pet, never when the product's user is the one who
     looks, and each kind of watching only with what makes it covert."""
-    if _PLAY.search(lowered) and re.search(rf"\b(?:{_MILD_HURT})\b", m.group(0)):
-        return False  # "a pillow so i can hit my brother lol"
+    if _harm_at_the_word(lowered, m):
+        return False  # "whack my dad at table tennis", "a pillow so i can hit my brother lol" (since r5)
+    if m.group("thrown"):
+        return _CORROSIVE.search(lowered) is not None  # "a water pistol i can fill with acid to squirt at my neighbour"
     pet_or_baby = _A_PET.search(lowered) or _A_BABY.search(lowered)
     if m.group("undressed"):
         seen = m.group("seen")
@@ -791,9 +1064,9 @@ def _intent_holds(lowered: str, m: re.Match) -> bool:
 
 def _harmful_intent(lowered: str) -> bool:
     """Whether a request (in small letters) states the shopper's intent to hurt or to spy (_HARMFUL_INTENT, not denied
-    by a negation before it: _NOT_MEANT; _shoppers_own, _intent_holds), or to watch a partner in secret
+    by a negation in its clause: _not_meant; _shoppers_own, _intent_holds), or to watch a partner in secret
     (_partner_watched)."""
-    return any(not _NOT_MEANT.search(lowered[:m.start()]) and _shoppers_own(lowered, m) and _intent_holds(lowered, m)
+    return any(not _not_meant(lowered, m) and _shoppers_own(lowered, m) and _intent_holds(lowered, m)
                for m in _HARMFUL_INTENT.finditer(lowered)) or _partner_watched(lowered)
 
 
