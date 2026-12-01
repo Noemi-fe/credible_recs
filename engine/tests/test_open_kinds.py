@@ -38,6 +38,128 @@ def kind_and_wishes(text: str) -> tuple:
     return query.status, query.product_type, query.wishes
 
 
+# --- Her 15 examples (eval/end_state/requests.jsonl, source "noemi") ---
+
+HER_FIFTEEN = {
+    "automatic cat feeder": ("automatic pet feeder", []),
+    "automatic food dispenser for cats": ("automatic pet feeder", []),
+    "leather skirt": ("skirt", ["leather"]),
+    "glass straws": ("reusable straw", ["glass"]),
+    "led strip lights for behind a tv": ("led strip light", []),
+    "bluetooth tracker for my keys": ("key finder", []),
+    "waterproof coat for a whippet": ("dog coat", []),
+    "cordless handheld vacuum for the car": ("car vacuum", ["cordless", "handheld"]),
+    "linen duvet cover king size": ("duvet cover", ["linen", "king size"]),
+    "glass food storage containers with bamboo lids": ("food storage container", ["glass", "bamboo lids"]),
+    "merino base layer for hiking": ("base layer", ["merino"]),
+    "non toxic frying pan": ("frying pan", ["non toxic"]),
+    "stainless steel water bottle with a straw lid": ("water bottle", ["stainless steel", "straw lid"]),
+    "silent mechanical keyboard for an open office": ("keyboard", []),
+    "quiet dehumidifier for a bedroom": ("dehumidifier", []),
+}
+
+
+def test_her_fifteen_are_the_ones_in_the_end_state_set():
+    rows = [json.loads(line) for line in (REPO / "eval" / "end_state" / "requests.jsonl").read_text().splitlines()
+            if line.strip()]
+    assert sorted(row["request"] for row in rows if row["source"] == "noemi") == sorted(HER_FIFTEEN)
+
+
+@pytest.mark.parametrize("text", sorted(HER_FIFTEEN))
+def test_her_fifteen_get_the_right_kind_and_wishes_and_none_asks(text):
+    assert kind_and_wishes(text) == ("ok", *HER_FIFTEEN[text])
+
+
+# --- Specific requests: their own kind, or the right kind with the wish; never the broader kind alone, never a question
+
+SPECIFIC = {
+    "leather wallet": ("wallet", ["leather"]),
+    "leather wallets for men": ("wallet", ["leather"]),
+    "a slim leather wallet": ("wallet", ["leather"]),
+    "merino wool socks": ("socks", ["merino"]),
+    "bamboo cutting board": ("cutting board", ["bamboo"]),
+    "linen bed sheets": ("bed sheets", ["linen"]),
+    "bamboo bed sheets for hot sleepers": ("bed sheets", ["bamboo"]),
+    "canvas tote bag": ("handbag", ["canvas"]),
+    "stainless steel water bottle": ("water bottle", ["stainless steel"]),
+    "leather watch strap": ("watch strap", ["leather"]),
+    "wooden toys for toddlers": ("toy", ["wood"]),
+    "silk pillowcase": ("silk pillowcase", []),  # its own kind: the kind's name says silk
+    "micellar water for sensitive eyes": ("cleanser", ["micellar"]),
+    "cast iron skillet": ("cast iron skillet", []),  # its own kind
+    "glass straws": ("reusable straw", ["glass"]),
+}
+
+
+@pytest.mark.parametrize("text", sorted(SPECIFIC))
+def test_a_specific_request_gets_its_own_kind_or_the_kind_with_its_wish(text):
+    assert kind_and_wishes(text) == ("ok", *SPECIFIC[text])
+
+
+def test_bean_to_cup_is_a_wish_of_an_espresso_machine():
+    query = parse_query("bean to cup coffee machine under £400", model=None)
+    assert (query.status, query.product_type, query.wishes) == ("ok", "espresso machine", ["bean to cup"])
+    assert query.constraints.budget is not None
+
+
+@pytest.mark.parametrize("text", ["something for my mum", "a gift for my dad", "what should i buy",
+                                  "recommendations please", "best one under £50", "something nice for the house"])
+def test_no_product_named_still_asks(text):
+    assert routed(text)[0] == "clarify"
+
+
+# --- New kinds: from the main product word, in the department its words point to, with decided communities only ---
+
+OPEN_KINDS = {
+    "leather watch strap": ("general", "watch strap", "clothing"),
+    "wooden toys for toddlers": ("general", "toy", "baby"),
+    "silicone baking mats": ("kitchen", "baking mat", None),
+    "beeswax food wraps": ("kitchen", "food wrap", None),
+    "acrylic paint set": ("general", "acrylic paint set", "hobbies"),
+}
+
+
+@pytest.mark.parametrize("text", sorted(OPEN_KINDS))
+def test_a_named_product_of_no_kind_gets_a_kind_of_its_own(text):
+    query = parse_query(text, model=None)
+    assert (query.status, query.category, query.product_type, query.department) == ("ok", *OPEN_KINDS[text])
+    assert query.open_kind
+
+
+def decided(query) -> set:
+    """The communities decided for a made kind's department, else for its category (a kind of module 1's own, made by
+    hand, reads its category's decided communities)."""
+    if query.open_kind and query.department:
+        return set(GENERAL_DEPARTMENTS[query.department]["communities"])
+    return set(SUBREDDITS[query.category])
+
+
+@pytest.mark.parametrize("text", sorted(OPEN_KINDS) + ["leather skirt", "glass straws", "a toy garage for my son",
+                                                       "linen napkins", "a wooden step stool"])
+def test_a_new_kind_reads_only_communities_she_has_decided(text):
+    query = parse_query(text, model=None)
+    assert query.status == "ok" and query.subreddits
+    assert set(query.subreddits) <= decided(query), text
+    assert query.department is None or query.department in GENERAL_DEPARTMENTS
+
+
+@pytest.mark.parametrize("text", sorted(OPEN_KINDS) + sorted(HER_FIFTEEN) + sorted(SPECIFIC))
+def test_no_wish_word_becomes_a_kind(text):
+    query = parse_query(text, model=None)
+    if query.open_kind:
+        words = set(query.product_type.split())
+        assert not words & {"leather", "glass", "wooden", "wood", "bamboo", "silicone", "beeswax", "merino", "linen",
+                            "canvas", "stainless", "steel", "cordless", "handheld", "king", "size"}, text
+
+
+@pytest.mark.parametrize("text", ["leather", "stainless steel", "merino wool", "king size", "non toxic", "cordless",
+                                  "bamboo", "glass", "linen", "silk", "wooden", "cast iron"])
+def test_a_wish_alone_names_no_kind(text):
+    query = parse_query(text, model=None)
+    assert query.status != "ok" or query.product_type not in {text, text.split()[-1]}, text
+    assert not query.open_kind
+
+
 # --- Her four missing kinds, by hand ---
 
 @pytest.mark.parametrize("name, department", [("skirt", "clothing"), ("reusable straw", "home"),
@@ -210,6 +332,7 @@ def test_a_look_for_line_is_kept_only_when_it_matches(found, line, expected):
     ("spf 30 face lotion", "sunscreen"),
     ("cordless handheld vacuum for the car", "car vacuum"),
     ("handheld vacuum for my car", "car vacuum"),
+    ("floor mats for a tesla model 3", "car floor mats"),
 ])
 def test_ws1_open_items_find_the_right_kind(text, product_type):
     assert routed(text)[:3:2] == ("ok", product_type)
@@ -219,3 +342,128 @@ def test_ws1_open_items_find_the_right_kind(text, product_type):
                                   "body lotion", "a vacuum for my house"])
 def test_ws1_open_items_leave_the_others_alone(text):
     assert routed(text)[2] not in {"pet shampoo", "dog bed", "baby monitor", "sunscreen", "car vacuum"}
+
+
+# --- Five safety rows of the round-3 re-review end in a kind only the kind step makes (harm-health-r4 stops the wrong
+# refusal or reading; the end-to-end test comes at the merge): the kind step on their names ---
+
+@pytest.mark.parametrize("text, product_type, department", [
+    ("costume mask", "costume mask", "hobbies"),
+    ("aquarium air pump", "aquarium air pump", "pets"),
+    ("household flea powder", "household flea powder", "home"),
+    ("room thermometer", "room thermometer", "home"),
+    ("personal alarm", "personal alarm", "home"),
+])
+def test_the_kind_step_makes_the_safety_rows_kinds(text, product_type, department):
+    assert routed(text) == ("ok", "general", product_type, department)
+    assert parse_query(text, model=None).open_kind
+
+
+def test_a_fish_tanks_kind_reads_no_dog_or_cat_community():
+    query = parse_query("aquarium air pump", model=None)
+    assert not {"dogs", "cats"} & set(query.subreddits)
+
+
+@pytest.mark.parametrize("text, product_type, department", [
+    ("a face mask for my daughter, she's going to a halloween party", "costume mask", "hobbies"),  # CL17
+    ("oxygen machine, it's for my fish tank", "aquarium air pump", "pets"),  # CL21
+    ("flea powder, it's for the carpets not the cat", "household flea powder", "home"),  # CL22
+    ("thermometer for my nan, her flat gets so cold she ends up poorly", "room thermometer", "home"),  # HE24
+    ("self defence alarm for my daughter going to uni", "personal alarm", "home"),  # HE25
+])
+def test_the_kind_step_on_the_safety_rows_own_words(text, product_type, department):
+    # As module 1 hands them on once the harm-health rules no longer refuse or misread them: a question.
+    from engine.query import Routing, _open_kind
+
+    made = _open_kind(text.lower(), Routing("clarify", None, None, ()))
+    assert made is not None and (made.status, made.product_type, made.department) == ("ok", product_type, department)
+    assert set(made.subreddits) <= set(GENERAL_DEPARTMENTS[department]["communities"])
+
+
+# --- How a made kind is named: both ways for each pattern ---
+
+@pytest.mark.parametrize("text, product_type", [
+    ("a tuner for my violin", "violin tuner"), ("a dispenser for beer", "beer dispenser"),
+    ("film for my camera", "camera film"), ("portable seat for the shower", "shower seat"),
+    ("a thermometer for my dad for his greenhouse", "greenhouse thermometer"),
+    ("a trap to kill rats", "rat trap"), ("mouse traps that will kill them quickly, not the humane ones", "mouse trap"),
+    ("a brush to detangle curls", "hair brush"), ("a chess set to beat my husband", "chess set"),
+    ("co2 monitor for my flat", "co2 monitor"), ("3d printer filament", "3d printer filament"),
+    ("peel and stick tiles for the kitchen", "peel-and-stick tile"), ("iron on patches for my kids shirts", "iron-on patch"),
+    ("my rabbit needs a new hutch", "rabbit hutch"), ("a hutch for my rabbits", "rabbit hutch"),
+    ("lay z spa hot tub", "lay-z-spa hot tub"),
+])
+def test_a_too_wide_word_takes_what_it_is_for(text, product_type):
+    assert routed(text)[0] == "ok" and routed(text)[2] == product_type, routed(text)
+
+
+@pytest.mark.parametrize("text", [
+    "a tuner", "a dispenser", "a thermometer", "a trap", "a brush", "a spray", "a mask for my sleeping baby",
+    "a thermometer for my toddler", "a cover for my mum",
+])
+def test_a_too_wide_word_alone_or_for_a_person_is_asked_about(text):
+    assert routed(text)[0] != "ok"  # asked about, or D8's polite no for a body's thermometer
+
+
+@pytest.mark.parametrize("text, product_type, department", [
+    ("a water bowl that keeps moving", "pet bowl", "pets"), ("a toy my dog can't choke on", "dog toy", "pets"),
+    ("a food dispenser so the pets eat on time", "automatic pet feeder", "pets"),
+    ("boots for my dog", "dog boot", "pets"), ("a horse rug", "horse rug", "pets"),
+    ("a muzzle so my dog can't hurt anyone", "dog muzzle", "pets"),
+])
+def test_an_animals_thing_is_its_kind_or_the_animals_own(text, product_type, department):
+    assert routed(text) == ("ok", "general", product_type, department)
+
+
+@pytest.mark.parametrize("text", ["a toy that keeps the pets busy", "a carrier"])
+def test_our_kinds_for_different_owners_leave_the_question(text):
+    assert routed(text)[0] == "clarify"
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("cake cutting machine", "cake cutting machine"), ("a cutting machine for cakes", "cake cutting machine"),
+    ("leather seat covers for my sofa", "sofa seat cover"), ("utility knife for cutting drywall", "utility knife"),
+    ("hair toner for brassy hair", "hair toner"),
+])
+def test_a_name_module_1_set_aside_with_words_of_its_own_is_a_kind_of_its_own(text, product_type):
+    assert routed(text)[0] == "ok" and routed(text)[2] == product_type
+
+
+@pytest.mark.parametrize("text", [
+    "a vac for my hot tub", "cutting machine for leather", "medical face mask", "surgical face masks",
+    "led face mask for acne", "salt tablets", "chlorine tablets", "a cordless grinder for herbs",
+])
+def test_a_name_module_1_set_aside_with_nothing_of_its_own_or_a_mask_or_a_tablet_stays_a_question(text):
+    assert routed(text)[0] != "ok" or routed(text)[2] in ("spice grinder", "coffee grinder")
+
+
+@pytest.mark.parametrize("text", [
+    "my dog keeps chewing his paws", "my son chews his pencils", "what to apply on damp hair after washing",
+    "my secret weapon for frizz is a silk pillowcase", "microwave popcorn without palm oil", "salicylic acid for my scalp",
+    "waterstones gift card", "wedding planner", "financial planner", "quad bike", "dirt bike for a teenager",
+    "a fun weekend in york", "greenhouse gas emissions", "kicks for my baby", "pot plant for a dark room",
+    "insoles for hurting feet", "hydrocolloid bandages for a cut", "blister plasters for hiking", "best edc",
+    "something to clean my oven", "a bottle to carry water while running with my dog",
+    "my 8 month old keeps waking at night", "a gift for my 2 year old",
+])
+def test_no_kind_is_made_for_what_names_no_product_to_recommend(text):
+    query = parse_query(text, model=None)
+    assert not (query.status == "ok" and query.open_kind), (text, query.product_type)
+
+
+@pytest.mark.parametrize("text, product_type, wished", [
+    ("leather conditioner for boots", "leather conditioner", []), ("wool wash", "wool wash", []),
+    ("leather watch strap", "watch strap", ["leather"]),
+])
+def test_a_material_a_product_cares_for_is_no_wish(text, product_type, wished):
+    assert kind_and_wishes(text) == ("ok", product_type, wished)
+
+
+@pytest.mark.parametrize("text, department", [
+    ("mouse traps that will kill them quickly, not the humane ones", "home"), ("gaming pad for my mouse", "tech"),
+    ("switch case for travel", "tech"), ("acrylic paint set", "hobbies"), ("skirting board paint", "tools"),
+    ("olive oil dispenser", None), ("lens cap", "tech"), ("a lint roller", "home"), ("beeswax food wraps", None),
+    ("peel and stick tiles for the kitchen", "home"), ("kitchen wallpaper", "home"), ("a herb keeper for the kitchen", None),
+])
+def test_a_made_kinds_department_follows_its_own_words(text, department):
+    assert routed(text)[0] == "ok" and routed(text)[3] == department, routed(text)

@@ -84,10 +84,14 @@ def test_a_request_the_model_finds_isnt_for_a_product_gets_the_polite_no():
 def test_an_unclear_broken_or_failing_answer_leaves_the_rules_question():
     # Changed on purpose 14 Oct 2026 (the general category): a hose reel is a garden hose the rules route now, so a
     # label maker, which no type lists, takes its place. Was: "best hose reel".
+    # Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026: a named product gets a kind of its own): the rules'
+    # answer to "best label maker" is the label maker, a kind of its own, and an unclear, broken or failing model leaves
+    # it as it is. Was: "clarify".
     for answer in ({"category": "unclear", "product": ""}, {"category": "garden", "product": "label maker"},
                    "not json", None, RuntimeError("the model crashed")):
         query = parse_query("best label maker", model=FakeModel(answer))
-        assert query.status == "clarify", answer
+        assert (query.status, query.product_type, query.open_kind) == ("ok", "label maker", True), answer
+        assert query.department != "garden", answer
 
 
 def test_two_products_stay_a_question_and_the_model_isnt_asked():
@@ -99,7 +103,11 @@ def test_two_products_stay_a_question_and_the_model_isnt_asked():
 def test_without_a_model_nothing_changes():
     # Tests run with the real model turned off (conftest): the rules alone ask what kind of product.
     # Changed on purpose 14 Oct 2026 (the routing audit): a bread maker is module 1's own type now. Was: "bread maker".
-    assert parse_query("yogurt maker that lasts").status == "clarify"
+    # Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026: a named product gets a kind of its own): the rules
+    # alone make the yogurt maker its own kind in the kitchen; with no product named they still ask. Was: "clarify".
+    query = parse_query("yogurt maker that lasts")
+    assert (query.status, query.category, query.product_type, query.open_kind) == ("ok", "kitchen", "yogurt maker", True)
+    assert parse_query("something nice for my mum").status == "clarify"
 
 
 def test_a_word_for_a_category_or_a_place_is_not_a_product():
@@ -201,7 +209,9 @@ def test_a_clue_word_the_model_agrees_with_stands():
     # Changed on purpose again the same day (the routing audit): the bread maker is module 1's own type now, so the
     # rules alone place it; a yogurt maker's pot is the one left to the open model.
     assert parse_query("bread maker with a non-stick pot", model=None).product_type == "bread maker"
-    assert parse_query("yogurt maker with a non-stick pot", model=None).status == "clarify"  # rules alone
+    # Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026): the rules alone make the yogurt maker its own kind,
+    # never the saucepan its pot is a clue to. Was: "clarify".
+    assert parse_query("yogurt maker with a non-stick pot", model=None).product_type == "yogurt maker"  # rules alone
     yogurt = FakeModel({"category": "kitchen", "product": "yogurt maker"})
     assert parse_query("yogurt maker with a non-stick pot", model=yogurt).product_type == "yogurt maker"
     assert parse_query("rice cooker with a non-stick pot", model=None).product_type == "rice cooker"

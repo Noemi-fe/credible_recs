@@ -412,8 +412,11 @@ def test_a_product_the_rules_know_by_name_is_routed_as_the_rules_route_it_whatev
 def test_the_models_other_is_the_polite_no_and_its_unknown_departments_are_ignored():
     assert parse_query("a fun weekend in york", model=FakeModel({"category": "other", "product": ""})).message \
         == OUT_OF_SCOPE_MESSAGE
-    assert parse_query("best label maker", model=FakeModel({"category": "garden", "product": "label maker"})).status \
-        == "clarify"
+    # Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026: a named product gets a kind of its own): the
+    # model's unknown department is still ignored, and the label maker the request names is its own kind. Was: "clarify".
+    query = parse_query("best label maker", model=FakeModel({"category": "garden", "product": "label maker"}))
+    assert (query.status, query.product_type, query.open_kind) == ("ok", "label maker", True)
+    assert query.department != "garden"
 
 
 def test_an_animal_or_a_department_word_is_no_product():

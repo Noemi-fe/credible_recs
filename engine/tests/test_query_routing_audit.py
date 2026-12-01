@@ -421,7 +421,10 @@ def test_a_word_the_model_takes_from_a_set_aside_name_isnt_used():
                          ("guitar strings", {"category": "hobbies", "product": "guitar"})):
         query = parse_query(text, model=FakeModel(answer))
         assert query.product_type not in ("chef knife", "tablet", "guitar"), text
-        assert query.status == "clarify", text
+        # Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026: a named product gets a kind of its own): the
+        # rules make the product the request names its own kind instead. Was: "clarify".
+        assert (query.status, query.product_type) == ("ok", {"tomato knife": "tomato knife", "oyster knife for shucking":
+                "oyster knife", "ipad case for kids": "ipad case", "guitar strings": "guitar string"}[text]), text
 
 
 def test_the_whole_set_aside_name_from_the_model_is_used():

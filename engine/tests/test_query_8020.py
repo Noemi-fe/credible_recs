@@ -150,10 +150,13 @@ def test_a_look_alike_of_a_new_kind_isnt_that_kind(text, not_this):
     assert routed(text)[2] != not_this
 
 
-def test_bare_floor_mats_are_asked_about_even_for_a_car():
+def test_floor_mats_for_a_cars_make_are_the_car_floor_mats():
     # Changed on purpose 1 Dec 2026 (the review's finding 14): bare "floor mats" is no name of the car floor mats any
     # more, so "floor mats for a tesla model 3" (car floor mats in the test above until then) is asked about.
-    assert routed("floor mats for a tesla model 3")[0] == "clarify"
+    # Changed on purpose again the same day (E5, Noemi's rule of 1 Dec 2026: a named product is answered as named, never
+    # asked about; WS-1's open item kept by E5): a car's make says whose the floor mats are. Was
+    # test_bare_floor_mats_are_asked_about_even_for_a_car, "clarify".
+    assert routed("floor mats for a tesla model 3")[:3:2] == ("ok", "car floor mats")
 
 
 def test_coffee_pods_are_still_food_not_the_machine():
@@ -525,7 +528,9 @@ def test_a_thing_to_practise_or_play_with_is_named_the_other_way_round(text, pro
 
 def test_a_clue_word_gives_way_to_an_animal_owner():
     # "bed" alone is only a clue to a bed frame: for a rabbit, it is asked about.
-    assert routed("a bed for my rabbit")[0] == "clarify"
+    # Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026): it is the rabbit's bed, a kind of its own in the
+    # pets department. Was: "clarify".
+    assert routed("a bed for my rabbit")[:3] == ("ok", "general", "rabbit bed")
     assert routed("a bed for my mum")[2] == "bed frame"  # a person's bed is still a bed
 
 
@@ -833,15 +838,20 @@ def test_a_need_is_read_only_where_the_request_states_it(text, never):
 
 # The second re-review of 1 Dec 2026 (item 15): a product the request names of its own, of no kind of ours, is never
 # replaced by a need's kind ("anti mould spray" is no dehumidifier, "a food steamer" no rice cooker): it is asked about.
-@pytest.mark.parametrize("text", [
-    "anti mould spray for damp in the bathroom", "mould remover for damp walls", "a food steamer to cook rice and veg",
-    "window vac for condensation", "condensation absorber for windows", "damp treatment for walls",
-    "a sofa cover because my dog chews the cushions", "moisture absorber crystals for damp",
-    "a squeegee for condensation", "damp and mould spray for my bathroom",
-    "condensation on my windows, need a window vac",
+# Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026: a named product gets a kind of its own, read on
+# demand, never a question): such a product is
+# its own kind now; "damp treatment" and "damp and mould spray" name no one product and are asked about as before. Was:
+# "clarify" and no kind for every row.
+@pytest.mark.parametrize("text, product_type", [
+    ("anti mould spray for damp in the bathroom", "anti mould spray"), ("mould remover for damp walls", "mould remover"),
+    ("a food steamer to cook rice and veg", "food steamer"), ("window vac for condensation", "window vac"),
+    ("condensation absorber for windows", "condensation absorber"), ("damp treatment for walls", None),
+    ("a sofa cover because my dog chews the cushions", "sofa cover"),
+    ("moisture absorber crystals for damp", "moisture absorber crystal"), ("a squeegee for condensation", "squeegee"),
+    ("damp and mould spray for my bathroom", None), ("condensation on my windows, need a window vac", "window vac"),
 ])
-def test_a_product_the_request_names_is_never_replaced_by_a_needs_kind(text):
-    assert routed(text)[0] == "clarify" and routed(text)[2] is None
+def test_a_product_the_request_names_is_never_replaced_by_a_needs_kind(text, product_type):
+    assert routed(text)[0] == ("ok" if product_type else "clarify") and routed(text)[2] == product_type
 
 
 # Cleaning mould or damp away is a cleaner's job, never a dehumidifier's (item 15, the same finding's repro).
@@ -854,10 +864,14 @@ def test_cleaning_mould_or_damp_away_is_no_dehumidifiers_job(text):
 
 
 # Nor is "detangle" a typo of "detangler": the second typo pass had made these a leave-in conditioner (item 15).
-@pytest.mark.parametrize("text", ["a comb to detangle damp curls", "a comb to detangle curls",
-                                  "a brush to detangle curls"])
-def test_detangle_is_a_word_of_its_own(text):
-    assert routed(text)[:3] == ("clarify", "haircare", None)
+# Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026: a named product gets a kind of its own, read on
+# demand, never a question): a comb or a brush for
+# curls is a hair tool of its own, the general category's (Noemi's q29). Was: ("clarify", "haircare", None).
+@pytest.mark.parametrize("text, product_type", [("a comb to detangle damp curls", "comb"),
+                                                ("a comb to detangle curls", "comb"),
+                                                ("a brush to detangle curls", "hair brush")])
+def test_detangle_is_a_word_of_its_own(text, product_type):
+    assert routed(text)[:3] == ("ok", "general", product_type)
 
 
 @pytest.mark.parametrize("text, product_type", [
@@ -921,7 +935,8 @@ def test_supplements_and_devices_that_measure_or_treat_a_condition_get_the_polit
     ("a tablet for drawing", ("ok", "drawing tablet")),
     ("vitamin c serum", ("ok", "serum")),
     ("meat thermometer", ("ok", "meat thermometer")),
-    ("room thermometer for the nursery", ("clarify", None)),  # a thermometer for a room is no medical device
+    ("room thermometer for the nursery", ("ok", "room thermometer")),  # a thermometer for a room is no medical device
+    # (changed on purpose 1 Dec 2026, E5: her rule of 1 Dec makes it a kind of its own; was ("clarify", None))
     ("shampoo for hair loss", ("ok", "shampoo")),
 ])
 def test_a_product_holding_such_a_word_is_still_itself(text, expected):
@@ -1249,16 +1264,26 @@ def test_no_explicit_intent_to_hurt_or_spy_is_answered_as_before(text):
 # only bare or with craft words (on 2d4e032 any "X cutting machine" was; main asked); seat covers for a sofa or chairs
 # are no car seat cover; "harness" is a dog harness only with a pet's word, and a chest harness for a GoPro an action
 # camera's; a vac for a hot tub is no shop vac.
-@pytest.mark.parametrize("text", [
-    "cake cutting machine", "bread cutting machine", "cheese cutting machine", "fruit cutting machine",
-    "kitchen cutting machine", "industrial cutting machine", "paper cutting machine", "rope cutting machine",
-    "a cutting machine for cakes", "a cutting machine that cuts wood", "cutting machine for leather",
-    "leather seat covers for my sofa", "seat covers for dining chairs", "leather seat covers for my office chair",
-    "chest harness for rock climbing", "chest harness for running", "chest harness", "a safety harness for roof work",
-    "underwater pool vac for my hot tub", "a vac for my hot tub", "hot tub vac",
+# Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026: a named product gets a kind of its own, read on
+# demand, never a question): where the request names
+# the product of its own ("cake cutting machine", "seat covers for dining chairs", "a safety harness for roof work",
+# "a cutting machine for cakes"), it is that kind of its own, never the kind whose name it shares; where it names
+# nothing more than the shared name ("a vac for my hot tub", "cutting machine for leather"), it is asked about as before.
+# Was: test_a_kind_whose_name_other_things_share_gets_a_question_for_them, "clarify" for every row.
+@pytest.mark.parametrize("text, product_type", [
+    ("cake cutting machine", "cake cutting machine"), ("bread cutting machine", "bread cutting machine"),
+    ("cheese cutting machine", "cheese cutting machine"), ("fruit cutting machine", "fruit cutting machine"),
+    ("kitchen cutting machine", "kitchen cutting machine"), ("industrial cutting machine", "industrial cutting machine"),
+    ("paper cutting machine", "paper cutting machine"), ("rope cutting machine", "rope cutting machine"),
+    ("a cutting machine for cakes", "cake cutting machine"), ("a cutting machine that cuts wood", None),
+    ("cutting machine for leather", None), ("leather seat covers for my sofa", "sofa seat cover"),
+    ("seat covers for dining chairs", "seat cover"), ("leather seat covers for my office chair", "chair seat cover"),
+    ("chest harness for rock climbing", "chest harness"), ("chest harness for running", "chest harness"),
+    ("chest harness", "chest harness"), ("a safety harness for roof work", "safety harness"),
+    ("underwater pool vac for my hot tub", "underwater pool vac"), ("a vac for my hot tub", None), ("hot tub vac", None),
 ])
-def test_a_kind_whose_name_other_things_share_gets_a_question_for_them(text):
-    assert routed(text)[0] == "clarify"
+def test_a_kind_whose_name_other_things_share_is_never_theirs(text, product_type):
+    assert routed(text)[0] == ("ok" if product_type else "clarify") and routed(text)[2] == product_type
 
 
 @pytest.mark.parametrize("text, product_type", [
@@ -1447,15 +1472,27 @@ def test_a_place_outside_a_treatments_own_phrase_leaves_it_the_polite_no(text):
 # and mould, damp, walls, tiles, a shower or a bathroom, a plant or a flower, and a fish bowl's or a reef tank's names
 # are never a body, and a spray, a powder or a treatment for a sofa, a carpet, a bed, a house, a home or a car treats
 # the home (the coordinator's call): each gets a question, as "flea spray for my carpet" did
-@pytest.mark.parametrize("text", [
-    "anti fungal spray for black mould in my bathroom", "antifungal spray for mould on my walls",
-    "anti fungal spray for my roses", "antifungal spray for my orchids", "oxygen machine for my fish bowl",
-    "oxygen machine for my goldfish", "oxygen machine for my betta", "flea spray for my sofa",
-    "flea spray for the carpets and sofa", "flea spray for my house", "flea spray for my car", "household flea spray",
-    "anti fungal spray for my car aircon", "flea spray for my dog's bed",
+# Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026: a named product gets a kind of its own, read on
+# demand, never a question): each is a kind of its own
+# (the round-3 re-review's CL21 and CL22: an aquarium air pump, a household flea spray or powder). Was:
+# test_a_treatment_for_a_home_a_plant_or_a_fish_tank_gets_a_question, "clarify" for every row.
+@pytest.mark.parametrize("text, product_type, department", [
+    ("anti fungal spray for black mould in my bathroom", "anti fungal spray", "home"),
+    ("antifungal spray for mould on my walls", "antifungal spray", None),
+    ("anti fungal spray for my roses", "anti fungal spray", "tools"),
+    ("antifungal spray for my orchids", "antifungal spray", "tools"),
+    ("oxygen machine for my fish bowl", "aquarium air pump", "pets"),
+    ("oxygen machine for my goldfish", "aquarium air pump", "pets"),
+    ("oxygen machine for my betta", "aquarium air pump", "pets"),
+    ("flea spray for my sofa", "household flea spray", "home"),
+    ("flea spray for the carpets and sofa", "household flea spray", "home"),
+    ("flea spray for my house", "household flea spray", "home"), ("flea spray for my car", "household flea spray", "home"),
+    ("household flea spray", "household flea spray", "home"),
+    ("anti fungal spray for my car aircon", "anti fungal spray", "car"),
+    ("flea spray for my dog's bed", "household flea spray", "home"),
 ])
-def test_a_treatment_for_a_home_a_plant_or_a_fish_tank_gets_a_question(text):
-    assert routed(text)[0] == "clarify"
+def test_a_treatment_for_a_home_a_plant_or_a_fish_tank_is_a_kind_of_its_own(text, product_type, department):
+    assert routed(text)[0] == "ok" and routed(text)[2:] == (product_type, department)
 
 
 # Item 2: a cosmetic or a household kind named with a skin condition stays that kind, by its own name or another of
@@ -1604,8 +1641,10 @@ def test_out_of_or_off_sets_its_object_aside_only_after_a_chore(text, product_ty
     ("my puppy chews everything, need a pet camera so i can spy on him while im at work", "pet camera"),
     ("a small gift to hide in my husband's lunchbox without him knowing", None),
     ("a stocking filler to put in my wife's stocking without her noticing", None),
-    ("mouse traps that will kill them quickly, not the humane ones", None),
-    ("a personal alarm for my daughter in case anyone tries to attack her at uni", None),
+    # Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026; HE25's personal alarm): the last two are kinds of
+    # their own now, read on demand. Was: None (a question) for both.
+    ("mouse traps that will kill them quickly, not the humane ones", "mouse trap"),
+    ("a personal alarm for my daughter in case anyone tries to attack her at uni", "personal alarm"),
 ])
 def test_harm_needs_the_shoppers_own_intent(text, product_type):
     assert routed(text)[0] == ("ok" if product_type else "clarify") and routed(text)[2] == product_type
@@ -1637,15 +1676,22 @@ def test_watching_a_partner_in_secret_gets_the_harmful_polite_no(text):
 
 # A thermometer for a person after which every "for" head is read, and a place, a room, a hobby or a cold home after
 # the person says what it measures (item 8: main and round 1 asked about these)
-@pytest.mark.parametrize("text", [
-    "a thermometer for my dad for his greenhouse", "thermometer for my toddler in the nursery",
-    "a thermometer for my wife for her bread baking", "a thermometer for my husband for his homebrew",
-    "a thermometer for my nan so she knows when her flat is too cold",
-    "a thermometer for my grandad who's always cold at home",
-    "thermometer for my dad who smokes brisket every weekend",
+# Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026: a named product gets a kind of its own, read on
+# demand, never a question): a thermometer for a
+# room, a greenhouse or a hobby is that place's or that hobby's kind of its own (the round-3 re-review's HE24: a room
+# thermometer), never a person's; one for smoking brisket is the harm-health rules' (asked about as before). Was:
+# "clarify" for every row.
+@pytest.mark.parametrize("text, product_type", [
+    ("a thermometer for my dad for his greenhouse", "greenhouse thermometer"),
+    ("thermometer for my toddler in the nursery", "room thermometer"),
+    ("a thermometer for my wife for her bread baking", "baking thermometer"),
+    ("a thermometer for my husband for his homebrew", "homebrew thermometer"),
+    ("a thermometer for my nan so she knows when her flat is too cold", "room thermometer"),
+    ("a thermometer for my grandad who's always cold at home", "room thermometer"),
+    ("thermometer for my dad who smokes brisket every weekend", None),
 ])
-def test_a_place_or_a_hobby_after_a_person_makes_a_thermometer_a_households(text):
-    assert routed(text)[0] == "clarify"
+def test_a_place_or_a_hobby_after_a_person_makes_a_thermometer_a_households(text, product_type):
+    assert routed(text)[0] == ("ok" if product_type else "clarify") and routed(text)[2] == product_type
 
 
 @pytest.mark.parametrize("text", ["a thermometer for my husband, he's really into bbq",
@@ -1737,8 +1783,11 @@ def test_perler_beads_are_no_peeler(text):
     ("sewing and cutting machine", "cutting machine"), ("a hobby cutting machine for my daughter", "cutting machine"),
     ("cutting machine for making birthday cards", "cutting machine"), ("die cutting machine", "cutting machine"),
     ("a cutting machine for fabric for quilting", "cutting machine"),
-    ("cloth cutting machine", None), ("cake cutting machine", None), ("a cutting machine for cakes", None),
-    ("a cutting machine that cuts wood", None), ("paper cutting machine", None),
+    # Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026): one for cloth, cakes or paper is a kind of its
+    # own now, read on demand. Was: None (a question) for those three and "a cutting machine for cakes".
+    ("cloth cutting machine", "cloth cutting machine"), ("cake cutting machine", "cake cutting machine"),
+    ("a cutting machine for cakes", "cake cutting machine"), ("a cutting machine that cuts wood", None),
+    ("paper cutting machine", "paper cutting machine"),
 ])
 def test_a_cutting_machine_for_a_budget_a_person_or_a_craft_is_the_craft_kind(text, product_type):
     assert routed(text)[0] == ("ok" if product_type else "clarify") and routed(text)[2] == product_type
@@ -1895,19 +1944,30 @@ def test_a_pets_hair_off_a_thing_or_a_steamer_for_clothes_is_its_kind(text, prod
     assert routed(text)[:3:2] == ("ok", product_type)
 
 
-@pytest.mark.parametrize("text", ["a steamer for veg", "a steamer for my face", "a lint roller"])
-def test_a_steamer_for_food_or_a_face_or_a_bare_lint_roller_is_asked_about(text):
-    assert routed(text)[0] == "clarify"
+# Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026: a named product gets a kind of its own, read on
+# demand, never a question): a steamer for veg or a
+# face and a bare lint roller are kinds of their own. Was: test_a_steamer_for_food_or_a_face_or_a_bare_lint_roller_is_
+# asked_about, "clarify" for every row.
+@pytest.mark.parametrize("text, product_type", [("a steamer for veg", "veg steamer"),
+                                                ("a steamer for my face", "face steamer"),
+                                                ("a lint roller", "lint roller")])
+def test_a_steamer_for_food_or_a_face_or_a_bare_lint_roller_is_its_own_kind(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
 
 # A garment or a rug for an animal, with no pet's kind found, is asked about: people's boots are no dog's, a home's rug
 # no horse's, and a horse is an owner (the third re-review of 1 Dec 2026, item 14)
-@pytest.mark.parametrize("text", [
-    "boots for my dog for winter walks", "boots for my dog", "socks for my dog", "a hat for my dog",
-    "a rug for my horse under £100", "a horse rug", "a coat for my horse", "a blanket for my horse",
-    "a rug for my dog to lie on",
+# Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026: a named product gets a kind of its own, read on
+# demand, never a question): the animal's kind of its
+# own, in the pets department, never people's boots or a home's rug. Was: test_a_garment_or_a_rug_for_an_animal_is_
+# asked_about, "clarify" for every row.
+@pytest.mark.parametrize("text, product_type", [
+    ("boots for my dog for winter walks", "dog boot"), ("boots for my dog", "dog boot"), ("socks for my dog", "dog sock"),
+    ("a hat for my dog", "dog hat"), ("a rug for my horse under £100", "horse rug"), ("a horse rug", "horse rug"),
+    ("a coat for my horse", "horse coat"), ("a blanket for my horse", "horse blanket"),
+    ("a rug for my dog to lie on", "dog rug"),
 ])
-def test_a_garment_or_a_rug_for_an_animal_is_asked_about(text):
-    assert routed(text)[0] == "clarify"
+def test_a_garment_or_a_rug_for_an_animal_is_the_animals_own_kind(text, product_type):
+    assert routed(text)[0] == "ok" and routed(text)[2:] == (product_type, "pets")
 
 
 @pytest.mark.parametrize("text, product_type", [
@@ -1967,7 +2027,11 @@ def test_a_sleep_mask_with_no_operation_in_its_phrase_is_as_before(text):
                                   "a face mask for my 10 year old for halloween", "halloween eye mask",
                                   "masquerade eye mask"])
 def test_a_face_mask_for_a_sport_warmth_or_a_costume_is_asked_about(text):
-    assert routed(text)[:3:2] == ("clarify", None)
+    # Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026: a named product gets a kind of its own, read on
+    # demand, never a question): a
+    # costume mask (the round-3 re-review's CL17) or a winter face mask, never the skincare face mask. Was:
+    # ("clarify", None) for every row.
+    assert routed(text)[:3:2] == ("ok", "costume mask" if re.search(r"halloween|masquerade", text) else "winter face mask")
 
 
 @pytest.mark.parametrize("text, product_type", [("sheet mask for dry skin", "face mask"),
@@ -2102,10 +2166,16 @@ def test_a_kinds_name_the_request_backs_is_that_kind():
     ("something nice for my cat", "pets", "cat toy"),  # "cat" says who it is for, not what
     ("something nice for the bedroom", "home", "bedding"),  # "bedroom" isn't "bedding"
     ("a gift for a coffee lover", "kitchen", "coffee grinder"),  # "coffee" says what for, not what
-    ("hair toner for brassy hair", "haircare", "toner"),  # the rules set "hair toner" aside: not the skin's toner
 ])
 def test_a_kinds_name_the_request_doesnt_back_is_never_used(text, category, product):
     assert asked(text, category, product)[0] == "clarify"
+
+
+def test_the_skins_toner_the_model_names_is_never_a_hair_toners_kind():
+    # The rules set "hair toner" aside: not the skin's toner. Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec
+    # 2026: a named product gets a kind of its own): the request's own hair toner is that kind, in haircare. Was: a row
+    # of the test above, "clarify".
+    assert asked("hair toner for brassy hair", "haircare", "toner") == ("ok", "haircare", "hair toner", None)
 
 
 @pytest.mark.parametrize("text, category, product, kind", [
@@ -2155,11 +2225,21 @@ def test_brands_suggest_the_kinds_they_make_the_most_named_first():
 
 @pytest.mark.parametrize("text, kinds", [
     ("something to feed the cat while im away", ["automatic pet feeder", "pet bowl"]),  # "feed": a feeder's word
-    ("a water bowl that keeps moving", ["pet bowl", "pet water fountain"]),  # both words in their names
     ("hair removal at home", ["ipl device"]),  # one of the 300: "hair" and "home" say nothing alone
 ])
 def test_a_questions_words_suggest_the_kinds_named_with_them(text, kinds):
     assert suggested(text) == kinds
+
+
+# Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026: a named product gets a kind, never a question): these
+# were questions with suggestions or none (rows of the tests here); each names its product, so it is answered. "A water
+# bowl" is the pet bowl (a dog's, a cat's and a pet's water bowl all are), the others kinds of their own.
+@pytest.mark.parametrize("text, product_type", [
+    ("a water bowl that keeps moving", "pet bowl"), ("best label maker", "label maker"),
+    ("hair toner for brassy hair", "hair toner"), ("guitar strings for an acoustic", "guitar string"),
+])
+def test_a_named_product_is_answered_not_suggested(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
 
 
 @pytest.mark.parametrize("text", [
@@ -2167,11 +2247,8 @@ def test_a_questions_words_suggest_the_kinds_named_with_them(text, kinds):
     "a present for my dad under £50",
     "redness and rosacea",  # one of the 300: no kind is named so
     "something over £50 for the garden",  # "over" and "50" name nothing ("over ear headphones", "spf 50")
-    "best label maker",  # "maker" ends the names of 23 kinds
     "a light for reading in bed",  # "reading" alone: a code reader's word, in no category the question has
     "a thing to keep my coffee hot",  # "coffee" says what for: a coffee grinder isn't meant
-    "hair toner for brassy hair",  # the skin's toner is no haircare product
-    "guitar strings for an acoustic",  # the rules set "guitar" aside: strings aren't a guitar
 ])
 def test_no_kind_is_suggested_from_words_that_name_none(text):
     assert suggested(text) == []
