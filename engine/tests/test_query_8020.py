@@ -1809,6 +1809,20 @@ def test_an_animal_that_only_says_what_a_product_suits_is_still_no_owner(text):
 def test_a_kids_bike_is_a_bicycle_unless_an_age_says_a_balance_bike(text, product_type):
     assert routed(text)[:3:2] == ("ok", product_type)
 
+# A child's age written with a half year, as "y.o." or after "aged" is read, and an age after an animal is the animal's
+# (the third re-review of 1 Dec 2026, item 14: these were bicycles on every version)
+@pytest.mark.parametrize("text, product_type", [
+    ("a bike for my 2.5 year old", "balance bike"), ("a bike for my 1.5 year old", "balance bike"),
+    ("a bike for my 3 y.o.", "balance bike"), ("a bike for my 3 y.o", "balance bike"),
+    ("a bike for my son aged 3", "balance bike"), ("a bike for my daughter aged 2", "balance bike"),
+    ("a bike for my son aged 8", "bicycle"), ("a bike for my 3.5 year old", "bicycle"),
+    ("a sleeping bag for my 2.5 year old", "baby sleeping bag"),
+    ("a bed for my labrador aged 3", "dog bed"), ("a coat for my dog 3 years old", "dog coat"),
+    ("a bed for my german shepherd aged 2", "dog bed"),
+])
+def test_a_childs_age_with_a_half_year_or_after_aged_is_read(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [

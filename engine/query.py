@@ -2276,6 +2276,7 @@ OWNER_NAMES: dict[str, tuple[str, ...]] = {
 }
 _ANIMAL_OWNERS = frozenset(word for word, names in OWNER_NAMES.items() if "pet" in names)
 _ANIMAL_WORDS = _ANIMAL_OWNERS - _OWNED_ONLY  # an animal's words anywhere in a request, not only in an owner's phrase
+_AN_ANIMAL = re.compile(r"\b(?:" + "|".join(sorted(_ANIMAL_OWNERS, key=len, reverse=True)) + r")\b")
 # A body a treatment treats (the third re-review of 1 Dec 2026, item 1: _treats_no_body): an owner's word, a person or a
 # part of a body; never a possessive ("my dog's bed" is the bed's).
 _A_BODY = re.compile(r"\b(?:" + "|".join(sorted(map(re.escape, OWNER_NAMES.keys() - _OWNED_ONLY), key=len,
@@ -2310,8 +2311,8 @@ _WALKED = re.compile(r"walk(?:s|ing|ies)?")
 _AGES = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
          "eleven": 11, "twelve": 12, "eighteen": 18}
 # Since the second re-review of 1 Dec 2026 (item 14) also written short: "3yo", "3 yo", "2yr old", "2 y/o", "18mo",
-# "18 months".
-_AGE = r"\b(?P<age>\d{1,2}|" + "|".join(_AGES) + r")(?:[\s-]+|(?<=\d)(?=[a-z]))"
+# "18 months"; since the third (item 14) with a half year, "2.5 year old", and as "y.o." or after "aged" (_whose).
+_AGE = r"\b(?P<age>\d{1,2}(?:\.\d)?|" + "|".join(_AGES) + r")(?:[\s-]+|(?<=\d)(?=[a-z]))"
 _YEAR_OLD = re.compile(_AGE + r"(?:(?:year|yr)s?[\s-]+olds?|yo|y/o)$")
 _MONTH_OLD = re.compile(_AGE + r"(?:month|mth|mo)s?(?:[\s-]+olds?)?$")
 TODDLER_AGE = 3  # the oldest a baby's or a toddler's kind is for ("about 3", the coordinator, 1 Dec 2026)
@@ -2344,7 +2345,7 @@ _PEOPLE = frozenset({"son", "sons", "daughter", "daughters", "boy", "boys", "gir
 # kind's last word among them ("a camera for my labrador walks", "a lamp for the kids room", "a cover for my dog
 # crate", "a tablet for cat videos"), and any word in -ing ("binoculars for bird watching"); but a person's right after
 # the owner's word is the owner ("my baby boy"). Chosen by Claude, reported to Noemi.
-_KIND_LAST_WORDS = {name.split()[-1] for name in _NAME_INDEX}
+_KIND_LAST_WORDS = {name.split()[-1] for name in _NAME_INDEX if not name.split()[-1][0].isdigit()}
 _NOT_AN_OWNERS_NOUNS = (frozenset({
     "walk", "walks", "walkies", "walker", "walkers", "owner", "owners", "lover", "lovers", "sitter", "sitters",
     "minder", "minders", "groomer", "groomers", "trainer", "trainers", "class", "classes", "lesson", "lessons",
@@ -2389,7 +2390,8 @@ def _owner_words(words: list[str], owned: bool = True) -> list[str]:
     for i, word in enumerate(words):
         if word == "x" and _breed_at(phrase[-2:], last=True) and _breed_at(words[i + 1:i + 3], last=False):
             continue
-        if word in _ENDS_AN_OWNER or (phrase and re.match(r"[£$€]?\d", word)):  # a price, never an age, after it
+        if word in _ENDS_AN_OWNER or (phrase and re.match(r"[£$€]?\d", word)  # a price, never an age, after it
+                                      and not _AN_AGES_NUMBER.match(" ".join(words[i:i + 2]))):
             break
         phrase.append(word)
     if len(phrase) > 1 and phrase[-1] in _PEOPLE and (phrase[-2] in OWNER_NAMES or _YEAR_OLD.search(" ".join(
@@ -2397,8 +2399,8 @@ def _owner_words(words: list[str], owned: bool = True) -> list[str]:
         phrase = phrase[:-1]
     text = " ".join(phrase)
     age = _YEAR_OLD.search(text) or _MONTH_OLD.search(text)
-    if age is not None:
-        number = int(age["age"]) if age["age"].isdigit() else _AGES[age["age"]]
+    if age is not None and not _AN_ANIMAL.search(text, 0, age.start()):  # "my labrador aged 3" is the dog's (item 14)
+        number = float(age["age"]) if age["age"][0].isdigit() else _AGES[age["age"]]
         if age.re is _MONTH_OLD:
             return ["baby"] if number <= 12 else ["toddler"] if number <= 12 * TODDLER_AGE else []
         return ["toddler"] if number <= TODDLER_AGE else ["year old"] if number <= CHILD_AGE else []
@@ -2421,7 +2423,13 @@ def _breed_at(words: list[str], last: bool) -> bool:
 
 # Y's words as they are read for its owner: up to six, so an age before an animal is the animal's ("a coat for my 10
 # year old labrador", "a bed for my 13 year old cat": the second re-review of 1 Dec 2026, item 14), and "y/o" whole.
-_OWNER_WINDOW = re.compile(r"[a-z0-9'/-]+(?:\s+[a-z0-9'/-]+){0,5}")
+_OWNER_WINDOW = re.compile(r"(?:[a-z0-9'/-]|\.(?=\d))+(?:\s+(?:[a-z0-9'/-]|\.(?=\d))+){0,5}")
+# A number that is an age, not a price, after an owner's word ("my dog 3 years old", "my son 3 year old")
+_AN_AGES_NUMBER = re.compile(r"\d{1,2}(?:\.\d)?(?:\s*(?:years?|yrs?|months?|mths?|mos?)\b|\s*y/?o\b)")
+# "aged 3", "age 3" as "3 year old", and "3 y.o." as "3yo" (item 14)
+_AGED = re.compile(r"\baged?\s+(\d{1,2}(?:\.\d)?|" + "|".join(_AGES)
+                   + r")\b(?!\s*(?:-|years?|yrs?|months?|mths?|mos?|y/?o)\b)")
+_Y_O = re.compile(r"(?<=\d)\s*y\.\s*o\b\.?")
 # Kids and children with no age (item 14): never a baby's or a toddler's kind, as a child's age over TODDLER_AGE
 # ("bike for my kids" is no balance bike).
 _UNAGED_CHILDREN = frozenset({"kid", "kids", "child", "children", "children's", "childrens", "year old"})
@@ -2430,7 +2438,8 @@ _UNAGED_CHILDREN = frozenset({"kid", "kids", "child", "children", "children's", 
 def _whose(lowered: str, m: re.Match) -> list[str]:
     """Who X is for in a match of _REVERSED ("X for my Y"), read from up to six of Y's words (_owner_words)."""
     owned = re.search(r"\b(?:my|our|your|his|her|their)\s+\Z", lowered[m.start(1):m.start(3)]) is not None
-    return _owner_words(_OWNER_WINDOW.match(lowered, m.start(3)).group(0).split(), owned)
+    rest = _Y_O.sub("yo", _AGED.sub(r"\1 year old", lowered[m.start(3):m.start(3) + 120]))
+    return _owner_words(_OWNER_WINDOW.match(rest).group(0).split(), owned)
 
 
 def _toddlers_only(product: ProductType) -> bool:
