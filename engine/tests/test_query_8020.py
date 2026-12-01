@@ -649,29 +649,48 @@ c6c48631228774bb4a65f0b553aa404a75c56616ab27c7fe37896ab698a38ccf
 """.split())
 
 
+def _strings(value):
+    """The text a value of module 1's holds: its strings, regular expressions' patterns, collections' keys and items,
+    and the fields of module 1's own objects (a product type, a word list)."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, re.Pattern):
+        yield value.pattern
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            yield from _strings(key)
+            yield from _strings(item)
+    elif isinstance(value, (list, tuple, set, frozenset)):
+        for item in value:
+            yield from _strings(item)
+    elif type(value).__module__.startswith("engine.") and hasattr(value, "__dict__") and not isinstance(value, type):
+        yield from _strings(vars(value))
+
+
 def _module_1s_word_lists():
-    """Every word in the lists module 1 reads: the data files, the real words list and query.py's own collections."""
+    """Every word in the lists module 1 reads: the data files, the real words list, the strings, regular expressions,
+    collections and objects of query.py, query_rules.py and ingredients.py, the open model's NO_PRODUCT_WORDS, config's
+    EVERYDAY_BRAND_WORDS and MAKER_SPELLINGS, and the source text of module 1's four files (since the second re-review
+    of 1 Dec 2026, item 16: only collections had been read)."""
     import json
 
+    import engine.config as config
+    import engine.ingredients as ingredients
     import engine.query as query
-
-    def strings(value):
-        if isinstance(value, str):
-            yield value
-        elif isinstance(value, dict):
-            for key, item in value.items():
-                yield from strings(key)
-                yield from strings(item)
-        elif isinstance(value, (list, tuple, set, frozenset)):
-            for item in value:
-                yield from strings(item)
+    import engine.query_model as query_model
+    import engine.query_rules as query_rules
 
     data = Path(query.__file__).resolve().parent / "data"
-    texts = [text for path in sorted(data.glob("*.json")) for text in strings(json.loads(path.read_text("utf-8")))]
+    texts = [text for path in sorted(data.glob("*.json")) for text in _strings(json.loads(path.read_text("utf-8")))]
     texts.append(query.REAL_WORDS_FILE.read_text(encoding="utf-8"))
-    texts += [text for name, value in vars(query).items() if name.isupper() or name.startswith("_")
-              if isinstance(value, (dict, list, tuple, set, frozenset)) for text in strings(value)]
-    return {word for text in texts for word in re.findall(r"[a-z]+", text.lower())}
+    texts += [text for module in (query, query_rules, ingredients) for name, value in vars(module).items()
+              if (name.isupper() or name.startswith("_")) and not name.startswith("__") for text in _strings(value)]
+    texts += [text for value in (query_model.NO_PRODUCT_WORDS, config.EVERYDAY_BRAND_WORDS, config.MAKER_SPELLINGS)
+              for text in _strings(value)]
+    texts += [Path(module.__file__).read_text(encoding="utf-8")
+              for module in (query, query_model, query_rules, ingredients)]
+    # a regular expression's \b, \s or \w, or a string's \n, is no letter of the word it touches ("\bword\b")
+    return {word for text in texts for word in re.findall(r"[a-z]+", re.sub(r"\\[a-z]", " ", text.lower()))}
 
 
 def test_no_word_list_of_module_1_holds_a_blocked_word():
@@ -680,6 +699,32 @@ def test_no_word_list_of_module_1_holds_a_blocked_word():
     words = _module_1s_word_lists()
     assert len(words) > 10_000  # the lists were read
     assert not [w for w in words if hashlib.sha256(w.encode()).hexdigest() in BLOCKLIST]
+
+
+def test_the_blocked_word_scan_reads_patterns_strings_objects_and_the_other_lists(monkeypatch):
+    import engine.config as config
+    import engine.ingredients as ingredients
+    import engine.query as query
+    import engine.query_model as query_model
+    import engine.query_rules as query_rules
+
+    class Words:  # as module 1's own word lists are
+        __module__ = "engine.query"
+
+        def __init__(self):
+            self.pattern = re.compile(r"\bglorbex\b")
+
+    monkeypatch.setattr(query, "_A_PATTERN", re.compile(r"\b(?:zorbex|quindle)s?\b"), raising=False)
+    monkeypatch.setattr(query, "_A_STRING", r"\bfrimpet\b", raising=False)
+    monkeypatch.setattr(query, "_AN_OBJECT", Words(), raising=False)
+    monkeypatch.setattr(query_rules, "_A_RULE", re.compile("plonkster"), raising=False)
+    monkeypatch.setattr(ingredients, "_AN_INGREDIENT", "snorvel", raising=False)
+    monkeypatch.setattr(query_model, "NO_PRODUCT_WORDS", query_model.NO_PRODUCT_WORDS | {"wibblet"})
+    monkeypatch.setattr(config, "EVERYDAY_BRAND_WORDS", config.EVERYDAY_BRAND_WORDS | {"grumbit"})
+    monkeypatch.setattr(config, "MAKER_SPELLINGS", {**config.MAKER_SPELLINGS, "trazzle": "trazzle"})
+    words = _module_1s_word_lists()
+    made_up = {"zorbex", "quindle", "frimpet", "glorbex", "plonkster", "snorvel", "wibblet", "grumbit", "trazzle"}
+    assert made_up <= words
 
 
 def test_a_blocked_word_the_second_pass_must_leave_is_unspoken(monkeypatch):
