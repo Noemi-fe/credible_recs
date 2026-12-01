@@ -180,3 +180,46 @@ def test_an_answer_not_thin_or_with_enough_threads_is_remembered_whatever_reddit
     assert reader.after_answer(reddit_unreadable(answered(TEAPOT, own=10, picks=3))) == Outcome()
     most = config.ON_DEMAND_THIN_MOST_THREADS
     assert reader.after_answer(reddit_unreadable(answered(TEAPOT, own=most, picks=1))) == Outcome()
+
+
+# --- 4. A backfill a visitor asks for takes a place in line ---
+
+def a_waiting_backfill(google, *visitors: Entry, request: str = TEAPOT, had: int = 0) -> Entry:
+    backfill = entry_for(parse_query(request), had=had, backfill=True)
+    a_queue_with(google, backfill, *visitors)
+    return backfill
+
+
+def test_a_backfill_turned_into_a_visitors_request_never_makes_21_wait(tmp_path):
+    # The finding: 20 visitors' requests joined while a backfill waited; a visitor asking for its kind made 21 wait.
+    google = FakeGoogle()
+    backfill = a_waiting_backfill(google, *[gadget(n) for n in range(MOST)])
+    assert site(tmp_path, google).after_answer(answered(TEAPOT, own=0, picks=0)) == Outcome(remember=False)
+    queue = the_queue(google)
+    assert len(queue.visitors_waiting()) == MOST and queue.find(backfill.key).backfill  # still backfill's
+
+
+def test_a_backfill_turned_into_a_visitors_kind_not_read_yet_takes_a_re_reads_place(tmp_path):
+    google = FakeGoogle()
+    rereads = [gadget(n, more=True) for n in range(MOST)]
+    backfill = a_waiting_backfill(google, *rereads)
+    assert site(tmp_path, google).after_answer(answered(TEAPOT, own=0, picks=0)).state is not None
+    queue = the_queue(google)
+    assert len(queue.visitors_waiting()) == MOST and not queue.find(backfill.key).backfill
+    assert queue.find(rereads[-1].key) is None
+
+
+def test_a_backfill_turned_into_a_re_read_stops_at_the_bundle_line(tmp_path):
+    google = FakeGoogle()
+    backfill = a_waiting_backfill(google, had=10)
+    at_the_line(google)
+    assert site(tmp_path, google).after_answer(answered(TEAPOT, own=10, picks=1)) == Outcome(remember=False)
+    assert the_queue(google).find(backfill.key).backfill
+
+
+def test_a_backfill_a_visitor_asks_for_with_a_place_free_is_the_visitors_as_before(tmp_path):
+    google = FakeGoogle()
+    backfill = a_waiting_backfill(google, *[gadget(n) for n in range(MOST - 1)])
+    assert site(tmp_path, google).after_answer(answered(TEAPOT, own=0, picks=0)).state is not None
+    queue = the_queue(google)
+    assert len(queue.visitors_waiting()) == MOST and not queue.find(backfill.key).backfill

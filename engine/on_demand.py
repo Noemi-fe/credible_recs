@@ -1563,27 +1563,34 @@ class SiteReader:
             # A backfill waiting for the same request becomes the visitor's (6 Nov 2026): read first, with visitors'.
             if found is None or found.status == "done" or found.backfill:
                 new = found is None or found.status == "done"
+                # A backfill becoming the visitor's takes a place in line as a new request does (FX2, 1 Dec 2026,
+                # review 1201b: it skipped the checks below, so 21 visitors' requests could wait, and a re-read could
+                # pass the bundle line). When no place can be made it stays backfill's: what the library has.
+                joins = new or found.backfill
                 # A re-read (1 Dec 2026) waits while another request of its kind waits or is inside its wait.
                 if new and more and kind_read_lately(queue, entry, now):
                     return Outcome()  # what the library has; the kind's other reading brings its threads in
                 # Nor at backfill's bundle line (third fix round, 1 Dec 2026: re-reads read on to the bundle's
                 # ON_DEMAND_BUNDLE_MAX_THREADS, and a kind not read yet then waited for a deploy): only a deploy lowers
                 # it, so no wait could be told. What the library has, asked about again later.
-                if new and more and queue.bundle_threads >= ON_DEMAND_BACKFILL_BUNDLE_THREADS:
+                if joins and more and queue.bundle_threads >= ON_DEMAND_BACKFILL_BUNDLE_THREADS:
                     return Outcome(remember=False)
                 # A full queue counts visitors' requests only (a backfill never takes a visitor's place), and for a kind
                 # not read yet only the others like it (1 Dec 2026): a re-read never takes its place, and joins only
                 # while a place is free. At most ON_DEMAND_MAX_WAITING wait in all (third fix round, 1 Dec 2026): a
                 # kind not read yet takes the place of the newest re-read not begun (place_for).
                 line = queue.visitors_waiting() if more else queue.unread_waiting()
-                if new and len(line) >= ON_DEMAND_MAX_WAITING:
+                if joins and len(line) >= ON_DEMAND_MAX_WAITING:
                     return Outcome(remember=False)  # a full queue: what the library has, asked about again later
                 full: list[bool] = []
 
                 def add(q: Queue):
-                    if new and not place_for(q, more, now):
-                        full.append(True)
-                        return False
+                    mine = q.find(entry.key)  # as the queue is now: another server may have changed it
+                    if mine is None or mine.status == "done" or mine.backfill:
+                        at_line = more and q.bundle_threads >= ON_DEMAND_BACKFILL_BUNDLE_THREADS
+                        if at_line or not place_for(q, more, now):
+                            full.append(True)
+                            return False
                     q.add(entry)
 
                 queue = self.store.change(add)
