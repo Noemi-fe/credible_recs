@@ -3399,19 +3399,26 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
 - Step 1, the measurement (eval/quick_read_measure.py), on 10 kinds the library doesn't hold, across departments, four
   of them with a material word (leather watch strap, glass straws, glass food storage containers with bamboo lids,
   wooden balance bike), in a scratch copy of the frozen library: never the live site, the bucket or the hold-out. The
-  quick read (engine/quick_read.py): aimed searches (the kind's title words, then the kind's and its first wish's words,
-  in the request's first 2 communities), the best 4 threads within 12 Gemini calls, Gemini in parallel at up to 14 calls
-  a minute (engine/gemini_extract.py), archive calls 1 second apart, a busy search asked again after 5 seconds and once
-  more at the end of the round, every quote checked word for word. It took a median of 63 seconds and at worst 104 over
-  the 10 kinds' successful tries (53 and 101 with the 5-second pause). Beside it: the normal read's full search plan
-  alone took 307 to 399 seconds, Bright Data's discover 599 to 806 seconds for 13 to 16 records a kind (too slow to wait
-  for), and Gemini one call at a time would have made the quick read 104 seconds at the median and 157 at worst.
-- What limits it: Arctic Shift's search (50 of 78 search calls answered busy; two kinds failed both tries and were read
-  4 to 12 minutes later), Gemini's busy answers (one thread waited 64 seconds), and taking the threads in on the site:
-  the library read again (9 seconds on Noemi's computer) and the kind's first answer after it (10 to 44 seconds), which
-  also makes another kind's next answer slow once (30 and 4 seconds). End to end, with the job's start (12 to 58
-  seconds) and the page's next look: about 2.5 minutes at the median and 4 at worst, so visitors are told about 4
-  minutes (QUICK_READ_MINUTES) and 2 more for each quick read ahead.
+  quick read measured (engine/quick_read.py): aimed searches (the kind's title words, then the kind's and its first
+  wish's words, in the request's first 2 communities), up to 5 threads within 8 Gemini calls, Gemini in parallel (8 at
+  once, at most 12 starting in a minute; engine/gemini_extract.py), archive calls 1 second apart, a busy search asked
+  again after 30 seconds (the first 6 tries) or 5 (the other 8), every quote checked word for word. It took a median of
+  63 seconds and at worst 104 over the 10 kinds' successful tries (53 and 101 with the 5-second pause), and had its
+  first 4 threads in at a median of 61 and at worst 101. Beside it: the normal read's full search plan alone took 307 to
+  399 seconds (3 kinds), Bright Data's discover 599 to 806 seconds for 13 to 16 records a kind (3 kinds: too slow to
+  wait for), and Gemini one call at a time, 6 seconds apart as the reader goes, would have made the quick read 104
+  seconds at the median and 157 at worst (worked out from the same calls' times, not run).
+- Proposed from it (engine/config.py, E10): the best 4 threads within 12 Gemini calls, at most 14 starting in a minute,
+  so a first read's calls all start inside one minute of the free tier's 15 and never wait for the next (4 threads gave
+  the same picks as 5 for 9 of the 10 kinds, and their calls fit that minute); a busy search asked again after 5 seconds
+  (the 30-second wait rescued 3 of 14 busy searches, 5 seconds 4 of 17) and once more at the end of the round (not
+  measured as such: one search failed and then answered a few minutes later).
+- What limits it: Arctic Shift's search (only 23 of 78 search calls answered: 50 were busy and 5 too many; two kinds
+  failed both tries and were read 4 to 12 minutes later), Gemini's busy answers (one thread waited 64 seconds), and
+  taking the threads in on the site: the library read again (9 seconds on Noemi's computer) and the kind's first answer
+  after it (10 to 44 seconds), which also makes another kind's next answer slow once (30 and 4 seconds). End to end,
+  with the job's start (12 to 58 seconds) and the page's next look: about 2.5 minutes at the median and 4 at worst, so
+  visitors are told about 4 minutes (QUICK_READ_MINUTES) and 2 more for each quick read ahead.
 - Picks: from 4 or 5 threads, 4 of the 10 kinds get at least one pick and 2 a full top 3 (3 kinds from 3 threads); the
   normal 8-thread read gave a full top 3 to 1 of the 3 kinds measured with it (jump starter), whose first pick is the
   quick read's one pick (the same NOCO GB40, named a little differently). Most kinds need more threads than a first read
@@ -3432,11 +3439,15 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   visitors at once are each told how many quick reads are ahead and about how long; a free limit, no quick read possible
   or nothing found quickly keep the approved sentences, with when to check back.
 - Tests first, no network: 67 new tests, 75 with their cases (engine/tests/test_quick_read.py, test_parallel_gemini.py,
-  test_quick_read_job.py, test_quick_read_site.py, test_quick_read_web.py, test_quick_read_page.py). One changed:
-  test_web_ux's count of the page's fetches goes from 2 to 3, the third being this round's POST /api/reading. Known
-  failures: the base's test_the_default_results_path_is_ignored_by_git, and test_the_page_stays_within_its_size_budget
-  (the page is 125,263 bytes against 122,880: the base left 392 bytes and this round adds 2,775), a decision for the
-  coordinator (raise the budget, or serve the page without the template's comments).
+  test_quick_read_job.py, test_quick_read_site.py, test_quick_read_web.py, test_quick_read_page.py). Three changed, each
+  only to this round's third call from the page (POST /api/reading) and each checking what it sends: test_web_ux's count
+  of the page's fetches (2 to 3), test_region's (2 to 3; the reading's body holds the request alone, never the region,
+  as Noemi's decision of 24 Oct 2026 has it) and test_request_privacy's list of addresses ("/api/reading" added, asked
+  with the request in a POST body: nothing typed sits in an address, her decision of 16 Oct 2026). Whole suite 9,539
+  passed, 3 skipped, 2 failed. The two failures: the base's test_the_default_results_path_is_ignored_by_git, and
+  test_the_page_stays_within_its_size_budget (the page is 125,263 bytes against 122,880: the base left 392 bytes and
+  this round adds 2,775), a decision for the coordinator (raise the budget, or serve the page without the template's
+  comments).
 - Left, proposed: (1) the site's library read again makes the next answer of every kind slow once: take quick reads'
   threads in at most every so often, or add threads to the loaded library without reading it all again
   (engine/library_cache.py, not this round's), and clear only the kind's remembered answers (the answer path's); (2) a
