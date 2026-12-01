@@ -2365,6 +2365,18 @@ ON_DEMAND_RUN_LIMIT_SECONDS = 40 * 60
 # answering busy). The job's other threads go first in a later run: one such thread never holds up the rest. PROPOSED.
 ON_DEMAND_GEMINI_BUSY_REST_MINUTES = 15
 ON_DEMAND_GEMINI_BUSY_RUNS = 3
+# The limit covers the spell, not each thread (second fix round of 1 Dec 2026, from the re-review: each run tried one
+# thread and rested Gemini 15 minutes, so a failure that didn't end started a paid run every 20 minutes or so, about 72
+# a day with a visitor every 3 hours, none of them extracting anything or asking the free-tier guard). Gemini's rest
+# doubles after each busy run in a row, from ON_DEMAND_GEMINI_BUSY_REST_MINUTES up to
+# ON_DEMAND_GEMINI_BUSY_MAX_REST_MINUTES (15, 30, 60, 120, then 240 minutes), and a run Gemini answers in ends the
+# spell. Once Gemini has been busy for ON_DEMAND_GEMINI_BUSY_SPELL_HOURS, from the spell's first busy run, every thread
+# waiting for it is let go and each waiting request it was read for is closed as failed: read again after
+# ON_DEMAND_RETRY_DAYS when a visitor asks, and backfill's back-off applies (with rests doubling, the fifth busy run in
+# a row is the first that late, 3 hours 45 minutes in). A day of failure then starts about as many runs as it did
+# before the fix round. PROPOSED.
+ON_DEMAND_GEMINI_BUSY_MAX_REST_MINUTES = 240
+ON_DEMAND_GEMINI_BUSY_SPELL_HOURS = 2
 # The Gemini model the job reads with (the job's settings may name another: CREDIBLE_RECS_ON_DEMAND_MODEL) and the Gemini
 # calls a day it may make: Gemini's free allowance only (Noemi's decision of 14 Oct 2026), a little under what Google
 # allows that model a day, since a 429 for the day stops the job sooner anyway.

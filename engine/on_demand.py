@@ -105,9 +105,11 @@ from engine.config import (
     ON_DEMAND_EXTRACT_TRIES,
     ON_DEMAND_FIRST_MINUTES,
     ON_DEMAND_GEMINI_CALLS_A_DAY,
+    ON_DEMAND_GEMINI_BUSY_MAX_REST_MINUTES,
     ON_DEMAND_GEMINI_BUSY_PAUSES,
     ON_DEMAND_GEMINI_BUSY_REST_MINUTES,
     ON_DEMAND_GEMINI_BUSY_RUNS,
+    ON_DEMAND_GEMINI_BUSY_SPELL_HOURS,
     ON_DEMAND_GEMINI_CALLS_A_MINUTE,
     ON_DEMAND_GEMINI_MODEL,
     ON_DEMAND_GEMINI_TIMEOUT_SECONDS,
@@ -358,6 +360,11 @@ class Queue:
     # The bundle's threads waiting for Gemini at the job's last look (fix round, 1 Dec 2026): the site starts the job
     # for them, outside Gemini's rest, even when their request waits for its next try.
     gemini_waiting: int = 0
+    # Gemini's busy runs in a row, and when the first of them met it busy (UTC; second fix round, 1 Dec 2026): its rest
+    # doubles after each (gemini_busy_rest), and once it has been busy ON_DEMAND_GEMINI_BUSY_SPELL_HOURS every thread
+    # waiting for it is let go (_gemini_busy). A run Gemini answers in sets them back.
+    gemini_busy_runs: int = 0
+    gemini_busy_since: str | None = None
 
     def find(self, key: str) -> Entry | None:
         return next((entry for entry in self.entries if entry.key == key), None)
@@ -463,7 +470,8 @@ class Queue:
                 "last_run": self.last_run, "backfill": self.backfill,
                 "backfill_resting_until": self.backfill_resting_until,
                 "backfill_resting_why": self.backfill_resting_why, "bundle_threads": self.bundle_threads,
-                "gemini_busy_until": self.gemini_busy_until, "gemini_waiting": self.gemini_waiting}
+                "gemini_busy_until": self.gemini_busy_until, "gemini_waiting": self.gemini_waiting,
+                "gemini_busy_runs": self.gemini_busy_runs, "gemini_busy_since": self.gemini_busy_since}
 
     @classmethod
     def from_json(cls, data: dict) -> "Queue":
@@ -476,7 +484,9 @@ class Queue:
                    backfill_resting_why=data.get("backfill_resting_why"),
                    bundle_threads=int(data.get("bundle_threads") or 0),
                    gemini_busy_until=data.get("gemini_busy_until"),
-                   gemini_waiting=int(data.get("gemini_waiting") or 0))
+                   gemini_waiting=int(data.get("gemini_waiting") or 0),
+                   gemini_busy_runs=int(data.get("gemini_busy_runs") or 0),
+                   gemini_busy_since=data.get("gemini_busy_since"))
 
 
 def reader_model() -> str:
@@ -2140,10 +2150,13 @@ def _extract_one(tid: str, bundle: Bundle, queues: QueueStore, bundles: BundleSt
     result = extract_threads(work / "threads", work, gemini, ids=[tid])
     calls = gemini.calls - before
     report.gemini_calls += calls
+    answered = tid in result.written or (tid in result.failed and tid not in result.busy)
 
     def count(queue: Queue):
         usage = queue.usage_now(now())
         usage["gemini_calls"] = int(usage.get("gemini_calls", 0)) + calls
+        if answered:  # Gemini answered: a busy spell is over (second fix round, 1 Dec 2026)
+            queue.gemini_busy_runs, queue.gemini_busy_since = 0, None
 
     queues.change(count)
     if result.stopped:
@@ -2193,28 +2206,87 @@ def _extract_one(tid: str, bundle: Bundle, queues: QueueStore, bundles: BundleSt
     return True
 
 
+def gemini_busy_rest(runs: int) -> timedelta:
+    """Gemini's rest after its `runs`-th busy run in a row (second fix round, 1 Dec 2026):
+    ON_DEMAND_GEMINI_BUSY_REST_MINUTES after the first, twice as long after each one more, at most
+    ON_DEMAND_GEMINI_BUSY_MAX_REST_MINUTES (15, 30, 60, 120, then 240 minutes)."""
+    minutes = ON_DEMAND_GEMINI_BUSY_REST_MINUTES * 2 ** min(max(runs, 1) - 1, 10)
+    return timedelta(minutes=min(minutes, ON_DEMAND_GEMINI_BUSY_MAX_REST_MINUTES))
+
+
 def _gemini_busy(tid: str, queues: QueueStore, bundles: BundleStore, now, report: RunReport, why: str) -> None:
     """Gemini was busy at a thread, or didn't answer in time, after the client's pauses (fix round, 1 Dec 2026): none
-    of the thread's tries is used, this run's Gemini step ends, and Gemini rests ON_DEMAND_GEMINI_BUSY_REST_MINUTES; the
-    thread waits for a later run, unless Gemini has now been busy at it in ON_DEMAND_GEMINI_BUSY_RUNS runs: let go."""
-    until = now() + timedelta(minutes=ON_DEMAND_GEMINI_BUSY_REST_MINUTES)
+    of the thread's tries is used, this run's Gemini step ends, and the thread waits for a later run, unless Gemini has
+    now been busy at it in ON_DEMAND_GEMINI_BUSY_RUNS runs: let go.
+
+    The limit covers the spell, not each thread (second fix round, 1 Dec 2026: a failure that didn't end started a paid
+    run every 20 minutes or so, each trying one thread). The run is one more busy run in a row, and Gemini rests
+    gemini_busy_rest of them: 15 minutes after the first, doubling up to 4 hours. Once the spell has lasted
+    ON_DEMAND_GEMINI_BUSY_SPELL_HOURS since its first busy run, every thread waiting for Gemini is let go, and each
+    waiting request it was read for is closed as failed, with the threads it has extracted (read again after
+    ON_DEMAND_RETRY_DAYS when a visitor asks; backfill's back-off applies)."""
+    moment = now()
+    counted = report.gemini_busy  # one busy run a run
     report.gemini_busy = True
-    gone: list[str] = []
+    spell: dict = {}
 
-    def count(b: Bundle):
+    def count_run(queue: Queue):
+        if not counted:
+            queue.gemini_busy_runs += 1
+        since = _time(queue.gemini_busy_since)
+        if since is None:
+            since, queue.gemini_busy_since = moment, moment.isoformat()
+        until = moment + gemini_busy_rest(queue.gemini_busy_runs)
+        queue.gemini_busy_until = until.isoformat()
+        spell.update(until=until, over=moment - since >= timedelta(hours=ON_DEMAND_GEMINI_BUSY_SPELL_HOURS))
+
+    queues.change(count_run)
+    over = spell.get("over", False)
+    gone: dict[str, str] = {}  # the threads let go, each with the key of the request it was read for
+
+    def let_go(b: Bundle):
+        gone.clear()
         mine = b.threads.get(tid)
-        if mine is None:
+        if mine is not None:
+            mine.busy += 1
+            if mine.busy >= ON_DEMAND_GEMINI_BUSY_RUNS:
+                gone[tid] = mine.entry
+        if over:
+            gone.update({other: item.entry for other, item in b.threads.items() if item.extraction is None})
+        for other in gone:
+            del b.threads[other]
+        if mine is None and not gone:
             return False
-        mine.busy += 1
-        if mine.busy >= ON_DEMAND_GEMINI_BUSY_RUNS:
-            del b.threads[tid]
-            gone.append(tid)
 
-    bundles.change(count)
-    queues.change(lambda queue: setattr(queue, "gemini_busy_until", until.isoformat()))
-    let_go = f"a thread it was busy at in {ON_DEMAND_GEMINI_BUSY_RUNS} runs is let go; " if gone else ""
-    report.notes.append(f"Gemini was busy or didn't answer in time ({why.split(':')[0][:60]}): {let_go}the threads "
-                        f"waiting for it are extracted in a later run, from {until.isoformat()}.")
+    bundle = bundles.change(let_go)
+    until = spell.get("until", moment + gemini_busy_rest(1)).isoformat()
+    if over and bundle is not None and gone:
+        keys, closed = set(gone.values()), []
+
+        def close(queue: Queue):
+            closed.clear()
+            for entry in queue.waiting():
+                if entry.key not in keys:
+                    continue
+                let = sum(1 for key in gone.values() if key == entry.key)
+                kept = sum(1 for other, item in bundle.threads.items()
+                           if item.entry == entry.key and other not in REMOVED_THREADS)
+                entry.finish(moment, found=kept, failed=True,
+                             note=f"Gemini was busy for {ON_DEMAND_GEMINI_BUSY_SPELL_HOURS} hours or more: its {let} "
+                                  "thread(s) waiting were let go")
+                closed.append(entry.product_type)
+            if not closed:
+                return False
+
+        queues.change(close)
+        report.requests_done += closed
+        report.notes.append(f"Gemini was busy or didn't answer in time ({why.split(':')[0][:60]}), and has been for "
+                            f"{ON_DEMAND_GEMINI_BUSY_SPELL_HOURS} hours or more: the {len(gone)} thread(s) waiting for "
+                            f"it are let go and their request(s) closed as failed; it rests until {until}.")
+        return
+    let_go_one = f"a thread it was busy at in {ON_DEMAND_GEMINI_BUSY_RUNS} runs is let go; " if gone else ""
+    report.notes.append(f"Gemini was busy or didn't answer in time ({why.split(':')[0][:60]}): {let_go_one}the threads "
+                        f"waiting for it are extracted in a later run, from {until}.")
 
 
 def slimmed(thread, extraction, product_type: str, library_dir: Path, now: datetime,
@@ -2372,6 +2444,10 @@ def status_text(queue: Queue, now: datetime) -> str:
         lines.append(f"Resting until {queue.resting_until} ({queue.resting_why}).")
     if queue.gemini_busy(now):
         lines.append(f"Gemini was busy: its threads wait until {queue.gemini_busy_until}.")
+    if queue.gemini_busy_runs:
+        lines.append(f"Gemini has been busy in {queue.gemini_busy_runs} run(s) in a row since {queue.gemini_busy_since}"
+                     f" (every thread waiting for it is let go at a busy run {ON_DEMAND_GEMINI_BUSY_SPELL_HOURS} hours "
+                     "on).")
     if queue.leased(now):
         lines.append(f"A run holds the queue until {queue.lease_until}.")
     usage = queue.usage_now(now)
