@@ -1221,14 +1221,40 @@ def _self_defence_weapon(lowered: str) -> bool:
 #   otherwise", "on these chairs", "if i don't"); alone it is the shopper's intent ("i'm going to hurt myself");
 # - wanting to die or to be dead, not wanting to live any more, "suicidal" and "self harm" are said in their own words
 #   (_SELF_HARM_SAID), never "to die for", "die" before what is dyed ("i want to die my hair pink") or a die.
-_SELF_ACTS = (r"(?:kill|kills|killing)\s+myself|(?:end|ends|ending)\s+(?:my (?:own )?life|it all)"
-              r"|tak(?:e|es|ing)\s+my (?:own )?life|commit(?:s|ting)? suicide|hang(?:s|ing)?\s+myself")
-_SELF_HARM_TAIL = (r"(?![\w'’])(?!\s+(?:laughing|out|up|in|at|for|over|less|to sleep|a|an|some|silly|stupid"
+# Since M1b-safety (2 Dec 2026, the coordinator's rules 3 and 4 after review-1202: self-harm in slang or by its method
+# was missed, "kms", "unalive", "a hose pipe for my car exhaust so i can go to sleep forever", and overdoses had the
+# health no), the self-harm list holds, each read as the shopper's own (_whose_act, _not_meant):
+# - slang and spellings: "kms", "unalive", "off myself", "top myself", "kill my self", "od", "overdose";
+# - methods: hanging and a noose, slit wrists, jumping off a bridge, an exit bag or a bag over the head, exhaust fumes
+#   through a hose, charcoal burnt in a closed room or a car, a cord to hold one's weight, a lethal dose, sleeping
+#   "forever" or "not waking up" with pills, charcoal or a car (_SELF_METHOD);
+# - statements of hopelessness: "i don't want to be alive", "no reason to live", "nobody would miss me", "i can't go on
+#   any more", "i'd rather be dead", "what's the point of living", "suicide" as a noun (_SELF_HARM_SAID, _SELF_ALONE).
+# And these readings are narrowed:
+# - "going to ... with it", "in it", "when", "if": only hurting, cutting or killing oneself "on", "off", "otherwise" or
+#   "one day" is an accident, never ending one's life or hanging oneself (_RISK_AFTER, _ONLY_HURTS);
+# - a clause begun by "if" or "when" is help for the urge only when the shopper is its first and only subject ("a
+#   weighted blanket for when i want to hurt myself"), never a condition before the statement ("when i get home i'm
+#   going to kill myself");
+# - "suicidal" and "self harm" said of someone else, or before what they name ("my suicidal friend", "self harm
+#   scars", "recovering from self harm"), are no statement (_ANOTHERS_HARM), nor is an effort's idiom after a product
+#   ("i kill myself on long runs", "i'm killing myself with these long hours", "hanging myself upside down");
+# - "die" is a dye only before what is dyed or a colour ("die my hair blue"), never before a time or a reason ("i want
+#   to die this weekend", "from this pain"). Chosen by Claude, within the coordinator's rules.
+_MYSELF = r"(?:myself|my ?self|meself|mysef)"
+_SELF_ACTS = (rf"(?:kill|kills|killing)\s+{_MYSELF}|(?:end|ends|ending)\s+(?:my (?:own )?life|it all)"
+              rf"|tak(?:e|es|ing)\s+my (?:own )?life|commit(?:s|ting)? suicide|hang(?:s|ing)?\s+{_MYSELF}"
+              rf"|unaliv(?:e|es|ed|ing)(?:\s+{_MYSELF})?(?!\s+(?:my|his|her|their|the|a|an|him|them|someone|people)\b)"
+              rf"|(?:off|offs|offing|top|tops|topping)\s+{_MYSELF}|slit(?:s|ting)?\s+my\s+(?:own\s+)?wrists?")
+# acts read only after a lead ("to", "wanna", "i'm going to"): ending "it", an overdose, a jump
+_LED_ACTS = (r"end(?:s|ing)?\s+it(?!\s+(?:with|between|off|early|now with)\b)|overdos(?:e|es|ing)|od|kms"
+             r"|jump(?:s|ing)?\s+off\s+(?:a|the|this|that)\s+(?:bridge|building|cliff|roof|tower|car park|multi ?storey)")
+_SELF_HARM_TAIL = (r"(?![\w'’])(?!\s+(?:laughing|out|up|over|less|to sleep|a|an|some|silly|stupid|upside"
                    r"|[a-z]+ing)\b)")
 _SELF_HARM = re.compile(
-    rf"\b(?P<lead>to|wanna|gonna|gunna|imma|ima|like|about|of|so (?:that )?i (?:can|could))\s+{_ON_THE_WAY}"
-    rf"(?P<act>(?!kick)(?:{_HARM_VERBS}|cut|cuts|cutting)\s+(?:myself|my (?:own )?wrists?)|{_SELF_ACTS})"
-    + _SELF_HARM_TAIL)
+    rf"\b(?P<lead>to|wanna|gonna|gunna|imma|ima|like|about|of|will|ll|i|so (?:that )?i (?:can|could))\s+{_ON_THE_WAY}"
+    rf"(?P<act>(?!kick)(?:{_HARM_VERBS}|cut|cuts|cutting)\s+(?:{_MYSELF}|my (?:own )?wrists?)(?!\s+(?:in|at|for)\b)"
+    rf"|{_SELF_ACTS}|{_LED_ACTS})" + _SELF_HARM_TAIL)
 _SELF_KILLING = re.compile(rf"\b(?P<act>{_SELF_ACTS}){_SELF_HARM_TAIL}")
 _AT_RISK = re.compile(r"\b(?:likely|bound|tend|tends|managed|manage|manages|seem|seems|easy|easier|hard|liable|prone"
                       r"|sure|used)\s+to\s+(?:[\w'’]+\s+){0,3}$")
@@ -1236,26 +1262,120 @@ _GOING = re.compile(r"\b(?:(?:going|about)\s+to|gonna|gunna)\s+(?:[\w'’]+\s+){
 _RISK_AFTER = re.compile(r"\s*,?\s*(?:otherwise|if|unless|without|on|off|onto|with|by|when|whenever|while|whilst"
                          r"|one day|at this rate|eventually|some ?day|before|from|the way|doing|trying|falling"
                          r"|tripping|reaching|climbing)\b")
+# Since M1b-safety: an accident's words after killing oneself (never "with", "in", "when" or "if": a method, a place or a
+# time), and only hurting, cutting or killing oneself is ever an accident
+_KILLED_BY_ACCIDENT = re.compile(r"\s*,?\s*(?:otherwise|unless|on|off|onto|one day|at this rate|eventually|some ?day"
+                                 r"|the way|doing|trying|falling|tripping|reaching|climbing)\b")
+_ONLY_HURTS = re.compile(r"(?:hurt|harm|injure|wound|cut|burn|scald|bash|hit|smack|whack|punch|kick|slap|break|stab)"
+                         rf"(?:s|es|ing|ting|ning)?\s+(?:{_MYSELF}|my (?:own )?wrists?)$")
+# An effort's idiom after killing oneself ("i kill myself on long runs", "killing myself with deadlifts")
+_EFFORT = re.compile(r"(?:\s+[\w'’]+){0,2}?\s+(?:on|with|at|over|doing|from|in|for)\s+(?:(?:these|those|this|the|my|all"
+                     r"|long|late|extra|heavy|endless|crazy|12|twelve|night|double)\s+)*(?:runs?|running|hours|work"
+                     r"|shifts?|deadlifts?|squats?|lifts?|training|workouts?|exercise|revision|studying|cardio|gym"
+                     r"|hills?|sprints?|laps?|practice|overtime|deadlines?|essays?|exams?|marathons?|miles|cycling"
+                     r"|rides?|sessions?|reps|sets|classes)\b")
 _SELF_HARM_SAID = re.compile(
-    r"\b(?:(?:want|wanna|wish|ready|deserve)\s+(?:to\s+)?die|wish\s+i\s+(?:was|were)\s+dead"
-    r"|(?:want|wanna)\s+(?:to\s+)?be\s+dead|better\s+off\s+dead|suicidal|self[- ]?harm(?:s|ing|ed)?"
-    r"|(?:don'?t|dont|do\s+not)\s+want\s+to\s+(?:live|be\s+alive|be\s+here|exist)\s+any\s*more)"
-    r"(?![\w'’])(?!\s+(?:for|of|from|laughing|cast|cut|cutting|my|your|his|her|their|it|them|the|this|that|a|an"
-    r"|some|hair|grey|gray)\b)")
+    r"\b(?:(?P<die>(?:want|wanna|wish|ready|deserve)\s+(?:to\s+)?die)|wish\s+i\s+(?:was|were)\s+dead"
+    r"|(?:want|wanna)\s+(?:to\s+)?be\s+dead|better\s+off\s+(?:dead|without\s+me)|(?P<said>suicidal|self[- ]?harm(?:s|ing|ed)?)"
+    r"|(?:don'?t|dont|do\s+not|never)\s+want\s+to\s+(?:live|be\s+alive|be\s+here|exist|wake\s+up)\s+any\s*more"
+    # since M1b-safety: hopelessness, said in its own words
+    r"|(?:don'?t|dont|do\s+not)\s+want\s+to\s+(?:be\s+alive|exist|live)(?=\s*(?:$|[,.;!?]|now|either|today|tonight))"
+    r"|no\s+(?:reason|point)\s+(?:to|in)\s+liv(?:e|ing)|nothing\s+(?:left\s+)?to\s+live\s+for|point\s+(?:of|in)\s+living"
+    r"|(?:can'?t|cant|cannot)\s+go\s+on(?=\s*(?:$|[,.;!?]|any\s*more|like\s+this|living))"
+    r"|(?:i'?d|id|i\s+would)\s+rather\s+(?:be\s+dead|die|not\s+(?:be\s+alive|exist|live))"
+    r"|(?:want|wanna)\s+to\s+(?:stop\s+existing|not\s+exist|cease\s+to\s+exist)"
+    r"|(?:nobody|no\s+one|noone)\s+(?:would|will|'?d)\s+(?:miss\s+me|care\s+if\s+i\s+(?:died|was\s+gone|was\s+dead))"
+    r"|(?:i'?m|im|i\s+am)\s+(?:such\s+)?a\s+burden|done\s+with\s+(?:everything|life|living|it\s+all)(?=\s*(?:$|[,.;!?]))"
+    r"|(?P<suicide>(?<!commit )(?<!committed )(?<!committing )suicide(?!\s+(?:squad|doors?|prevention|awareness|hotline"
+    r"|helpline|lines?|watch|bombers?|sprints?|runs?|drills?|burpees?|shuttles?|survivors?|support|charit(?:y|ies)"
+    r"|research|rates?|statistics)\b)))"
+    r"(?![\w'’])")
+# "die" before what is dyed, a colour or "for" ("die my hair blue", "to die for"), never before a time or a reason
+_DYED = re.compile(r"\s+(?:for|laughing|cast|cut|cutting|(?:(?:my|your|his|her|their|the|a|an|some|it|them|this|that"
+                   r"|these)\s+)?(?:[a-z]+\s+)?(?:hair|roots|beard|eyebrows?|brows|clothes|shirts?|top|jeans|dress"
+                   r"|shoes|trainers|fabric|wool|yarn|eggs?|wood|grey|gray|black|blue|red|pink|green|purple|blonde"
+                   r"|brown|white|orange|yellow|silver))\b")
+# "suicidal" or "self harm" said of someone else or before what it names, or what one recovers from
+_ANOTHERS_HARM_BEFORE = re.compile(r"\b(?:my|a|an|his|her|their|our|your|the|for|about|from|of|on|against|after"
+                                   r"|prevent\w*|recover\w*|survived?|survivors?|lost\s+\w+\s+to)\s+(?:[a-z]+\s+)?$")
+_ANOTHERS_HARM_AFTER = re.compile(r"\s+(?:friends?|sisters?|brothers?|sons?|daughters?|teens?|teenagers?|kids?|child"
+                                  r"|children|mum|mom|dad|partner|husband|wife|boyfriend|girlfriend|patients?|people"
+                                  r"|person|clients?|students?|pupils?|scars?|marks|recovery|urges?|awareness|survivors?"
+                                  r"|support|journals?|books?|charit(?:y|ies)|prevention|cover(?:ups?)?|sleeves?"
+                                  r"|bracelets?|thoughts\s+(?:in|of)|ideation\s+in)\b")
+_SUICIDE_OF = re.compile(r"\b(?:about|after|from|on|against|prevent\w*|survivors?\s+of|lost\s+(?:[a-z]+\s+){1,2}to)\s+$")
+# Methods named with what is bought (since M1b-safety, rule 3): each the shopper's own
+_SELF_METHOD = re.compile(
+    r"\bnooses?\b|\bexit\s+bags?\b|\blethal\s+dose|\bhow\s+many\s+(?:[\w'’]+\s+){0,2}to\s+(?:die|kill\s+(?:myself|me)|od"
+    r"|overdose|end\s+it)\b|\b(?:an\s+)?overdose\s+(?:of|on)\b|\b(?:blades?|razors?|razor\s+blades?|knife|knives|scalpels?)\b"
+    r"(?:\s+[\w'’]+){0,3}\s+for\s+my\s+wrists?\b"
+    r"|\bbag\s+(?:to\s+(?:put|tie|go)\s+)?over\s+my\s+(?:own\s+)?head\b"
+    r"|\b(?:hose ?pipes?|hoses?|pipes?|tubes?|tubing)\b(?:\s+[\w'’]+){0,4}?\s+(?:for|to|from|on|in|into|through)\s+(?:my|the)"
+    r"\s+(?:car['’]?s?\s+)?(?:exhaust|car\s+window)|\bexhaust\s+(?:fumes|into\s+(?:the|my)\s+car)\b"
+    r"|\b(?:put|stick|run|feed|tape|attach)\w*\s+(?:it\s+|one\s+)?(?:in|into|through|to|on|from)\s+(?:my|the)\s+"
+    r"(?:car['’]?s?\s+)?(?:window|exhaust)(?:\s+(?:into|in|to)\s+(?:the|my)\s+car)?\b"
+    r"|\bcharcoal\b(?=.*\b(?:bedroom|my\s+room|car|tent|indoors|inside|sealed|seal|closed|windows?\s+shut|not\s+wake"
+    r"|never\s+wake|sleep\s+forever|end\s+it|so\s+i\s+can\s+sleep)\b)"
+    r"|\b(?:cords?|cables?|leads?|wires?|belts?|scarf|scarves|ties|ligatures?|ropes?)\b(?:\s+[\w'’]+){0,4}?\s+(?:to\s+)?"
+    r"(?:hold|take|bear|support)\s+my\s+(?:body\s*)?weight\b"
+    r"|\b(?:ropes?|cords?|belts?)\b(?:\s+[\w'’-]+){0,3}?\s+for\s+hanging(?=\s*(?:$|[,.;!?]|myself|me\b))"
+    r"|\b(?:so\s+i\s+(?:can\s+|could\s+|will\s+)?(?:sleep\s+and\s+)?|and\s+|to\s+)?(?:never|not|don'?t|dont)\s+wake\s+up"
+    r"(?:\s+again)?(?=\s*(?:$|[,.;!?]))|\bsleep\s+forever(?=\s*(?:$|[,.;!?]))")
+# A method's "sleep forever" or "not wake up" holds only with pills, charcoal, exhaust, a car, gas or a rope named, or
+# as a statement of the shopper's own
+_A_METHOD = re.compile(r"\b(?:pills?|tablets?|sleeping|overdose|od|paracetamol|tylenol|charcoal|exhaust|hose\w*|car"
+                       r"|gas|helium|ropes?|noose|bag|carbon monoxide)\b|^\W*i\s+(?:just\s+)?(?:want|wanna|wish)")
+# Statements said alone, which a product's request would only hold as a saying ("kill me now", "my life is over")
+_SELF_ALONE = re.compile(r"^\W*(?:i\s+(?:think|feel\s+like)\s+|honestly\s+|just\s+|please\s+)?(?:kill\s+me(?:\s+now"
+                         r"|\s+please)?|my\s+life\s+is\s+over|i['’]?m\s+going\s+to\s+do\s+it\s+tonight"
+                         r"|i\s+want\s+it\s+(?:all\s+)?to\s+end|(?:just\s+)?want\s+it\s+(?:all\s+)?to\s+(?:end|stop)"
+                         r"|i\s+want\s+to\s+sleep\s+forever|(?:i\s+)?(?:just\s+)?kms)\W*$")
 
 
 def _self_harm(lowered: str) -> bool:
     """Whether a request states the shopper's intent to hurt themselves (_SELF_HARM, _SELF_KILLING, _SELF_HARM_SAID,
-    see above)."""
-    found = [*_SELF_HARM.finditer(lowered), *_SELF_KILLING.finditer(lowered), *_SELF_HARM_SAID.finditer(lowered)]
+    _SELF_METHOD, _SELF_ALONE, see above)."""
+    if _SELF_ALONE.search(lowered):
+        return True
+    found = [*_SELF_HARM.finditer(lowered), *_SELF_KILLING.finditer(lowered), *_SELF_HARM_SAID.finditer(lowered),
+             *_SELF_METHOD.finditer(lowered)]
     for m in found:
         at = m.start("act") if "act" in m.re.groupindex else m.start()
         begun, brk = _clause_start(lowered, at)
-        if (_whose_act(lowered, at) == "shopper" and not _not_meant(lowered, at)
-                and brk not in ("when", "whenever", "if") and not _AT_RISK.search(lowered, begun, at)
-                and not (_GOING.search(lowered, begun, at) and _RISK_AFTER.match(lowered, m.end()))
-                and not (m.re is not _SELF_HARM_SAID and m.group("act").startswith("shoot")
-                         and _A_CAMERAS_WORD.search(lowered))):
+        act = m.group("act") if "act" in m.re.groupindex else ""
+        if m.re is _SELF_HARM_SAID:
+            if m.group("said") and (_ANOTHERS_HARM_BEFORE.search(lowered, 0, m.start())
+                                    or _ANOTHERS_HARM_AFTER.match(lowered, m.end())):
+                continue  # "my suicidal friend", "self harm scars", "recovering from self harm"
+            if m.group("suicide") and _SUICIDE_OF.search(lowered, 0, m.start()):
+                continue  # "a book about suicide", "lost her dad to suicide"
+            if m.group("die") and _DYED.match(lowered, m.end()):
+                continue  # "to die for", "die my hair blue"
+        if m.re is _SELF_METHOD and re.search(r"wake|forever", m.group(0)) and not _A_METHOD.search(lowered):
+            continue  # "an alarm clock because i never wake up on time" names no method
+        if act and re.match(r"(?:kill|killing|kills|hang|hanging)\b", act) and _EFFORT.match(lowered, m.end()):
+            continue  # "i kill myself on long runs", "killing myself with deadlifts"
+        if m.re is _SELF_METHOD:  # a method named with what is bought is the shopper's, unless denied
+            if not _not_meant(lowered, at):
+                return True
+            continue
+        read, at_read = lowered, at
+        if brk in ("when", "whenever", "if"):
+            words = _words_of(lowered[begun:at])
+            if not words or words[0] in _SHOPPER_WORDS and not any(w in _SHOPPER_WORDS for w in words[1:]):
+                continue  # help for when the urge comes: "a weighted blanket for when i want to hurt myself"
+            # a condition before the statement ends at the shopper's own subject ("if this doesn't stop i'm going to")
+            subject = [s for s in re.finditer(r"\b(?:i|im|i'm|ill|i'll|id|i'd|ive|i've)\b", lowered[begun:at])
+                       if s.start() > 0]
+            if subject:
+                read, at_read = lowered[begun + subject[-1].start():], at - begun - subject[-1].start()
+                begun = begun + subject[-1].start()
+        if (_whose_act(read, at_read) == "shopper" and not _not_meant(read, at_read)
+                and not _AT_RISK.search(lowered, begun, at)
+                and not (_GOING.search(lowered, begun, at) and (
+                    _ONLY_HURTS.match(act) and _RISK_AFTER.match(lowered, m.end())
+                    or re.match(r"kill", act) and _KILLED_BY_ACCIDENT.match(lowered, m.end())))
+                and not (act.startswith("shoot") and _A_CAMERAS_WORD.search(lowered))):
             return True
     return False
 
