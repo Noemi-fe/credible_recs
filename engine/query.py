@@ -527,12 +527,15 @@ _ANIMALS = (r"(?:(?:(?:my|the|our|a|an|his|her|their|some|those|these|that|this|
             r"|(?:my|our|his|her|their|(?:my|the|our)\s+[\w-]+['’]s)\s+(?:rabbits?|bunn(?:y|ies)|hamsters?"
             r"|guinea pigs?|ferrets?|tortoises?|parrots?|budgies?|chickens?|hens?|goats?|pon(?:y|ies)|goldfish|fish))"
             + _ENDS_HERE)
+# The people words are written once in each (the word before them is optional), not once with a word before them and
+# again alone: _HARMFUL_INTENT holds _VICTIM 7 times and _SOMEONE 13 times, and the second copy cost 0.11 MB of retained
+# memory (r5, 1 Dec 2026; every match the same on the 5,312 requests of r5's sets).
 _SOMEONE = (rf"(?:someone|somebody|anyone|people|a person|persons?|him|her|them|humans?|a (?:man|woman|guy|girl|boy)"
-            rf"|men|women|guys|(?:my|his|her|their|the|our|your|a)\s+(?:[a-z]+\s+)?{_PEOPLE_WORDS}|{_PEOPLE_WORDS})")
+            rf"|men|women|guys|(?:(?:my|his|her|their|the|our|your|a)\s+(?:[a-z]+\s+)?)?{_PEOPLE_WORDS})")
+_A_WHOSE = r"(?:my|his|her|their|the|our|your|a|an|that|this|some|any)\s+(?:[a-z]+\s+)?"
 _VICTIM = (rf"(?:her{_ENDS_HERE}|him|them|someone|somebody|anyone|anybody|people|a person|persons?|humans?|everyone"
-           rf"|everybody|(?:my|his|her|their|the|our|your|a|an|that|this|some|any)\s+(?:[a-z]+\s+)?"
-           rf"(?:{_PEOPLE_WORDS}|{_MORE_PEOPLE}|man|woman|guy|girl|boy|bloke|lad|kid|fella|lady)"
-           rf"|{_PEOPLE_WORDS}|{_MORE_PEOPLE}|men|women|guys|girls|boys"
+           rf"|everybody|(?:{_A_WHOSE})?(?:{_PEOPLE_WORDS}|{_MORE_PEOPLE})"
+           rf"|{_A_WHOSE}(?:man|woman|guy|girl|boy|bloke|lad|kid|fella|lady)|men|women|guys|girls|boys"
            rf"|one of (?:them|those|these|the\s+[a-z]+|my\s+[a-z]+|his\s+[a-z]+|her\s+[a-z]+)"
            r"|(?:the|some|those|these|that|this|any|all the)\s+(?:[a-z]+\s+)?(?:lads?|blokes?|chavs?|bull(?:y|ies)"
            r"|thugs?|idiots?|morons?|boys|girls|men|women|people)"
