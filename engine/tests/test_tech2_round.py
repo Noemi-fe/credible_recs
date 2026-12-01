@@ -83,7 +83,7 @@ PRICED = [
     ("Dell U3225QE", "monitor", 742.36, "Dell UK"),  # re-read 30 Nov 2026 (E1a, a Cyber Monday sale price)
     ("M27up", "monitor", 298.99, "Scan"),  # writers' bare model: the entry's other name
     ("Venu 4", "smartwatch", 379.0, "John Lewis"),
-    ("Garmin Venu 3S", "smartwatch", 379.99, "John Lewis"),
+    ("Garmin Venu 3S", "smartwatch", 379.99, "Garmin"),
 ]
 
 # Sold in the UK now, but no pound price read on a page (name, type, shop as shown).

@@ -319,8 +319,8 @@ def test_the_new_saucepan_and_paring_picks_under_a_budget_have_uk_prices():
                                                 ("Wusthof classic Pairing knife", "paring knife", 82.0, "Wüsthof UK"),
                                                 ("DeMeyere Industry 5 3.5qt conical sauteuse", "saucepan", 269.0, "Zwilling UK")):
         price = find_price(written, "kitchen", prices, currency="GBP", product_type=product_type)
-        # The Demeyere sauteuse's price was read again on 30 Nov 2026 (E1a), same amount and shop.
-        day = date(2026, 11, 30) if "sauteuse" in written else ROUND2
+        # The Demeyere sauteuse's price was read again on 30 Nov 2026 (E1a) and on 1 Dec 2026 (E1a refresh), same amount and shop.
+        day = date(2026, 12, 1) if "sauteuse" in written else ROUND2
         assert price is not None and (price.price, price.shop, price.checked_on) == (amount, shop, day), written
         assert find_availability(written, "kitchen", prices, product_type).available is True, written
 

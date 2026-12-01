@@ -68,7 +68,7 @@ PRODUCTS = [
     ("Kindle Scribe", "e-reader", 449.0, "Amazon UK"),
     ("Shure SE215", "earbuds", 98.0, "Amazon UK"),
     ("GMMK Pro", "keyboard", 139.99, "Glorious"),
-    ("Logitech brio 4k", "webcam", 79.99, "John Lewis"),
+    ("Logitech brio 4k", "webcam", 89.99, "Logitech"),
     # Changed on purpose on 25 Oct 2026 (the data-tech2 round): the maker's UK page was read again and gives GBP 299.90 (the
     # newest check is the one answers show; the 18 Oct Amazon UK price, GBP 299, can't be read again by tools).
     ("Amazfit Balance 2", "smartwatch", 299.9, "Amazfit UK"),
@@ -78,7 +78,7 @@ PRODUCTS = [
     ("Amia", "office chair", 717.6, "Hunts Office"),
     ("Tresanti", "standing desk", 279.99, "Costco UK"),
     ("T14", "laptop", 1696.99, "Lenovo UK"),  # re-read 30 Nov 2026 (E1a)
-    ("Legion 5 Pro", "laptop", 1980.0, "Lenovo UK"),
+    ("Legion 5 Pro", "laptop", 1782.0, "Lenovo UK"),
     ("Aeron office chair line", "office chair", 1219.0, "Herman Miller"),
 ]
 
@@ -109,7 +109,7 @@ LINES = [
     ("Kobo", "e-reader", 149.0, "Currys"),
     ("EMEET", "webcam", 23.0, "EMEET"),
     ("Asus ROG", "laptop", 1599.99, "ASUS UK"),
-    ("L.L.Bean flannels", "bed sheets", 58.0, "L.L.Bean"),
+    ("L.L.Bean flannels", "bed sheets", 59.0, "L.L.Bean"),
     ("Dunlopillo", "pillow", 64.99, "Bensons for Beds"),
     ("DUNLOPILLOW", "pillow", 64.99, "Bensons for Beds"),
     ("Kirby", "vacuum cleaner", 3195.0, "Kirby"),
@@ -118,14 +118,14 @@ LINES = [
     ("Anker Soundcore", "bluetooth speaker", 16.99, "Anker"),  # re-read 30 Nov 2026 (E1a, a Cyber Monday sale price)
     # Lines researched in the third pass (18 Oct 2026); a writer's spelling finds its maker's entry.
     ("Thinkpad", "laptop", 1023.0, "Lenovo UK"),
-    ("Lenovo", "laptop", 599.0, "Lenovo UK"),
+    ("Lenovo", "laptop", 699.0, "Lenovo UK"),
     ("Framework", "laptop", 479.0, "Framework"),
     ("Asus zenbook", "laptop", 799.99, "ASUS UK"),
     ("MacBook Pro", "laptop", 1999.0, "Apple UK"),
     ("Google Pixel", "phone", 499.0, "Google Store"),
     ("Iniu", "power bank", 19.99, "INIU UK"),
-    ("Samsung", "power bank", 29.6, "Samsung UK"),
-    ("Sebo", "vacuum cleaner", 295.92, "SEBO UK"),
+    ("Samsung", "power bank", 25.9, "Samsung UK"),
+    ("Sebo", "vacuum cleaner", 369.9, "SEBO UK"),
     ("Levoit", "air purifier", 49.99, "Levoit UK"),
     ("Winix", "air purifier", 90.4, "Amazon UK"),
     ("Steelcase", "office chair", 430.56, "Hunts Office"),

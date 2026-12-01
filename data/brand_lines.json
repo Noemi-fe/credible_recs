@@ -26,7 +26,7 @@
    "from_price": 69.95,
    "from_price_shop": "Sage",
    "from_price_url": "https://www.sageappliances.com/en-gb/product/bke395?sku=BKE395UK",
-   "from_price_checked_on": "2026-10-15",
+   "from_price_checked_on": "2026-12-01",
    "note": "Sage (Breville outside the UK, the name many writers use) sells three kettles on its UK site on 14 Oct 2026: the Compact Kettle Pure at £69.95, the Smart Kettle at £99.95 and the Soft Top Luxe at £119.95. From price: the Compact Kettle Pure (BKE395UK), to add to the cart. Its pages are drawn by script: read in a browser."
   },
   {
@@ -216,10 +216,10 @@
    "sources": ["https://www.lecreuset.co.uk/en_GB/c/cooking-and-baking/cooking/casseroles", "https://www.lecreuset.co.uk/en_GB/p/cast-iron-round-casserole/CI1177.html"],
    "checked_on": "2026-10-14",
    "range_page": "https://www.lecreuset.co.uk/en_GB/c/cooking-and-baking/cooking/casseroles",
-   "from_price": 229.0,
+   "from_price": 265.0,
    "from_price_shop": "Le Creuset",
    "from_price_url": "https://www.lecreuset.co.uk/en_GB/p/cast-iron-round-casserole/CI1177.html",
-   "from_price_checked_on": "2026-10-15",
+   "from_price_checked_on": "2026-12-01",
    "note": "Le Creuset's UK store has a Casseroles category of cast iron casseroles: the UK name for a Dutch oven. On 14 Oct 2026 the category (56 results) also holds toughened non-stick and stainless steel casseroles, which aren't Dutch ovens; the cheapest cast iron casserole is the Cast Iron Round Casserole at £229 in its 18 cm (1.8 L) size (up to £529 at 34 cm), to add to the basket."
   },
   {
@@ -233,7 +233,7 @@
    "from_price": 119.0,
    "from_price_shop": "Zwilling UK",
    "from_price_url": "https://www.zwilling.com/uk/staub-la-cocotte-14-cm-round-cast-iron-cocotte-black-40509-476-0/40509-476-0.html",
-   "from_price_checked_on": "2026-10-15",
+   "from_price_checked_on": "2026-12-01",
    "note": "Zwilling's UK site (Staub's owner) lists \"Cast iron STAUB Cocottes & Dutch Ovens\", La Cocotte from 20 to 28 cm. On 14 Oct 2026 (144 results, sorted by price): the cheapest standard cocotte is La Cocotte 14 cm round at £119, in stock; the 10 cm round Mini Cocotte (£69.95) is a mini serving piece and the 12 cm La Coquette (£99.95) a speciality, so neither is counted."
   },
   {
@@ -696,10 +696,10 @@
    "checked_on": "2026-10-15",
    "range_page": "https://www.cetaphil.co.uk/cleansers/facial-cleansers",
    "range_shop": "cetaphil.co.uk",
-   "from_price": 11.5,
+   "from_price": 17.0,
    "from_price_shop": "Lookfantastic",
    "from_price_url": "https://www.lookfantastic.com/p/cetaphil-gentle-skin-cleanser-wash-236ml/13908195/",
-   "from_price_checked_on": "2026-10-15",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-15: Cetaphil UK's facial cleansers page (no shop; Gentle Skin Cleanser is its classic). From £11.50: Gentle Skin Cleanser 236 ml at Lookfantastic, in stock (473 ml £17); Superdrug lists the 236 ml at £11.49. Cetaphil UK's own og:image is a logo, so the image is the Gentle Skin Cleanser page's main packshot."
   },
   {
@@ -714,7 +714,7 @@
    "from_price": 174.99,
    "from_price_shop": "Dualit",
    "from_price_url": "https://www.dualit.com/products/2-slice-newgen",
-   "from_price_checked_on": "2026-10-15",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-15: Dualit's own UK shop (hand-built in the UK). Its Classic toasters start at £174.99 (2 Slice NewGen Classic, in stock); the 3 Slice Vario Classic is £208.99. data/brand_lines.json's Dualit toaster entry (from £64.99) is for all Dualit toasters, not the Classic range."
   },
   {
@@ -770,7 +770,7 @@
    "from_price": 17.99,
    "from_price_shop": "Belkin",
    "from_price_url": "https://www.belkin.com/uk/p/compact-usb-c-wall-charger-30w/WCA008myWH.html",
-   "from_price_checked_on": "2026-10-15",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-15: Belkin's own UK shop. From £17.99: Compact USB-C Wall Charger 30W, in stock (a checked price; cheaper chargers weren't searched for)."
   },
   {
@@ -997,7 +997,7 @@
    "from_price": 149.99,
    "from_price_shop": "Toolstation",
    "from_price_url": "https://www.toolstation.com/milwaukee-m12-blpdrc-202c-brushless-compact-percussion-drill-driver-kit/pAL231",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-15: Milwaukee Tool UK's own drill-driver range (sold through UK stockists; no prices on the site). Its og:image is a generic tile, so no image."
   },
   {
@@ -1198,7 +1198,7 @@
    "from_price": 219.0,
    "from_price_shop": "Apple UK",
    "from_price_url": "https://www.apple.com/uk/shop/buy-airpods/airpods-pro-3",
-   "from_price_checked_on": "2026-10-15",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-15: Apple's UK AirPods Pro page is for AirPods Pro 3, the current model, at £219 on its UK store. Fast-moving product: older AirPods Pro generations that writers may mean aren't on that page."
   },
   {
@@ -2145,13 +2145,13 @@
    "category": "general",
    "product_type": "baby monitor",
    "sells": true,
-   "sources": ["https://www.eufy.com/uk/collections/baby-monitor", "https://www.eufy.com/uk/products/e6310221", "https://www.eufy.com/uk/products/e8352221", "https://www.eufy.com/uk/products/e8354121"],
+   "sources": ["https://www.eufy.com/uk/collections/baby-monitor", "https://www.eufy.com/uk/products/e6310221", "https://www.eufy.com/uk/products/e8352221", "https://www.eufy.com/uk/products/e8354121", "https://www.anker.com/uk/products/e6310221"],
    "checked_on": "2026-10-15",
    "range_page": "https://www.eufy.com/uk/collections/baby-monitor",
    "from_price": 114.99,
-   "from_price_shop": "eufy",
-   "from_price_url": "https://www.eufy.com/uk/products/e6310221",
-   "from_price_checked_on": "2026-10-15",
+   "from_price_shop": "Anker",
+   "from_price_url": "https://www.anker.com/uk/products/e6310221",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-15: Range: eufy's UK store sells its baby monitors on 15 Oct: from the C10 4.5\" monitor with 2K camera at £114.99, the E20 £169 and the E21 4K £249 (in stock). The range page has no og:image, so the image is the C10's own."
   },
   {
@@ -2277,7 +2277,7 @@
    "from_price": 29.0,
    "from_price_shop": "The English Shaving Company",
    "from_price_url": "https://www.theenglishshavingcompany.com/merkur-41c-de-safety-razor-open-comb.html",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-15: Merkur (Solingen, Germany) safety razors are stocked by UK shaving specialists: Connaught Shaving, a UK shop, has a Merkur page under its safety razors (its products load by script, so no price could be read). Merkur's own site didn't load and other UK shops refused automated reads, so no range page from the maker, price or image."
   },
   {
@@ -2289,10 +2289,10 @@
    "checked_on": "2026-10-18",
    "range_page": "https://www.johnlewis.com/browse/men/mens-coats-jackets/columbia/_/N-ea9Z1yzkt3r",
    "range_shop": "John Lewis",
-   "from_price": 135.0,
+   "from_price": 81.0,
    "from_price_shop": "Ellis Brigham",
    "from_price_url": "https://www.ellis-brigham.com/columbia-womens-boulder-falls-jacket-224002915",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-18: Columbia's UK store refuses automated reads (403). John Lewis's Columbia men's coats and jackets page lists 25 products on 18 Oct, among them the waterproof Pouring Adventure 2 (£40.50, reduced to clear, size S only) and the Coreshot shell anorak (£210); its other Columbia rain jackets (Pouring Adventure III, Trailborne 2.5L, Inner Limits IV) are no longer available online there. No clean from price: the one waterproof shell in stock is a clearance size."
   },
   {
@@ -2393,7 +2393,7 @@
    "from_price": 184.99,
    "from_price_shop": "Meindl UK",
    "from_price_url": "https://www.meindl.co.uk/product/footwear/mens/meindl-respond-men-mid-gtx-walking-boot/",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-18: Meindl's own UK site (meindl.co.uk, prices in pounds, 'Buy Online' on most boots, the rest from its stockists): men's boots, 37 listed (Bhutan MFS from £289.99, Burma Pro MFS, Borneo 2...). From price: the Respond Men Mid II GTX walking boot at £184.99, the cheapest of the 16 shown on 18 Oct (not a full sort)."
   },
   {
@@ -2467,7 +2467,7 @@
    "from_price": 89.99,
    "from_price_shop": "SportsShoes",
    "from_price_url": "https://www.sportsshoes.com/product/hok2565/hoka-skyflow-men%27s-running-shoes---aw26",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-18: HOKA's own UK store couldn't be read (its page returned an oversized header). SportsShoes, a big UK running shop, lists 183 HOKA men's shoes on 18 Oct; its road running shoes run from the Skyflow at £89.99 (also in 2E width) through the Clifton 11 and Arahi 9 (£125.99) to the Rocket X 3 (£219.99). From price: the Skyflow at £89.99. (John Lewis sells HOKA kids' shoes only.)"
   },
   {
@@ -2482,7 +2482,7 @@
    "from_price": 77.99,
    "from_price_shop": "SportsShoes",
    "from_price_url": "https://www.sportsshoes.com/product/sau5249/saucony-guide-18-men%27s-running-shoes",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-18: SportsShoes, a big UK running shop, lists 201 Saucony men's shoes on 18 Oct (first page read): road shoes from the Guide 18 stability shoe at £77.99 (RRP £129.99), Hurricane 25 £98.99, Triumph 23 £99.99, Kinvara 16 £107.99, Guide 19 from £125.99. From price: the Guide 18 at £77.99, of the first page (not a full sort)."
   },
   {
@@ -2497,7 +2497,7 @@
    "from_price": 26.99,
    "from_price_shop": "SportsShoes",
    "from_price_url": "https://www.sportsshoes.com/product/new696017/new-balance-411v3-men%27s-running-shoes",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-18: SportsShoes, a big UK running shop, lists 287 New Balance men's shoes on 18 Oct (first page read): road running shoes from the 411v3 at £26.99 (RRP £44.99), 520v9 £49.99, 680v9 £69.99, the 860v14 stability shoe from £79.99, 1080v15 from £101.99, 880v15 £139.99. From price: the 411v3 at £26.99, of the first page."
   },
   {
@@ -2512,7 +2512,7 @@
    "from_price": 100.0,
    "from_price_shop": "SportsShoes",
    "from_price_url": "https://www.sportsshoes.com/product/bro3728/brooks-revel-9-men%27s-running-shoes---aw26",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-18: SportsShoes, a big UK running shop, lists 133 Brooks men's shoes on 18 Oct (72 read): road running shoes from the Revel 9 at £100, Launch 12 £110, Ghost 18 £135, the Adrenaline GTS 25 stability shoe £145, Glycerin GTS 23 £165. From price: the Revel 9 at £100."
   },
   {
@@ -2641,7 +2641,7 @@
    "from_price": 68.99,
    "from_price_shop": "SportsShoes",
    "from_price_url": "https://www.sportsshoes.com/product/asi16237/asics-dynablast-5-men%27s-running-shoes---ss26",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-18: SportsShoes, a big UK running shop, lists 235 ASICS men's shoes on 18 Oct (first page read): road running shoes from the Dynablast 5 at £68.99 (RRP £114.99), Gel-Cumulus 27 £83.99, GT-1000 15 £103.49, the GT-2000 15 stability shoe from £121.49, Gel-Kayano 33 from £161.99, Gel-Nimbus 28 from £161.99. From price: the Dynablast 5 at £68.99, of the first page."
   },
   {
@@ -2655,7 +2655,7 @@
    "from_price": 350.0,
    "from_price_shop": "Arc'teryx UK",
    "from_price_url": "https://arcteryx.com/gb/en/shop/mens/beta-jacket-0868",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-18: Arc'teryx's own UK store (arcteryx.com/gb/en, United Kingdom) lists 31 men's shell jackets on 18 Oct, its waterproof hardshells among them (Beta, Beta AR, Beta SL, Alpha, Alpha SV, Sabre, Rush, Sidewinder...). Its prices load by script, so none was read and there is no from price."
   },
   {
@@ -2682,10 +2682,10 @@
    "checked_on": "2026-10-18",
    "range_page": "https://www.alpinetrek.co.uk/brands/klean-kanteen/",
    "range_shop": "Alpinetrek",
-   "from_price": 19.64,
+   "from_price": 22.75,
    "from_price_shop": "Alpinetrek",
    "from_price_url": "https://www.alpinetrek.co.uk/klean-kanteen-classic-narrow-flip-sport-water-bottle/",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-18: Alpinetrek, the UK shop of the Bergfreunde outdoor group (prices in pounds, UK delivery), lists 37 Klean Kanteen products on 18 Oct: adult bottles from the Classic Narrow Flip Sport at £19.64 (from £23.95), insulated ones from the Rise Classic VI at £27.02 and the TKWide Vacuum Insulated at £27.84; kids' bottles from £13.90 (not counted). From price: the Classic Narrow Flip Sport at £19.64. Writers also spell it 'Klein Kanteen'."
   },
   {
@@ -3006,10 +3006,10 @@
    "sources": ["https://www.bosch-diy.com/gb/en/power-tools/drills-and-screw-drivers", "https://www.bosch-diy.com/gb/en/p/easydrill-18v-40-06039d8000", "https://www.bosch-diy.com/gb/en/power-tools/drills-and-screw-drivers?page=2", "https://www.bosch-diy.com/gb/en/power-tools/drills-and-screw-drivers?page=3", "https://www.bosch-diy.com/gb/en/p/psb650-06033f2070", "https://www.toolstation.com/power-tools/drills/c719?brand=Bosch"],
    "checked_on": "2026-10-18",
    "range_page": "https://www.bosch-diy.com/gb/en/power-tools/drills-and-screw-drivers",
-   "from_price": 87.11,
+   "from_price": 59.83,
    "from_price_shop": "Bosch DIY UK",
    "from_price_url": "https://www.bosch-diy.com/gb/en/p/easydrill-18v-40-06039d8000",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-18: Bosch DIY's own UK site and online shop (bosch-diy.com/gb, prices in GBP): its Drills and screwdrivers pages list 28 tools on 18 Oct. From price: the PSB650 650W corded impact drill at £50.15 (with auxiliary handle). Cordless: the EasyDrill 18V-40 with 1.5Ah battery and charger at £87.11 (bare tool £59.83). Bosch Professional (blue) drills are sold by Toolstation, from the GSB 18V-65 combi drill with one 5.0Ah battery at £139.98. Claude's call (18 Oct): the from price recorded is the cheapest cordless kit (EasyDrill 18V-40, £87.11), since the answers asking are for cordless drills; the corded PSB650 is left aside."
   },
   {
@@ -3060,13 +3060,13 @@
    "category": "general",
    "product_type": "wallet",
    "sells": true,
-   "sources": ["https://secrid.com/en-gb/wallets/all/", "https://secrid.com/en-gb/cardprotector-teal", "https://www.johnlewis.com/secrid-cardprotector-wallet/p113981855"],
+   "sources": ["https://secrid.com/en-gb/wallets/all/", "https://secrid.com/en-gb/cardprotector-teal", "https://www.johnlewis.com/secrid-cardprotector-wallet/p113981855", "https://secrid.com/en-gb/cardprotector-teal/"],
    "checked_on": "2026-10-18",
    "range_page": "https://secrid.com/en-gb/wallets/all/",
    "from_price": 34.95,
    "from_price_shop": "Secrid",
-   "from_price_url": "https://secrid.com/en-gb/cardprotector-teal",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_url": "https://secrid.com/en-gb/cardprotector-teal/",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-18: The name means Secrid (Dutch maker of aluminium card protectors and slim wallets). Its UK store (secrid.com/en-gb, prices in pounds) lists the Cardprotector, Cardprotector for MagSafe, Flexwallet, Cardslide, Envelope Wallet, Miniwallet, Slimwallet, Bandwallet and Twinwallet. From price: the Cardprotector (an aluminium card holder for up to 6 cards) at £34.95 on its Teal page; John Lewis also sells it at £34.95 (Black, Green, Titanium; 'Add to basket' on 18 Oct). The wallets cost more (search results put the Flexwallet at £49.95 and the Cardslide at £59.95, not read)."
   },
   {
@@ -3110,7 +3110,7 @@
    "from_price": 27.99,
    "from_price_shop": "Costco UK",
    "from_price_url": "https://www.costco.co.uk/Grocery-Household/Pets-Wildlife/Kirkland-Signature-21-x-25-Wide-Walled-Cuddler-Pet-Bed-in-4-Options/p/1851837",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-18: Kirkland Signature is Costco's own brand. Costco UK (a membership warehouse club) has Kirkland Signature dog and pet bed pages on 18 Oct, e.g. the 21\" x 25\" Rectangular Nuzzler Pet Bed, the 21\" x 25\" Wide Walled Cuddler Pet Bed and the 42\" (106.7cm) Round Pet Bed; its Pets & Wildlife page, which holds them, is the closest range page. Its pages load prices and stock by script, so no price could be read; search listings show these beds from about £27.99 (not read on a page)."
   },
   {
@@ -3138,7 +3138,7 @@
    "from_price": 60.0,
    "from_price_shop": "JadeYoga UK",
    "from_price_url": "https://www.jadeyoga.co.uk/uk_en/jade-level-one-mat-68-4mm-173cm.html",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-18: Writers' 'jade yoga' is JadeYoga (US, mats made in the USA). It sells in the UK through JadeYoga UK (jadeyoga.co.uk, prices in pounds), run via YO|YOGA AG, the official European distributor its international distributors page names for the UK. Its UK yoga mats page lists 24 products on 18 Oct: full-size mats from the Jade Level One 68\" (4mm, 173cm) at 'As low as £60.00' (In stock, Add to Cart) to Harmony 2.0 (£90), Harmony 5mm (£95) and Fusion 8mm (£165); its Voyager 1.6mm travel mats (£45-£55) and Fusion Mini Mat (£35) aren't counted. Yogamatters, a UK yoga shop, also sells JadeYoga mats (Harmony 2.0 173cm £90, available)."
   },
   {
@@ -3203,7 +3203,7 @@
    "from_price": 14.99,
    "from_price_shop": "PetSafe UK",
    "from_price_url": "https://www.petsafe.com/gb/p/easy-walk-harness-1/EW-H-S-BK-17/",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-18: PetSafe's Easy Walk harnesses. PetSafe's UK store (petsafe.com/gb, prices in pounds; uk.petsafe.net redirects there) lists on its dog harnesses page on 18 Oct: the Easy Walk Harness £14.99-£22.99 (by size), the Easy Walk Deluxe Harness £19.99-£26.99, and the Easy Walk 3 in 1 Harness and Car Restraint £40.99 (the Easy Walk Headcollar, £26.99, is a head halter, not a harness). The Easy Walk Harness page shows £14.99 for the size it opens on (Small, black), with Add to Basket. From price: the Easy Walk Harness at £14.99."
   },
   {
@@ -3927,10 +3927,10 @@
    "checked_on": "2026-10-18",
    "range_page": "https://global.llbean.com/llb/shop/516760/",
    "range_shop": "L.L.Bean",
-   "from_price": 58.0,
+   "from_price": 59.0,
    "from_price_shop": "L.L.Bean",
    "from_price_url": "https://global.llbean.com/llb/shop/78401.html",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-18: L.L.Bean's international store with the UK as the shipping country (pounds, duties and taxes included): 'Flannel Bedding | L.L.Bean International' (18 Oct 2026) lists the Ultrasoft Comfort Flannel Sheet Set £140-£190, Ultrasoft Comfort Flannel Sheet, Flat £58-£79 and Fitted £58-£79, check, stripe and plaid Ultrasoft sets, and flannel collections (Heritage Chamois, Organic, Botanical Floral, Evergreen, Birch Floral and others, whose lowest prices are pillowcases). Cheapest full-size flannel sheet: 'Ultrasoft Comfort Flannel Sheet, Flat', Twin, £58, ADD TO BAG shown. Twin sets start at £130 (Botanical Floral Flannel Sheet Collection); Organic Flannel Twin set £135 (reduced from £160, ships by 24 Nov). US bed sizes."
   },
   {
@@ -4018,10 +4018,10 @@
    "sources": ["https://www.lenovo.com/gb/en/laptops/", "https://www.lenovo.com/gb/en/p/laptops/ideapad/ideapad-300/ideapad-slim-3-gen-8-15-inch-amd/82xq01tfuk", "https://www.lenovo.com/gb/en/laptops/results/?sortBy=priceUp"],
    "checked_on": "2026-10-18",
    "range_page": "https://www.lenovo.com/gb/en/laptops/",
-   "from_price": 599.0,
+   "from_price": 699.0,
    "from_price_shop": "Lenovo UK",
    "from_price_url": "https://www.lenovo.com/gb/en/p/laptops/ideapad/ideapad-300/ideapad-slim-3-gen-8-15-inch-amd/82xq01tfuk",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-18: Lenovo UK's laptops range page (title 'Shop a Wide Range of Lenovo Laptops and Notebooks | Lenovo UK'; the /c/laptops/ address redirects to it; brands ThinkPad, ThinkBook, Yoga, IdeaPad, Legion, LOQ and more). WebFetch got 403 for lenovo.com, read in the built-in browser on 18 Oct 2026. Its 'Shop All Lenovo Laptops | Lenovo UK' list (444 matching results) sorted Price Low to High starts with 'IdeaPad Slim 3 15 (R5-Windows 11 Home-8GB-512GB)' (IdeaPad Slim 3 Gen 8, 15.6\" FHD, Ryzen 5, 8 GB, 512 GB, part 82XQ01TFUK): Web Price £699.00 now £599.00 (14% off) inc. VAT, READY TO SHIP, 'Add To Cart', estimated delivery 20/10; its product page JSON-LD is GBP 599, InStock, NewCondition. Next in the list: IdeaPad Slim 3x Gen 11 (15\" Snapdragon) £660.00, (14\") £679.99, IdeaPad Slim 3i 14 (i7, 8GB, 512GB) £699.00. From price = £599 (IdeaPad Slim 3 15, the cheapest full-size laptop listed). Lenovo UK prices include VAT."
   },
   {
@@ -4096,10 +4096,10 @@
    "sources": ["https://www.samsung.com/uk/mobile-accessories/all-mobile-accessories/?battery-packs", "https://www.samsung.com/uk/mobile-accessories/10-000mah-battery-pack-beige-eb-p3400xuegeu/", "https://www.samsung.com/uk/mobile-accessories/", "https://www.samsung.com/uk/mobile-accessories/wireless-chargers/"],
    "checked_on": "2026-10-18",
    "range_page": "https://www.samsung.com/uk/mobile-accessories/all-mobile-accessories/?battery-packs",
-   "from_price": 29.6,
+   "from_price": 25.9,
    "from_price_shop": "Samsung UK",
    "from_price_url": "https://www.samsung.com/uk/mobile-accessories/10-000mah-battery-pack-beige-eb-p3400xuegeu/",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-18: Samsung UK calls them battery packs. Its 'Mobile Accessories - Phone Cases, Chargers & More | Samsung UK' page filtered to Product type 'Battery Packs' (address ...all-mobile-accessories/?battery-packs, 5 results, read on 18 Oct 2026) lists: 10,000 mAh Battery Pack (25W Super Fast Charging) Beige £29.60 (RRP £37.00, save £7.40; two entries, EB-P3401XUEGWW and EB-P3400XUEGEU), 10,000 mAh Wireless Battery Pack (25W) Beige £35.20 (RRP £44.00), Qi2 Magnet Wireless Battery Pack Grey £43.20 (RRP £54.00), 20,000 mAh Battery Pack (45W Super Fast Charging 2.0) Beige £57.00, each with 'Add to basket'. Cheapest = the 10,000mAh 25W Battery Pack: its page ('Super Fast Charging 25W Portable Charger | Samsung UK', 'Battery Pack 10,000mAh 25W Super Fast Charging', Beige, EB-P3400XUEGEU, 2x USB-C) shows £29.60 (RRP £37.00), 'Add to basket' visible, JSON-LD GBP 29.6 inStock."
   },
   {
@@ -4111,10 +4111,10 @@
    "sources": ["https://sebo.co.uk/domestic-vacuum-cleaners.html", "https://sebo.co.uk/sebo-airbelt-k1-pastel-pink.html", "https://sebo.co.uk/", "https://sebo.co.uk/domestic-vacuum-cleaners/cordless-vacuum-cleaner.html", "https://sebo.co.uk/domestic-vacuum-cleaners/uprights.html", "https://sebo.co.uk/domestic-vacuum-cleaners/cylinders.html", "https://sebo.co.uk/commercial-vacuum-cleaners/uprights.html", "https://sebo.co.uk/commercial-vacuum-cleaners/cylinders.html", "https://sebo.co.uk/commercial-vacuum-cleaners/floor-care.html", "https://sebo.co.uk/offer.html", "https://sebo.co.uk/sebo-airbelt-k1.html", "https://sebo.co.uk/sebo-balance-a1-magenta.html"],
    "checked_on": "2026-10-18",
    "range_page": "https://sebo.co.uk/domestic-vacuum-cleaners.html",
-   "from_price": 295.92,
+   "from_price": 369.9,
    "from_price_shop": "SEBO UK",
    "from_price_url": "https://sebo.co.uk/sebo-airbelt-k1-pastel-pink.html",
-   "from_price_checked_on": "2026-10-18",
+   "from_price_checked_on": "2026-12-01",
    "note": "From the research findings of 2026-10-18: SEBO's own UK shop (sebo.co.uk, title 'SEBO Vacuum Cleaners'; 'SEBO - Domestic Vacuum Cleaners' page; Domestic = cordless, uprights (Felix, Automatic X), cylinders (Airbelt K, E, D), Commercial = uprights, cylinders, floor care; free shipping over £100). Read on 18 Oct 2026 with price-sorted category pages and the 'On Sale' page. Cheapest vacuum cleaner on sale: 'SEBO AIRBELT K1 Pastel Pink' (cylinder, 890W, 5.5 kg), 'Special Price £295.92' (-20%, was £369.90, Pink Ribbon edition), 'Add to Cart', page metadata 295.92 GBP. Cheapest standard colour: SEBO AIRBELT K1 RED £296.90 (Add to Cart). Next: K1 BERRY £297.90, cordless SEBO BALANCE A1 MAGENTA £299.00, FELIX ROSE/PEONY £335.92 (was £419.90), AUTOMATIC X7 Pastel Pink £405.52. Commercial: D8 Professional £438.00, Dart 1 £456.00 (out of stock), Dart 2 £483.60. Spares and accessories (from £1.96) are mixed into the category lists and were not counted. From price = £295.92."
   },
   {
