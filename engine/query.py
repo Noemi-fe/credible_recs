@@ -2359,6 +2359,7 @@ def _loose(name: str) -> bool:
     return name in _LOOSE_NAMES or name.removesuffix("s") in _LOOSE_NAMES
 
 
+
 def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
     """A product named in the other order, "X for my Y" for "Y X" (14 Oct 2026): "a bed for my dog" is a dog bed,
     "toys for my cat" cat toys, "a case for my iphone" an iPhone case, "shoes for running" running shoes; only when "Y X"
@@ -2467,12 +2468,33 @@ def _department_hinted(lowered: str) -> str | None:
     return max(found)[2] if found else None
 
 
+# Names set aside by the words around them (the third re-review of 1 Dec 2026, item 9): a vacuum, a vac or a hoover for
+# a pool, a hot tub, a spa or a pond, in either order, is no house's vacuum ("robot vac for my pool", "pond vacuum": a
+# question), and an air freshener's or a diffuser's vent clip is no car phone mount ("car diffuser vent clip for
+# essential oils" is a diffuser). Chosen by Claude, reported to Noemi.
+_WATER = (r"(?:(?:swimming|paddling|above\s+ground|inflatable|garden|fish|koi)\s+)?"
+          r"(?:pool|hot\s*tub|spa|pond|jacuzzi)s?"
+          r"(?!\s+(?:tables?|rooms?|area|house|days?|breaks?|treatments?|vouchers?|robes?|towels?)\b)")
+_SET_ASIDE_BY_ITS_WORDS = re.compile(
+    rf"\b{_WATER}\s+(?:robot\s+)?(?:vac|vacuum|hoover)(?:s|es)?\b"
+    rf"|\b(?:(?:robot(?:ic)?|cordless|handheld)\s+)?(?:vac|vacuum|hoover)(?:s|es)?"
+    rf"(?:\s+(?!for\b|in\b)[\w'’-]+){{0,3}}?\s+(?:for|in)\s+(?:(?:my|our|the|a|an)\s+)?{_WATER}\b"
+    r"|\bvent\s+clips?\s+for\s+(?:(?:my|our|a|an|the|some)\s+)?(?:car\s+)?(?:air\s+fresheners?|fresheners?"
+    r"|essential\s+oils?|diffusers?|scents?|fragrances?)\b"
+    r"|(?<=diffuser\s)vent\s+clips?\b|(?<=diffusers\s)vent\s+clips?\b")
+
+
+def _set_aside_by_its_words(lowered: str) -> list[tuple[int, int]]:
+    """(start, end) of each name the words around it set aside (_SET_ASIDE_BY_ITS_WORDS)."""
+    return [(m.start(), m.end()) for m in _SET_ASIDE_BY_ITS_WORDS.finditer(lowered)]
+
+
 def _set_aside(lowered: str, phrases: tuple[str, ...]) -> str:
     """The text with every one of these phrases blanked out (same length, so positions don't move). A phrase that starts
     inside a product's name found before it stays (14 Oct 2026): "oven safe" in "a dutch oven safe to 260c" is part of
     the Dutch oven's name, which is what the request asks for. So does one inside a product's longer name (the general
     category, 14 Oct 2026): "car wash" in "car wash soap", "nail clippers" in "dog nail clippers"."""
-    for start, end in _set_aside_spans(lowered, phrases):
+    for start, end in _set_aside_spans(lowered, phrases) + _set_aside_by_its_words(lowered):
         lowered = lowered[:start] + " " * (end - start) + lowered[end:]
     return lowered
 
@@ -2491,7 +2513,7 @@ def set_aside_stretches(lowered: str) -> list[tuple[int, int]]:
     name followed by a word for a thing made for it, with that word ("ipad case"). The open model's answer is checked
     against them (engine.query_model): a product found only inside one, such as "knife" in "tomato knife" or "ipad" in
     "ipad case", isn't what the request names, and would bring back the very type the rules set aside."""
-    return _set_aside_spans(lowered, LOOKALIKES) + accessory_stretches(lowered)
+    return _set_aside_spans(lowered, LOOKALIKES) + _set_aside_by_its_words(lowered) + accessory_stretches(lowered)
 
 
 def accessory_stretches(lowered: str) -> list[tuple[int, int]]:

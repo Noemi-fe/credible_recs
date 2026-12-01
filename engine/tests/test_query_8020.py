@@ -1683,6 +1683,20 @@ def test_a_thermometer_or_a_thing_for_food_beats_the_food_no(text):
 def test_food_asked_for_beside_or_before_a_thing_keeps_the_food_no(text):
     assert parse_query(text, model=None).message == FOOD_MESSAGE
 
+# A name beside a pool, a hot tub, a spa or a pond, or an air freshener's vent clip, is set aside by the words around it
+# (item 9: main and round 1 read these)
+@pytest.mark.parametrize("text, product_type", [
+    ("car diffuser vent clip for essential oils", "diffuser"), ("replacement vent clips for air fresheners", None),
+    ("vent clip", "car phone mount"), ("a phone vent clip for my car", "car phone mount"),
+    ("robot vac for my pool", None), ("a vacuum for my hot tub", None), ("pool hoover", None), ("pond vacuum", None),
+    ("pool hoover for an above ground pool", None), ("pond vacuum to get the sludge out", None),
+    ("a vacuum for my pool", None), ("robot vac", "robot vacuum"), ("a vacuum for my pool table", "vacuum cleaner"),
+    ("a vacuum for pet hair in my spa room", "vacuum cleaner"),
+])
+def test_a_name_beside_a_pool_or_an_air_freshener_is_set_aside(text, product_type):
+    assert routed(text)[0] == ("ok" if product_type else "clarify") and routed(text)[2] == product_type
+
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [
