@@ -838,10 +838,12 @@ def backfill_order(entries: list[Entry], day: str) -> list[Entry]:
 
 
 def backfill_stop(queue: Queue, now: datetime, run_seconds: float = 0.0, run_backfill: float = 0.0,
-                  bundle_threads: int | None = None) -> tuple[str, datetime] | None:
+                  bundle_threads: int | None = None, calls: int | None = None) -> tuple[str, datetime] | None:
     """Why one more backfill read can't start now, and until when; None when it can. Each read is counted at the time
     a request is told to take (ON_DEMAND_PRODUCT_MINUTES). `run_seconds` and `run_backfill`: the running job's seconds
-    and its backfill seconds not counted in the queue yet; `bundle_threads`: the bundle's count, when the job has it.
+    and its backfill seconds not counted in the queue yet; `bundle_threads`: the bundle's count, when the job has it;
+    `calls`: the day's Gemini calls spent and those its threads waiting for Gemini will take, when the job has them
+    (third fix round, 1 Dec 2026: counted spent only, reads begun while Gemini rested took the calls kept for visitors).
     - "month": the month's reading time would run out;
     - "share": backfill's share of the month could be passed (backfill_share: the month less visitors' reservation;
       "half" until 1 Dec 2026, when it was half the month): the next read counted at the most one run can take (its
@@ -862,7 +864,7 @@ def backfill_stop(queue: Queue, now: datetime, run_seconds: float = 0.0, run_bac
         return "share", after
     if backfill + one > share * ((now - first) / (after - first)):
         return "pace", first + timedelta(days=(after - first).days * (backfill + one) / share)
-    if not keeps_visitors_reads(int(usage.get("gemini_calls", 0))):
+    if not keeps_visitors_reads(int(usage.get("gemini_calls", 0)) if calls is None else calls):
         return "gemini", next_gemini_reset(now)
     if (queue.bundle_threads if bundle_threads is None else bundle_threads) >= ON_DEMAND_BACKFILL_BUNDLE_THREADS:
         return "bundle", now + timedelta(days=1)
@@ -892,8 +894,10 @@ def rereads_may_start(queue: Queue, now: datetime) -> bool:
     """Whether a visitor's re-read (Entry.more) may start now (third fix round, 1 Dec 2026, the coordinator's call:
     re-reads are paid from backfill's share, as DEPLOY.md says): backfill doesn't rest, and its limits leave room
     (backfill_stop: the month, its share and pace, the day's Gemini calls kept for visitors' reads, its bundle line).
-    The free-tier guard is the job's to ask (_reread_may_start)."""
-    return not queue.backfill_resting(now) and backfill_stop(queue, now) is None
+    The free-tier guard is the job's to ask (_reread_may_start). Nor while Gemini rests after a busy spell (the review's
+    findings 2, 7 and 9): the day's calls don't grow then, so every re-read waiting passed at the same count, and
+    their threads took the calls kept for visitors' reads after the rest."""
+    return not queue.gemini_busy(now) and not queue.backfill_resting(now) and backfill_stop(queue, now) is None
 
 
 def backfill_due(queue: Queue, now: datetime) -> Entry | None:
@@ -1904,6 +1908,14 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
         # wait for a later run; the archive is still read for the requests that wait.
         gemini_rests = report.gemini_busy or queue.gemini_busy(moment)
         waiting_items = [] if gemini_rests else waiting_for_gemini(bundle, queue)
+        ready = [e for e in queue.waiting() if e.read_at is None and not e.tried_lately(moment) and e.key not in refused]
+        unread = next((e for e in ready if not e.backfill and not e.more), None)
+        # A kind not read yet is read from the archive before the threads of re-reads and backfill waiting for Gemini
+        # are extracted (third fix round, 1 Dec 2026, the review's gap (c): those a run left waiting were extracted at
+        # the next before it, a wait its visitor wasn't told). Its own threads are then extracted first (lanes).
+        if (waiting_items and unread is not None and _lanes(queue).get(bundle.threads[waiting_items[0]].entry, 0)
+                and clock() - started < new_reading_seconds and len(bundle.threads) < ON_DEMAND_BUNDLE_MAX_THREADS):
+            waiting_items = []
         if waiting_items:
             item = bundle.threads[waiting_items[0]]
             # 1 Dec 2026: a thread's calls at their worst (a hung call waits its whole timeout) must end inside the
@@ -1927,12 +1939,13 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
         if clock() - started >= new_reading_seconds:
             report.notes.append("This run's time for new readings is up: the rest waits for the next run.")
             return
-        ready = [e for e in queue.waiting() if e.read_at is None and not e.tried_lately(moment) and e.key not in refused]
         # Visitors first (6 Nov 2026), and among them (1 Dec 2026) the kinds not read yet before re-reads, which start
         # only while the day's calls leave room for ON_DEMAND_BACKFILL_VISITOR_REQUESTS visitors' reads, and since the
-        # third fix round (1 Dec 2026) while backfill doesn't rest: they are paid from its share.
-        room = keeps_visitors_reads(int(usage.get("gemini_calls", 0))) and not queue.backfill_resting(moment)
-        entry = (next((e for e in ready if not e.backfill and not e.more), None)
+        # third fix round (1 Dec 2026) while backfill doesn't rest (they are paid from its share) nor Gemini, the calls
+        # counted with those the threads waiting for Gemini will take (_committed_calls).
+        committed = _committed_calls(usage, bundle)
+        room = not gemini_rests and keeps_visitors_reads(committed) and not queue.backfill_resting(moment)
+        entry = (unread
                  or next((e for e in ready if not e.backfill and e.more and room), None)
                  or next((e for e in ready if e.backfill), None))
         if entry is None:
@@ -1949,7 +1962,7 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
             own = _threads_of(entry, bundle)
             unextracted = sum(1 for tid in own if bundle.threads[tid].extraction is None)
             if not _backfill_may_start(entry, queue, queues, moment, ran, len(bundle.threads), guard, report,
-                                       len(own), unextracted):
+                                       len(own), unextracted, calls=committed):
                 report.backfill_seconds += clock() - step  # backfill's time, but nothing read: no line in its log
                 report.backfill_work = True
                 refused.add(entry.key)
@@ -1958,7 +1971,8 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
         elif entry.more and not _holds_enough(entry, bundle):
             # A visitor's re-read: only when a backfill read could (third fix round, 1 Dec 2026). One its kind's other
             # readings filled needs no reading, nor the guard: _read_entry closes it.
-            if not _reread_may_start(entry, queue, queues, moment, ran, len(bundle.threads), guard, report):
+            if not _reread_may_start(entry, queue, queues, moment, ran, len(bundle.threads), guard, report,
+                                     calls=committed):
                 report.backfill_seconds += clock() - step  # backfill's time, as a backfill read refused
                 report.backfill_work = True
                 refused.add(entry.key)
@@ -1987,9 +2001,22 @@ def waiting_for_gemini(bundle: Bundle, queue: Queue) -> list[str]:
     """The bundle's threads waiting for Gemini, visitors' first (6 Nov 2026), theirs for a kind not read yet before a
     re-read's (1 Dec 2026), and among them those Gemini has been busy at fewer times first (fix round, 1 Dec 2026: a
     thread it always fails at never holds up the rest), each kind in the bundle's order."""
-    lane = {entry.key: 2 if entry.backfill else 1 if entry.more else 0 for entry in queue.entries}
+    lane = _lanes(queue)
     waiting = [tid for tid, item in bundle.threads.items() if item.extraction is None]
     return sorted(waiting, key=lambda tid: (lane.get(bundle.threads[tid].entry, 0), bundle.threads[tid].busy))
+
+
+def _lanes(queue: Queue) -> dict[str, int]:
+    """Each request's lane for Gemini, by its key: 0 for a visitor's kind not read yet (or a thread whose request is
+    gone), 1 for a visitor's re-read, 2 for backfill."""
+    return {entry.key: 2 if entry.backfill else 1 if entry.more else 0 for entry in queue.entries}
+
+
+def _committed_calls(usage: dict, bundle: Bundle) -> int:
+    """The day's Gemini calls spent, and those the bundle's threads waiting for Gemini will take (third fix round,
+    1 Dec 2026): reads paid from backfill's share leave room for visitors' reads counted so."""
+    return int(usage.get("gemini_calls", 0)) + sum(_item_calls(item) for item in bundle.threads.values()
+                                                   if item.extraction is None)
 
 
 def _count_step(report: RunReport, key: str, product_type: str, backfill: bool, seconds: float,
@@ -2025,7 +2052,8 @@ def _ask(guard, now: datetime, reader_seconds: float, report: RunReport | None =
 
 
 def _backfill_may_start(entry: Entry, queue: Queue, queues: QueueStore, moment: datetime, ran: float, threads: int,
-                        guard, report: RunReport, read_before: int = 0, waiting_before: int = 0) -> bool:
+                        guard, report: RunReport, read_before: int = 0, waiting_before: int = 0,
+                        calls: int | None = None) -> bool:
     """Before a backfill read: its product type not read lately nor waiting for a visitor, backfill's own limits
     (backfill_stop, this run's seconds counted), then the free-tier guard. When any says no, the backfill is taken off
     the queue (a later hour queues one again) and, but for its type, backfill rests; visitors' reading goes on.
@@ -2054,7 +2082,7 @@ def _backfill_may_start(entry: Entry, queue: Queue, queues: QueueStore, moment: 
         why, until = queue.backfill_resting_why or "resting", _time(queue.backfill_resting_until)
     else:
         stop = backfill_stop(queue, moment, run_seconds=ran, run_backfill=report.backfill_seconds,
-                             bundle_threads=threads)
+                             bundle_threads=threads, calls=calls)
         if stop is None:
             verdict, kept = _backfill_verdict(guard, queue, moment, ran, report)
             if verdict.yes:
@@ -2098,7 +2126,7 @@ def _backfill_verdict(guard, queue: Queue, moment: datetime, ran: float, report:
 
 
 def _reread_may_start(entry: Entry, queue: Queue, queues: QueueStore, moment: datetime, ran: float, threads: int,
-                      guard, report: RunReport) -> bool:
+                      guard, report: RunReport, calls: int | None = None) -> bool:
     """Before a visitor's re-read (Entry.more; third fix round, 1 Dec 2026, the coordinator's call: re-reads are paid
     from backfill's share, as DEPLOY.md says; the review found them paid from visitors' first seconds, unguarded, past
     every limit of backfill's): backfill's own limits (backfill_stop, this run's seconds counted), then the free-tier
@@ -2106,7 +2134,8 @@ def _reread_may_start(entry: Entry, queue: Queue, queues: QueueStore, moment: da
     (_count_step). A no rests backfill as it would for a backfill read, never visitors' reading, and the re-read
     waits for its visitor; but at backfill's bundle line, which only a deploy lowers, every visitor's re-read not
     begun makes way (Queue.make_way), so none is told a wait it can't keep."""
-    stop = backfill_stop(queue, moment, run_seconds=ran, run_backfill=report.backfill_seconds, bundle_threads=threads)
+    stop = backfill_stop(queue, moment, run_seconds=ran, run_backfill=report.backfill_seconds, bundle_threads=threads,
+                         calls=calls)
     if stop is None:
         verdict, kept = _backfill_verdict(guard, queue, moment, ran, report)
         if verdict.yes:

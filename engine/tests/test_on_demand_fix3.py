@@ -10,6 +10,8 @@
    stops at backfill's 340-thread bundle line, and a no rests backfill, never visitors' reading.
 4. At most 20 visitors' requests wait in all: a kind not read yet joining a full line takes the place of the newest
    re-read not begun, which goes back to its record, due again.
+5. A Gemini rest, and the calls kept for visitors: no re-read starts while Gemini rests; backfill's room counts the
+   calls of threads waiting for Gemini; a kind not read yet is read before others' waiting threads are extracted.
 
 Every text is made up; every service is a stand-in (engine/tests/on_demand_fakes.py, fake_google.py): no test reaches
 the network.
@@ -30,7 +32,7 @@ from engine.tests.on_demand_fakes import NOW, FakeArchive, FakeGemini, Ticks
 from engine.tests.test_on_demand_8020 import many_teapots, runs_started
 from engine.tests.test_on_demand_backfill import PRODUCT_SECONDS, FakeGuard, with_candidates
 from engine.tests.test_on_demand_backfill import run as guarded
-from engine.tests.test_on_demand_job import NAME, THREADS, bucket, queued, run, the_queue
+from engine.tests.test_on_demand_job import NAME, THREADS, bucket, queued, run, the_bundle, the_queue
 from engine.tests.test_on_demand_thin import MORE, a_queue_with, answered, gadget, later, queue_thin, site
 
 TEAPOT = "teapot for loose leaf tea"
@@ -322,3 +324,90 @@ def test_a_queue_written_with_more_than_20_waiting_comes_back_to_20_as_kinds_not
     assert site(tmp_path, google).after_answer(answered(TEAPOT, own=0, picks=0)).state is not None
     queue = the_queue(google)
     assert len(queue.visitors_waiting()) == most and queue.rereads_not_begun() == []
+
+
+# --- 5. A Gemini rest, and the calls kept for visitors ---
+
+def gemini_resting(minutes: int = 60):
+    def edit(queue: Queue):
+        queue.gemini_busy_until = (NOW + timedelta(minutes=minutes)).isoformat()
+
+    return edit
+
+
+def test_while_gemini_rests_no_re_read_starts_and_a_kind_not_read_yet_is_still_read_from_the_archive(tmp_path):
+    # The review's findings 2, 7 and 9: the day's calls don't grow while Gemini rests, so every waiting re-read passed
+    # the room check at the same count and was read; their threads then took the calls kept for visitors' reads, and
+    # were extracted ahead of a kind not read yet asked about after the rest.
+    google, guard = FakeGoogle(), FakeGuard(yes=True)
+    queue_thin(google, had=10, more=True)
+    queued(google, "electric kettle that lasts")
+    QueueStore(bucket(google)).change(gemini_resting())
+    report = guarded(tmp_path, google, guard)
+    assert report.requests_read == ["electric kettle"] and guard.asked == []
+    [teapot] = the_queue(google).waiting()
+    assert (teapot.product_type, teapot.started_at, teapot.read_at) == ("teapot", None, None)
+
+
+def test_while_gemini_rests_the_site_starts_no_run_only_for_a_re_read(tmp_path):
+    google = FakeGoogle()
+    QueueStore(bucket(google)).change(gemini_resting())
+    site(tmp_path, google).after_answer(answered(TEAPOT, own=10, picks=1))
+    assert runs_started(google) == 0
+    site(tmp_path / "unread", google).after_answer(answered("electric kettle", own=0, picks=0))
+    assert runs_started(google) == 1  # a kind not read yet: its archive is read meanwhile
+
+
+class BusyGemini(FakeGemini):
+    def __call__(self, url, headers, body):
+        self.calls += 1
+        raise GeminiError("Gemini answered 503: made-up high demand", status=503)
+
+
+def test_backfills_room_counts_the_calls_the_threads_waiting_for_gemini_will_take(tmp_path):
+    # The review's finding 7 (its backfill part predates this round): calls spent only, not calls committed.
+    google, guard = FakeGoogle(), FakeGuard(yes=True)
+    queued(google, TEAPOT)  # a visitor's kind not read yet: read, its 3 threads left waiting by a busy Gemini
+    run(tmp_path, google, fake_gemini=BusyGemini())
+    queue = the_queue(google)
+    assert queue.gemini_busy(NOW + timedelta(minutes=1)) and queue.gemini_waiting == 3
+    waiting = sum(on_demand._item_calls(item) for item in the_bundle(google).threads.values())
+    spent = config.ON_DEMAND_GEMINI_CALLS_A_DAY - config.ON_DEMAND_CALLS_PER_PRODUCT * (
+        1 + config.ON_DEMAND_BACKFILL_VISITOR_REQUESTS) - waiting + 1  # spent alone leaves room; with them, none
+
+    def edit(queue: Queue):
+        queue.usage_now(NOW).update(gemini_calls=spent)
+        queue.add(Entry.waiting_for(parse_query("electric kettle"), had=0, backfill=True))
+
+    QueueStore(bucket(google)).change(edit)
+    report = guarded(tmp_path / "backfill", google, guard, now=NOW + timedelta(minutes=1))
+    assert report.requests_read == [] and guard.asked == [] and the_queue(google).backfill_resting_why == "gemini"
+    assert on_demand.backfill_stop(Queue(), NOW, calls=spent) is None
+    assert on_demand.backfill_stop(Queue(), NOW, calls=spent + waiting)[0] == "gemini"
+
+
+def test_a_re_reads_threads_left_waiting_wait_behind_the_reading_of_a_kind_not_read_yet(tmp_path):
+    # The review's gap (c): threads a re-read left waiting for Gemini (the day's allowance ran out) were extracted at
+    # the next run before a kind not read yet was read from the archive, a wait its visitor wasn't told.
+    google, guard = FakeGoogle(), FakeGuard(yes=True)
+    queue_thin(google, had=10, more=True)
+    guarded(tmp_path, google, guard, fake_gemini=FakeGemini(daily_limit_after=0))
+    [teapot] = the_queue(google).waiting()
+    assert teapot.read_at is not None and the_queue(google).gemini_waiting == 3
+    queued(google, "electric kettle that lasts")
+    events: list[str] = []
+
+    class Archive(FakeArchive):
+        def __call__(self, url, headers):
+            events.append("archive")
+            return super().__call__(url, headers)
+
+    class Gemini(FakeGemini):
+        def __call__(self, url, headers, body):
+            events.append("gemini")
+            return super().__call__(url, headers, body)
+
+    tomorrow = on_demand.next_gemini_reset(NOW) + timedelta(minutes=1)
+    report = guarded(tmp_path / "next", google, guard, Archive(), Gemini(), now=tomorrow)
+    assert report.requests_read == ["electric kettle"] and report.extracted == 3
+    assert "gemini" in events and events.index("archive") < events.index("gemini")
