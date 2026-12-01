@@ -3066,3 +3066,101 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   unchanged, as the brief asks. The pre-check lists at most ON_DEMAND_BACKFILL_CANDIDATES (200) thin kinds, so a
   visitors' kind past them isn't re-read by backfill (a visitor asking still queues it). The two wording points above
   wait for Noemi.
+- 1 Dec 2026, WS-3's third fix round (branch ondemand-8020 from 7941a34; Claude, the builder; the coordinator's brief
+  after the thin-answers review, whose 27 findings each survived two skeptics, 13 of them important; not pushed, not
+  merged, not deployed). Tests first, each reviewer's repro turned into a test (engine/tests/test_on_demand_fix3.py,
+  11 sections), watched failing; one commit per mechanism; no bucket write, deploy or paid call. The coordinator's
+  calls: re-reads belong to backfill's share; visitors are never told anything false; old records are not held 30 days.
+  (1) Holds (bd11cfe; findings 1 and 25). A request closed as "enough threads about it already" (another request of
+  its kind had just been read) holds a thin kind 7 days, as the reading that brought the threads does, where it held
+  it 30. Every record the live queue holds was written before "added" existed and loaded with 0, so every kind read in
+  November was held 30 days: a record with no "added" now takes its found for it on load. One that found nothing new
+  still waits 30.
+  (2) A reading's own threads (fd5293e; finding 4). A request queued again closes by what this reading read: failed,
+  read again after a day, when Gemini refused all its new threads (it closed as read on its earlier threads still in
+  the bundle and held 30 days), and "no new threads in the archive" at once when it found none.
+  (3) Re-reads are paid from backfill's share (9e64b00; findings 5, 6, 16 and 3), as DEPLOY.md already said. A
+  visitor's re-read starts only when a backfill read could: backfill not resting, backfill_stop saying nothing (the
+  month's time, the share and its pace, the day's calls kept for 10 visitors' reads, the 340-thread bundle line), and
+  the free-tier guard's yes with visitors' reservation kept. Its seconds are backfill's and a no rests backfill only.
+  Until then it was a visitor's read, spending visitors' first 15,000 seconds that never ask the guard, and in the
+  reviewers' harsh month the guard then said no to visitors 74 times, 26 of them to kinds not read yet. At the bundle
+  line the site queues no re-read, and one waiting not begun makes way (Queue.make_way: its record back to done, due
+  again). A re-read its kind's other readings filled is closed without asking the guard.
+  (4) 20 in all (b3f15ea; finding 17). At most 20 visitors' requests wait, re-reads included, kinds not read yet
+  first: a kind not read yet joining a full line takes the place of the newest re-read not begun (place_for). 40 could
+  wait before, against the bundle's room for 20 reads and the told waits.
+  (5) Gemini's rest and the calls kept for visitors (a3e5e6b; findings 2, 7 and 9, gap c). No re-read starts while
+  Gemini rests after a busy spell (every waiting one passed the room check at the same count and was read); the room
+  check counts the calls the bundle's threads waiting for Gemini will take, for backfill too; a kind not read yet is
+  read from the archive before re-reads' and backfill's waiting threads are extracted.
+  (6) Told sentences (11e0c59; findings 10, 11, 12, 14 and 22, part of 15). A re-read not begun is told the day it is
+  really read (reread_wait: the kinds not read yet first at the day's full rate, then the re-reads one at a time within
+  backfill's limits), never in the in-line sentence, whose "about 15 a day" isn't its rate; "our free reading allowance
+  is used up for now" only when it is (when the day's calls are only held for visitors' reads, the existing "so we've
+  started reading more: check back tomorrow."); a re-read under way is told a begun read's wait; "taking longer than
+  usual" also waits 150 minutes from the day its visitor was told to check back.
+  (7) The live check (bf6ef51; finding 27). An answer short only because Reddit couldn't be read during the live check
+  (comments dropped as "unknown") starts no paid read at 6 threads or more. The site's whole rule for reading is one
+  function, on_demand.wants_reading.
+  (8) eval/everyday.py (e9a076c; finding 18; the coordinator gave this round that file for this change only): it
+  counts by wants_reading, so a thin answer with no picks is "not read yet", as the site shows it.
+  (9) An unreachable Gemini (68523ca; finding 8, open item 2). A URLError that isn't a timeout (a name that doesn't
+  resolve, a refused connection) is waited out as a busy spell only to its 2 hours, when its threads are let go and
+  their requests closed as failed; from then it doesn't rest. Counted as busy, a wrong address rested the job 4 hours
+  after each run for ever.
+  (10) Extraction asks the guard (bc93c79; open item 1). The coordinator: leave runs started only for threads waiting
+  for Gemini as they are if the reviewers' worst month of them stays under 10% of the 92,000 seconds. It didn't: 22,680
+  seconds, 24.7%, none of them asking the guard. A run's first extraction of a share's threads now asks it as reading
+  does (backfill's, a re-read's included, as a backfill read; visitors' past their first 15,000 seconds as a visitor's
+  read), unless the run's reading asked already.
+  (11) The guard's projection (fdafe11; Claude's call, for the acceptance's harsher month). The reviewers' harsh month
+  (60 thin kinds asked every 3 days, two bursts of 20 new kinds, a 2-day Gemini outage, Arctic Shift busy half the time)
+  was projected at 95.0% to 100.4% of the CPU part at its highest in all 20 of its runs on bc93c79, every variant, with
+  re-reads or without (B), and really ended at 76.4% to 76.8%: visitors' first 15,000 seconds went in about a day, and
+  the guard projected the days left at that week's pace, far past the 92,000 seconds the reader may run. The reader's
+  days left are now projected at most at what is left of its month's time, plus any seconds Cloud Monitoring billed that
+  the queue never counted, at their own pace so far; the site's and the pre-check's as before. No limit changes: the
+  92,000 seconds and the 90% line stand, and the cap only lowers the reader's projection to what it can still spend. For
+  the coordinator's eye: in a month whose asks exceed its reading time, the time now goes to the first asks at once and
+  later ones are told the 1st (in the everyday variant the month's time ran out about day 10), where before visitors
+  waited through the guard's 6-hour rests and the month ran out about day 26; either way the second burst was never
+  read. A pace for visitors' reading would be a decision of its own.
+  (12) The docs (this note's commit): DEPLOY.md's on-demand section (the unreachable Gemini, 20 in all, the thin
+  answers' paragraph rewritten for (1) to (7), the guard's cap and extraction, backfill's first group as the code
+  counts it, finding 20) and config.py's on-demand comments.
+  What visitors see: no sentence is new and none is reworded in the code. CP/ws3/visible-changes.md, case 8, gives 32
+  states old and new, and three wordings PROPOSED for Noemi's yes, none built: a re-read's own words (finding 13: "only
+  a little" above "71 Reddit threads read"), the How page's privacy note (finding 26: it says a product isn't read
+  again within a month and notes only products not read yet; engine/how_page.py isn't WS-3's, and E10 changes the same
+  note), and one choice of sentence ((a): "so we've started reading more" for a re-read held for visitors' reads).
+  Measured. The whole suite under the heavy lock: 7,859 passed, 3 skipped and 1 failed (5 minutes 38 seconds), the
+  failure E0's worktree-only test_the_default_results_path_is_ignored_by_git as before; 101 more than the thin-answers
+  round's run, the new tests. eval/everyday.py on the frozen library, rules alone: every answer identical to main's gate
+  run (0837f29) but the 14 the site now queues: 7 with no picks relabelled "not read yet" (shoes #91, #137 and #143,
+  hair gel #182, hair oil #188, camera #236 and #237) and 7 with 1 or 2 picks flagged (slow cooker #25, phone #41 and
+  #229, sleeping bag #112, travel pillow #122, heat protectant #183, charger #228); the 99 demo requests identical but
+  #37 (sleeping bag) flagged. The suite's simulated month is unchanged (66 kinds, 76.8% of the CPU part and 68.1% of
+  memory at the highest), and with the harsh month's visitors (a new test: one every hour of the first day and of two
+  20-hour bursts, one every 8 hours between) it reads at 79.0% and 69.6% at the highest with no refusal from the guard,
+  where bc93c79 reached 101.4% and 74 refusals. The reviewers' harsh-month probe on fdafe11, all 46 runs: 78.1% to 79.0%
+  of the CPU part at the highest, memory at most 69.6%, the month's end 76.4% to 76.8% as before, no refusal from the
+  guard and no "taking longer than usual" (up to 78 and 7 in its 20 runs on bc93c79), and the first burst's kinds not
+  read yet waited 1 to 9 hours on average (36 to 124).
+  Tests changed on purpose, each to the new decided value. In test_on_demand_thin.py five re-read job tests run with a
+  guard that says yes, since a re-read now asks it as a backfill read does, their assertions unchanged:
+    test_a_visitor_asking_after_7_days_has_the_kind_read_again_up_to_8_more_threads,
+    test_a_re_read_that_finds_nothing_new_waits_30_days, test_the_job_closes_a_re_read_once_its_kind_holds_24,
+    test_a_re_read_is_read_after_every_visitors_kind_not_read_yet and
+    test_a_re_read_starts_only_while_the_days_calls_leave_room_for_10_visitors_reads.
+  test_a_full_queue_still_takes_a_new_kind_and_a_re_read_only_while_a_place_is_free expects 20 waiting, the re-read
+  gone (21 before). test_with_no_room_left_today_the_site_starts_no_run_for_a_re_read_and_tells_its_visitor_tomorrow
+  expects "so we've started reading more: check back tomorrow." ("used up for now" before: at 121 calls the day's calls
+  are only held for visitors' reads). In test_on_demand_8020.py
+  test_a_refused_second_try_whose_threads_wait_for_gemini_keeps_its_record_until_they_are_extracted expects the
+  threads held, uncounted, while backfill rests for the guard, and extracted once it says yes (before: extracted at 91
+  minutes with the guard saying no). Every other test is new (test_on_demand_fix3.py).
+  Left, not this round's: the thin rule keyed on the wish (finding 23) and the pre-check's 200-kind order (finding 24),
+  for E5 and E10 at the merge (what they need from WS-3 is in CP/ws3-fix3-report.md); engine/web.py's after_answer
+  before the final quote check (gap d) and WS-1's refinement for finding 27 (only checks with no saved result count as
+  Reddit unreadable); US visitors told "later today" between 02:00 and 08:00 UTC (gap b, as every on-our-list sentence).

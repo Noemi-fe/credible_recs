@@ -845,8 +845,8 @@ def test_a_run_whose_reading_asked_the_guard_extracts_its_threads_without_asking
 # Arctic Shift busy half the time) was projected at 95% to 100.4% at its highest in every variant, with re-reads or
 # without, and really ended near 76.5%: visitors' first 15,000 seconds, which never ask the guard, went in about a day,
 # and the guard projected the days left at that week's pace, far past the 92,000 seconds the reading job may run in a
-# month, so it said no to visitors' reads for up to 18 days in all. The reader's days left are now projected at most at
-# what is left of its month's time, plus any seconds Cloud Monitoring billed that the queue never counted (a run that
+# month, so it said no to visitors' reads for up to 19.5 days in all. The reader's days left are now projected at most
+# at what is left of its month's time, plus any seconds Cloud Monitoring billed that the queue never counted (a run that
 # stopped before writing its seconds, say) at their own pace so far. The site's and the pre-check's are as before.
 
 READER = ("cloud_run_job", config.CLOUD_RUN_READER)
