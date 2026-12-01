@@ -1563,7 +1563,8 @@ def classify(text: str) -> Routing:
         return long_tail
     gift = _mentions_any(lowered, GIFT_WORDS)
     asked = GIFT_CATEGORY_QUESTION if gift else CATEGORY_QUESTION
-    category = next((c for c, hints in CATEGORY_HINTS.items() if _mentions_any(lowered, hints)), None)
+    hinted = _A_PETS_HAIR.sub(" ", lowered)  # "cat hair" is no haircare (the third re-review of 1 Dec 2026, item 14)
+    category = next((c for c, hints in CATEGORY_HINTS.items() if _mentions_any(hinted, hints)), None)
     if category is None and _mentions_any(lowered, SKIN_CONCERN_HINTS):
         category = "skincare"
     if category is None and _mentions_any(lowered, COFFEE_WORDS):
@@ -1585,6 +1586,8 @@ def classify(text: str) -> Routing:
     return Routing("clarify", question=GIFT_QUESTION if gift else VAGUE_QUESTION)
 
 
+# An animal's hair or fur, never a person's: no hint of haircare.
+_A_PETS_HAIR = re.compile(r"\b(?:cats?|kittens?|dogs?|pupp(?:y|ies)|pets?|horses?)(?:'s|s'|’s)?\s+(?:hairs?|fur)\b")
 # The question when a request names two products (its wording as before 18 Oct 2026).
 SEVERAL_QUESTION = "I look for one thing at a time: shall I start with the {first} or the {second}?"
 # A tablet computer named "tablet(s)" alone (the second re-review of 1 Dec 2026, item 8): only with no word before it
@@ -1815,6 +1818,19 @@ NEEDS_TO_KINDS: tuple[Need, ...] = (
          r"work|filings|oxide|man|maiden|fist|age|ore|sights?)\b"
          r"|\b(?:transfers?|patch(?:es)?|vinyl|htv|decals?|appliqu\w*|badges?|labels?|name tags?|hem(?:ming)? tape|"
          r"interfacing|fusible|heat press|anaemi\w*|anemi\w*|supplements?|tablets?|deficien\w*|golf|clubs?)\b"),
+    # Since the third re-review of 1 Dec 2026 (item 14) a pet's hair taken off a thing ("a lint roller to get cat hair
+    # off my sofa"), and a steamer for creases or clothes ("a steamer to get creases out of my dress", the coordinator's
+    # call). Chosen by Claude, reported to Noemi.
+    Need("pet hair remover",
+         (r"\b(?:cats?|kittens?|dogs?|pupp(?:y|ies)|pets?)(?:'s|s'|’s)?\s+(?:hairs?|fur)\b",
+          r"\b(?:off|remov(?:e|es|ed|ing|ers?)|get(?:ting)?\s+rid\s+of|pick(?:s|ing)?\s+up|lift(?:s|ing)?)\b"),
+         r"\ballerg\w*|\bsneez\w*|\basthma\b"),
+    Need("garment steamer",
+         (r"\bsteamers?\b",
+          r"\b(?:creases?|creased|wrinkles?|wrinkled|crumpled|clothes|clothing|garments?|dress(?:es)?|shirts?"
+          r"|blouses?|suits?|trousers|curtains?|fabrics?)\b"),
+         r"\b(?:food|veg\w*|rice|fish|dim sum|bao|dumplings?|milk|bottles?|wallpaper|carpets?|floors?|mops?|face"
+         r"|facial|sauna|steam room|pressure|oven|microwave|cook\w*|kitchen|bamboo|pans?)\b"),
 )
 _NEEDS_TO_KINDS = tuple((tuple(re.compile(p) for p in need.holds), re.compile(need.never) if need.never else None,
                          need.kind) for need in NEEDS_TO_KINDS)

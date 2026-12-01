@@ -1581,11 +1581,12 @@ def test_what_an_upgrade_is_from_is_the_kind_unless_it_is_to_another(text, produ
 
 # Item 6: "out of" sets its object aside only after a chore's verb (get, take, remove... out of); "ran out of X" asks
 # for X and "out of my depth" is an idiom (main and 2d4e032 gave these, 6709a37 asked). Item 14: "off" works as "out of"
-# does for a chore ("get cat hair off my sofa" asks for no sofa; all three versions gave the sofa).
+# does for a chore ("get cat hair off my sofa" asks for no sofa; all three versions gave the sofa), and its need is a
+# pet hair remover's (was: asked about, before the need's row).
 @pytest.mark.parametrize("text, product_type", [
     ("ran out of my moisturiser, need a new one", "moisturiser"), ("just ran out of my shampoo, any recs", "shampoo"),
     ("im out of my depth choosing a pram", "stroller"), ("my son has grown out of his car seat", "car seat"),
-    ("something to get cat hair off my sofa", None),
+    ("something to get cat hair off my sofa", "pet hair remover"),
 ])
 def test_out_of_or_off_sets_its_object_aside_only_after_a_chore(text, product_type):
     assert routed(text)[0] == ("ok" if product_type else "clarify") and routed(text)[2] == product_type
@@ -1879,6 +1880,24 @@ def test_an_animals_own_thing_is_the_animals(text, product_type):
 @pytest.mark.parametrize("text", ["my dog chews my bed", "my son chews his pencils"])
 def test_a_persons_thing_is_no_animals(text):
     assert routed(text)[2] not in ("dog bed", "dog toy")
+
+# Getting a pet's hair off a thing is the pet hair remover's need, and a steamer for creases or clothes is a garment
+# steamer (the third re-review of 1 Dec 2026, item 14; the steamer the coordinator's call on a debatable row)
+@pytest.mark.parametrize("text, product_type", [
+    ("a lint roller to get cat hair off my sofa", "pet hair remover"),
+    ("something to get cat hair off my sofa", "pet hair remover"),
+    ("something to remove dog hair from my car seats", "pet hair remover"),
+    ("a steamer to get creases out of my dress", "garment steamer"),
+    ("a steamer to get the creases out of my shirts", "garment steamer"),
+    ("a vacuum for dog hair", "vacuum cleaner"),
+])
+def test_a_pets_hair_off_a_thing_or_a_steamer_for_clothes_is_its_kind(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
+
+@pytest.mark.parametrize("text", ["a steamer for veg", "a steamer for my face", "a lint roller"])
+def test_a_steamer_for_food_or_a_face_or_a_bare_lint_roller_is_asked_about(text):
+    assert routed(text)[0] == "clarify"
 
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
