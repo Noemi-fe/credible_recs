@@ -515,39 +515,55 @@ def worst_call_seconds() -> float:
     return 60 / ON_DEMAND_GEMINI_CALLS_A_MINUTE + sum(pauses) + (1 + len(pauses)) * ON_DEMAND_GEMINI_TIMEOUT_SECONDS
 
 
-def worst_archive_seconds() -> float:
-    """The longest one step of a read's archive part can take (fix round, 1 Dec 2026): a thread's read, its post and its
-    comments (engine.arctic_shift.ArcticShiftClient.get_thread), each call waiting for the client's 10-second pace, its
-    60-second timeout, and once busy the client's pause (RETRY_PAUSE) and its timeout again; a search is one such call.
-    A read starts no search or thread's read that could end past ON_DEMAND_RUN_LIMIT_SECONDS even so."""
+SEARCH_COUNTED_CALLS = 2
+
+
+def archive_thread_calls() -> int:
+    """The most calls a thread's read from the archive makes (engine.arctic_shift.ArcticShiftClient.get_thread): its
+    post, its comments, and the comments its tree left collapsed, asked for COLLAPSED_BATCH at a time and at most
+    MAX_COLLAPSED of them: 4."""
+    from engine.arctic_shift import COLLAPSED_BATCH, MAX_COLLAPSED
+
+    return 2 + -(-MAX_COLLAPSED // COLLAPSED_BATCH)
+
+
+def worst_archive_seconds(calls: int = 1) -> float:
+    """The longest `calls` of the archive client's can take (fix round, 1 Dec 2026): each waits for the client's
+    10-second pace, its 60-second timeout, and once busy the client's pause (RETRY_PAUSE) and its timeout again, 160
+    seconds. A thread's read is counted at archive_thread_calls (second fix round, 1 Dec 2026: it was counted at two,
+    320 seconds, so a read allowed at 2,079 seconds could end past Cloud Run's 45 minutes), and a search, one call, at
+    two as before (SEARCH_COUNTED_CALLS: the timeout bounds each wait for an answer's bytes, not the whole answer, so a
+    busy archive's answer trickling in can take longer). A read starts no search or thread's read that could end past
+    ON_DEMAND_RUN_LIMIT_SECONDS even so."""
     from engine.arctic_shift import RETRY_PAUSE
 
     pace, timeout = 10.0, 60.0
-    return 2 * (pace + timeout + RETRY_PAUSE + timeout)
+    return calls * (pace + timeout + RETRY_PAUSE + timeout)
 
 
 class _ArchiveWithinRun:
     """The archive client for one read, inside the run's time (fix round, 1 Dec 2026): a search or a thread's read that
-    could end past ON_DEMAND_RUN_LIMIT_SECONDS at its worst (worst_archive_seconds) is never asked; it fails as a busy
-    archive's does (ArcticShiftError, never a timeout, so it is not asked again in halves), and `stopped` says so.
-    Whatever needs no call (the 48-hour cache's answers) is the client's own."""
+    could end past ON_DEMAND_RUN_LIMIT_SECONDS at its worst (worst_archive_seconds of its calls: SEARCH_COUNTED_CALLS
+    for a search, archive_thread_calls for a thread) is never asked; it fails as a busy archive's does
+    (ArcticShiftError, never a timeout, so it is not asked again in halves), and `stopped` says so. Whatever needs no
+    call (the 48-hour cache's answers) is the client's own."""
 
     def __init__(self, archive, clock, started: float):
         self.archive, self.clock, self.started, self.stopped = archive, clock, started, False
 
-    def _within(self) -> None:
+    def _within(self, calls: int) -> None:
         from engine.arctic_shift import ArcticShiftError
 
-        if self.clock() - self.started + worst_archive_seconds() > ON_DEMAND_RUN_LIMIT_SECONDS:
+        if self.clock() - self.started + worst_archive_seconds(calls) > ON_DEMAND_RUN_LIMIT_SECONDS:
             self.stopped = True
             raise ArcticShiftError("the run's time for the archive is up")
 
     def search_posts(self, *args, **kwargs):
-        self._within()
+        self._within(SEARCH_COUNTED_CALLS)
         return self.archive.search_posts(*args, **kwargs)
 
     def get_thread(self, *args, **kwargs):
-        self._within()
+        self._within(archive_thread_calls())
         return self.archive.get_thread(*args, **kwargs)
 
     def __getattr__(self, name):

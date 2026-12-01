@@ -894,12 +894,15 @@ def a_busy_read(tmp_path, google, fake, ticks, name):
 
 
 def test_slow_failed_searches_stop_at_the_runs_limit_and_the_read_is_tried_again_an_hour_later(tmp_path):
-    # The worst a search or a thread's read can take: two calls, each the client's 10-second pace, its 60-second
-    # timeout, its 30-second pause when busy and its timeout again.
+    # The worst one archive call can take: the client's 10-second pace, its 60-second timeout, its 30-second pause when
+    # busy and its timeout again. A search is counted at two calls, as before; a thread's read at four since the second
+    # fix round of 1 Dec 2026 (two until then, so a read allowed at 2,079 seconds could end past 45 minutes).
     from engine.arctic_shift import RETRY_PAUSE, ArcticShiftClient
 
     assert ArcticShiftClient(cache_dir=tmp_path / "pace").min_interval == 10 and RETRY_PAUSE == 30
-    assert on_demand.worst_archive_seconds() == 2 * (10 + 60 + 30 + 60) == 320
+    assert on_demand.worst_archive_seconds() == 10 + 60 + 30 + 60 == 160
+    assert on_demand.worst_archive_seconds(on_demand.SEARCH_COUNTED_CALLS) == 2 * 160 == 320
+    assert on_demand.worst_archive_seconds(on_demand.archive_thread_calls()) == 4 * 160 == 640
     ticks, google = Ticks(), FakeGoogle()
     queued(google, "blush")
     report = a_busy_read(tmp_path, google, BusyArchive(crowded_blush_world(), ticks, failing=300), ticks, "busy")
@@ -919,10 +922,81 @@ def test_slow_thread_reads_stop_at_the_runs_limit_and_the_read_keeps_what_it_rea
     queued(google, "blush")
     report = a_busy_read(tmp_path, google, BusyArchive(crowded_blush_world(), ticks, reading=300), ticks, "busy")
     assert report.seconds <= config.ON_DEMAND_RUN_LIMIT_SECONDS  # 47.2 minutes before the fix round
-    assert report.threads_read == 6 and len(the_bundle(google).threads) == 6
+    # 5 threads read: a thread's read counts at its worst four calls since the second fix round of 1 Dec 2026, so the
+    # last one starts by 1,760 seconds (6 until then, the last starting by 2,080 at two calls).
+    assert report.threads_read == 5 and len(the_bundle(google).threads) == 5
     assert "This run's time for the archive is up: blush is tried again later." in report.notes
     [entry] = the_queue(google).entries
     assert entry.status == "waiting" and entry.tries == 1 and entry.read_at is None
+
+
+def a_slow_busy_archive(tmp_path, clock: list[float], collapsed: int = 600):
+    """A real Arctic Shift client over a made-up archive on `clock` (seconds of the run), every call answered after its
+    whole 60-second timeout and "busy" (429) once before its answer; a thread whose tree leaves `collapsed` comments
+    collapsed, asked for by id in batches of 500. The client and the archive's requests (seconds, kind)."""
+    from engine.arctic_shift import ArcticShiftClient
+
+    asked, requests = {}, []
+
+    def comment(cid):
+        return {"id": cid, "parent_id": "t3_1slow01", "link_id": "t3_1slow01", "author": "made_up", "score": 1,
+                "body": "Made-up words.", "created_utc": 1.7e9, "permalink": f"/r/tea/comments/1slow01/x/{cid}/"}
+
+    def fetch(url, headers):
+        clock[0] += 60
+        kind = url.split("/api/")[1].split("?")[0]
+        asked[url] = asked.get(url, 0) + 1
+        requests.append((clock[0], kind))
+        if asked[url] == 1:
+            return 429, json.dumps({"error": "made-up: slow down"}).encode()
+        if kind == "posts/search":
+            data = []
+        elif kind == "posts/ids":
+            data = [{"id": "1slow01", "title": "Made-up teapot question", "selftext": "", "author": "made_up_op",
+                     "created_utc": 1.7e9, "score": 5, "num_comments": collapsed + 1, "subreddit": "tea",
+                     "permalink": "/r/tea/comments/1slow01/x/"}]
+        elif kind == "comments/tree":
+            data = [{"kind": "t1", "data": comment("c1") | {"replies": ""}},
+                    {"kind": "more", "data": {"children": [f"m{n}" for n in range(collapsed)]}}]
+        else:
+            data = [comment(cid) for cid in url.split("ids=")[1].split("&")[0].replace("%2C", ",").split(",")]
+        return 200, json.dumps({"data": data}).encode()
+
+    def sleep(seconds):
+        clock[0] += seconds
+
+    client = ArcticShiftClient(cache_dir=tmp_path / "cache", fetch=fetch, sleep=sleep,
+                               clock=lambda: NOW + timedelta(seconds=clock[0]))
+    return client, requests
+
+
+def test_a_threads_read_counts_at_its_worst_four_calls_so_one_allowed_ends_inside_the_runs_limit(tmp_path):
+    # The re-review's money finding 2 (the second fix round of 1 Dec 2026): a thread's read was counted at two calls,
+    # but get_thread makes up to four (its post, its comments, and two batches of the comments its tree left
+    # collapsed), so a read allowed at 2,079 seconds ended at about 2,710: 45.6 minutes of the task with its start,
+    # past Cloud Run's 45, and the run's release never ran.
+    from engine.arctic_shift import COLLAPSED_BATCH, MAX_COLLAPSED, ArcticShiftError
+
+    assert on_demand.archive_thread_calls() == 2 + MAX_COLLAPSED // COLLAPSED_BATCH == 4
+    limit, worst = config.ON_DEMAND_RUN_LIMIT_SECONDS, on_demand.worst_archive_seconds(4)
+    clock = [limit - worst]  # the last moment a thread's read may start
+    client, requests = a_slow_busy_archive(tmp_path, clock)
+    thread = on_demand._ArchiveWithinRun(client, lambda: clock[0], 0.0).get_thread("1slow01", "tea")
+    assert [kind for _, kind in requests] == ["posts/ids"] * 2 + ["comments/tree"] * 2 + ["comments/ids"] * 4
+    assert len(thread.comments) == 601 and clock[0] <= limit
+    clock[0] = limit - worst + 1  # a second later it doesn't start: it fails as a busy archive's does
+    late = on_demand._ArchiveWithinRun(a_slow_busy_archive(tmp_path / "late", clock)[0], lambda: clock[0], 0.0)
+    with pytest.raises(ArcticShiftError):
+        late.get_thread("1slow01", "tea")
+    assert late.stopped
+    # A search is one call, counted at two as before: it may start up to 320 seconds before the run's limit.
+    clock[0] = limit - on_demand.worst_archive_seconds(2)
+    search, requests = a_slow_busy_archive(tmp_path / "search", clock)
+    on_demand._ArchiveWithinRun(search, lambda: clock[0], 0.0).search_posts("tea", "teapot")
+    assert len(requests) == 2 and clock[0] <= limit
+    clock[0] = limit - on_demand.worst_archive_seconds(2) + 1  # a second later it doesn't start
+    with pytest.raises(ArcticShiftError):
+        on_demand._ArchiveWithinRun(search, lambda: clock[0], 0.0).search_posts("tea", "teapot")
 
 
 def test_a_try_cut_short_with_6_of_a_reads_8_threads_reads_the_rest_at_its_next_try(tmp_path):
@@ -930,9 +1004,11 @@ def test_a_try_cut_short_with_6_of_a_reads_8_threads_reads_the_rest_at_its_next_
     # and since D5 (a) a read takes up to 8. A try cut short with 6 of its own waited an hour for its next try, which
     # closed it as "enough threads about it already", its own threads counted as the library's: nothing more read, and
     # its record said it found none. Only threads read for other requests count so now: the next try reads the rest.
+    # Each thread's read takes 250 seconds, so the try is still cut short with 6 (300 until the second fix round of 1
+    # Dec 2026 counted a thread's read at four calls, which cuts 300-second reads at 5).
     ticks, google = Ticks(), FakeGoogle()
     queued(google, "blush")
-    a_busy_read(tmp_path, google, BusyArchive(crowded_blush_world(), ticks, reading=300), ticks, "busy")
+    a_busy_read(tmp_path, google, BusyArchive(crowded_blush_world(), ticks, reading=250), ticks, "busy")
     first = set(the_bundle(google).threads)
     later = run_job(bucket(google), the_library(tmp_path), archive(tmp_path / "calm", MakeupArchive(
         crowded_blush_world())), gemini(FakeGemini()), now=lambda: NOW + timedelta(minutes=61), clock=Ticks(),

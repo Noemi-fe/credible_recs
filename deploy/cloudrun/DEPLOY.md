@@ -412,8 +412,11 @@ and then 45 seconds, so a call takes 246 seconds at its worst (config ON_DEMAND_
 ON_DEMAND_GEMINI_BUSY_PAUSES and ON_DEMAND_RUN_LIMIT_SECONDS; on 25 Nov 2026 two runs hung on a Gemini call until Cloud
 Run stopped them at 45 minutes, their seconds uncounted and the queue held until the lease ran out). Nor, since the fix
 round of 1 Dec 2026, does a read start an archive search or a thread's read that could end past those 40 minutes at the
-worst one can take (320 seconds: two calls, each the archive client's 10-second pace, 60-second timeout, 30-second pause
-when busy and its timeout again); the read is then cut short, keeping what it read, and tried again an hour later. The
+worst one can take: 160 seconds a call (the archive client's 10-second pace, 60-second timeout, 30-second pause when
+busy and its timeout again), a search counted at two calls and a thread's read at four, its post, its comments and up
+to two batches of the comments its tree left collapsed (until the second fix round of 1 Dec 2026 a thread's read was
+counted at two, so one allowed at 2,079 seconds could end past 45 minutes); the read is then cut short, keeping what it
+read, and tried again an hour later. The
 command line and Noemi's quality tests keep engine.gemini_extract's own 600 seconds and pauses of 30, 90 and 240. A call
 Gemini is still busy at after those pauses, or one that times out (a slow but healthy call too: November's took about
 10 seconds on average) or can't reach it, uses none of the thread's 3 extraction tries (the fix round of 1 Dec 2026:
