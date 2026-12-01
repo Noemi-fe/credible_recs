@@ -920,6 +920,48 @@ def test_a_garden_or_cleaning_product_is_no_treatment(text):
     assert parse_query(text, model=None).message != HEALTH_MESSAGE
 
 
+# The second re-review of 1 Dec 2026 (item 8): tablets named for a medicine, a supplement, a condition or a pet's
+# treatment had been tablet computers, as on main; a hyphen reads as a space.
+@pytest.mark.parametrize("text", [
+    "migraine tablets", "tablets for period pain", "nurofen tablets", "piriton tablets", "hangover tablets",
+    "anxiety tablets", "cystitis tablets", "thyroid tablets", "cranberry tablets", "tapeworm tablets for cats",
+    "roundworm tablets for puppies", "hairball tablets for my cat", "tablets for my dog's anxiety",
+    "tablets of vitamin c", "vitamin c in tablet form", "tablet form vitamin c", "chewable vitamin c",
+    "vitamin-d tablets", "flea-tablets for my dog", "travel-sickness tablets",
+    # and a pet's tablets, whatever they are for
+    "tablets for my dog", "my cat's tablets",
+])
+def test_tablets_for_a_medicine_a_supplement_a_condition_or_a_pet_get_the_polite_no(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("tablet", "tablet"), ("tablets", "tablet"), ("samsung tablet", "tablet"), ("10 inch tablet", "tablet"),
+    ("tablet with 128gb storage", "tablet"), ("a cheap tablet", "tablet"), ("best tablet under 300", "tablet"),
+    ("tablet for reading", "tablet"), ("tablets for kids", "tablet"), ("tablet for netflix", "tablet"),
+    ("a lightweight tablet", "tablet"), ("a fast tablet for gaming", "tablet"), ("a refurbished tablet", "tablet"),
+    ("an affordable tablet", "tablet"), ("a tablet for my 5 year old", "tablet"),
+    ("a tablet for my mum with arthritis", "tablet"), ("cheap tablet for my mum, shes 70", "tablet"),
+    ("my old tablet broke", "tablet"), ("a tablet for my dad who has parkinson's", "tablet"),
+    ("a 12.9 inch tablet", "tablet"), ("my son's tablet", "tablet"), ("a tablet for drawing", "drawing tablet"),
+    ("grandparents tablet", "tablet"), ("a waterproof tablet for the bath", "tablet"),
+    ("a tablet for stress free video calls", "tablet"), ("a tablet for my diabetic dad", "tablet"),
+    ("a tablet for cat videos", "tablet"),
+    # household tablets as on main, or better
+    ("dishwasher tablets", "dishwasher tablets"), ("water purification tablets", "camping water filter"),
+])
+def test_tablets_with_a_computers_words_are_a_tablet(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
+
+@pytest.mark.parametrize("text", [
+    "frog tablets", "stone tablets", "toilet tablets", "chlorine tablets", "salt tablets", "denture tablets",
+    "steriliser tablets", "descaling tablets for my coffee machine", "tablets for my toilet cistern",
+])
+def test_tablets_after_any_other_noun_get_a_question(text):
+    assert routed(text)[0] == "clarify"
+
+
 @pytest.mark.parametrize("text, product_type", [
     ("foot cream for cracked heels", "moisturiser"), ("shampoo for dandruff", "shampoo"),
     ("a cream for eczema", "moisturiser"), ("a hand cream for cold weather", "moisturiser"),

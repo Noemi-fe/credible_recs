@@ -471,18 +471,51 @@ _DOSE_BETWEEN = (r"(?:\s+(?!(?:that|which|who|never|not|no|to|for|and|or|with|wi
                  r"it|its|but|so|also|just|only|then|than|when|if|keeps?|always|from|into|onto)\b)[a-z0-9%.-]+){0,2}?")
 _ORAL_FORMS = r"(?:tablets?|tabs|pills?|capsules?|caplets?|gummies|gummy|lozenges?|softgels?|sachets?|chewables?)"
 _SUPPLEMENT_WORDS = (
-    r"(?:vitamins?|multi-?vitamins?|b12|b-12|d3|k2|(?<!cast )(?<!cast-)(?<!steam )(?<!flat )iron|zinc|magnesium"
+    r"(?:vitamins?|multi[- ]?vitamins?|b-?12|b 12|d3|k2|(?<!cast )(?<!cast-)(?<!steam )(?<!flat )iron|zinc|magnesium"
     r"|calcium|potassium|melatonin|biotin|collagen|probiotics?|omega(?:[ -]?3)?|fish oil|cod liver oil|glucosamine"
     r"|turmeric|ashwagandha|creatine|caffeine|electrolytes?|allergy|hay ?fever|antihistamines?"
     r"|painkillers?|pain relief|ibuprofen|paracetamol|aspirin|folic acid|supplements?|diet|weight loss|fat burner"
     r"|hair growth|menopause|glutathione)")
 _INGREDIENT_WORDS = "(?:" + "|".join(p for entry in INGREDIENTS.values() for p in entry["asked"]) + ")"
+# Since the second re-review of 1 Dec 2026 (item 8): a medicine, a condition or a supplement only ever taken by mouth,
+# in a dose's form ("migraine tablets", "nurofen tablets", "cranberry tablets", "chewable tablets"), or after it
+# ("tablets for period pain", "tablets of vitamin c"); a form written first ("chewable vitamin c", "tablet form vitamin
+# c") or after "in" ("vitamin c in tablet form"); and a hyphen read as a space ("vitamin-d tablets"). Read with the
+# forms taken by mouth only, so "a spray for anxiety" and "cranberry juice" are left as they were. Chosen by Claude.
+_ORAL_HEALTH_WORDS = (
+    r"(?:nurofen|panadol|calpol|anadin|codeine|co[- ]?codamol|naproxen|diclofenac|voltarol|piriton|chlorphenamine"
+    r"|loratadine|cetirizine|clarityn|claritin|zirtek|benadryl|fexofenadine|gaviscon|rennies?|omeprazole|lansoprazole"
+    r"|imodium|loperamide|buscopan|senna|dulcolax|sudafed|lemsip|beechams|strepsils|nytol|kalms|sominex|stugeron"
+    r"|kwells|diazepam|valium|xanax|sertraline|citalopram|fluoxetine|prozac|propranolol|levothyroxine|thyroxine"
+    r"|metformin|statins?|warfarin|amoxicillin|penicillin|doxycycline|sildenafil|viagra|cialis|tadalafil|prednisolone"
+    r"|antidepressants?|contraceptives?|hrt|hormones?|homeopathic|herbal|slimming|detox|teething|activated charcoal"
+    r"|chewable|effervescent|soluble|dissolvable|sublingual"
+    r"|migraines?|hangovers?|anxiety|stress|depression|insomnia|period(?: pain| cramps)?|menstrual(?: cramps)?"
+    r"|cramps|cystitis|uti|urinary|thyroid|blood pressure|cholesterol|diabetes|arthritis|joints?|joint pain"
+    r"|back pain|pain|toothache|earache|fever|bloating|ibs|sickness|acne|glucose|dextrose"
+    r"|cranberry|garlic|echinacea|ginkgo|ginseng|evening primrose|starflower|st\.? john'?s wort|valerian|iodine"
+    r"|selenium|chromium|lysine|l[- ]?theanine|theanine|5[- ]?htp|apple cider vinegar|acv|spirulina|chlorella|maca"
+    r"|green tea|raspberry ketones?|garcinia|milk thistle|saw palmetto|black cohosh|chondroitin|msm|coq10|q10"
+    r"|krill oil|fibre|fiber|psyllium|prebiotics?|digestive enzymes?)")
+# The words a medicine's name may hold before its form ("migraine relief tablets", "cranberry extract tablets").
+_ORAL_HEALTH_BETWEEN = (r"(?:\s+(?:relief|cure|extract|plus|express|extra|max|maximum|strength|forte|oil|complex"
+                        r"|support|care|control|formula|night|nighttime|day|daytime|\d+\s?(?:mg|mcg|iu)|\d+))?")
+_SWALLOWED_FORMS = r"(?:tablets?|tabs|pills?|gummies|gummy|chewables?|lozenges?|sachets?)"
+_TAKEN_FOR = (r"\s+(?:for|of)\s+(?:(?:my|our|his|her|their|the|a|an|your)\s+)?"
+              r"(?:(?!(?:that|which|who|and|or|but|with|without|not|no|to|for|in|on|at|of|when|while)\b)"
+              r"[\w'’-]+\s+){0,2}?")
+_TAKEN = (rf"|\b{_ORAL_HEALTH_WORDS}{_ORAL_HEALTH_BETWEEN}\s+{_ORAL_FORMS}\b"
+          rf"|\b{_ORAL_FORMS}{_TAKEN_FOR}(?:{_ORAL_HEALTH_WORDS}|{_SUPPLEMENT_WORDS}|{_INGREDIENT_WORDS})\b"
+          r"(?![- ]?free\b)"
+          rf"|\b(?:{_SWALLOWED_FORMS}|chewable)\s+(?:form\s+)?(?:{_SUPPLEMENT_WORDS}|{_INGREDIENT_WORDS})\b"
+          rf"|\b(?:{_SUPPLEMENT_WORDS}|{_INGREDIENT_WORDS}|{_ORAL_HEALTH_WORDS}){_DOSE_BETWEEN}\s+in\s+(?:a\s+)?"
+          rf"{_SWALLOWED_FORMS}(?:\s+form)?\b")
 _HEALTH_DOSE = re.compile(
     rf"\b{_SUPPLEMENT_WORDS}{_DOSE_BETWEEN}\s+(?:{_ORAL_FORMS}|drops)\b"
     rf"|\b(?:sleep|sleeping){_DOSE_BETWEEN}\s+(?:pills?|tablets?|gummies|gummy|drops|capsules?)\b"
-    rf"|\b{_INGREDIENT_WORDS}{_DOSE_BETWEEN}\s+{_ORAL_FORMS}\b")
+    rf"|\b{_INGREDIENT_WORDS}{_DOSE_BETWEEN}\s+{_ORAL_FORMS}\b" + _TAKEN)
 # A dose taken by mouth, of a supplement or a skincare ingredient: never read again as skincare (_with_ingredients).
-_ORAL_DOSE = re.compile(rf"\b(?:{_SUPPLEMENT_WORDS}|{_INGREDIENT_WORDS}){_DOSE_BETWEEN}\s+{_ORAL_FORMS}\b")
+_ORAL_DOSE = re.compile(rf"\b(?:{_SUPPLEMENT_WORDS}|{_INGREDIENT_WORDS}){_DOSE_BETWEEN}\s+{_ORAL_FORMS}\b" + _TAKEN)
 # A skincare ingredient in capsules, caplets or softgels is a serum in single doses (the re-review of 1 Dec 2026, item
 # 2: "ceramide capsules", "retinol capsules for my face" had been given the polite no since the fix round): skincare,
 # unless the request says it is swallowed or a supplement (_SWALLOWED: taken, a supplement, a dose, a strength in mg, or
@@ -526,13 +559,14 @@ _FOR_A_CONDITION = (r"\s+for\s+(?:(?:my|our|his|her|their|the|a|an|your)\s+)?"
                     rf"[\w'’-]+\s+){{0,2}}?{_CONDITIONS}\b")
 _TREATMENT = re.compile(
     # pets' medicines and treatments
-    rf"\b(?:fleas?|ticks?|flea (?:and|&) tick|worming|wormers?|de-?wormers?|de-?worming){_DOSE_BETWEEN}\s+"
+    rf"\b(?:fleas?|ticks?|flea (?:and|&) tick|worming|wormers?|de[- ]?wormers?|de[- ]?worming"
+    rf"|(?:tape|round|lung|heart|hook|whip)worms?|hairballs?){_DOSE_BETWEEN}\s+"
     rf"{_PET_TREATMENT_FORMS}(?:\s+{_PET_TREATMENT_FORMS})?\b"
     r"|\bworms?\s+(?:tablets?|tabs|pills?|chews?|drops|treatments?|pastes?|powders?|granules?)\b"
     rf"|\bcalming{_DOSE_BETWEEN}\s+(?:tablets?|tabs|pills?|chews?|drops|supplements?|treats?|capsules?|gummies)\b"
     # people's medicines and treatments
     rf"|\b(?:travel sickness|motion sickness|sea ?sickness|antacids?|heartburn|indigestion|laxatives?"
-    r"|cold (?:and|&) flu|flu|cough|sore throat|antifungal|anti-fungal|thrush|steroids?|hydrocortisone|cortisone"
+    r"|cold (?:and|&) flu|flu|cough|sore throat|antifungal|anti[- ]fungal|thrush|steroids?|hydrocortisone|cortisone"
     r"|minoxidil|finasteride|antibiotics?|antiseptic|pain relief|warts?|verrucas?|haemorrhoids?|hemorrhoids?"
     r"|athlete(?:'|’)?s foot|cold sores?|fungal nails?|nail fungus"
     rf"|tranexamic(?: acid)?|head lice|lice|nits?){_DOSE_BETWEEN}\s+(?:{_TREATMENT_FORMS}|combs?|removers?)"
@@ -988,12 +1022,12 @@ def classify(text: str) -> Routing:
     treating = _treating_mask(aside)
     if treating:  # "kn95 face mask" is no sheet mask, "eye mask for dry eyes" no sleep mask
         aside = _beauty_and_sleep_masks().sub(lambda m: " " * len(m.group(0)), aside)
-    doses = _doses(_HEALTH_DOSE, aside)
-    dose = bool(doses) or bool(_treatments(aside))
+    doses = _doses(_HEALTH_DOSE, aside.replace("-", " "))  # "vitamin-d tablets" (item 8)
+    dose = bool(doses) or bool(_treatments(aside.replace("-", " ")))
     if dose:  # "vitamin d tablets" name no tablet computer (30 Nov 2026), "steroid cream" no moisturiser (1 Dec 2026)
         for m in doses:
             aside = aside[:m.start()] + " " * (m.end() - m.start()) + aside[m.end():]
-        for m in _treatments(aside):
+        for m in _treatments(aside.replace("-", " ")):
             aside = aside[:m.start()] + " " * (m.end() - m.start()) + aside[m.end():]
     froms, onto = _from_ranges(aside)
     context = [r for r in _context_ranges(aside) if r[0] not in onto] + froms
@@ -1036,6 +1070,12 @@ def classify(text: str) -> Routing:
     if len(names) > 1:
         return Routing("clarify", question=SEVERAL_QUESTION.format(first=names[0], second=names[1]), several=True,
                        options=(names[0], names[1]))
+    if names == ["tablet"]:  # "toilet tablets", "my cat's tablets": a tablet computer only with a computer's words
+        reading = _bare_tablet(aside, own_named)
+        if reading == "health":
+            return Routing("out_of_scope", message=HEALTH_MESSAGE)
+        if reading == "question":
+            return Routing("clarify", question=VAGUE_QUESTION)
     if names:
         product = next(p for p in found if p.name == names[0])
         hints = () if own_named else tuple(h for h in product.hints if _mentions_any(aside, (h,)))
@@ -1078,6 +1118,61 @@ def classify(text: str) -> Routing:
 
 # The question when a request names two products (its wording as before 18 Oct 2026).
 SEVERAL_QUESTION = "I look for one thing at a time: shall I start with the {first} or the {second}?"
+# A tablet computer named "tablet(s)" alone (the second re-review of 1 Dec 2026, item 8): only with no word before it
+# or one that fits a computer (_TABLET_FITS: a brand, a size, storage, a use, a plain adjective, a number, a person's),
+# and for no animal and no household thing. A pet's tablets are its medicine, the polite no ("tablets for my dog", "my
+# cat's tablets"); tablets after any other noun get a question ("toilet tablets", "salt tablets", "frog tablets"),
+# never a tablet computer. A medicine's, a supplement's or a condition's are doses (_HEALTH_DOSE). Chosen by Claude,
+# reported to Noemi.
+_TABLET_FITS = re.compile(
+    r"(?:a|an|the|my|our|your|his|her|their|this|that|these|those|new|one|two|another|any|some|which|what|for|buy|get"
+    r"|apple|samsung|galaxy|lenovo|amazon|fire|kindle|microsoft|surface|google|pixel|xiaomi|redmi|huawei|matepad"
+    r"|honor|oneplus|oppo|realme|nokia|alcatel|tcl|asus|acer|hp|dell|chuwi|teclast|alldocube|blackview|doogee"
+    r"|oukitel|ulefone|fusion5|onn|vankyo|contixo|leapfrog|vtech|kurio|nabi|pritom|boox|remarkable|supernote|kobo"
+    r"|ipad|android|windows|chrome|chromeos|ios|linux|wifi|wi-fi|cellular|4g|5g|lte|sim|unlocked|touchscreen|touch"
+    r"|screen|hd|fhd|uhd|2k|4k|oled|amoled|lcd|led|retina|stylus|pen|keyboard|detachable|convertible|hybrid|laptop"
+    r"|computer|pc|smart|digital|electronic|e-?ink|gb|tb|\d+(?:\.\d+)?(?:gb|tb|in|inch|inches|\"|”)?|inch|inches|in"
+    r"|storage|memory|ram|kids?|kiddies|children'?s|child|toddlers?|family|teens?|teenagers?|school|students?|uni"
+    r"|university|college|work|business|office|home|travel|gaming|games?|drawing|art|artists?|reading|e-?books?"
+    r"|books?|comics?|manga|netflix|streaming|videos?|movies?|films?|media|entertainment|music|notes?|notetaking"
+    r"|writing|study|studying|design|photos?|editing|zoom|facetime|browsing|internet|web|emails?|recipes?|kitchen|car"
+    r"|backseat|bedside|youtube|procreate|learning|educational|beginners?|seniors?|elderly|cheap|cheaper|cheapest"
+    r"|budget|affordable|inexpensive|decent|good|great|best|better|top|nice|solid|reliable|durable|sturdy|rugged"
+    r"|robust|tough|shockproof|waterproof|fast|faster|fastest|quick|powerful|premium|flagship|basic|simple|easy"
+    r"|newer|newest|latest|modern|old|older|used|refurbished|reconditioned|second-?hand|small|smaller|smallest|big"
+    r"|bigger|biggest|large|larger|largest|mini|compact|portable|light|lighter|lightweight|thin|slim|full|size|sized"
+    r"|standard|proper|quality|high|end|low|mid|range|entry|level|value|spare|backup|replacement|first|own|little"
+    r"|tiny|huge|fancy|cool|fun|pink|black|white|silver|grey|gray|blue|gold|purple|red|green|baby|mums?|moms?|dads?"
+    r"|nan|nana|gran|granny|grandma|grandmother|grandad|grandpa|grandfather|grandparents?|parents?|wife|husband"
+    r"|sons?|daughters?|boyfriend|girlfriend|partner)"
+    r"|[a-z]{3,}(?:ful|able|ible|ive|ous|less|ish|ing)|[a-z]+(?:'s|s'|’s)")
+_TABLET_HOUSEHOLD = re.compile(
+    r"\b(?:toilets?|cisterns?|loo|chlorine|pools?|hot ?tubs?|spas?|jacuzzis?|dentures?|steril[iy][sz](?:ers?|ing)"
+    r"|cleaning|cleaners?|descal(?:ing|ers?)|limescale|salt|softeners?|softening|water|purification|purifying|washing"
+    r"|kettles?|coffee|ponds?|aquariums?|bleach|bleaching|drains?|dissolving)\b")
+
+
+def _bare_tablet(aside: str, named: list[tuple[int, int, ProductType]]) -> str | None:
+    """How a request whose one product is the tablet reads when it names it "tablet(s)" alone (_TABLET_FITS): "health"
+    for a pet's tablets, "question" after another noun or for a household thing, None for a tablet computer."""
+    tablets = [(start, end) for start, end, product in named if product.name == "tablet"]
+    if not tablets or any(not re.fullmatch(r"tablets?", aside[start:end]) for start, end in tablets):
+        return None  # "samsung tablet", "ipad"
+    start = tablets[0][0]
+    whose = _REVERSED.match(aside, start)
+    if whose and any(owner in _ANIMAL_OWNERS for owner in _owner_words(whose.group(3).split())):
+        return "health"
+    if whose and _TABLET_HOUSEHOLD.search(whose.group(3)):
+        return "question"
+    before = re.search(r"([^\s,;:.!?()]+)\s*$", aside[:start])
+    word = before.group(1) if before else ""
+    if re.sub(r"(?:'s|s'|’s)$", "", word) in _ANIMAL_OWNERS:
+        return "health"
+    if not word or (_TABLET_FITS.fullmatch(word) and not _TABLET_HOUSEHOLD.fullmatch(word)):
+        return None
+    return "question"
+
+
 # A set of pots and pans (18 Oct 2026, the ws-names builder): a set of pots or pans, pots and pans, a pan set, cookware;
 # the types a set is made of may be named in it ("set of frying pans"). Asked about as two products (classify).
 _SET_MEMBERS = frozenset({"frying pan", "saucepan", "cast iron skillet"})
@@ -2578,7 +2673,7 @@ def _with_ingredients(text: str, routing: Routing, found: list) -> tuple[Routing
     for, and the request is ingredient-led, in skincare ("salicylic acid for acne")."""
     if not found or (routing.status == "ok" and not routing.clues):
         return routing, False
-    if routing.message == HEALTH_MESSAGE and _doses(_ORAL_DOSE, text.lower()):
+    if routing.message == HEALTH_MESSAGE and _doses(_ORAL_DOSE, text.lower().replace("-", " ")):
         return routing, False  # "vitamin c tablets" are a supplement (1 Dec 2026), "vitamin c drops" still skincare
     rest = classify(blanked(text, found))
     if rest.status in ("ok", "out_of_scope") or rest.several or rest.category not in (None, "skincare"):
