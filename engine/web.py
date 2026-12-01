@@ -1224,6 +1224,7 @@ class _WhatChanged:
     kept: object  # the library as it is now
     relevant: dict  # (thread id, product type) -> whether retrieval could offer the thread to a request for the type
     categories_of_thread: dict  # thread id -> the categories of its mentions in the library now
+    readable_of: dict  # thread id -> the changed thread without its unusable comments, made once (FX1, 1 Dec 2026)
 
     @classmethod
     def of(cls, folder: str, changes: list, kept) -> "_WhatChanged":
@@ -1231,7 +1232,15 @@ class _WhatChanged:
         categories = frozenset(_category_of(m) for change in changes for results in (change.checked_in, change.checked_out)
                                for result in results.values() for m in result.kept)
         return cls(folder, frozenset().union(*(change.ids for change in changes)), list(threads.values()), categories, kept,
-                   {}, {})
+                   {}, {}, {})
+
+    def readable(self, thread):
+        """The changed thread as retrieval reads it (sources.without_unusable_comments: a copy), made once for every
+        type asked, not once per type (FX1, 1 Dec 2026)."""
+        found = self.readable_of.get(thread.id)
+        if found is None:
+            found = self.readable_of[thread.id] = without_unusable_comments(thread)
+        return found
 
     def categories_in(self, thread_id: str) -> frozenset:
         found = self.categories_of_thread.get(thread_id)
@@ -1243,7 +1252,9 @@ class _WhatChanged:
 
 
 def _library_change_alters(key: tuple, response: tuple, changed: _WhatChanged) -> bool:
-    """Whether an answer remembered under `key` can differ after the changes (the notes above)."""
+    """Whether an answer remembered under `key` can differ after the changes (the notes above). The cheap rules first,
+    3 and then 1, set lookups that decide most answers; rule 2, which reads the changed threads, last (FX1, 1 Dec 2026:
+    it had taken seconds on the ping and inside a visitor's answer for answers rule 3 decides at once)."""
     if not _is_in_folder(key, changed.folder):
         return False  # another library's answer
     status, _, body = response
@@ -1253,19 +1264,21 @@ def _library_change_alters(key: tuple, response: tuple, changed: _WhatChanged) -
     if footprint == ("none",):
         return False
     category, product_type, ingredient_led, ingredients, used = footprint
-    if used & changed.ids:
+    if any(not changed.categories.isdisjoint(changed.categories_in(thread_id)) for thread_id in used):  # rule 3
         return True
-    for thread in changed.threads:
+    if used & changed.ids:  # rule 1
+        return True
+    for thread in changed.threads:  # rule 2
         if thread.category != category:
             continue
         if ingredient_led or ingredients or not product_type:  # retrieval may offer it on the ingredient (FX1)
             return True
         asked = (thread.id, product_type)
         if asked not in changed.relevant:
-            changed.relevant[asked] = relevance(without_unusable_comments(thread), product_type) > 0
+            changed.relevant[asked] = relevance(changed.readable(thread), product_type) > 0
         if changed.relevant[asked]:
             return True
-    return any(not changed.categories.isdisjoint(changed.categories_in(thread_id)) for thread_id in used)
+    return False
 
 
 def _forget_answers_after_a_change(library_dir: Path | None) -> int | None:

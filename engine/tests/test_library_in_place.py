@@ -1242,3 +1242,35 @@ def test_an_answer_naming_an_ingredient_is_kept_through_a_change_in_another_cate
     age(root, "9wall01.json")
     the_site_hears_of_a_change(root)
     assert remembered(root) == {SA, KETTLE}
+
+
+# --- The cheap rules first, and each changed thread's readable copy made once (FX1, 1 Dec 2026, bug 6) ---
+# The review of 1 Dec 2026 measured rule 2 on the frozen library at 0.9 to 2.6 s for 8 changed general threads asked
+# against 347 remembered types, on the ping and inside a visitor's answer: each changed thread was copied without its
+# unusable comments once per type, and rule 2 ran before rule 3, the set lookup that decides most answers.
+
+def counting(monkeypatch, name: str) -> list:
+    calls, real = [], getattr(web, name)
+    monkeypatch.setattr(web, name, lambda *args: calls.append(args) or real(*args))
+    return calls
+
+
+def test_an_answer_the_cheap_rules_decide_never_reads_the_changed_threads(site, monkeypatch):
+    root = site
+    ask(root, KETTLE)  # its threads' mentions are the kitchen's
+    write_thread(root, "1kett10", "fellow", "Fellow Stagg kettle")  # a kitchen thread with a kitchen mention: rule 3
+    age(root, "1kett10.json")
+    read = counting(monkeypatch, "relevance")
+    the_site_hears_of_a_change(root)
+    assert remembered(root) == set() and read == []
+
+
+def test_each_changed_thread_is_made_readable_once_whatever_the_types_asked(site, monkeypatch):
+    root = site
+    ask(root, KETTLE, "cast iron skillet")  # two types of the kitchen
+    write_thread(root, "1kett10", "fellow", with_extraction=False)  # no mentions: only rule 2 can tell
+    age(root, "1kett10.json")
+    copied = counting(monkeypatch, "without_unusable_comments")
+    the_site_hears_of_a_change(root)
+    assert remembered(root) == {"cast iron skillet"}  # it names a kettle, not a skillet
+    assert len(copied) == 1  # once for the thread, not once for each type
