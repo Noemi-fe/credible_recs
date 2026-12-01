@@ -1727,6 +1727,22 @@ def test_a_real_name_the_dictionary_lacks_is_never_mended(word):
 def test_perler_beads_are_no_peeler(text):
     assert routed(text)[2] != "peeler"
 
+# A cutting machine for a budget, an age or a person, or with a craft's word, is the craft kind; one for anything else
+# it cuts, or for cloth, is asked about (item 11: round 1 gave these, round 2 asked)
+@pytest.mark.parametrize("text, product_type", [
+    ("a cutting machine for under £200", "cutting machine"), ("a cutting machine for under 300", "cutting machine"),
+    ("a cutting machine for my niece", "cutting machine"), ("a cutting machine for my 12 year old", "cutting machine"),
+    ("a cutting machine for fabric", "cutting machine"), ("cutting machine for quilting", "cutting machine"),
+    ("sewing and cutting machine", "cutting machine"), ("a hobby cutting machine for my daughter", "cutting machine"),
+    ("cutting machine for making birthday cards", "cutting machine"), ("die cutting machine", "cutting machine"),
+    ("a cutting machine for fabric for quilting", "cutting machine"),
+    ("cloth cutting machine", None), ("cake cutting machine", None), ("a cutting machine for cakes", None),
+    ("a cutting machine that cuts wood", None), ("paper cutting machine", None),
+])
+def test_a_cutting_machine_for_a_budget_a_person_or_a_craft_is_the_craft_kind(text, product_type):
+    assert routed(text)[0] == ("ok" if product_type else "clarify") and routed(text)[2] == product_type
+
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [

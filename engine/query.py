@@ -1647,9 +1647,14 @@ def _bare_tablet(aside: str, named: list[tuple[int, int, ProductType]]) -> str |
 # machine", "industrial cutting machine", "a cutting machine that cuts wood"). Seat covers named with no vehicle are no
 # car seat covers for a sofa or a chair ("leather seat covers for my sofa"). Such a request is read as one naming no
 # product, as on main, where neither was a kind. Chosen by Claude, reported to Noemi.
+# Since the third re-review of 1 Dec 2026 (item 11) a craft's words are also fabric, quilting, sewing, a hobby, cards
+# and die cutting ("a cutting machine for fabric", "sewing and cutting machine"), though cloth is not ("cloth cutting
+# machine" is mostly a factory's), and a budget, an age or a person after "for" never says what it cuts ("a cutting
+# machine for under £200", "for my 12 year old", "for my niece"). Chosen by Claude, reported to Noemi.
 _CRAFT_WORDS = re.compile(r"\b(?:cricut|silhouette|cameo|scan ?n ?cut|vinyl|htv|iron[- ]on|heat transfer|sublimation"
                           r"|crafts?|crafting|crafters?|crafty|stickers?|card[- ]?making|scrapbook(?:s|ing)?|decals?"
-                          r"|stencils?|cardstock)\b")
+                          r"|stencils?|cardstock|fabrics?|quilt(?:s|ing|ers?)?|sew(?:s|ing|ers?)?|hobby|hobbies|cards"
+                          r"|die[- ]?cut(?:s|ting)?)\b")
 _CUTTER_FITS = re.compile(
     r"(?:a|an|the|my|our|your|this|that|which|what|any|some|best|good|great|cheap|cheaper|cheapest|budget|affordable"
     r"|inexpensive|decent|new|beginners?|beginner['’]s|easy|simple|basic|small|smaller|mini|portable|compact|home"
@@ -1659,7 +1664,11 @@ _CUTTER_FOR = re.compile(
     r"\s+for\s+(?:(?:my|our|your|his|her|their|a|an|the)\s+)?(?:(?:small|new|little|own|home|online|first)\s+)?"
     r"(?:beginners?|home|kids?|child(?:ren)?|business(?:es)?|gifts?|christmas|birthdays?|me|myself|people|wife|husband"
     r"|daughters?|sons?|mum|mom|mother|dad|father|friends?|sister|brother|girlfriend|boyfriend|partner|teens?"
-    r"|teenagers?|grandma|gran|nan|family|students?|teachers?|school|classroom)\b")
+    r"|teenagers?|grandma|gran|nan|family|students?|teachers?|school|classroom|nieces?|nephews?"
+    r"|grand(?:daughter|son|kid|child)s?|grandchildren|aunt(?:ie)?s?|uncles?|cousins?|god(?:daughter|son|child)s?"
+    r"|crafters?)\b"
+    r"|\s+for\s+(?:(?:my|our|your|his|her|their|a|an|the)\s+)?(?:(?:under|below|less|around|about|up\s+to"
+    r"|max(?:imum)?|roughly|approx\w*)\b|[£$€]|\d)")
 _CUTS_ANOTHER = re.compile(r"\s+(?:(?:that|which)\s+(?:can\s+|will\s+)?cuts?|to\s+cut|for\s+cutting|for)\b")
 _VEHICLE = re.compile(r"\b(?:cars?|vans?|vehicles?|trucks?|lorry|lorries|jeeps?|suvs?|4x4s?|motorhomes?|campervans?"
                       r"|caravans?)\b")
