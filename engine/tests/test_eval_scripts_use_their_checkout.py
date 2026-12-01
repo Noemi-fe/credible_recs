@@ -11,8 +11,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 ENGINE_IMPORT = re.compile(r"^[ \t]*(from engine[ .]|import engine\b)", re.MULTILINE)
-ROOT_FIRST = re.compile(r"^[ \t]*sys\.path\.insert\(0, ", re.MULTILINE)  # its checkout's root (eval/site_memory's own scripts
-# put the tree they measure first, by design, and are run from it; this test is for the eval tools run from a checkout)
+# A script's checkout root put first. eval/site_memory's own scripts put the tree they measure first, by design, and are
+# run from it: this test is for the eval tools run from a checkout (eval/*.py).
+ROOT_FIRST = re.compile(r"^[ \t]*sys\.path\.insert\(0, ", re.MULTILINE)
 
 
 def scripts_importing_the_engine() -> list[Path]:
