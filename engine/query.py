@@ -2286,6 +2286,12 @@ def _in_context(match: tuple[int, int, ProductType], ranges: list[tuple[int, int
 _REVERSED = re.compile(r"\b([a-z][a-z'-]*?)(s?)\s+(?:for|to\s+(?:practi[sc]e|play)"
                        r"|to\s+(?:watch|monitor|keep\s+an\s+eye\s+on|check\s+on)(?=\s+(?:my|our)\s))\s+"
                        r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?([a-z0-9'-]+(?:\s+[a-z0-9'-]+){0,2})")
+# A word of Y read as the word a name holds (the third re-review of 1 Dec 2026, item 16): "a mask for sleeping on long
+# haul flights" is a sleep mask, as "a mask for sleep" always was. Only as Y's first word, straight after "for" and
+# before no one: "a mask for my sleeping baby" is asked about as before. "Sleeping mask" is no name here: it is an
+# overnight face mask's, so "sheet mask for sleeping" stays a face mask, and "korean mask for sleeping" is asked about
+# as before (_MASK_BEAUTY). Chosen by Claude, reported to Noemi.
+_AS_IN_A_NAME = {"sleeping": "sleep"}
 # The shop a product comes from, before "for", is never what it is for (the third re-review of 1 Dec 2026, item 14: "a
 # bike from decathlon for my 3 year old" is a balance bike): read past, as spaces, before X and its owner are read.
 _FROM_A_SHOP = re.compile(r"\s+from\s+(?:the\s+)?[a-z0-9'&.-]+(?:\s+[a-z0-9'&.-]+){0,2}?(?=\s+for\s)")
@@ -2581,13 +2587,17 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
     Since the third re-review of 1 Dec 2026 (item 14) each phrase after X is read in turn (_phrases_after), the first
     with its owner: "a coat for my husband for dog walks" is the husband's, "boots for my son to play football"
     football boots; and an animal's own thing is named with its owner's word (_its_own_thing): "my dog chews his bed"
-    is a dog bed."""
+    is a dog bed. Since its item 16 Y's last word may be read as a name's (_AS_IN_A_NAME): "a mask for sleeping" is a
+    sleep mask."""
     photographed = _photographed(lowered)
     lowered = _past_shops(lowered)
     for m in _REVERSED.finditer(lowered):
         thing, plural = m.group(1), m.group(2)
         before = re.search(r"\b([a-z][a-z'-]*)\s+$", lowered[:m.start(1)])
         things = ([(before.start(1), f"{before.group(1)} {thing}")] if before else []) + [(m.start(1), thing)]
+        # Y's first word read as a name's straight after "for", never of someone ("a mask for my sleeping baby")
+        bare = not re.search(r"\b(?:my|our|your|his|her|their|a|an|the)\s+$", lowered[:m.start(3)])
+        skincare = before is not None and _MASK_BEAUTY.fullmatch(before.group(1))  # "korean mask for sleeping"
         for n, others in enumerate(_phrases_after(lowered, m)):
             head = []
             for word in others:  # Y's words before any that ends it ("dog" in "for my dog with a long back")
@@ -2603,7 +2613,10 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
                     if (photographed or walker) and any(word in _ANIMAL_OWNERS for word in words):
                         continue
                     one = words[:-1] + [words[-1][:-1]] if re.search(r"[^s']s$", words[-1]) else words
-                    for name in dict.fromkeys(f"{' '.join(w)} {x}{p}" for w in (words, one) for p in ("", plural)):
+                    named = ([_AS_IN_A_NAME.get(words[0], words[0])] if n == 0 and bare and not skincare
+                             and words == others[:1] and not (others[1:2] and others[1] in OWNER_NAMES) else words)
+                    for name in dict.fromkeys(f"{' '.join(w)} {x}{p}" for w in (words, one, named)
+                                              for p in ("", plural)):
                         product = None if _loose(name) else _name_of(name)
                         if product is not None and not (_toddlers_only(product)
                                                         and _UNAGED_CHILDREN.intersection(words)):

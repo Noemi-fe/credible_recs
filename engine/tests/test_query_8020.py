@@ -1979,6 +1979,26 @@ def test_a_face_mask_for_a_sport_warmth_or_a_costume_is_asked_about(text):
 def test_a_skincare_or_a_sleep_mask_beside_a_sport_is_as_before(text, product_type):
     assert routed(text)[:3:2] == ("ok", product_type)
 
+# "Mask for sleeping" is a sleep mask's name (the third re-review of 1 Dec 2026, item 16)
+@pytest.mark.parametrize("text", ["a mask for sleeping on long haul flights", "a mask for sleeping",
+                                  "masks for sleeping"])
+def test_a_mask_for_sleeping_is_a_sleep_mask(text):
+    assert routed(text)[:3:2] == ("ok", "sleep mask")
+
+
+@pytest.mark.parametrize("text, product_type", [("sheet mask for sleeping", "face mask"),
+                                                ("face mask for sleeping", "face mask"),
+                                                ("korean mask for sleeping", None)])
+def test_a_skincare_mask_for_sleeping_is_as_before(text, product_type):
+    assert routed(text)[2] == product_type
+
+
+@pytest.mark.parametrize("text", ["a mask for my sleeping baby", "a mask for a sleeping baby",
+                                  "a mask for sleeping babies"])
+def test_sleeping_said_of_someone_is_no_sleep_masks_name(text):
+    assert routed(text)[:3:2] == ("clarify", None)
+
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [
