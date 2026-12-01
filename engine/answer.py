@@ -4033,8 +4033,9 @@ def shown_price(check: PriceCheck | None, region: str = DEFAULT_REGION) -> Shown
     # The price list allows https only; checked again, and never a search (direct links only, 15 Oct 2026).
     url = price.url if is_direct_page(price.url) else None
     if check.stale:  # too old to show (E1b, 1 Dec 2026): where to see today's price, with no amount and no date
-        return ShownPrice(PRICE_SEE_TODAYS.format(shop=price.shop), None, price.currency, price.shop, url, None,
-                          budget_status, budget_note)
+        # A line's "From" price was read on another product's page (the cheapest one's): never linked as this pick's.
+        return ShownPrice(PRICE_SEE_TODAYS.format(shop=price.shop), None, price.currency, price.shop,
+                          None if check.from_price else url, None, budget_status, budget_note)
     wording = PRICE_FROM if check.from_price else PRICE
     text = wording.format(amount=_money(price.price, price.currency), shop=price.shop, date=_day(price.checked_on))
     return ShownPrice(text, price.price, price.currency, price.shop, url, price.checked_on.isoformat(),
@@ -4111,8 +4112,8 @@ def _regional_price(check: PriceCheck | None, price, budget_status: str | None, 
         return ShownPrice(PRICE_UNKNOWN, None, None, None, None, None, budget_status, budget_note)
     url = price.url if is_direct_page(price.url) else None
     if check is not None and check.stale and price is check.price:  # too old to show (E1b, 1 Dec 2026)
-        return ShownPrice(PRICE_SEE_TODAYS.format(shop=price.shop), None, price.currency, price.shop, url, None,
-                          budget_status, budget_note)
+        return ShownPrice(PRICE_SEE_TODAYS.format(shop=price.shop), None, price.currency, price.shop,
+                          None if check.from_price else url, None, budget_status, budget_note)
     place = {"GBP": PRICE_FROM_IN_UK if from_price else PRICE_IN_UK, "USD": PRICE_IN_US}
     words = place.get(price.currency, PRICE_FROM if from_price else PRICE)
     text = words.format(amount=_money(price.price, price.currency), shop=price.shop, date=_day(price.checked_on))

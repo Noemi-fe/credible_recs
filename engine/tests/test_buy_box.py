@@ -53,6 +53,14 @@ def test_a_price_checked_45_days_ago_is_shown_and_one_checked_46_days_ago_is_not
     assert hidden.url == "https://shop.example/zojirushi-kettle"  # the shop's own page stays the place to look
 
 
+def test_an_old_from_price_is_hidden_without_the_page_of_another_product(tmp_path):
+    from dataclasses import replace
+    check = replace(check_price(priced(25.0, 60), None, TODAY), from_price=True)
+    shown = shown_price(check)
+    assert shown.text == "See today’s price at Made-up Kitchen Shop" and shown.url is None and shown.from_price is False
+    assert shown_price(check, region="us").url is None
+
+
 def test_the_limit_is_a_proposed_value_of_45_days():
     assert config.PRICE_SHOWN_MAX_AGE_DAYS == 45
 
