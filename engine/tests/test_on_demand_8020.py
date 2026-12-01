@@ -817,6 +817,90 @@ def test_a_kind_queued_again_that_finds_nothing_new_closes_as_read_with_none_fou
     assert record.note == "no new threads in the archive"
 
 
+def test_a_refused_second_try_that_read_nothing_puts_back_the_visitors_record_exactly(tmp_path, monkeypatch):
+    priority_teapot(tmp_path, monkeypatch, kinds=())
+    google = FakeGoogle()
+    queued(google, TEAPOT)
+    run_job(bucket(google), the_library(tmp_path), archive(tmp_path / "a0", FakeArchive()), gemini(FakeGemini()),
+            now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "w0")
+    [visit] = the_queue(google).entries
+    original = visit.as_json()
+    assert (visit.status, visit.had, visit.found) == ("done", 0, 3) and len(the_bundle(google).threads) == 3
+    at = NOW + timedelta(days=31)  # no deploy since: the visitor's 3 threads are still in the bundle
+    QueueStore(bucket(google)).change(lambda queue: with_candidates(queue, []) and None)
+    due = backfill_due(the_queue(google), at)
+    assert due.key == visit.key and due.had == 3
+    QueueStore(bucket(google)).change(lambda queue: queue.add(due) and None)
+    run_job(bucket(google), the_library(tmp_path), archive(tmp_path / "a1", FakeArchive(down=True)),
+            gemini(FakeGemini()), now=lambda: at, clock=Ticks(), work_dir=tmp_path / "w1", guard=FakeGuard(yes=True))
+    assert the_queue(google).entries[0].tries == 1  # the archive couldn't be searched: nothing read
+    run_job(bucket(google), the_library(tmp_path), archive(tmp_path / "a2", FakeArchive()), gemini(FakeGemini()),
+            now=lambda: at + timedelta(minutes=61), clock=Ticks(), work_dir=tmp_path / "w2",
+            guard=FakeGuard(yes=False))
+    [record] = the_queue(google).entries
+    # It was closed with the visitor's 3 old threads as this backfill's: had 3, found 3, shown 6 for 3 threads.
+    assert record.as_json() == original
+
+
+def a_busy_gemini_cut_short_backfill(tmp_path, monkeypatch, google, moment, fake):
+    """A backfill of teapots whose first try, at NOW, meets a busy archive (only r/tea's searches answer) and a busy
+    Gemini: its 2 threads read wait for Gemini, and it waits an hour for its next try."""
+    every = more_teapots(monkeypatch)
+    QueueStore(bucket(google)).change(lambda queue: queue.add(Entry.waiting_for(parse_query(TEAPOT), had=0,
+                                                                                 backfill=True)) and None)
+    a_run_with(tmp_path, google, moment, fake, SearchesFail(threads=every), "first", FakeGuard(yes=True))
+    [entry] = the_queue(google).entries
+    assert entry.status == "waiting" and entry.tries == 1 and entry.read_at is None
+    assert sorted(the_bundle(google).threads) == ["1tea001", "1tea003"]
+    assert all(item.extraction is None for item in the_bundle(google).threads.values())
+    return every
+
+
+def a_run_with(tmp_path, google, moment, fake, fake_archive, name, guard):
+    client = GeminiClient(key="test-key", model="gemini-test", fetch=fake, sleep=lambda s: None, min_interval=0,
+                          timeout=config.ON_DEMAND_GEMINI_TIMEOUT_SECONDS,
+                          busy_pauses=config.ON_DEMAND_GEMINI_BUSY_PAUSES)
+    return run_job(bucket(google), the_library(tmp_path), archive(tmp_path / name, fake_archive), client,
+                   now=lambda: moment["now"], clock=Ticks(), work_dir=tmp_path / name, guard=guard)
+
+
+def test_a_refused_second_try_whose_threads_wait_for_gemini_keeps_its_record_until_they_are_extracted(tmp_path,
+                                                                                                    monkeypatch):
+    # The critic's finding 2: the record was closed with found 2 while its 2 threads still waited for Gemini. With
+    # nothing waiting, every later run stopped before its Gemini step ("nothing waits") and the site started none for
+    # them; let go later, the record still counted them.
+    google, moment = FakeGoogle(), {"now": NOW}
+    fake = BusyUntil(moment, NOW + timedelta(minutes=70))
+    every = a_busy_gemini_cut_short_backfill(tmp_path, monkeypatch, google, moment, fake)
+    moment["now"] = NOW + timedelta(minutes=61)  # its next try: Gemini still busy, and the guard says no
+    a_run_with(tmp_path, google, moment, fake, FakeArchive(threads=every), "second", FakeGuard(yes=False))
+    [entry], queue = the_queue(google).entries, the_queue(google)
+    assert entry.status == "waiting" and entry.read_at == moment["now"].isoformat()  # read: it waits for Gemini
+    assert queue.gemini_waiting == 2 and queue.backfill_resting_why == "guard"
+    moment["now"] = NOW + timedelta(minutes=91)  # Gemini's rest after its second busy run is over, and it answers
+    later = a_run_with(tmp_path, google, moment, fake, FakeArchive(threads=every), "third", FakeGuard(yes=False))
+    [entry] = the_queue(google).entries
+    assert later.extracted == 2 and entry.status == "done" and entry.found == 2
+    assert entry.note == "2 threads read and extracted"
+
+
+def test_a_last_try_that_cant_search_the_archive_waits_while_its_earlier_threads_wait_for_gemini(tmp_path,
+                                                                                               monkeypatch):
+    # The same for a request closed by its own reading: the archive couldn't be searched at its last try (a
+    # backfill's second), closing it with found 0 while the 2 threads of its first try waited for Gemini.
+    google, moment = FakeGoogle(), {"now": NOW}
+    fake = BusyUntil(moment, NOW + timedelta(minutes=70))
+    every = a_busy_gemini_cut_short_backfill(tmp_path, monkeypatch, google, moment, fake)
+    moment["now"] = NOW + timedelta(minutes=61)
+    a_run_with(tmp_path, google, moment, fake, FakeArchive(threads=every, down=True), "second", FakeGuard(yes=True))
+    [entry] = the_queue(google).entries
+    assert entry.status == "waiting" and entry.tries == 2 and entry.read_at == moment["now"].isoformat()
+    moment["now"] = NOW + timedelta(minutes=91)
+    later = a_run_with(tmp_path, google, moment, fake, FakeArchive(threads=every), "third", FakeGuard(yes=True))
+    [entry] = the_queue(google).entries
+    assert later.extracted == 2 and entry.status == "done" and entry.found == 2
+
+
 def test_a_refused_backfill_it_created_is_still_taken_off_the_queue(tmp_path):
     google = FakeGoogle()
     queue_backfill_teapot(google)

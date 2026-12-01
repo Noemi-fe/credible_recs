@@ -1749,10 +1749,12 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
             return
         step = clock()
         if entry.backfill:
-            read_before = sum(1 for tid, item in bundle.threads.items()
-                              if item.entry == entry.key and tid not in REMOVED_THREADS)
+            # Its threads from an earlier try (since backfill queued it again: second fix round, 1 Dec 2026), and how
+            # many of them still wait for Gemini.
+            own = _threads_of(entry, bundle)
+            unextracted = sum(1 for tid in own if bundle.threads[tid].extraction is None)
             if not _backfill_may_start(entry, queue, queues, moment, ran, len(bundle.threads), guard, report,
-                                       read_before):
+                                       len(own), unextracted):
                 report.backfill_seconds += clock() - step  # backfill's time, but nothing read: no line in its log
                 report.backfill_work = True
                 refused.add(entry.key)
@@ -1817,15 +1819,20 @@ def _ask(guard, now: datetime, reader_seconds: float, report: RunReport | None =
 
 
 def _backfill_may_start(entry: Entry, queue: Queue, queues: QueueStore, moment: datetime, ran: float, threads: int,
-                        guard, report: RunReport, read_before: int = 0) -> bool:
+                        guard, report: RunReport, read_before: int = 0, waiting_before: int = 0) -> bool:
     """Before a backfill read: its product type not read lately nor waiting for a visitor, backfill's own limits
     (backfill_stop, this run's seconds counted), then the free-tier guard. When any says no, the backfill is taken off
     the queue (a later hour queues one again) and, but for its type, backfill rests; visitors' reading goes on.
 
     Only what backfill created is taken off (fix round, 1 Dec 2026: the review's critic found a visitor's done record
-    deleted with it). A request whose earlier try read threads (`read_before`, its threads in the bundle: a round cut
-    short by a busy archive) is closed with them, so the 30-day rule still holds its kind back; a done record backfill
-    had queued again is put back as it was (Entry.before), a visitor's with its asked mark, had, found and done_at.
+    deleted with it). A request whose earlier try read threads (`read_before`, its threads in the bundle since it was
+    queued, again if backfill queued a done record: a round cut short by a busy archive) is closed with them, so the
+    30-day rule still holds its kind back; while some of them still wait for Gemini (`waiting_before`) it is marked
+    read instead, and closed once they are extracted or let go (second fix round, 1 Dec 2026, the critic's finding 2:
+    closed at once, it left them waiting with no record, and no run starts for those). A done record backfill had
+    queued again whose tries read nothing since is put back exactly as it was (Entry.before), a visitor's with its
+    asked mark, had, found and done_at (second fix round: the visitor's own threads, still in the bundle, had counted
+    as read by the backfill).
 
     The guard is asked about the read and about the rest of visitors' reservation this month (fix round, 6 Nov 2026,
     from the code and cost reviews; visitors_reservation, at least ON_DEMAND_GUARD_FREE_SECONDS, since 1 Dec 2026), at
@@ -1861,7 +1868,11 @@ def _backfill_may_start(entry: Entry, queue: Queue, queues: QueueStore, moment: 
         mine = waiting.find(entry.key)
         if mine is not None and mine.status == "waiting" and mine.backfill:
             if mine.tries and read_before:
-                mine.finish(moment, found=read_before, note=f"{read_before} threads read: its next try wasn't allowed")
+                note = f"{read_before} threads read: its next try wasn't allowed"
+                if waiting_before:  # read with what it has: it waits for their extraction (_finish_complete)
+                    mine.read_at, mine.note = moment.isoformat(), note
+                else:
+                    mine.finish(moment, found=read_before, note=note)
             elif mine.before is not None:
                 waiting.entries[waiting.entries.index(mine)] = Entry.from_json(mine.before)
             else:
@@ -1976,10 +1987,23 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
 
     moment = now()
     key = entry.key
+    # Its threads from an earlier try (since backfill queued it again: _threads_of). While any of them waits for Gemini
+    # it is never closed (second fix round, 1 Dec 2026, from the critic's finding 2: no run starts for a thread whose
+    # request is done, as a run stops when nothing waits): it is marked read with what it has instead, and closed once
+    # they are extracted or let go (_finish_complete).
+    own = set(_threads_of(entry, bundle))
+    own_waiting = any(bundle.threads[tid].extraction is None for tid in own)
+
+    def close(mine: Entry, **how) -> None:
+        if own_waiting:
+            mine.read_at = moment.isoformat()
+        else:
+            mine.finish(moment, **how)
+
     try:
         query = entry.query()
     except ValueError:
-        _change_entry(queues, key, lambda e: e.finish(moment, found=0, failed=True, note="no longer fits module 1"))
+        _change_entry(queues, key, lambda e: close(e, found=0, failed=True, note="no longer fits module 1"))
         return
     # Noemi's removed threads never count among its threads (round 3, 6 Nov 2026, from the rules review of fix 2), and
     # neither do its own, read on an earlier try (fix round, 1 Dec 2026): since D5 (a) a read takes up to 8 threads, and
@@ -1988,8 +2012,9 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
                  if tid not in REMOVED_THREADS and bundle.threads[tid].entry != key]
     # A backfill (6 Nov 2026) is for an answer with fewer than 3 picks, whatever its threads: it is read all the same.
     if not entry.refresh and not entry.backfill and entry.had + len(extracted) >= ON_DEMAND_MIN_THREADS:
-        _change_entry(queues, key, lambda e: e.finish(moment, found=0, note="enough threads about it already"))
-        report.requests_done.append(entry.product_type)
+        _change_entry(queues, key, lambda e: close(e, found=0, note="enough threads about it already"))
+        if not own_waiting:
+            report.requests_done.append(entry.product_type)
         return
     source = ArchiveSource(archive, max_calls=ON_DEMAND_SEARCH_CALLS)
     try:
@@ -2000,7 +2025,7 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
         def failed(mine: Entry):
             mine.tries, mine.tried_at = mine.tries + 1, moment.isoformat()
             if mine.tries >= _tries(mine):  # a backfill's tries are fewer (1 Dec 2026: it had only one)
-                mine.finish(moment, found=0, failed=True, note="the archive couldn't be searched")
+                close(mine, found=0, failed=True, note="the archive couldn't be searched")
 
         _change_entry(queues, key, failed)
         if getattr(archive, "stopped", False):
@@ -2013,7 +2038,6 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
     # Read on an earlier try (4 Nov 2026), never a removed thread: it takes no place among the request's own threads,
     # nor any of its Gemini calls (round 3, 6 Nov 2026, from the rules review of fix 2), and is never read again (fix 1).
     mine = {tid for tid, item in bundle.threads.items() if item.entry == key and tid not in REMOVED_THREADS}
-    own = set(_threads_of(entry, bundle))  # of them, those read since backfill queued it again (all, otherwise)
     fresh = [post for post in ranked if _plain_id(post) not in skip or _plain_id(post) in mine]
     if entry.refresh:  # the library's threads are old: only threads posted since count (an unknown date isn't old)
         oldest = _years_before(moment, ON_DEMAND_OLD_YEARS)
