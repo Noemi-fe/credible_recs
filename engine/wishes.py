@@ -106,6 +106,7 @@ class Wish:
     against: str = field(default="", repr=False, compare=False)
     never: tuple[tuple[str, str], ...] = field(default=(), repr=False, compare=False)
     makers: str = field(default="", repr=False, compare=False)
+    said: str = field(default="", repr=False, compare=False)  # the request's words for it (a name that says them is plain)
     kind_words: str = field(default="", repr=False, compare=False)  # the kind's own nouns, to read a note against
 
 
@@ -345,7 +346,7 @@ def _rule_wish(rule: Rule, product_type: str | None) -> Wish:
         inherent, against = True, ""  # the kind is held in the hand: nothing says "stick" or "upright" against it
     return Wish(rule.name, rule.group, strict=rule.group in STRICT_GROUPS, inherent=inherent,
                 adjective=rule.adjective or rule.name, titled=rule.titled, meaning=rule.meaning, fact=rule.fact,
-                shows=shows, against=against, never=rule.never, makers=makers, kind_words=_kind_words(kind))
+                shows=shows, against=against, never=rule.never, makers=makers, said=rule.said, kind_words=_kind_words(kind))
 
 
 def _kind_words(kind: str) -> str:
@@ -450,6 +451,8 @@ def judge(wish: Wish, names: Iterable[str], links: Iterable[str], notes: Iterabl
     notes = [_plain(n) for n in notes if n]
     if any(_never(wish, text) for text in names + links + notes):
         return False
+    if wish.group == POWER and names and _found(wish.against, names[0]) and not _found(wish.said, names[0]):
+        return False  # its own name says it runs the other way ("Corded DeWalt drill"), whatever a link shows (P-9)
     if any(_found(wish.against, text) and not _found(wish.shows, text) for text in links):
         return False  # the link shown is another product ("cardprotector" for a leather wallet)
     if any(_found(wish.shows, text) for text in names + links):
