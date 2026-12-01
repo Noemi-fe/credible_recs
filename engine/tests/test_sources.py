@@ -159,7 +159,7 @@ def test_parse_source_drops_deleted_and_removed_without_changing_the_fetched_thr
 def test_picks_the_kettle_thread_over_a_knife_thread(tmp_path):
     source = local_source(tmp_path, [
         kitchen_thread("1knife", "Best chef's knife under £100?", comments=["Get a Victorinox."] * 3, community="chefknives"),
-        kitchen_thread("1kettle", "All steel electric kettle that lasts for years?", comments=["Mine is a Dualit."]),
+        kitchen_thread("1kettle", "Which electric kettle will last a long time?", comments=["Mine is a Dualit."]),
     ])
     # The knife thread never mentions a kettle, so it scores zero and isn't returned at all.
     assert ids(source.find_threads(parse_query(KETTLE))) == ["1kettle"]

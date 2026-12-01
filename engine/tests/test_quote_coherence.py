@@ -278,7 +278,7 @@ def test_the_pipeline_records_a_comments_other_products_of_another_type():
     ("warn", "It broke me out in days.", True, False),
     ("warn", "I hate how flimsy it is.", True, False),
     ("warn", "I wish my blender held up this well.", True, False),
-    ("warn", "Initially it was fine but eventually, I dont know, it just stopped working?", True, False),
+    ("warn", "Initially it seemed fine but eventually, who can say why, it totally stopped working?", True, False),
     ("warn", "It was great the first day, but ever since it rides up.", False, False),  # it turns after the praise
     # A neutral mention has no stance to carry.
     ("neutral", "Is the Acme kettle any good?", False, False),

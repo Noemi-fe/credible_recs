@@ -171,7 +171,10 @@ def test_threads_waiting_for_their_check_are_mentioned_only_when_there_are_some(
     assert "waiting" not in text_of(get_how(tmp_path, monkeypatch))
     data = json.loads(json.dumps(EXAMPLE))
     data["end_to_end"]["threads_waiting_live_check"] = 4
-    assert "4 saved threads were waiting for their regular re-check" in text_of(get_how(tmp_path, monkeypatch, data))
+    # Changed on purpose 30 Nov 2026 (the review of the 80/20 round): there is no regular re-check any more (no kept
+    # comment is read again on a schedule), so the line says what the offline answers check, from config.
+    assert (f"4 saved threads hadn’t been checked on Reddit in the last {config.LIVE_CHECK_SHOWN_DAYS} days, so these "
+            "test answers couldn’t use them.") in text_of(get_how(tmp_path, monkeypatch, data))
 
 
 def test_the_sample_each_score_was_measured_on_is_said(tmp_path, monkeypatch):
@@ -261,8 +264,9 @@ def test_the_decided_values_on_the_page_equal_configs(tmp_path, monkeypatch):
                  "DISAGREEMENT_MIN_CREDIBLE_WARNINGS", "KIND_LEAD_RATIO", "KIND_BONUS", "LIVE_CHECK_SHOWN_DAYS",
                  # Changed on purpose 16 Oct 2026 (the website review): each kept comment is read again within
                  # LIBRARY_VERIFY_DAYS (was: whole threads every LIBRARY_REFRESH_DAYS), and a shown quote's check is
-                 # from the last CACHE_MAX_AGE_HOURS.
-                 "LIBRARY_VERIFY_DAYS", "CACHE_MAX_AGE_HOURS", "QUOTE_MAX_WORDS", "EXTRACT_MAX_COMMENTS", "NEW_ACCOUNT_DAYS",
+                 # from the last CACHE_MAX_AGE_HOURS. Changed again 30 Nov 2026 (Noemi's decision 1, the 80/20 round):
+                 # no kept comment is read again on a schedule or goes for age, so LIBRARY_VERIFY_DAYS is off the page.
+                 "CACHE_MAX_AGE_HOURS", "QUOTE_MAX_WORDS", "EXTRACT_MAX_COMMENTS", "NEW_ACCOUNT_DAYS",
                  "ESTABLISHED_ACCOUNT_YEARS", "VOICE_RECENT_YEARS", "PRICE_MAX_AGE_DAYS", "MIN_QUOTES_PER_PICK",
                  "QUOTES_PER_PICK"):
         assert name in shown, name
@@ -421,12 +425,14 @@ def test_quotes_are_said_to_be_checked_ahead_within_the_48_hours_not_just_before
     assert web.ANSWER_KEEP_HOURS == 24 and "shown for a day at most" in words
 
 
-def test_each_kept_comment_is_said_to_be_read_again_within_its_days(tmp_path, monkeypatch):
+def test_each_kept_comment_is_said_to_be_checked_again_whenever_an_answer_is_about_to_show_it(tmp_path, monkeypatch):
+    # Until 30 Nov 2026 the page said each kept comment is read again at least every LIBRARY_VERIFY_DAYS days; since
+    # then (Noemi's decision 1, the 80/20 round) none is read again on a schedule, and none goes for age.
     html = get_how(tmp_path, monkeypatch)
     words = text_of(html)
-    assert 'data-config="LIBRARY_VERIFY_DAYS"' in html and 'data-config="LIBRARY_REFRESH_DAYS"' not in html
-    assert f"at least every {config.LIBRARY_VERIFY_DAYS} days" in words
-    assert "saved threads are read again" not in words
+    assert 'data-config="LIBRARY_VERIFY_DAYS"' not in html and 'data-config="LIBRARY_REFRESH_DAYS"' not in html
+    assert "each one is checked on Reddit again whenever an answer is about to show it" in words
+    assert "at least every" not in words and "saved threads are read again" not in words
 
 
 def test_a_product_sold_only_abroad_is_said_to_be_shown_with_its_note(tmp_path, monkeypatch):

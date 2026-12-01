@@ -172,7 +172,8 @@ def test_the_projection_runs_over_a_whole_library_quickly():
     assert time.perf_counter() - started < 10 and projection.busiest > 0
 
 
-def test_the_report_has_a_projected_lapses_line_with_counts_only(tmp_path, capsys):
+def test_the_report_has_a_projected_lapses_line_with_counts_only_while_comments_can_lapse_for_age(tmp_path, capsys,
+                                                                                                  monkeypatch):
     from engine.tests.fake_google import FakeGoogle
     from engine.tests.test_live_check import Clock
     from engine.tests.test_precheck_plan import BUCKET, a_checker
@@ -181,6 +182,11 @@ def test_the_report_has_a_projected_lapses_line_with_counts_only(tmp_path, capsy
     root = slimmed_library(tmp_path)
     google, clock = FakeGoogle(buckets=(BUCKET,)), Clock()
     clock.now = day(10)
+    # Changed on purpose 30 Nov 2026 (Noemi's decision): no age lapse, so nothing to project and no line. With the
+    # lapse on (config.LIBRARY_VERIFY_AGE_LAPSE), as before.
+    precheck.plan_run([], root, a_checker(tmp_path, google, clock), profiles=None, verify_limit=3)
+    assert "Projected lapses" not in capsys.readouterr().out
+    monkeypatch.setattr(precheck, "LIBRARY_VERIFY_AGE_LAPSE", True)
     precheck.plan_run([], root, a_checker(tmp_path, google, clock), profiles=None, verify_limit=3)
     said = capsys.readouterr().out
     assert "Projected lapses at 3 reads a day (oldest deadline first, ties by use): none would lapse" in said

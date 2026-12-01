@@ -53,7 +53,7 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
 - Built by Claude, 16 Oct 2026, from Noemi's decisions 5, 6 and 7 of 16 Oct (the site-and-kit builder; reported to her): (5) the page asks for an answer with a POST to /api/answer, the request in its JSON body ({"request": "..."}), never in an address: Cloud Run's request log keeps every address it is asked, with the visitor's IP address and browser, for 30 days, and never a body; GET /api/answer answers 405 and says how to ask; the answer's JSON is unchanged; eval/live_latency.py posts too (the blind test's capture runs the local engine); the address bar and the copied link keep the request after "#", GoatCounter counts fixed names only. The how page (wording PROPOSED): its privacy section names Google Cloud Run and what its logs keep, says feedback is kept privately and we never write IP addresses down ourselves, and no longer says the site runs on Hugging Face; from the website review, a quote's check is from the 48 hours before its answer, usually made ahead of time, and an answer is shown a day at most (was "just before" it is shown), each kept comment is read again within LIBRARY_VERIFY_DAYS (was whole threads every 30 days), and a product sold only outside the UK stays with its note (was "left out"). (6) On-demand reading is off unless a deploy is run with CREDIBLE_RECS_ON_DEMAND=on (deploy/cloudrun/on_demand.sh): off, the site gets none of its settings, so a product not read yet gets the honest no-threads message, nothing is queued and the reader is never started; nothing is deleted (DEPLOY.md, "On-demand reading"). (7) The site's examples are 10 other requests the 16 Oct sweep answered with full top 3s, of kinds of product the blind test doesn't ask (engine/data/example_requests.json, wording PROPOSED); our shown answers keep "Not sold in the UK, checked <date>.", "Sold second-hand only." and the prescription-only note, whole, within the 90 words (FORMAT.md rule 7, dated); a packet page keeps each answer's paragraphs (it ran them into one); the answers' order goes round per question (with rows alternating by category a question got 3 of the 6 orders; now 5, first places 2/2/1); packets show each question's code and the tester's; RUNBOOK.md: the rivals asked as a UK shopper (London time zone, UK region and language, a UK VPN when the internet address isn't British, ChatGPT's temporary chat without custom instructions, Vetted in a private window, the wording unchanged), the blind test before testers see the site, and the response form's six fields (tester, question, choice, least, confidence, comment), its CSV export becoming responses.csv. Not built (the website review's recommendation 7): a remembered answer can still show a check up to about 72 hours old (kept 24 hours after checks of up to 48), so the how page says "shown for a day at most".
 - Decided by Claude, 18 Oct 2026 (Noemi: "About the pfas - do what you think is best"): for a product type that has the PFAS-free fact (cookware), "non toxic", "non-toxic", "nontoxic" and "toxin free" ask for PFAS-free, since that is what non-toxic means for pans (no PTFE or other PFAS, her 11 Oct rule); for every other type they stay an ordinary need word (in skincare or mattresses they mean something else). The reason line names the must-have, so the reading shows.
 - Noemi's decisions of 15 Oct 2026, late afternoon (from the laptop answer: "what's the point of recommending it if i can't buy it?"): (1) buyable: a pick must be on sale in the UK now; second-hand only counts for things people buy vintage on purpose (her 10 Oct rule: Griswold, Wagner); a discontinued model (a 2011 MacBook Pro) is left out and named; for fast-moving products (laptops, phones, TVs, headphones and the like) the newest threads are read first; (2) images: each pick may show a small image from its maker's own product page, loaded only when its card is on screen, linked to that page, with no referrer sent (the maker sees the visitor's address, never the search); the how page says so; (3) links: direct links only, to the product's own page (its maker's, or a big UK shop's), researched with sources and dates; no search links, so a pick not researched yet shows no link.
-- Noemi's decisions of 15 Oct 2026, afternoon ("yes to all three", and her note on a quote): (1) under a must-have (SPF, PFAS-free, sulfate-free...), a product whose facts confirm it ranks above one they can't confirm (replacing, for must-haves, the 10 and 11 Oct rule that a noted pick keeps its place); (2) her ethics rule goes both ways: a recommendation resting only on a maker's ethics, eco claims, identity or origin ("buy them, they're cruelty-free") counts for nothing, as an ethics-only warning does; a comment that also judges the product counts for that judgement only; (3) a comment edited on Reddit keeps Reddit's current text and only the items whose quotes are still found in it word for word; the rest go, as before; (4) quotes shown must be the most significant and coherent part of the comment for the stance they back: a recommendation is quoted where the comment recommends (praise, how long it lasted, how it held up), a warning where it warns (her example: a Vizio TV pick quoted "... we had for 14 years and then the picture went out" where the same comment says the writer's Vizio is holding up well).
+- Noemi's decisions of 15 Oct 2026, afternoon ("yes to all three", and her note on a quote): (1) under a must-have (SPF, PFAS-free, sulfate-free...), a product whose facts confirm it ranks above one they can't confirm (replacing, for must-haves, the 10 and 11 Oct rule that a noted pick keeps its place); (2) her ethics rule goes both ways: a recommendation resting only on a maker's ethics, eco claims, identity or origin ("buy them, they're cruelty-free") counts for nothing, as an ethics-only warning does; a comment that also judges the product counts for that judgement only; (3) a comment edited on Reddit keeps Reddit's current text and only the items whose quotes are still found in it word for word; the rest go, as before; (4) quotes shown must be the most significant and coherent part of the comment for the stance they back: a recommendation is quoted where the comment recommends (praise, how long it lasted, how it held up), a warning where it warns (her example: a Vizio TV pick quoted from a sentence about an older set that failed after many years, where the same comment says the writer's Vizio is holding up well).
 - Noemi's decisions of 15 Oct 2026 ("yes to all your recommendations", on the five questions of 14 Oct evening): (1) the weapons list: zombie, gravity, OTF, push-dagger, karambit, bowie, trench, credit-card and other concealed knives, and daggers get the polite no (config.HARMFUL_KNIVES, now in engine.query.HARMFUL); a machete is a garden tool, a product; (2) SPF lip balms: lips are an exception to her 9 Oct rule "sun protection wins over the form": a lip product with SPF is a lip balm, "with SPF" is a checked requirement (as PFAS-free), and the library's lip products typed sunscreen are re-typed by script; (3) skincare's readings follow the need rule of her decision 4 of 14 Oct (config.NEED_RULE_IN_EVERY_READING gains skincare): a pick needs a credible recommendation that talks about the request's needs in every reading; (4) a product that meets the picks bar but ranks below the top 3 is listed first under Also worth a look, labelled as meeting the bar; (5) a warning that rests only on a maker's ethics (animal welfare, labour, politics, a boycott) and says nothing about the product itself counts for nothing (not a warning); a comment that also judges the product counts for that judgement only.
 - Noemi, 14 Oct 2026 (evening), "Keep only the newest 1": every deploy had kept its container image (about 1.15 GB, mostly the open model) in Artifact Registry, 44 images and 51 GB (about 4.60 EUR a month; 0.5 GB is free); the other 43 were deleted, and deploy.sh applies a cleanup policy after each deploy that keeps the newest image only (deploy/cloudrun/image_cleanup_policy.json; about 0.07 EUR a month). Earlier versions can't be rolled back to without rebuilding them. Found on 16 Oct 2026 (the website review): revision 60's deploy had stopped before the jobs step, so the plan job and the reader still ran revision 59's image, which the policy then deleted; both failed with "Image not found" from 16 Oct 04:00 (the day's plan and 74 reader starts). Both jobs were moved to the site's image by hand and the plan job run again; deploy.sh now moves any job left on another image to the site's and applies the policy last (engine/tests/test_cloudrun.py).
 - Noemi, 14 Oct 2026 (afternoon): (1) set-aside threads we will never need are deleted: 88 of the 90 imported threads set aside as off-topic (food and usage questions, megathreads, fault questions about one person's own unit, and the like) were deleted with their 3 extractions; kept and returned to the library for extraction: sd94rx, a kitchen "splurge purchases that disappointed" thread (the kitchen warnings source planned on 9 Oct), and s9lytz, a belt thread (a taxonomy type). Off-topic threads found later are deleted the same way, after a look for any that a product type needs. data/library/imports.jsonl keeps their ids (no text), so they are never imported again. (2) Claude may store a key from .env in Secret Manager without showing it (she: "you can also copy the key yourself"): the secret bright-data-key was created that way, from BRIGHT_DATA_API_KEY, with the command in deploy/cloudrun/DEPLOY.md.
@@ -2601,6 +2601,141 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   under the heavy lock).
 - 6 Nov 2026, "up to 73" deployed as revision 00083 at 3 GiB (merge 8ba0055). No threads were waiting to be pulled, and
   the live site answered at once. The 2 GiB step's 2-day clock restarts from this deploy.
+
+- 30 Nov 2026, E0 `endstate-scorecard` (Claude, Sonnet builder; not pushed, not merged, not deployed): no change to
+  answers. Added eval/end_state.py, eval/end_state/requests.jsonl (her 15 examples verbatim and 45 specific requests
+  Claude wrote across 17 departments, none from the hold-out or eval/everyday) and engine/tests/test_end_state_eval.py
+  (32 tests, made-up products and text). It runs every request through eval/everyday.py's offline runner on the frozen
+  library (network blocked, rules alone) and scores the top 3 picks of each answer: model, description, why, writer line,
+  link, price (fresh = checked within 45 days of --as-of, default today in UTC) and picture, plus the request's outcome
+  (3 picks, 1 or 2, reading, question, no picks). One table: all, her 15, Claude's 45. Per-request results (names and
+  counts only, no quote text) go to data/eval/end_state/results.jsonl, which .gitignore already covers. Rules for the
+  counts: a "direct" link is https, not Reddit's, not a search page and holds none of AFFILIATE_LINK_MARKERS; it is the
+  pick's own link or its own price's page, a line's range page and a line's From-price shop page are counted apart;
+  "In short" is counted apart and never as a description; a line pick (the pipeline's line_keys, which answer_json does
+  not carry) with no model titled or named and no any_model_note scores "neither"; a "why" must name the next pick
+  ("versus"), except on the last pick shown; a writer line must be on every shown quote and downside. **The fields
+  later workstreams must fill, in answer_json's answer["picks"][i]:** `description` (E3: {"text", "source",
+  "checked_on"} or a string), `why` (E4: {"text", "versus": next pick's product_key, null on the last}), `writer_line`
+  (E4: a string on each dict in pick["quotes"] and pick["downsides"], never a username) and `any_model_note` (E2: the
+  honest "any model in the line" sentence on a line pick that names no model; a named model stays in pick["model"] or
+  pick["line"] as today). They are listed once, in FUTURE_FIELDS at the top of eval/end_state.py. Link, price, picture
+  and "In short" already exist. Baseline (frozen library, rules alone, prices judged as of 30 Nov): 31 of 60 get 3
+  picks, 10 get 1 or 2, 7 reading, 10 questions (5 of her 15), 2 no picks; of 106 picks scored, 60 are lines, model
+  named 50, description 0, why 0, writer line 0 of 394 quotes, direct product page 32, range page only 40, shop page only
+  3, no link 31, price fresh 40 (16 own, 24 a line's From), picture 22. The run takes about 2 minutes of its own time.
+  Counts differ from the plan's 6 of 36 direct links because the plan counted only the link field; this counts the
+  price line's own page too. Corrected by Claude, the orchestrator, the same day: the fresh prices are the
+  entries checked on 17 and 18 Oct (43 and 44 days old on 30 Nov) and 25 Oct, judged by each entry's own date. They pass
+  45 days on 2, 3 and 10 Dec, and those of 15 Oct already have, so without E1 almost no price is fresh by mid-December.
+
+## 30 Nov 2026, E1a first import (branch e1a-buy-data; Claude, the import builder; not pushed, deployed or merged)
+- Imported 213 findings (the pilot, the full search and the price refresh) with `python -m engine.buyable import --write`: 51 price entries, 56 product pages, 6 brand-line entries (11 images kept, 1 at a smaller size), nothing already there. Only checked findings went in: a page needs right product, UK and clean direct link all "yes", a price needs price_ok, a status becomes "unsure" when status_ok is "no", an image needs image_ok. One decided exception: the Peak Design packing cubes image, served from the maker's own Shopify CDN for the maker's own page, was kept. A Haiku finding was used only where the Sonnet one had no usable page.
+- Price refresh: 42 findings read sold_new; 18 whose price moved more than 20% are held for the other checker. Of the other 24, a random sample of 15 was fetched again. 14 matched (same product; price the same within 2% where the page showed one; 3 pages showed no price, left as they were). 1 was wrong: Sage Barista Express now shows 499.95 against 629.95 stored, so it was left out. Fewer than 2 wrong, so the other 23 went in.
+- The 9 stored pages the refresh script flagged as showing another product were fetched. None is confirmed to show another product, so none was removed. Henry (HVR160), Prequel Gleanser, IKEA linen duvet cover (Rundhagtorn, linen and cotton), OXO pull-out scale and Nitecore NU25 MCT are the same product named differently. Kose Speedy oil cleanser: Amazon refused (HTTP 503), unsure. Das keyboard (the maker's range listing), Venta Airwasher (a humidifier listing that names no single Airwasher) and Ryobi 18V inflator (a listing that includes 18V inflators) are category pages, not another product. All 9 are left for a look.
+- Importer refusals: 3 findings had no source left once their unchecked pages were dropped (numbuzin No.5+ serum, Living Proof dry shampoo line, Urban Decay All Nighter line). 4 prices were left for a look because the shop is not named in the lists (ocado.com, yesstyle.com, carhartt.com, garmin.com).
+- Tests changed because the import moved their pinned values to the newly read ones: T14 laptop 2095.0 to 1696.99 (Lenovo UK); Bose bluetooth speaker from 104.99 John Lewis to 99.95 Bose; Bose QuietComfort headphones line 189.95 to 179.95; Demeyere sauteuse price checked_on now 30 Nov.
+- Scorecard on the frozen library, 106 picks, before to after: direct product page 32 to 36, range page only 40 to 39, price fresh 40 (16 own, 24 From) to 43 (19 own, 24 From), picture 22 to 23.
+- Also updated: test_general_data_round's four check-day assertions now accept 30 Nov 2026 beside 18 Oct (entries re-read the same facts on the new day). Full suite after: 2 failed (the known on-demand fixed-clock tests), 7522 passed.
+
+### 30 Nov 2026, E1a import redone (same branch, new commit; the coordinator's work-list check)
+- The first import lost 14 pictures and put some shop pages over maker pages: a refresh finding re-recorded the page it read with no image, the importer added it as a newer entry and the lookup prefers the newest. Fix: data files reset to main and re-imported from import-2.jsonl, where each refresh finding keeps the product's stored own page (for a line, its stored page entry) and stored maker image, price_url is the page the price was read on, and sources list both. found-refresh-2.jsonl (21 prices read from saved page text) was added except Sage Barista Express (rejected by the sample) and Bose QuietComfort Ultra Headphones (its price page is a headphones category listing). Nothing on an Amazon domain went in (none was found).
+- Result: 71 price entries, 76 pages, 9 brand-line entries, 37 images. Over the 450 picks: models with their own page 137 to 167 (166 less Venta), lines with a range page 124 to 126, prices fresh on 30 Nov 119 to 157, on 4 Dec 7 to 64, pictures 103 to 115. No pick lost a picture and no maker page was replaced.
+- Data fix: the Venta Airwasher page entry (a humidifier category listing for a named product, breaking the direct-links rule) was removed. Its availability entry stays.
+- Tests updated to new values (sale prices of 30 Nov will lapse): Logitech C920 84.99 to 37.99, Razer Kiyo V2 149.99 to 109.99, Dell U3225QE 853.2 to 742.36, Big Agnes Copper Spur line from 522.45 to 464.95, MSR Hubba Hubba line 447.95 to 475.95, the line from-price check day (now 18 Oct or 30 Nov), Anker Soundcore speaker line 24.99 to 16.99 (shop Anker), Soundcore x20 shop Anker, eye cream 38 to 26.6 (so its budget test is now under £25, and its name checks compare sets because a newer entry has the same name). The earlier updates (T14, Bose, Demeyere day, check-day assertions) stand. Full suite: 2 failed, the known on-demand tests.
+
+## 30 Nov 2026, WS-2 upkeep (branch upkeep-8020, the 80/20 round)
+
+- 30 Nov 2026, the 80/20 round's upkeep (WS-2, branch upkeep-8020; Claude, the builder: Noemi's decisions of 30 Nov and
+  Claude's calls, reported to her; not pushed, not merged, not deployed). Her decisions, built: (1) no blanket re-read
+  of kept comments, no trickle and no age lapse (config.LIBRARY_VERIFY_READS 0 and a new switch,
+  LIBRARY_VERIFY_AGE_LAPSE, False): a kept comment loses its words only when a check finds it deleted or removed, keeps
+  only what it still says when one finds it edited, and goes when its page is unreadable twice a week apart; it is never
+  dropped for not being re-read (engine/verify.py, check-live in engine/library.py, the pre-check's reports). (2) The
+  check before a quote is shown stays (a pass on Reddit's embed page from the last 48 hours); the plan reads ahead only
+  the quotes answers show (READ_AHEAD_TIERS 1, PLAN_FALLBACK_TIER_DAYS None) and works out that tier alone, the job's
+  Bright Data step reads for those quotes only, and any other quote is checked as its answer is made. (3) Writer
+  profiles never run out (PROFILE_KEEP_DAYS None, engine/profiles.py): each reading keeps its date, and `warm` asks only
+  writers never looked up unless given --refresh-before. (4) Her promise, one line on the How page where it explains
+  where threads come from, the address in plain text with no link (engine/how_page.py, REMOVAL_CONTACT). Wording
+  PROPOSED, for her yes before the deploy: 3a and 3b as she decided, 3c as proposed and the contact line, with the How
+  page's HTML comment and DEPLOY.md's reading-ahead sums. Claude's calls: the plan worked out every other day
+  (READ_AHEAD_PLAN_DAYS 2). The job still starts daily, because the bucket's 2-day rule, the bundle's 48-hour reads and
+  Bright Data's 40-hour checks all assume a run a day: on the day between, engine.precheck.keep_plan_run records the
+  site's reads, writes the record and the plan back (the comments found edited listed afresh) and runs the Bright Data
+  step; a plan written before the last deploy (CREDIBLE_RECS_DEPLOYED_AT, from deploy.sh) is worked out again at once;
+  the thin answers' list for backfill stays as the last plan left it. ON_DEMAND_GUARD_FREE_SECONDS from 50,000 to 15,000
+  (visitors used about 3,300 seconds in November; the guard holds back about 11,600 seconds where it held about 46,600,
+  and backfill's share becomes 46,000, half the month). deploy.sh deploys the site with CREDIBLE_RECS_QUERY_MODEL=off
+  (D4, for her answer), as the plan job always ran. Measured on the frozen library of 30 Nov, offline with the network
+  blocked: the plan's dry run lists 6,136 comments answers show from 566 requests, about 3,682 reads a day where the 25
+  Oct rules came to about 10,000, and none lapses for age (8.1 minutes on Noemi's computer; the day between took 6
+  seconds, Bright Data off); a made-up record with the bucket's outcomes of 30 Nov (59 removed, 129 edited, 2,223
+  unreadable twice) drops the same 2,411 comments and 3,652 items on main and on the branch, and with no other read at
+  all main would also drop 38,178 comments for age, the branch none; the 99 demo and interviewee answers are identical
+  to the fresh-profile answers of the upkeep check (99 of 99, rules alone and with the open model: 285 picks, 3
+  questions, 842 quotes, 2,583 high and 1,577 medium voices, scores summing to 2,580), where main on today's clock gives
+  94 of 99 different (45 with different picks or order, 33 picks swapped out in 32 answers, high voices 794);
+  eval/everyday.py, rules alone: the same outcomes as its baseline (113 with 3 picks, 109 of them right, 4 confidently
+  wrong), no request lost or gained its right picks, and 39 answers' picks changed, back to the writers' full standing;
+  eval/run_eval.py: every number as its baseline of 30 Nov except shown quotes, 253 where they were 225, every one
+  verified (the 15 ingredient-led requests show 62 products with evidence of the ingredient where they showed 37, and 6
+  of the 15 first-reading requests give 3 picks where 1 did). Tests changed on purpose, each with a dated note:
+  test_fallback_tiers.py, test_read_ahead_capacity.py, test_precheck_plan.py, test_precheck_verify.py,
+  test_precheck_bright_data_memory.py, test_verify.py, test_unreadable_twice.py, test_verify_order_and_lapses.py,
+  test_how_page.py, test_profiles.py, test_profiles_refresh.py and test_on_demand_backfill.py (the new values, never
+  loosened), with test_cloudrun.py's comment; 41 new tests in engine/tests/test_upkeep_8020.py. The whole suite, run
+  with the branch's last commit in place: 7,537 passed and 3 failed, the three known of 30 Nov (two on-demand tests with
+  a fixed clock and the gold case test_real_gold_threads_saved_to_the_library_load_back), where main had 7,492 passed
+  and the same 3 (2 min 49 s under the heavy lock); without that commit the ten test files that read the deploy files
+  all pass too (333 passed).
+- 30 Nov 2026, the open model out of the site's image (D4, the branch's last commit, for Noemi's answer: drop the commit
+  if she says no). deploy.sh deploys the site with the model off (the branch's first commit), so the Dockerfile no
+  longer installs llama-cpp-python or downloads the model's file, and no step ends in a warning when it fails: a build
+  has everything it lists, or it stops. The image should fall well under Artifact Registry's free 0.5 GB (an estimate:
+  the model's file was 1.12 GB of about 1.15 GB; the next build's size says). One more test in test_upkeep_8020.py pins
+  it, and deploy.sh's and DEPLOY.md's mentions of the model in the image say so.
+- 30 Nov 2026, the branch's review (four reviewers, each finding confirmed by a second; fixed by Claude, the builder, on
+  the same branch with new commits; not pushed, not merged, not deployed). Each fix has a test that failed before it:
+  (1) a run that couldn't read the verification record from the bucket (a failed call, a timeout, no access token) no
+  longer writes it back: on the job's empty disk it had written over every read the bucket's held, and with no blanket
+  re-read nothing would read those comments again. engine.precheck.read_record tells "none yet" from "couldn't read it"
+  (Bucket.lookup, then that version), and write_record writes only over the version read (put_if), taking in a record
+  another run saved first; the plan day, the day between and a run by hand all use them. (2) Wording PROPOSED, for her
+  yes with the rest: the How page's test questions line says "{n} saved threads hadn't been checked on Reddit in the
+  last 14 days, so these test answers couldn't use them", where it spoke of a regular re-check that no longer runs; its
+  sentence on kept comments names the page unreadable twice at least 7 days apart; and the README counts a check through
+  Bright Data as well as the embed page's and says a quote is never shown once a check finds its comment gone or edited
+  so the quote is gone (this note's first part said "a pass on Reddit's embed page": a pass through Bright Data counts
+  too). (3) A page unreadable twice is its own reason in a thread's dropped list ("unreadable", where it was kept as
+  "expired"), so `extract check` no longer cites a 30-day rule that doesn't run; drops before 30 Nov keep their message
+  (engine/extract.py and engine/models.py, outside this workstream's files, at the coordinator's request). (4) The plan
+  carries each answer link's rank (Plan.ranks: tier, section, first request), so the day between gives Bright Data's
+  capped records to picks' own quotes first, as the plan day does, not to the cheapest threads. (5) With a trickle of
+  re-reads (LIBRARY_VERIFY_READS above 0, or --verify N) or the fallback tiers on, both off now, the plan is worked out
+  every day, since their lists are per day (plan_due; said beside both in config.py). (6) DEPLOY.md's by-hand job deploy
+  sets CREDIBLE_RECS_DEPLOYED_AT, as deploy.sh does. Tests changed on purpose, with dated notes: test_how_page.py (the
+  test questions line), test_unreadable_twice.py (the reason), test_upkeep_8020.py (the 3a and README sentences); 15 new
+  tests in engine/tests/test_upkeep_8020_review.py. Then main (051a22a, E0's scorecard and E1a's data) merged in, both
+  sides of DECISIONS.md and eval/RUNS.md kept. The whole suite after the merge, under the heavy lock: 7,583 passed and 4
+  failed (2 min 52 s): the three known of 30 Nov, and E0's test_the_default_results_path_is_ignored_by_git, which fails
+  here only because this worktree's data/eval is a link to the main checkout's and git won't look past a link (with the
+  link set aside, E0's 32 tests pass).
+- 30 Nov 2026 (Claude, the orchestrator, on the same branch; not pushed, not merged, not deployed): the one flaw the
+  builder left, Bright Data's memory (live_check/bright_data.json, the threads it couldn't read lately), fixed as the
+  verification record was. A failed read of it from the bucket (a failed call, a timeout, no access token) looked like
+  "none yet", so the run wrote back only the troubles it met itself and the threads the bucket's remembered were asked
+  again, each costing records (never a quote: a gone post's comments still fail their checks). load_bright_data_memory
+  now tells the two apart (Bucket.lookup, then that version read), and save_bright_data_memory never writes over the
+  bucket's when it couldn't be read, and says so. Three tests in engine/tests/test_precheck_bright_data_memory.py, all
+  failing before the fix. The whole suite under the heavy lock: 7,586 passed and 4 failed (the same four as above).
+- 1 Dec 2026 (Claude, the orchestrator): eval/run_eval.py now imports the engine of its own checkout, as eval/everyday.py,
+  eval/latency.py and eval/end_state.py already did. Python puts a script's folder first on its path, and the venv holds
+  an editable install of the main checkout, so run in a worktree it had measured the main checkout's engine and written
+  main's eval/metrics.json (how WS-1's run of 30 Nov dirtied it). So the 80/20 builders' "run_eval no regression" checks
+  on their branches measured main, not their changes. The first deploy's gates of 1 Dec are not affected: they ran on
+  main, at the commit being deployed (0837f29), whose library was the frozen copy byte for byte. A new test,
+  engine/tests/test_eval_scripts_use_their_checkout.py, keeps every eval tool on its own checkout.
 
 ## 30 Nov 2026, WS-1 understand-8020: module 1 understands loose requests (Claude; not pushed, merged or deployed)
 - Noemi's answers of 30 Nov carried out (D4: the open model stays off on the site; D8: "we are not a pharmacist"); the

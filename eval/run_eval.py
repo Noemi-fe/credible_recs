@@ -37,6 +37,10 @@ import sys
 from datetime import date
 from pathlib import Path
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT))  # this checkout's engine, never another installed copy (1 Dec 2026: run in a
+# worktree, the venv's editable install had given the main checkout's engine, so the numbers measured main)
+
 from engine.extract import ExtractionError, load_checked, overall_quote_pass_rate
 from engine.extraction_eval import report_lines as extraction_report_lines
 from engine.extraction_eval import score_extraction

@@ -376,12 +376,14 @@ def test_the_store_keeps_numbers_flairs_and_unknown_writers(tmp_path):
     assert again.flair("c1aaaa") == "Dermatologist"
 
 
-def test_entries_older_than_the_library_refresh_are_missing(tmp_path):
+def test_entries_older_than_the_library_refresh_are_kept(tmp_path):
+    # Until 30 Nov 2026 an entry older than LIBRARY_REFRESH_DAYS was missing; since then (Noemi's decision 3, the 80/20
+    # round: config.PROFILE_KEEP_DAYS None) none runs out, and the writer keeps the standing of their last reading.
     clock = FakeClock()
     store = store_at(tmp_path, clock)
     store.put_user("test_derm", WRITERS["test_derm"])
     clock.now += timedelta(days=config.LIBRARY_REFRESH_DAYS + 1)
-    assert store.user_stats("test_derm") is profiles.MISSING
+    assert store.user_stats("test_derm") == WRITERS["test_derm"]
 
 
 def test_warm_with_a_store_keeps_the_answers_and_asks_nothing_next_time(tmp_path):

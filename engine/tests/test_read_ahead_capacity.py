@@ -1,12 +1,16 @@
 """The verification budget and reading ahead's capacity (25 Oct 2026, the verify2 builder; docs/verify-bfs-2026-10-25.md,
-options (b), (c) and (h)).
+options (b), (c) and (h); changed on purpose 30 Nov 2026, Noemi's decisions in the 80/20 round).
 
 The review of 25 Oct measured the library (78,102 kept comments): about 2,700 pass their 30 days a day, the site read 9,600
 a day against a cap of 11,520, and a week's outage would cost about 2,200 comments, ten days about 10,400. At 4,500
 verification reads a day a ten-day outage loses nothing. The answers' last two tiers (the products behind the picks, and
 those after them: fallbacks that are rarely shown) need a fresh check only at answer time, so they are read every 5 days
-instead of every 40 hours, which frees about 1,260 reads a day. These tests keep reading ahead's capacity matched to
-what then falls due, inside Reddit's limits and the visitors' reserve. Nothing here reaches the network.
+instead of every 40 hours, which frees about 1,260 reads a day.
+
+Since 30 Nov 2026 the plan reads ahead only the quotes answers show (config.READ_AHEAD_TIERS 1, no tier behind them) and
+no kept comment for its own sake (config.LIBRARY_VERIFY_READS 0): on the frozen library of 30 Nov about 3,720 reads a
+day fall due, where about 10,000 would under the rules of 25 Oct. These tests keep reading ahead's capacity matched to
+what falls due, inside Reddit's limits and the visitors' reserve. Nothing here reaches the network.
 """
 
 from engine import config
@@ -15,32 +19,45 @@ from engine import config
 # 881 behind the picks, 2,266 after those.
 FIRST_TWO_TIERS = 5_557 + 1_468
 LAST_TWO_TIERS = 881 + 2_266
+# The upkeep audit's of 30 Nov 2026, on the frozen library (559 requests): shown, next in line, behind the picks, after.
+TIERS_30_NOV = (6_203, 1_735, 1_055, 2_625)
 PINGS_A_DAY = 24 * 12
 # The site read 9,600 a day against a cap of 11,520 on 24 Oct 2026: it reaches 83% of what a day of pings could read.
 REACHED = 9_600 / 11_520
 
 
-def reads_due_a_day() -> float:
-    """What falls due a day: the first two tiers every READ_AHEAD_AGAIN_HOURS, the last two every
-    PLAN_FALLBACK_TIER_DAYS, and the kept comments the plan lists a day."""
-    return (FIRST_TWO_TIERS * 24 / config.READ_AHEAD_AGAIN_HOURS + LAST_TWO_TIERS / config.PLAN_FALLBACK_TIER_DAYS
-            + config.LIBRARY_VERIFY_READS)
+def reads_due_a_day(tiers=TIERS_30_NOV) -> float:
+    """What falls due a day: the first READ_AHEAD_TIERS tiers every READ_AHEAD_AGAIN_HOURS (the shown one since 30 Nov
+    2026), those behind them every PLAN_FALLBACK_TIER_DAYS when it is set (never since), and the kept comments the plan
+    lists a day (none since)."""
+    ahead = sum(tiers[:config.READ_AHEAD_TIERS])
+    days = config.PLAN_FALLBACK_TIER_DAYS
+    behind = sum(tiers[config.READ_AHEAD_TIERS:]) / days if days else 0
+    return ahead * 24 / config.READ_AHEAD_AGAIN_HOURS + behind + config.LIBRARY_VERIFY_READS
 
 
-def test_the_plan_asks_for_4500_kept_comments_a_day():
-    assert config.LIBRARY_VERIFY_READS == 4_500
+def test_the_plan_asks_for_no_kept_comment_a_day():
+    # Changed on purpose 30 Nov 2026 (Noemi's decision): no blanket re-read and no trickle, where it asked for 4,500.
+    assert config.LIBRARY_VERIFY_READS == 0
 
 
-def test_the_last_two_tiers_are_read_every_5_days_the_first_two_every_40_hours():
-    assert config.PLAN_FALLBACK_TIER_DAYS == 5 and config.READ_AHEAD_AGAIN_HOURS == 40
+def test_only_the_shown_comments_are_read_ahead_every_40_hours():
+    # Changed on purpose 30 Nov 2026 (Noemi's decision): only the quotes answers show are read ahead, and any other
+    # quote is checked as its answer is made. From 25 Oct the first two tiers were read every 40 hours and the last two
+    # every 5 days, which freed the review's "about 1,260 reads a day".
+    assert config.READ_AHEAD_TIERS == 1 and config.PLAN_FALLBACK_TIER_DAYS is None
+    assert config.READ_AHEAD_AGAIN_HOURS == 40
     old = (FIRST_TWO_TIERS + LAST_TWO_TIERS) * 24 / 40
-    new = FIRST_TWO_TIERS * 24 / 40 + LAST_TWO_TIERS / 5
-    assert round(old - new, -1) == 1_260  # the review's "about 1,260 reads a day" freed
+    then = FIRST_TWO_TIERS * 24 / 40 + LAST_TWO_TIERS / 5
+    assert round(old - then, -1) == 1_260  # the review's "about 1,260 reads a day" freed on 25 Oct
+    shown, next_in_line, behind, after = TIERS_30_NOV
+    rules_of_25_oct = (shown + next_in_line) * 24 / 40 + (behind + after) / 5 + 4_500
+    assert round(reads_due_a_day(), -1) == 3_720 and round(rules_of_25_oct, -2) == 10_000
 
 
 def test_a_day_of_pings_reads_what_falls_due_with_room_to_spare():
-    # 14,000 or so a day against about 9,300: even at the 83% the site reaches, a day of pings reads it all and clears a
-    # backlog (after an outage) at over 2,000 a day.
+    # 14,000 or so a day against about 3,720 (about 9,300 on 25 Oct): even at the 83% the site reaches, a day of pings
+    # reads it all and clears a backlog (after an outage) at over 2,000 a day.
     per_ping = config.READ_AHEAD_PER_PING
     assert per_ping * PINGS_A_DAY >= 1.4 * reads_due_a_day()
     assert per_ping * PINGS_A_DAY * REACHED >= 1.2 * reads_due_a_day()

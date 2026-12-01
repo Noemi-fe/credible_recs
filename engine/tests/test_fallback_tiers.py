@@ -1,12 +1,16 @@
-"""The answers' last two tiers are read every 5 days, not every 40 hours (25 Oct 2026, the verify2 builder;
-docs/verify-bfs-2026-10-25.md, option (h): about 1,260 reads a day freed).
+"""The answers' last two tiers were read every 5 days, not every 40 hours (25 Oct 2026, the verify2 builder;
+docs/verify-bfs-2026-10-25.md, option (h): about 1,260 reads a day freed). Since 30 Nov 2026 (Noemi's decision, the
+80/20 round) no tier behind the quotes answers show is read ahead: config.PLAN_FALLBACK_TIER_DAYS is None, the plan
+lists no fallback comment, and any quote not read ahead is checked as its answer is made. The way of listing them stays,
+tested here with the old 5 days, should it be switched back on.
 
 An answer's comments come in four tiers (engine/precheck.py): shown, next in line, behind the picks (the products ranked
-just behind, which take a place if a pick fails) and next after those. The last two are fallbacks a failed check brings in,
-rarely shown. They are now listed by the daily plan one day in config.PLAN_FALLBACK_TIER_DAYS, each comment on its own
-day, and the site reads a listed one that has no read in the last 48 hours, as it does a kept comment to verify. The rule is
-unchanged: a quote is shown only with a passing check from the last 48 hours, so a fallback quote that has none is checked
-at answer time, as any quote not read ahead. Made-up threads and pages: no test reaches the network.
+just behind, which take a place if a pick fails) and next after those. The last two are fallbacks a failed check brings
+in, rarely shown. With config.PLAN_FALLBACK_TIER_DAYS set they are listed by the plan one day in that many, each comment
+on its own day, and the site reads a listed one that has no read in the last 48 hours, as it does a kept comment to
+verify. The rule is unchanged: a quote is shown only with a passing check from the last 48 hours, so a fallback quote
+that has none is checked at answer time, as any quote not read ahead. Made-up threads and pages: no test reaches the
+network.
 """
 
 import zlib
@@ -27,7 +31,20 @@ from engine.tests.test_read_ahead import PLAN, link, scene  # noqa: F401  (scene
 
 # --- Which comments are listed on which day ---
 
-def test_each_fallback_comment_is_listed_one_day_in_five_on_the_same_day_each_cycle():
+@pytest.fixture
+def every_five_days(monkeypatch):
+    """The 25 Oct 2026 setting, switched off on 30 Nov 2026: the way of listing is kept should it come back."""
+    monkeypatch.setattr(precheck, "PLAN_FALLBACK_TIER_DAYS", 5)
+
+
+def test_no_fallback_comment_is_listed_on_any_day_since_30_nov():
+    assert config.PLAN_FALLBACK_TIER_DAYS is None  # read ahead only the quotes answers show (Noemi, 30 Nov 2026)
+    ids = [f"c{n:05d}" for n in range(2_000)]
+    start = datetime(2026, 10, 26, 3).date()
+    assert not any(precheck.fallback_due(cid, start + timedelta(days=d)) for cid in ids for d in range(5))
+
+
+def test_each_fallback_comment_is_listed_one_day_in_five_on_the_same_day_each_cycle(every_five_days):
     ids = [f"c{n:05d}" for n in range(2_000)]
     start = datetime(2026, 10, 26, 3).date()
     cycle = [[cid for cid in ids if precheck.fallback_due(cid, start + timedelta(days=d))] for d in range(5)]
@@ -35,15 +52,14 @@ def test_each_fallback_comment_is_listed_one_day_in_five_on_the_same_day_each_cy
     assert all(300 <= len(day) <= 500 for day in cycle)  # ...about a fifth a day, whichever day
     again = [cid for cid in ids if precheck.fallback_due(cid, start + timedelta(days=5))]
     assert again == cycle[0]  # and on its day again 5 days later
-    assert config.PLAN_FALLBACK_TIER_DAYS == 5
 
 
-def test_a_comments_day_does_not_change_between_runs_of_the_program():
+def test_a_comments_day_does_not_change_between_runs_of_the_program(every_five_days):
     # Python's hash() of a string changes with every run; the day comes from a fixed checksum.
     cid = "kx3a9ab"
     day = datetime(2026, 10, 26).date()
-    slot = zlib.crc32(cid.encode()) % config.PLAN_FALLBACK_TIER_DAYS
-    assert precheck.fallback_due(cid, day) == ((day.toordinal() - slot) % config.PLAN_FALLBACK_TIER_DAYS == 0)
+    slot = zlib.crc32(cid.encode()) % 5
+    assert precheck.fallback_due(cid, day) == ((day.toordinal() - slot) % 5 == 0)
 
 
 # --- The plan ---
@@ -74,12 +90,25 @@ def a_plan_per_day(tmp_path, days=5):
     return lib, plans
 
 
-def test_the_plan_lists_the_first_two_tiers_every_day_and_the_last_two_one_day_in_five(tmp_path, more_kettles):
+def test_the_plan_lists_the_shown_tier_every_day_and_no_fallback_comment(tmp_path, more_kettles):
+    # 30 Nov 2026 (Noemi): read ahead only the quotes answers show. Until then the first two tiers every day and the
+    # last two one day in five (the test below, with the old setting).
     lib, plans = a_plan_per_day(tmp_path)
     found = precheck.comments_to_check([REQUEST], library_dir=lib,
                                        checker=LiveChecker(cache_dir=tmp_path / "empty", fetch=never_read))
-    first = tuple(c.url for c in found if c.tier <= 1)
-    last = [c.url for c in found if c.tier >= 2]
+    shown = tuple(c.url for c in found if c.tier == 0)
+    behind = [c.url for c in found if c.tier >= 1]
+    assert shown and behind  # the made-up kettles have quotes next in line and products behind the picks
+    assert all(plan.answers == shown for plan in plans)  # every day, in the old order
+    assert all(plan.fallback == () for plan in plans)
+
+
+def test_with_the_old_setting_the_tiers_behind_are_listed_one_day_in_five(tmp_path, more_kettles, every_five_days):
+    lib, plans = a_plan_per_day(tmp_path)
+    found = precheck.comments_to_check([REQUEST], library_dir=lib,
+                                       checker=LiveChecker(cache_dir=tmp_path / "empty", fetch=never_read))
+    first = tuple(c.url for c in found if c.tier < config.READ_AHEAD_TIERS)
+    last = [c.url for c in found if c.tier >= config.READ_AHEAD_TIERS]
     assert first and last  # the made-up kettles have products behind the picks
     assert all(plan.answers == first for plan in plans)  # every day, in the old order
     assert Counter(url for plan in plans for url in plan.fallback) == Counter(last)  # each once in 5 days
@@ -87,12 +116,21 @@ def test_the_plan_lists_the_first_two_tiers_every_day_and_the_last_two_one_day_i
     assert all(len(plan.fallback) < len(last) for plan in plans)
 
 
-def test_the_plan_report_says_how_many_fallback_comments_it_lists(tmp_path, capsys, more_kettles):
+def test_the_plan_report_says_the_quotes_behind_are_checked_as_their_answer_is_made(tmp_path, capsys, more_kettles):
+    lib, google, clock = library(tmp_path), FakeGoogle(buckets=(BUCKET,)), Clock()
+    precheck.plan_run([REQUEST], lib, a_checker(tmp_path, google, clock), profiles=None)
+    said = capsys.readouterr().out
+    assert "Quotes in line behind them are not read ahead: they are checked as their answer is made" in said
+    assert "listed today" not in said
+
+
+def test_with_the_old_setting_the_plan_report_says_how_many_fallback_comments_it_lists(tmp_path, capsys, more_kettles,
+                                                                                       every_five_days):
     lib, google, clock = library(tmp_path), FakeGoogle(buckets=(BUCKET,)), Clock()
     precheck.plan_run([REQUEST], lib, a_checker(tmp_path, google, clock), profiles=None)
     said = capsys.readouterr().out
     plan = the_plan(google)
-    assert f"{len(plan.fallback):,} listed today, each read every {config.PLAN_FALLBACK_TIER_DAYS} days" in said
+    assert plan.fallback and f"{len(plan.fallback):,} listed today, each read every 5 days" in said
 
 
 def test_a_plan_keeps_its_fallback_comments_apart_and_an_older_plan_has_none():

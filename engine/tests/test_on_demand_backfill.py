@@ -80,7 +80,9 @@ def change(google, edit) -> None:
 # --- The numbers ---
 
 def test_backfill_has_at_most_half_the_month_and_never_any_of_visitors_first_seconds():
-    assert ON_DEMAND_GUARD_FREE_SECONDS == 50_000  # visitors' month as it was before the doubling, without the guard
+    # Visitors' first seconds a month without the guard: 50,000 from 6 Nov (their month before the doubling), 15,000
+    # since 30 Nov 2026 (the 80/20 round), so the guard watches the shared pot sooner in a busy month.
+    assert ON_DEMAND_GUARD_FREE_SECONDS == 15_000
     assert ON_DEMAND_BACKFILL_SECONDS == min(ON_DEMAND_MONTH_SECONDS // 2,
                                              ON_DEMAND_MONTH_SECONDS - ON_DEMAND_GUARD_FREE_SECONDS)
     assert config.ON_DEMAND_BACKFILL_VISITOR_REQUESTS == 20 and config.ON_DEMAND_BACKFILL_BUNDLE_THREADS == 150
@@ -189,7 +191,7 @@ def test_a_backfill_read_asks_the_guard_reads_arctic_shift_checks_every_quote_an
     queue_backfill(google)
     report = run(tmp_path, google, guard)
     # Changed on purpose 6 Nov 2026 (fix round, the code and cost reviews): the guard was asked about the read alone;
-    # now about the read and the rest of visitors' first 50,000 seconds (this run's start counted as theirs so far).
+    # now about the read and the rest of visitors' first seconds (this run's start counted as theirs so far).
     assert len(guard.asked) == 1
     kept = ON_DEMAND_GUARD_FREE_SECONDS - config.ON_DEMAND_START_SECONDS
     assert guard.asked[0]["extra_seconds"] == PRODUCT_SECONDS + kept
@@ -210,18 +212,22 @@ def test_a_backfill_read_asks_the_guard_reads_arctic_shift_checks_every_quote_an
 
 # --- Fix round, 6 Nov 2026 (the gate, the code review and the cost review) ---
 
-def test_a_backfill_asks_the_guard_to_keep_room_for_the_rest_of_visitors_first_50000_seconds(tmp_path):
-    # Visitors' first 50,000 seconds never ask the guard, so nothing could stop them later in the month: a backfill read
+def test_a_backfill_asks_the_guard_to_keep_room_for_the_rest_of_visitors_first_15000_seconds(tmp_path):
+    # Visitors' first 15,000 seconds never ask the guard, so nothing could stop them later in the month: a backfill read
     # is asked about together with what is left of them, at the reader's size.
     # Backfill's seconds 9,000, not 10,000, since 6 Nov 2026: with the month from 08:00 UTC on the 1st (Google's billing
-    # month) its share of 9 October at noon is about 11,065 seconds, and 10,000 and one more read would pass it.
+    # month) its share of 9 October at noon is about 11,065 seconds, and 10,000 and one more read would pass it (about
+    # 12,118 since 30 Nov 2026, its month 46,000 seconds, half the month, where it was 42,000).
+    # Changed on purpose 30 Nov 2026 (visitors' first seconds 15,000, were 50,000): the month's seconds 20,000, not
+    # 30,000, so visitors' 11,030 are still within them.
     google, guard = FakeGoogle(), FakeGuard(yes=True)
     queue_backfill(google)
-    change(google, lambda queue: queue.usage_now(NOW).update(seconds=30_000, backfill_seconds=9_000))
+    change(google, lambda queue: queue.usage_now(NOW).update(seconds=20_000, backfill_seconds=9_000))
     run(tmp_path, google, guard)
-    visitors = 30_000 - 9_000 + config.ON_DEMAND_START_SECONDS
+    visitors = 20_000 - 9_000 + config.ON_DEMAND_START_SECONDS
+    assert visitors < ON_DEMAND_GUARD_FREE_SECONDS
     assert guard.asked[0]["extra_seconds"] == PRODUCT_SECONDS + ON_DEMAND_GUARD_FREE_SECONDS - visitors
-    # Past their 50,000, nothing more is kept for them: they ask the guard themselves.
+    # Past their 15,000, nothing more is kept for them: they ask the guard themselves.
     google, guard = FakeGoogle(), FakeGuard(yes=True)
     queue_backfill(google)
     change(google, lambda queue: queue.usage_now(NOW).update(seconds=70_000, backfill_seconds=9_000))
@@ -231,25 +237,27 @@ def test_a_backfill_asks_the_guard_to_keep_room_for_the_rest_of_visitors_first_5
 
 def test_a_month_with_room_for_one_read_but_not_for_visitors_rest_gets_no_backfill(tmp_path):
     # The real guard over a made-up Cloud Monitoring (9 Oct at noon: 8 days and 4 hours gone): one 21-minute read would
-    # project the CPU part at 72%, but with visitors' 49,970 seconds still to come at 93%, past the 90% line. No
+    # project the CPU part at 87%, but with visitors' 14,970 seconds still to come at 93%, past the 90% line. No
     # backfill. Changed on purpose 6 Nov 2026: the month starts at 08:00 UTC on the 1st (Google's billing month), where
-    # it started at midnight (8.5 days gone, 71% and 92%).
+    # it started at midnight (8.5 days gone, 71% and 92%). Changed on purpose 30 Nov 2026: visitors' first seconds are
+    # 15,000 (were 50,000), so the site's made-up CPU is 6,500 seconds higher (26,500 and 25,500, were 20,000 and
+    # 19,000), where one read projected 72% and visitors' 49,970 seconds 93%.
     from engine.free_tier import Guard
     from engine.tests.test_free_tier import PROJECT, FakeMonitoring
 
     site, precheck = ("cloud_run_revision", config.CLOUD_RUN_SITE), ("cloud_run_job", config.CLOUD_RUN_PRECHECK)
-    monitoring = FakeMonitoring(month={site: (16_000, 20_000, 48_000), precheck: (16_000, 16_000, 32_000)},
-                                week={site: (14_000, 19_000, 42_000), precheck: (14_000, 14_000, 28_000)},
+    monitoring = FakeMonitoring(month={site: (16_000, 26_500, 48_000), precheck: (16_000, 16_000, 32_000)},
+                                week={site: (14_000, 25_500, 42_000), precheck: (14_000, 14_000, 28_000)},
                                 starts=("2026-10-01T08:00:00Z", "2026-10-02T12:00:00Z"))  # the cut (6 Nov 2026)
     guard = Guard(PROJECT, token=lambda: "token-1", request=monitoring, clock=lambda: 0.0)
     one_read = guard.allows(NOW, extra_seconds=PRODUCT_SECONDS, reader_seconds=30)
-    assert one_read.yes and one_read.cpu / config.FREE_TIER_DOLLARS["cpu"] == pytest.approx(0.72, abs=0.005)
+    assert one_read.yes and one_read.cpu / config.FREE_TIER_DOLLARS["cpu"] == pytest.approx(0.87, abs=0.005)
     google, fake = FakeGoogle(), FakeArchive()
     queue_backfill(google)
     report = run(tmp_path, google, guard, fake_archive=fake)
     queue = the_queue(google)
     assert fake.requests == [] and queue.entries == [] and queue.backfill_resting_why == "guard"
-    assert any("49,970 of visitors' seconds kept" in note and "CPU $4.00 (93%" in note for note in report.notes)
+    assert any("14,970 of visitors' seconds kept" in note and "CPU $4.03 (93%" in note for note in report.notes)
 
 
 def test_a_run_that_asks_the_guard_or_does_backfill_counts_at_least_the_minute_google_bills(tmp_path):
@@ -264,7 +272,7 @@ def test_a_run_that_asks_the_guard_or_does_backfill_counts_at_least_the_minute_g
     change(past, lambda queue: queue.usage_now(NOW).update(seconds=ON_DEMAND_GUARD_FREE_SECONDS))
     run(tmp_path, past, FakeGuard(yes=False))
     assert the_queue(past).usage["seconds"] == ON_DEMAND_GUARD_FREE_SECONDS + 60
-    # A visitor's run within their first 50,000 seconds counts as it always has.
+    # A visitor's run within their first 15,000 seconds counts as it always has.
     visitor = FakeGoogle()
     change(visitor, lambda queue: queue.add(entry_for(parse_query(TEAPOT), had=0)))
     run(tmp_path, visitor, FakeGuard(yes=False))
@@ -447,7 +455,7 @@ def test_threads_waiting_for_gemini_go_visitors_first():
     assert on_demand.waiting_for_gemini(bundle, queue) == ["1bbb", "1aaa"]
 
 
-def test_visitors_first_50000_seconds_never_ask_the_guard(tmp_path):
+def test_visitors_first_15000_seconds_never_ask_the_guard(tmp_path):
     google, guard = FakeGoogle(), FakeGuard(yes=False)
     change(google, lambda queue: queue.add(entry_for(parse_query(TEAPOT), had=0)))
     change(google, lambda queue: queue.usage_now(NOW).update(seconds=ON_DEMAND_GUARD_FREE_SECONDS - 2_000))
@@ -455,15 +463,17 @@ def test_visitors_first_50000_seconds_never_ask_the_guard(tmp_path):
     assert guard.asked == [] and report.threads_read == 3
 
 
-def test_backfills_seconds_never_count_against_visitors_first_50000(tmp_path):
+def test_backfills_seconds_never_count_against_visitors_first_15000(tmp_path):
+    # Changed on purpose 30 Nov 2026 (visitors' first seconds 15,000, were 50,000): the month's 32,000 seconds, 20,000
+    # of them backfill's (were 60,000 and 20,000).
     google, guard = FakeGoogle(), FakeGuard(yes=False)
     change(google, lambda queue: queue.add(entry_for(parse_query(TEAPOT), had=0)))
-    change(google, lambda queue: queue.usage_now(NOW).update(seconds=60_000, backfill_seconds=20_000))
+    change(google, lambda queue: queue.usage_now(NOW).update(seconds=32_000, backfill_seconds=20_000))
     report = run(tmp_path, google, guard)
-    assert guard.asked == [] and report.threads_read == 3  # visitors' own 40,000 seconds
+    assert guard.asked == [] and report.threads_read == 3  # visitors' own 12,000 seconds
 
 
-def test_a_visitor_read_past_the_first_50000_seconds_needs_the_guards_yes(tmp_path):
+def test_a_visitor_read_past_the_first_15000_seconds_needs_the_guards_yes(tmp_path):
     google, guard, fake = FakeGoogle(), FakeGuard(yes=False), FakeArchive()
     change(google, lambda queue: queue.add(entry_for(parse_query(TEAPOT), had=0)))
     change(google, lambda queue: queue.usage_now(NOW).update(seconds=ON_DEMAND_GUARD_FREE_SECONDS))
@@ -773,7 +783,7 @@ def test_a_refused_backfill_a_visitor_took_over_meanwhile_stays_the_visitors(tmp
     assert entry.status == "waiting" and not entry.backfill and queue.backfill_resting_why == "guard"
 
 
-def test_a_visitor_read_past_the_first_50000_seconds_asks_the_guard_about_one_reads_21_minutes(tmp_path):
+def test_a_visitor_read_past_the_first_15000_seconds_asks_the_guard_about_one_reads_21_minutes(tmp_path):
     google, guard = FakeGoogle(), FakeGuard(yes=False)
     a_visitor_waits(google, NOW, ON_DEMAND_GUARD_FREE_SECONDS)
     run(tmp_path, google, guard)
@@ -791,11 +801,12 @@ def test_only_a_backfill_begun_in_this_run_counts_in_a_visitors_told_wait():
 
 
 def test_this_runs_backfill_seconds_never_count_as_visitors(tmp_path):
-    # A visitor who asks while a backfill is read: the run's seconds so far are backfill's, so the visitor's 49,530 stay
-    # under their first 50,000 and they don't ask the guard (counted as theirs, it would be 50,330).
+    # A visitor who asks while a backfill is read: the run's seconds so far are backfill's, so the visitor's 14,530 stay
+    # under their first 15,000 and they don't ask the guard (counted as theirs, it would be 15,330). Changed on purpose
+    # 30 Nov 2026 (visitors' first seconds 15,000, were 50,000): the month's seconds 14,500, were 49,500.
     google, ticks, guard = FakeGoogle(), Ticks(), FakeGuard(yes=True)
     queue_backfill(google)
-    change(google, lambda queue: queue.usage_now(NOW).update(seconds=49_500.0, backfill_seconds=0.0))
+    change(google, lambda queue: queue.usage_now(NOW).update(seconds=14_500.0, backfill_seconds=0.0))
 
     class Slow(FakeArchive):
         def __call__(self, url, headers):

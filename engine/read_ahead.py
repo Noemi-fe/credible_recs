@@ -8,17 +8,19 @@ reading's job that was 88% of the jobs' free tier, still short of reads. The sit
 request, and Cloud Scheduler's keep-warm ping asks it every 5 minutes anyway. So the daily job now only works out what
 to read (`python -m engine.precheck --plan`), and the site reads it, a few comments at each ping.
 
-- The plan (live_check/plan.json, in the live checks' bucket, written by the daily job): the comments answers would
-  show or hold next in line, likeliest to be shown first; the comments the slimmed library keeps that are due to be
-  verified (engine/verify.py), longest unverified first; and the checks the job made through Bright Data (comments the
+- The plan (live_check/plan.json, in the live checks' bucket, written by the job: worked out every other day since 30
+  Nov 2026, and written again as it is on the day between, engine.precheck.keep_plan_run): the comments answers would
+  show, likeliest to be shown first (since 30 Nov 2026, Noemi's decision: until then those next in line too); the
+  comments the slimmed library keeps that are due to be verified (engine/verify.py), longest unverified first (none
+  since 30 Nov 2026: config.LIBRARY_VERIFY_READS is 0); and the checks the job made through Bright Data (comments the
   embed page can't show). Links and those checks only. The site asks for its version at most once an hour
   (config.PLAN_RELOAD_SECONDS), downloads it only when it changed, and takes its checks into its folder.
 - At each ping the site reads the plan's comments that are due, in the plan's order: an answer's comment whose last
-  read is config.READ_AHEAD_AGAIN_HOURS old, or that has none, so its check never runs out at 48 hours (the answers' first
-  two tiers: shown and next in line; since 25 Oct 2026 the last two, the products behind the picks and those after them,
-  are listed apart, one day in config.PLAN_FALLBACK_TIER_DAYS, and read when they have no read in the last 48 hours, like
-  a kept comment to verify: about 1,260 reads a day freed, and a quote of theirs that is shown anyway is checked at answer
-  time, as the rule always said); a kept comment
+  read is config.READ_AHEAD_AGAIN_HOURS old, or that has none, so its check never runs out at 48 hours (since 30 Nov
+  2026 the quotes answers show alone, config.READ_AHEAD_TIERS, and any other quote is checked as its answer is made;
+  until then the answers' first two tiers, shown and next in line, and from 25 Oct 2026 the last two, the products
+  behind the picks and those after them, listed apart, one day in config.PLAN_FALLBACK_TIER_DAYS, and read when they
+  had no read in the last 48 hours, like a kept comment to verify: none are listed since 30 Nov 2026); a kept comment
   found edited on Reddit, the same way, until a deploy has applied it (15 Oct 2026, Noemi's decision 3: it keeps
   Reddit's current text and the items still found in it, taken from the bundle, which so always holds a read of it);
   a comment to verify that hasn't been read in the last 48 hours (the job records the read, and lists it again only
@@ -82,13 +84,19 @@ class Plan:
     # site reads a listed one that has no read in the last 48 hours, as it does a kept comment to verify. Empty in an
     # older plan, which lists every tier among the answers'.
     fallback: tuple[str, ...] = ()
+    # Each answer link's rank, in the same order (30 Nov 2026, the review of the 80/20 round): its tier, its section (0
+    # a pick's own quote, 1 the answer's others) and whether it is a first request's (engine.precheck.Candidate), so the
+    # day between gives Bright Data's capped records to the same threads first as the plan day. The site doesn't use
+    # them. Empty in an older plan.
+    ranks: tuple[tuple[int, int, bool], ...] = ()
 
 
 def plan_bytes(answers: list[str], verify: list[str], checks: dict, now: datetime, edited: list[str] = (),
-               fallback: list[str] = ()) -> bytes:
+               fallback: list[str] = (), ranks: list[tuple[int, int, bool]] = ()) -> bytes:
     """A plan as the job writes it to the bucket."""
     return json.dumps({"written_at": now.isoformat(), "answers": list(answers), "verify": list(verify),
-                       "checks": checks, "edited": list(edited), "fallback": list(fallback)},
+                       "checks": checks, "edited": list(edited), "fallback": list(fallback),
+                       "ranks": [[tier, section, int(first)] for tier, section, first in ranks]},
                       ensure_ascii=False).encode("utf-8")
 
 
@@ -100,12 +108,29 @@ def read_plan(data: bytes | None) -> Plan | None:
         answers, verify, checks = raw["answers"], raw["verify"], raw.get("checks") or {}
         edited = raw.get("edited") or []
         fallback = raw.get("fallback") or []
+        ranks = raw.get("ranks") or []
     except (TypeError, ValueError, KeyError, AttributeError):
         return None
-    if not all(isinstance(items, list) for items in (answers, verify, edited, fallback)) or not isinstance(checks, dict):
+    lists = (answers, verify, edited, fallback, ranks)
+    if not all(isinstance(items, list) for items in lists) or not isinstance(checks, dict):
         return None
     links = lambda items: tuple(i for i in items if isinstance(i, str) and _COMMENT_LINK.match(i))
-    return Plan(written_at, links(answers), links(verify), checks, links(edited), links(fallback))
+    return Plan(written_at, links(answers), links(verify), checks, links(edited), links(fallback),
+                _ranks(answers, ranks))
+
+
+def _ranks(answers: list, ranks: list) -> tuple[tuple[int, int, bool], ...]:
+    """The answer links' ranks, those of the links kept: none unless the plan gives one for every link, each three
+    whole numbers (an older plan has none, and ranks that don't line up with the links are no use)."""
+    if len(ranks) != len(answers):
+        return ()
+    kept = []
+    for link, rank in zip(answers, ranks):
+        if not (isinstance(rank, list) and len(rank) == 3 and all(type(n) is int for n in rank)):
+            return ()
+        if isinstance(link, str) and _COMMENT_LINK.match(link):
+            kept.append((rank[0], rank[1], bool(rank[2])))
+    return tuple(kept)
 
 
 @dataclass

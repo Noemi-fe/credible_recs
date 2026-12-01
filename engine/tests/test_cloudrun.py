@@ -297,9 +297,9 @@ def test_the_doubled_month_keeps_10_percent_in_hand_on_the_measured_use():
     # leaves the reader at most 94,353 seconds on the CPU part (the part that binds): 92,000 is 89.0% of it, 73 requests
     # at 21 minutes (39 before). On memory it is 83.5% of the part at 3 GiB and 69.0% at 2 GiB. The last 14 days alone
     # were busier (the reader's room 90,325, so 92,000 is 90.7% there); a busier month is the free-tier guard's to
-    # catch: it projects the month from Cloud Monitoring before every read past the first 50,000 seconds and every
-    # backfill read. (Until the fix round the test said 92,000 was the most to the thousand on October's use: CPU
-    # 89.6%, memory 79.6% and 65.0%.)
+    # catch: it projects the month from Cloud Monitoring before every read past the first 15,000 seconds (50,000 until
+    # 30 Nov 2026) and every backfill read. (Until the fix round the test said 92,000 was the most to the thousand on
+    # October's use: CPU 89.6%, memory 79.6% and 65.0%.)
     from engine.config import CLOUD_RUN_PRECHECK, CLOUD_RUN_READER, CLOUD_RUN_SITE, CLOUD_RUN_SIZES, \
         FREE_TIER_DOLLARS, FREE_TIER_SHARE, ON_DEMAND_MONTH_SECONDS
 

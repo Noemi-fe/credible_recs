@@ -35,10 +35,25 @@ Each comment gets a tier (0: shown; 1: next in line; 2: behind the picks; 3: nex
 that order, a pick's own quotes before the rest of each tier, then by request, then by place in the answer: the
 likeliest to be shown first. A comment in several answers or places is read once, at its likeliest.
 
-The plan for the site lists tiers 0 and 1 every day (the site reads them again every config.READ_AHEAD_AGAIN_HOURS), and
-since 25 Oct 2026 (the review docs/verify-bfs-2026-10-25.md, option (h)) tiers 2 and 3, the fallbacks a failed check brings
-in, one day in config.PLAN_FALLBACK_TIER_DAYS each (fallback_due; the plan's "fallback"): about 1,260 reads a day freed. A
-shown quote still needs a passing check from the last 48 hours; a fallback quote that has none is checked at answer time.
+The plan for the site lists the first config.READ_AHEAD_TIERS tiers (the site reads them again every
+config.READ_AHEAD_AGAIN_HOURS). Since 30 Nov 2026 (Noemi's decision, the 80/20 round) that is tier 0 alone: only the
+quotes answers show are read ahead, about 6,100 comments and 3,700 reads a day, and any other quote is checked as its
+answer is made; the plan run works out that tier only. Until then tiers 0 and 1, and from 25 Oct 2026 (the review
+docs/verify-bfs-2026-10-25.md, option (h)) tiers 2 and 3, the fallbacks a failed check brings in, one day in
+config.PLAN_FALLBACK_TIER_DAYS each (fallback_due; the plan's "fallback"; None since 30 Nov 2026). A shown quote still
+needs a passing check from the last 48 hours; a quote that has none is checked at answer time.
+
+Every other day (Claude's call, 30 Nov 2026; config.READ_AHEAD_PLAN_DAYS). The job starts every day at 4 am UK time, but
+it works the plan out only when the plan in the bucket is READ_AHEAD_PLAN_DAYS old (less half a day, for the clock
+changes), was written before the last deploy (CREDIBLE_RECS_DEPLOYED_AT, which deploy.sh sets), or isn't there
+(plan_due). On the day between (keep_plan_run) it works nothing out: it takes the site's reads of the last 48 hours into
+the verification record, as every run does, and writes the record and the plan again as they are, so the bucket's 2-day
+rule never removes them; the plan keeps its date and its links, without its checks through Bright Data (their words are
+kept 48 hours at most, and the site took them in when the plan came), and with the kept comments found edited listed
+afresh from the record, as a daily plan listed them. Its Bright Data step still runs every day, on the plan's own links:
+a check through Bright Data lasts 48 hours and is read again after config.PRECHECK_BRIGHT_DATA_FRESH_HOURS, which
+assumes a run a day, and its records are capped a run. The 48-hour rule holds however old the plan: it is kept where a
+quote is shown.
 
 How it is read (check_ahead): through the live site's own checker (engine.live_check.checker_from_env: the same pace,
 the same 48-hour cache; but a read waits for Reddit's next 10 minutes however long that is, config.
@@ -71,6 +86,10 @@ record again and drop out of the answers worked out here, as they do for a visit
 same two threads had failed at every run).
 
 Keeping a slimmed library verified (Noemi, 13 Oct 2026: "Keep only comments we use"; engine/slim.py, engine/verify.py).
+Since 30 Nov 2026 (Noemi's decision, the 80/20 round) there is no blanket re-read: config.LIBRARY_VERIFY_READS is 0, so
+no kept comment is read for its own sake, and none lapses for age (config.LIBRARY_VERIFY_AGE_LAPSE); a kept comment is
+read when an answer is about to show it, and one found edited is read again until a deploy keeps what it still says.
+What follows is how the budget works when it is above 0.
 After those reads, the comments the library's slimmed threads keep are verified one by one on the same embed page
 (verify_kept): first, what today's checks already say about them is recorded (the comments just read, the bundle's);
 then the kept comments verified longest ago are read, oldest first (a comment never verified counts from the day its
@@ -84,7 +103,7 @@ engine.verify.Ledger.lapsed; the review's option (i)). Since 25 Oct 2026 too the
 first, and when deadlines tie the comments answers use come first (_priority, USE_LEVELS: a comment backing a product an
 answer shows, then one backing a product ranked just behind, then the rest; option (b)); the plan report ends with a
 "projected lapses" line (projected_lapses): how many readable kept comments the day's budget leaves to pass their 30 days
-unread. Every read goes into the
+unread (only while kept comments can lapse for age, config.LIBRARY_VERIFY_AGE_LAPSE). Every read goes into the
 verification record (engine.verify.Ledger: when, and what it said; ids, dates and outcomes only, never any words): on
 this machine (.cache/verified.json) and, with a bucket, next to the bundle (live_check/verified.json). The library
 itself is never changed here: it is baked into the site's image, so `python -m engine.library apply-checks` applies the
@@ -94,12 +113,13 @@ record before each deploy (deploy/cloudrun/deploy.sh).
     python -m engine.precheck --plan [--minutes M] [--verify N] [--dry-run]
 
 --plan (the daily job on Google Cloud, with CREDIBLE_RECS_LIVE_CACHE_BUCKET): the plan for the site, read nothing on the
-embed page; --minutes is then when the Bright Data step starts nothing more (config.PRECHECK_PLAN_MINUTES), and --verify
-how many kept comments the plan asks the site to read (config.LIBRARY_VERIFY_READS).
+embed page, worked out every config.READ_AHEAD_PLAN_DAYS days and kept as it is on the days between (a dry run always
+works it out); --minutes is then when the Bright Data step starts nothing more (config.PRECHECK_PLAN_MINUTES), and
+--verify how many kept comments the plan asks the site to read (config.LIBRARY_VERIFY_READS, 0).
 
 --dry-run works out the comments and says how many would be read and how many are fresh, reading nothing on Reddit,
 and how many comments and threads would be read through Bright Data, and about how many records that would use.
-On Google Cloud a Cloud Run job runs it once a day (deploy/cloudrun/DEPLOY.md).
+On Google Cloud a Cloud Run job runs it once a day (deploy/cloudrun/DEPLOY.md), working the plan out every other day.
 
 The products read on demand (14 Oct 2026; engine/on_demand.py): with CREDIBLE_RECS_ON_DEMAND_BUCKET set, the command
 first takes the threads read on demand into its library folder, and checks ahead the answers about every product type
@@ -123,23 +143,25 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlparse
 
 from engine import memo, on_demand, pipeline
 from engine.answer import Answer, ShownQuote, quotes_to_check
 from engine.config import (BRIGHT_DATA_BATCH_THREADS, LIBRARY_UNREADABLE_LAPSE_DAYS, LIBRARY_VERIFY_AGAIN_DAYS,
-                           LIBRARY_VERIFY_DAYS, LIBRARY_VERIFY_READS, LIBRARY_VERIFY_RETRY_DAYS, PICKS_SHOWN,
+                           LIBRARY_VERIFY_AGE_LAPSE, LIBRARY_VERIFY_DAYS, LIBRARY_VERIFY_READS,
+                           LIBRARY_VERIFY_RETRY_DAYS, PICKS_SHOWN,
                            PLAN_ANSWERS_KEPT_TYPES, PLAN_FALLBACK_TIER_DAYS, PRECHECK_BRIGHT_DATA_FRESH_HOURS,
                            PRECHECK_BRIGHT_DATA_GONE_DAYS, PRECHECK_BRIGHT_DATA_MAX_THREADS,
                            PRECHECK_BRIGHT_DATA_SKIP_DAYS, PRECHECK_BRIGHT_DATA_RECORDS, PRECHECK_FRESH_HOURS,
                            PRECHECK_MAX_READS, PRECHECK_MAX_RUN_MINUTES, PRECHECK_MAX_WAIT_SECONDS,
                            PRECHECK_FIRST_REQUESTS, PRECHECK_MODEL_TYPES, PRECHECK_PLAN_MINUTES,
                            PRECHECK_STOP_AFTER_UNKNOWN,
-                           READ_AHEAD_AGAIN_HOURS)
+                           READ_AHEAD_AGAIN_HOURS, READ_AHEAD_PLAN_DAYS, READ_AHEAD_TIERS)
 from engine.library import DEFAULT_LIBRARY_DIR
 from engine.live_check import LiveResult, checker_from_env
 from engine.parse_reddit import REPO_ROOT, parse_thread_url
 from engine.query import PRODUCT_TYPES
-from engine.read_ahead import PLAN_NAME, plan_bytes
+from engine.read_ahead import PLAN_NAME, Plan, plan_bytes, read_plan
 from engine.verify import FAILED, LEDGER_NAME, KeptComment, Ledger, kept_comments, outcome, record_saved_checks
 
 QUESTIONS_FILE = REPO_ROOT / "eval" / "blind_test" / "questions.json"  # the search page's example requests
@@ -167,7 +189,8 @@ class Candidate:
     request: int
     place: int
     # A comment of a blind-test, demo or interviewee request's answer (first_requests; 19 Oct 2026, round 3): shown or
-    # next in line (tiers 0 and 1), it is read before every other request's, so their live answers find it checked.
+    # next in line (tiers 0 and 1; since 30 Nov 2026 the plan lists the shown ones only), it is read before every other
+    # request's, so their live answers find it checked.
     first: bool = False
 
     @property
@@ -219,14 +242,16 @@ class _Found:
 USE_LEVELS = ("an answer's own quote", "a credible mention of a product an answer shows",
               "another mention of a product an answer shows, or of one ranked just behind", "none")
 USE_NONE = len(USE_LEVELS) - 1
-FALLBACK_FIRST_TIER = 2  # tiers 2 (behind the picks) and 3 (next after those) are the answers' last two
 JUST_BEHIND = 3  # the products ranked this far behind the picks count as "just behind" (as many as a fourth to sixth place)
 
 
 def fallback_due(comment_id: str, day: date) -> bool:
-    """Whether the daily plan lists this comment of the answers' last two tiers on `day`: one day in
+    """Whether the plan lists this comment of the tiers behind config.READ_AHEAD_TIERS on `day`: one day in
     PLAN_FALLBACK_TIER_DAYS, a fixed day of the cycle for each comment (a checksum of its id: Python's own hash changes
-    with every run), so it is read about every PLAN_FALLBACK_TIER_DAYS days and the load is the same each day."""
+    with every run), so it is read about every PLAN_FALLBACK_TIER_DAYS days and the load is the same each day. Never
+    since 30 Nov 2026 (PLAN_FALLBACK_TIER_DAYS None: read ahead only the quotes answers show)."""
+    if not PLAN_FALLBACK_TIER_DAYS:
+        return False
     slot = zlib.crc32(comment_id.encode("utf-8")) % PLAN_FALLBACK_TIER_DAYS
     return (day.toordinal() - slot) % PLAN_FALLBACK_TIER_DAYS == 0
 
@@ -365,8 +390,11 @@ def comments_to_check(requests: list[str], library_dir: Path = DEFAULT_LIBRARY_D
     return _work_out(requests, library_dir, checker, profiles).candidates
 
 
-def _work_out(requests: list[str], library_dir: Path, checker, profiles, unverifiable=frozenset()) -> _Found:
-    """The comments of every request's answer, and those next in line (comments_to_check). What answers work out is
+def _work_out(requests: list[str], library_dir: Path, checker, profiles, unverifiable=frozenset(),
+              tiers: int = len(TIERS)) -> _Found:
+    """The comments of every request's answer, and those next in line (comments_to_check), in the first `tiers` tiers
+    (all four unless said: the plan since 30 Nov 2026 works out the shown tier alone, READ_AHEAD_TIERS, about a quarter
+    less time, and its list is the same as the first tier of the four, its order too). What answers work out is
     forgotten once they have asked about more than PLAN_ANSWERS_KEPT_TYPES product types since it last was (engine.memo.
     TypeWindow, 15 Oct 2026: kept for every type, it had made the plan job's memory grow with the types, 2.25 GB for 486
     requests over ~1,950 threads): the library stays read, and the answers are the same.
@@ -407,7 +435,7 @@ def _work_out(requests: list[str], library_dir: Path, checker, profiles, unverif
             arguments = next(args for args, answer in reversed(written) if answer is result.answer)
             for comment_id, level in used_comments(arguments["ranking"]).items():
                 found.use[comment_id] = min(found.use.get(comment_id, USE_NONE), level)
-            for tier, answers in enumerate(_written_again(arguments, result.answer, write_answer)):
+            for tier, answers in enumerate(_written_again(arguments, result.answer, write_answer, tiers)):
                 every += [Candidate(quote.url, quote.comment_id, (quote.text,), tier, section, number, place,
                                     request.strip() in first_ones)
                           for answer in answers for place, (section, quote) in enumerate(shown_quotes(answer))]
@@ -416,13 +444,18 @@ def _work_out(requests: list[str], library_dir: Path, checker, profiles, unverif
     return found
 
 
-def _written_again(arguments: dict, answer: Answer, write_answer) -> list[list[Answer]]:
+def _written_again(arguments: dict, answer: Answer, write_answer, tiers: int = len(TIERS)) -> list[list[Answer]]:
     """The answer, then written again as it would be if checks failed, by tier: [the answer], [the answer without each
     comment it shows, one at a time: each place's next in line], [the answer with its picks set aside: the products
-    ranked behind them], [the answer without every comment of the first two: the next in line after those]."""
+    ranked behind them], [the answer without every comment of the first two: the next in line after those]. Only the
+    first `tiers` (the plan since 30 Nov 2026: [the answer] alone, written once)."""
+    if tiers <= 1:
+        return [[answer]]
     bodies = arguments["bodies"]
     shown = _comment_ids(answer)
     one_less = [write_answer(**{**arguments, "bodies": _without(bodies, {cid})}) for cid in sorted(shown)]
+    if tiers == 2:
+        return [[answer], one_less]
     picks = {pick.product_key for pick in answer.picks[:PICKS_SHOWN]}
     ranking = arguments["ranking"]
     set_aside = dataclasses.replace(ranking, products=[
@@ -548,6 +581,9 @@ class BrightDataReading:
     skipped: int = 0  # threads left: Bright Data couldn't read them in the last PRECHECK_BRIGHT_DATA_SKIP_DAYS
     skipped_gone: int = 0  # threads left: Bright Data found their post gone (BrightDataMemory)
     batch_problem: str | None = None  # why the batch couldn't be read (its status and error), when it couldn't
+    # The day between plans (since 30 Nov 2026, keep_plan_run): checks kept for links whose quotes the run doesn't hold;
+    # each quote is checked against the comment's text as its answer is made.
+    kept: int = 0
 
 
 @dataclass(frozen=True)
@@ -586,6 +622,7 @@ class BrightDataMemory:
     def __init__(self, entries: dict[str, Trouble] | None = None):
         self.entries: dict[str, Trouble] = dict(entries or {})
         self.held = bool(self.entries)  # it held entries when it was read: written again even if they all went
+        self.unread = False  # the bucket's couldn't be read: then this one is never written over it (30 Nov 2026)
 
     def lasts(self, trouble: Trouble) -> timedelta:
         return timedelta(days=PRECHECK_BRIGHT_DATA_GONE_DAYS if trouble.gone else PRECHECK_BRIGHT_DATA_SKIP_DAYS)
@@ -650,10 +687,17 @@ def _brief(text) -> str | None:
 
 
 def load_bright_data_memory(checker) -> BrightDataMemory:
-    """The memory from the bucket (the daily job), else from beside this machine's checks (.cache/)."""
+    """The memory from the bucket (the daily job), else from beside this machine's checks (.cache/). Since 30 Nov 2026
+    (the review of the 80/20 round, as read_record does for the verification record) "there is none yet" is told apart
+    from "the bucket couldn't give it" (a failed call, a timeout, no access token): then the run starts with an empty
+    memory and never writes it back (save_bright_data_memory), so the threads the bucket's remembers stay left alone."""
     bucket = getattr(checker, "bucket", None)
     if bucket is not None:
-        return BrightDataMemory.loads(bucket.get(BRIGHT_DATA_MEMORY_NAME))
+        answered, generation = bucket.lookup(BRIGHT_DATA_MEMORY_NAME)
+        data = bucket.get(BRIGHT_DATA_MEMORY_NAME, generation) if answered and generation is not None else None
+        memory = BrightDataMemory.loads(data)
+        memory.unread = not answered or (generation is not None and data is None)
+        return memory
     try:
         return BrightDataMemory.loads((Path(checker.cache_dir).parent / BRIGHT_DATA_MEMORY_NAME).read_bytes())
     except OSError:
@@ -662,12 +706,17 @@ def load_bright_data_memory(checker) -> BrightDataMemory:
 
 def save_bright_data_memory(checker, memory: BrightDataMemory, now: datetime) -> None:
     """The memory written back, its entries over their days left out: to the bucket every run that has any (so the
-    bucket's 2-day rule never removes it while the job runs), else beside this machine's checks."""
+    bucket's 2-day rule never removes it while the job runs), else beside this machine's checks. Never to the bucket
+    when the bucket's couldn't be read (load_bright_data_memory)."""
     memory.prune(now)
     if not memory.entries and not memory.held:
         return
     bucket = getattr(checker, "bucket", None)
     if bucket is not None:
+        if memory.unread:
+            print("Bright Data's memory couldn't be read from the bucket, so it isn't written back this run: the "
+                  "bucket's stays as it was.")
+            return
         bucket.put(BRIGHT_DATA_MEMORY_NAME, memory.dumps(now))
     else:
         local = Path(checker.cache_dir).parent / BRIGHT_DATA_MEMORY_NAME
@@ -778,6 +827,9 @@ def verify_through_bright_data(candidates: list[Candidate], checker, client_fact
                 reading.absent += 1  # Bright Data returns top-level comments and direct replies only: not deleted
                 continue
             checker.keep_check(candidate.url, comment.body, thread.collected_at, "bright_data")
+            if not candidate.quotes:  # a link alone (the day between): its quotes are checked against it when shown
+                reading.kept += 1
+                continue
             outcomes = [checker.saved_check(candidate.url, quote) for quote in candidate.quotes]
             status = next((o.status for o in outcomes if not o.show), "passing")  # "gone" or "changed" when not
             setattr(reading, status, getattr(reading, status) + 1)
@@ -812,9 +864,11 @@ def bright_data_report(reading: BrightDataReading) -> str:
         return (f"Bright Data (dry run): {head}; would read {_n(reading.read, 'thread')}, about "
                 f"{_n(reading.records, 'record')} (at most {PRECHECK_BRIGHT_DATA_RECORDS} a run); "
                 f"{reading.not_reached} left for this run's budget.")
-    line = (f"Bright Data: {head}; {_n(reading.read, 'thread')} read ({_n(reading.records, 'record')}): "
-            f"{reading.passing} passing, {reading.gone} gone, {reading.changed} changed, {reading.absent} not in its "
-            f"answer (still unverified); {reading.not_reached} left for this run's budget"
+    found = (f"{_n(reading.kept, 'check')} kept (each quote is checked against it as its answer is made)"
+             if reading.kept and not (reading.passing or reading.gone or reading.changed)
+             else f"{reading.passing} passing, {reading.gone} gone, {reading.changed} changed")
+    line = (f"Bright Data: {head}; {_n(reading.read, 'thread')} read ({_n(reading.records, 'record')}): {found}, "
+            f"{reading.absent} not in its answer (still unverified); {reading.not_reached} left for this run's budget"
             + (f"; {reading.failed} couldn't be read" if reading.failed else "") + ".")
     if reading.batch_problem:
         line += f"\nThe batch couldn't be read ({reading.batch_problem}): each thread was asked on its own."
@@ -1101,37 +1155,111 @@ def _last_verified(comment: KeptComment, ledger: Ledger) -> datetime | None:
 
 
 def _after_the_run(kept: list[KeptComment], ledger: Ledger, now: datetime, reading: VerifyReading) -> None:
-    """How verified the kept comments are once the run is over: never verified, the oldest, and those about to go."""
+    """How verified the kept comments are once the run is over: never verified, the oldest, and those about to go (none
+    since 30 Nov 2026: no kept comment goes for age, config.LIBRARY_VERIFY_AGE_LAPSE)."""
     ages = []
     for comment in kept:
         last = _last_verified(comment, ledger)
         reading.never_verified += last is None
         days = (now.date() - (last or comment.collected_at).date()).days
         ages.append(days)
-        reading.expiring += LIBRARY_VERIFY_DAYS - 7 < days <= LIBRARY_VERIFY_DAYS
+        reading.expiring += LIBRARY_VERIFY_AGE_LAPSE and LIBRARY_VERIFY_DAYS - 7 < days <= LIBRARY_VERIFY_DAYS
     reading.oldest_days = max(ages) if ages else None
+
+
+@dataclass
+class Record:
+    """The verification record as a run read it (read_record): this machine's, beside its checks, with the bucket's
+    taken in."""
+
+    ledger: Ledger
+    local: Path  # this machine's copy
+    generation: str | None = None  # the version of the bucket's record it was read at (None: there was none)
+    read: bool = True  # whether the bucket's record could be read: when it couldn't, none is written back
+    written: bool | None = None  # whether the bucket's was written back (None: not tried)
+
+
+RECORD_WRITE_TRIES = 3  # a record another run saved first is taken in and written again, this many times at most
+
+
+def read_record(checker) -> Record:
+    """The verification record: this machine's, beside its checks, with the bucket's taken in. Since 30 Nov 2026 (the
+    review of the 80/20 round) "there is none yet" (the bucket says so) is told apart from "it couldn't be read" (a
+    failed call, a timeout, no access token: Bucket.lookup, then that version read). A record that couldn't be read is
+    never written back (write_record): the job's disk starts empty, so the run would write over the bucket's every read
+    it holds (a page unreadable once, a week before its second time, say), and with no blanket re-read of kept comments
+    nothing would read them again. The site's reads stay in its bundle 48 hours, so the next run takes them in."""
+    local = Path(checker.cache_dir).parent / LEDGER_NAME
+    ledger = Ledger.load(local)
+    bucket = getattr(checker, "bucket", None)
+    if bucket is None:
+        return Record(ledger, local)
+    answered, generation = bucket.lookup(LEDGER_NAME)
+    if not answered:
+        return Record(ledger, local, read=False)
+    if generation is not None:
+        data = bucket.get(LEDGER_NAME, generation)
+        if data is None:
+            return Record(ledger, local, generation, read=False)
+        ledger.merge(Ledger.loads(data))
+    return Record(ledger, local, generation)
+
+
+def write_record(checker, record: Record, kept: list[KeptComment], now: datetime) -> Record:
+    """The record written back, the comments no longer kept left out: beside this machine's checks, and to the bucket
+    over the version it was read at only (Bucket.put_if). When another run saved it since (a run by hand, say), that
+    one is read and taken in, and the whole written again, RECORD_WRITE_TRIES times at most; nothing is ever written
+    over a record this run hasn't read. Not to the bucket when its record couldn't be read (read_record)."""
+    keep = {comment.comment_id for comment in kept}
+    record.ledger.keep_only(keep)
+    record.ledger.save(record.local, now)
+    bucket = getattr(checker, "bucket", None)
+    if bucket is None or not record.read:
+        return record
+    record.written = False
+    for _ in range(RECORD_WRITE_TRIES):
+        saved = bucket.put_if(LEDGER_NAME, record.ledger.dumps(now), record.generation)
+        if saved is None:
+            return record
+        if saved != type(bucket).CHANGED:
+            record.generation, record.written = saved, True
+            return record
+        newer = read_record(checker)  # another run's record: taken in, then written again over its version
+        if not newer.read:
+            return record
+        record.ledger.merge(newer.ledger)
+        record.ledger.keep_only(keep)
+        record.generation = newer.generation
+    return record
+
+
+def record_note(record: Record) -> str | None:
+    """A line when the record wasn't written back to the bucket; None when it was (or there is no bucket)."""
+    if not record.read:
+        return ("The verification record couldn't be read from the bucket, so it isn't written back this run: the "
+                "bucket's stays as it was, and the site's reads, kept in its bundle 48 hours, go into it next run.")
+    if record.written is False:
+        return ("The verification record couldn't be written to the bucket this run: the bucket's stays as it was, and "
+                "the site's reads, kept in its bundle 48 hours, go into it at the next run.")
+    return None
 
 
 def verify_step(library_dir: Path, checker, dry_run: bool, limit: int = LIBRARY_VERIFY_READS,
                 now: datetime | None = None, until: datetime | None = None) -> VerifyReading:
-    """The run's second part: the verification record read (this machine's, next to the checks, and the bucket's),
-    the kept comments verified (verify_kept), and the record written back (not on a dry run). Nothing is read or
-    written, the bucket not even asked, when the library has no slimmed thread."""
+    """The run's second part: the verification record read (this machine's, next to the checks, and the bucket's:
+    read_record), the kept comments verified (verify_kept), and the record written back (not on a dry run, and never
+    over a record that couldn't be read: write_record). Nothing is read or written, the bucket not even asked, when the
+    library has no slimmed thread."""
     now = now or datetime.now(UTC)
     kept = kept_comments(library_dir)
     if not kept:
         return VerifyReading(dry_run=dry_run)
-    local = Path(checker.cache_dir).parent / LEDGER_NAME
-    ledger = Ledger.load(local)
-    bucket = getattr(checker, "bucket", None)
-    if bucket is not None:
-        ledger.merge(Ledger.loads(bucket.get(LEDGER_NAME)))
-    reading = verify_kept(library_dir, checker, ledger, limit, now, dry_run, kept, until=until)
+    record = read_record(checker)
+    reading = verify_kept(library_dir, checker, record.ledger, limit, now, dry_run, kept, until=until)
     if not dry_run:
-        ledger.keep_only({comment.comment_id for comment in kept})
-        ledger.save(local, now)
-        if bucket is not None:
-            bucket.put(LEDGER_NAME, ledger.dumps(now))
+        note = record_note(write_record(checker, record, kept, now))
+        if note:
+            print(note)
     return reading
 
 
@@ -1143,20 +1271,31 @@ def verify_report(reading: VerifyReading) -> str:
         done = (f"read {reading.read:,} now ({reading.passing:,} passing, {reading.deleted + reading.removed:,} "
                 f"deleted, {reading.changed:,} edited, {reading.unreadable:,} unreadable, {reading.unknown:,} couldn't "
                 "be read now)")
-    lines = [f"Kept comments of slimmed threads: {reading.kept:,} kept comments, each to be verified on Reddit within "
-             f"{LIBRARY_VERIFY_DAYS} days. From today's checks: {reading.recorded:,}; due: {reading.due:,}; {done}; "
-             f"left for the next runs: {reading.not_reached:,}.",
+    lines = [f"Kept comments of slimmed threads: {reading.kept:,} kept comments, {_kept_for()}. "
+             f"From today's checks: {reading.recorded:,}; not verified within {LIBRARY_VERIFY_AGAIN_DAYS} days: "
+             f"{reading.due:,}; {done}; left for the next runs: {reading.not_reached:,}.",
              f"Found deleted or removed before (the next deploy drops them): {reading.gone_already:,}; unreadable "
              f"twice, at least {LIBRARY_UNREADABLE_LAPSE_DAYS} days apart (they drop too): {reading.lapsed:,}; "
              f"unreadable once, tried again after {LIBRARY_VERIFY_RETRY_DAYS} days: {reading.waiting_retry:,}. After "
-             f"this run: "
-             f"{reading.never_verified:,} never verified, the oldest verified {reading.oldest_days} days ago, "
-             f"{reading.expiring:,} due to go within a week unless read."]
+             f"this run: {reading.never_verified:,} never verified, the oldest verified {reading.oldest_days} days ago"
+             f"{_going(reading.expiring)}."]
     if reading.stopped:
         lines.append(f"Stopped early: {PRECHECK_STOP_AFTER_UNKNOWN} pages in a row couldn't be read.")
     if reading.out_of_time:
         lines.append("Stopped at the run's minutes: the rest wait for the next run.")
     return "\n".join(lines)
+
+
+def _kept_for() -> str:
+    """What keeps a kept comment, in the reports' words: since 30 Nov 2026 none goes for age (Noemi's decision)."""
+    if LIBRARY_VERIFY_AGE_LAPSE:
+        return f"each to be verified on Reddit within {LIBRARY_VERIFY_DAYS} days"
+    return "none lapses for age (each is read when an answer is about to show it)"
+
+
+def _going(expiring: int) -> str:
+    """The kept comments about to go for age, when they can (config.LIBRARY_VERIFY_AGE_LAPSE)."""
+    return f", {expiring:,} due to go within a week unless read" if LIBRARY_VERIFY_AGE_LAPSE else ""
 
 
 # --- The report and the command ---
@@ -1264,13 +1403,14 @@ def plan_run(requests: list[str], library_dir: Path, checker, profiles, dry_run:
              minutes: float | None = None, verify_limit: int = LIBRARY_VERIFY_READS, bright_data=_bright_data_client,
              bright_data_records: int = PRECHECK_BRIGHT_DATA_RECORDS,
              bright_data_threads: int = PRECHECK_BRIGHT_DATA_MAX_THREADS) -> int:
-    """The daily job since 14 Oct 2026: it works out what the site reads ahead, and reads nothing on the embed page
-    itself (see engine/read_ahead.py). With the bucket only (`checker`'s): it starts from the bundle the site shares,
-    takes into the verification record what each read of the last 48 hours said about a kept comment (a page with no
-    comment included), works out the comments answers would show, chooses the kept comments due (verify_limit, less the
-    answers' own), and writes the record and the plan; then it verifies through Bright Data the comments the embed page
-    can't show, starting nothing `minutes` after it started, and writes the plan again with those checks. A dry run
-    writes nothing. 2 without a bucket."""
+    """The daily job since 14 Oct 2026 (every other day since 30 Nov 2026: main, plan_due): it works out what the site
+    reads ahead, and reads nothing on the embed page itself (see engine/read_ahead.py). With the bucket only
+    (`checker`'s): it starts from the bundle the site shares, takes into the verification record what each read of the
+    last 48 hours said about a kept comment (a page with no comment included), works out the comments answers would show
+    (the first READ_AHEAD_TIERS tiers, all four when PLAN_FALLBACK_TIER_DAYS is set), chooses the kept comments due
+    (verify_limit, less the answers' own; none since 30 Nov 2026) and those found edited, and writes the record and the
+    plan; then it verifies through Bright Data the comments the embed page can't show, starting nothing `minutes` after
+    it started, and writes the plan again with those checks. A dry run writes nothing. 2 without a bucket."""
     bucket = getattr(checker, "bucket", None)
     if bucket is None:
         print("The plan is for the site, through the live checks' bucket: set CREDIBLE_RECS_LIVE_CACHE_BUCKET.",
@@ -1280,34 +1420,37 @@ def plan_run(requests: list[str], library_dir: Path, checker, profiles, dry_run:
     now = checker.now()
     loaded = checker.load_bundle()
     kept = kept_comments(library_dir)
-    local = Path(checker.cache_dir).parent / LEDGER_NAME
-    ledger = Ledger()
-    if kept:
-        ledger = Ledger.load(local)
-        ledger.merge(Ledger.loads(bucket.get(LEDGER_NAME)))
+    record = read_record(checker) if kept else None  # never written over when it couldn't be read (30 Nov 2026)
+    ledger = record.ledger if record is not None else Ledger()
     recorded = record_saved_checks(library_dir, checker, ledger, kept) if kept else 0
     memory = load_bright_data_memory(checker)  # what Bright Data couldn't read lately (each run's disk starts empty)
     # A comment unreadable twice a week apart lapses at the next deploy (25 Oct 2026): answers drop it now, as they will
     # then, and what shows instead is read ahead.
-    found = _work_out(requests, library_dir, checker, profiles, memory.unverifiable(now) | ledger.lapsed_ids())
+    found = _work_out(requests, library_dir, checker, profiles, memory.unverifiable(now) | ledger.lapsed_ids(),
+                      tiers=len(TIERS) if PLAN_FALLBACK_TIER_DAYS else READ_AHEAD_TIERS)
     answers_own = {c.comment_id for c in found.candidates}
     due = due_for_verification(kept, ledger, now, verify_limit, exclude=answers_own, use=found.use)
-    # The first two tiers are read every READ_AHEAD_AGAIN_HOURS; the last two (the fallbacks) one day in
-    # PLAN_FALLBACK_TIER_DAYS each (25 Oct 2026), so only those whose day it is are listed.
-    answers = [c.url for c in found.candidates if c.tier < FALLBACK_FIRST_TIER]
+    # The first READ_AHEAD_TIERS tiers are read every READ_AHEAD_AGAIN_HOURS: since 30 Nov 2026 (Noemi's decision) the
+    # quotes answers show alone, and any other quote is checked as its answer is made. With PLAN_FALLBACK_TIER_DAYS set
+    # (25 Oct to 30 Nov 2026) the tiers behind them were listed one day in that many each.
+    answers = [c.url for c in found.candidates if c.tier < READ_AHEAD_TIERS]
+    # Each one's rank, for the day between's Bright Data step (30 Nov 2026, the review: Plan.ranks).
+    ranks = [(c.tier, c.section, c.first) for c in found.candidates if c.tier < READ_AHEAD_TIERS]
     fallback = [c.url for c in found.candidates
-                if c.tier >= FALLBACK_FIRST_TIER and fallback_due(c.comment_id, now.date())]
+                if c.tier >= READ_AHEAD_TIERS and fallback_due(c.comment_id, now.date())]
     verify = [c.url for c in due.chosen]
     edited = [c.url for c in due.edited]  # read again like answers' comments until a deploy applies them (15 Oct 2026)
-    projection = projected_lapses(kept, ledger, now, verify_limit, exclude=answers_own, use=found.use) if kept else None
+    # What the day's budget leaves to lapse for age: nothing can since 30 Nov 2026 (LIBRARY_VERIFY_AGE_LAPSE).
+    projection = (projected_lapses(kept, ledger, now, verify_limit, exclude=answers_own, use=found.use)
+                  if kept and LIBRARY_VERIFY_AGE_LAPSE else None)
     written = None
     if not dry_run:
-        if kept:
-            ledger.keep_only({comment.comment_id for comment in kept})
-            ledger.save(local, now)
-            bucket.put(LEDGER_NAME, ledger.dumps(now))
+        if record is not None:
+            note = record_note(write_record(checker, record, kept, now))
+            if note:
+                print(note)
         written = bucket.put(PLAN_NAME, plan_bytes(answers, verify, checker.checks_made("bright_data"), now, edited,
-                                                   fallback))
+                                                   fallback, ranks))
         # On-demand reading's backfill (6 Nov 2026): the thin answers listed in its queue, and one queued when it is due
         # (engine.on_demand.precheck_backfill; nothing without its bucket). The site's keep-warm ping starts the job.
         queued = on_demand.precheck_backfill(os.environ, found.thin, now)
@@ -1327,7 +1470,8 @@ def plan_run(requests: list[str], library_dir: Path, checker, profiles, dry_run:
         remember()  # every run: so the bucket's 2-day rule never removes it while the job runs daily
     print(bright_data_report(through))
     if not dry_run and through.read:
-        bucket.put(PLAN_NAME, plan_bytes(answers, verify, checker.checks_made("bright_data"), now, edited, fallback))
+        bucket.put(PLAN_NAME, plan_bytes(answers, verify, checker.checks_made("bright_data"), now, edited, fallback,
+                                         ranks))
     if bucket.problems:
         print(f"The bucket failed {bucket.problems} time(s) (said above).")
     return 0
@@ -1336,29 +1480,36 @@ def plan_run(requests: list[str], library_dir: Path, checker, profiles, dry_run:
 def plan_report(found: _Found, requests: int, kept: list[KeptComment], due: Due, loaded: int, recorded: int,
                 after: VerifyReading, seconds: float, dry_run: bool, written: bool | None, listed: int = 0,
                 projection: Projection | None = None, verify_limit: int = LIBRARY_VERIFY_READS) -> str:
-    """The plan in a few lines: counts and times only, never a comment's words. `listed`: the answers' last two tiers'
-    comments the plan lists today (fallback_due); `projection`: what the day's budget leaves to lapse."""
+    """The plan in a few lines: counts and times only, never a comment's words. `listed`: the comments of the tiers
+    behind READ_AHEAD_TIERS the plan lists today (fallback_due; none since 30 Nov 2026); `projection`: what the day's
+    budget leaves to lapse for age (None since 30 Nov 2026: none can)."""
     by_tier = [sum(1 for c in found.candidates if c.tier == tier) for tier in range(len(TIERS))]
-    tiers = ", ".join(f"{n:,} {words}" for n, words in zip(by_tier, TIERS))
+    ahead = sum(by_tier[:READ_AHEAD_TIERS])
+    next_in_line = f" and {ahead - by_tier[0]:,} next in line" if READ_AHEAD_TIERS > 1 else ""
     failures = f", {found.failed} failed (named above)" if found.failed else ""
     head = "Plan for the site (dry run)" if dry_run else "Plan for the site"
-    lines = [f"{head}: {len(found.candidates):,} answers' comments ({tiers}) from {requests} requests "
-             f"({found.answered} answered{failures}), worked out in {_duration(seconds)}; then {len(due.chosen):,} kept "
-             f"comments to verify, of {due.due:,} due."]
-    fallbacks = sum(1 for c in found.candidates if c.tier >= FALLBACK_FIRST_TIER)
-    lines.append(f"The last two tiers ({fallbacks:,} comments) are read every {PLAN_FALLBACK_TIER_DAYS} days, not every "
-                 f"{READ_AHEAD_AGAIN_HOURS} hours: {listed:,} listed today, each read every {PLAN_FALLBACK_TIER_DAYS} "
-                 "days.")
+    to_verify = (f"; then {len(due.chosen):,} kept comments to verify, of {due.due:,} not verified within "
+                 f"{LIBRARY_VERIFY_AGAIN_DAYS} days" if verify_limit else "; no kept comment read for its own sake")
+    lines = [f"{head}: {by_tier[0]:,} comments answers show{next_in_line}, from {requests} requests ({found.answered} "
+             f"answered{failures}), worked out in {_duration(seconds)}{to_verify}. The site reads each again every "
+             f"{READ_AHEAD_AGAIN_HOURS} hours, about {round(ahead * 24 / READ_AHEAD_AGAIN_HOURS):,} reads a day."]
+    if PLAN_FALLBACK_TIER_DAYS:
+        behind = ", ".join(f"{n:,} {words}" for n, words in zip(by_tier[READ_AHEAD_TIERS:], TIERS[READ_AHEAD_TIERS:]))
+        lines.append(f"The tiers behind them ({sum(by_tier[READ_AHEAD_TIERS:]):,} comments: {behind}) are read every "
+                     f"{PLAN_FALLBACK_TIER_DAYS} days, not every {READ_AHEAD_AGAIN_HOURS} hours: {listed:,} listed "
+                     f"today, each read every {PLAN_FALLBACK_TIER_DAYS} days.")
+    else:
+        lines.append("Quotes in line behind them are not read ahead: they are checked as their answer is made, when "
+                     "one of these fails its check.")
     if kept:
-        lines.append(f"Kept comments of slimmed threads: {len(kept):,}, each to be verified on Reddit within "
-                     f"{LIBRARY_VERIFY_DAYS} days. The site's reads of the last 48 hours: {loaded:,} taken from the "
-                     f"bucket's bundle, {recorded:,} of kept comments recorded. Found deleted or removed before (the "
-                     f"next deploy drops them): {due.gone_already:,}; found edited (read again until the next deploy "
-                     f"keeps what still verifies): {len(due.edited):,}; unreadable once, tried again after "
-                     f"{LIBRARY_VERIFY_RETRY_DAYS} days: {due.waiting_retry:,}; unreadable twice, at least "
-                     f"{LIBRARY_UNREADABLE_LAPSE_DAYS} days apart (the next deploy drops them): {due.lapsed:,}. Now "
-                     f"{after.never_verified:,} never verified, the oldest verified {after.oldest_days} days ago, "
-                     f"{after.expiring:,} due to go within a week unless read.")
+        lines.append(f"Kept comments of slimmed threads: {len(kept):,}, {_kept_for()}. The site's reads of the last 48 "
+                     f"hours: {loaded:,} taken from the bucket's bundle, {recorded:,} of kept comments recorded. "
+                     f"Found deleted or removed before (the next deploy drops them): {due.gone_already:,}; found "
+                     f"edited (read again until the next deploy keeps what still verifies): {len(due.edited):,}; "
+                     f"unreadable once in the last {LIBRARY_VERIFY_RETRY_DAYS} days: {due.waiting_retry:,}; "
+                     f"unreadable twice, at least {LIBRARY_UNREADABLE_LAPSE_DAYS} days apart (the next deploy drops "
+                     f"them): {due.lapsed:,}. Now {after.never_verified:,} never verified, the oldest verified "
+                     f"{after.oldest_days} days ago{_going(after.expiring)}.")
     if projection is not None:
         lines.append(projection_report(projection, verify_limit))
     if dry_run:
@@ -1366,6 +1517,116 @@ def plan_report(found: _Found, requests: int, kept: list[KeptComment], due: Due,
     elif not written:
         lines.append("The plan couldn't be written: the site reads yesterday's until the next run.")
     return "\n".join(lines)
+
+
+# --- Every other day (30 Nov 2026, Claude's call; config.READ_AHEAD_PLAN_DAYS) ---
+
+DEPLOYED_AT_VAR = "CREDIBLE_RECS_DEPLOYED_AT"  # when deploy.sh last deployed, in UTC: set on the job
+
+
+def deployed_at(environ=os.environ) -> datetime | None:
+    """When the site and the job were last deployed, from the job's setting (deploy.sh writes it, in UTC); None when it
+    isn't set or can't be read."""
+    value = environ.get(DEPLOYED_AT_VAR, "").strip()
+    try:
+        at = datetime.fromisoformat(value.replace("Z", "+00:00")) if value else None
+    except ValueError:
+        return None
+    return at if at is None or at.tzinfo else at.replace(tzinfo=UTC)
+
+
+def plan_due(plan: Plan | None, now: datetime, deployed_at: datetime | None = None,
+             verify_limit: int = LIBRARY_VERIFY_READS) -> bool:
+    """Whether the job works the plan out today: when there is none in the bucket (or none it can read), when the one
+    there was written before the last deploy (the library or the code changed), or when it is READ_AHEAD_PLAN_DAYS days
+    old less half a day (the job starts at 4 am UK time, so a day is 23 to 25 hours across the clock changes and two
+    days 47 to 49). The quotes it lists are read again every READ_AHEAD_AGAIN_HOURS however old it is. Every day, as
+    before 30 Nov 2026, while the plan holds a list that is per day (the review of the 80/20 round): kept comments to
+    verify (`verify_limit`, a trickle; none since 30 Nov 2026), which the site reads once each, or the fallback tiers'
+    comments of the day (PLAN_FALLBACK_TIER_DAYS; off since 30 Nov 2026). A day between would only list them again."""
+    if plan is None or verify_limit > 0 or PLAN_FALLBACK_TIER_DAYS:
+        return True
+    written = plan.written_at if plan.written_at.tzinfo else plan.written_at.replace(tzinfo=UTC)
+    if deployed_at is not None and written < deployed_at:
+        return True
+    return now - written >= timedelta(days=READ_AHEAD_PLAN_DAYS) - timedelta(hours=12)
+
+
+def keep_plan_run(library_dir: Path, checker, plan: Plan, minutes: float | None = None,
+                  bright_data=_bright_data_client, bright_data_records: int = PRECHECK_BRIGHT_DATA_RECORDS,
+                  bright_data_threads: int = PRECHECK_BRIGHT_DATA_MAX_THREADS) -> int:
+    """The day between (since 30 Nov 2026): nothing worked out. It takes into the verification record what each of the
+    site's reads of the last 48 hours said about a kept comment, as every run does, and writes the record and the plan
+    back to the bucket as they are, so its 2-day rule never removes them: the plan keeps its date and its links, without
+    its checks through Bright Data (their words are kept 48 hours at most, and the site took them in when the plan
+    came), and with the kept comments found edited listed afresh from the record (a daily plan's list), so one the site
+    found edited since is read again from today, not the next plan day, when its read may have run out. Then the Bright
+    Data step runs as on any day, since its checks assume a run a day (a check lasts 48 hours and is read again after
+    PRECHECK_BRIGHT_DATA_FRESH_HOURS) and its records are capped a run: on the plan's own links, in the plan day's order
+    (Plan.ranks, since the branch's review of 30 Nov 2026: a pick's own quotes first, then the cheapest threads for the
+    comments they verify, then the plan's order), starting nothing `minutes` after the run started; Bright Data's
+    memory is written back, and the plan again with the step's checks and its ranks. On-demand reading's list of thin
+    answers (backfill, on_demand.precheck_backfill) stays as the last plan run left it: the site's keep-warm ping queues
+    from it as before, and its day only seeds backfill's order. 2 without a bucket."""
+    bucket = getattr(checker, "bucket", None)
+    if bucket is None:
+        print("The plan is for the site, through the live checks' bucket: set CREDIBLE_RECS_LIVE_CACHE_BUCKET.",
+              file=sys.stderr)
+        return 2
+    started = time.perf_counter()
+    now = checker.now()
+    loaded = checker.load_bundle()
+    kept = kept_comments(library_dir)
+    recorded, edited, note = 0, plan.edited, None
+    if kept:
+        record = read_record(checker)  # never written over when it couldn't be read (30 Nov 2026)
+        ledger = record.ledger
+        recorded = record_saved_checks(library_dir, checker, ledger, kept)
+        # The kept comments found edited are listed afresh, as a daily plan listed them: one the site found edited since
+        # the plan was worked out is read again from today, so a read of its current text is in the bundle when a deploy
+        # keeps what it still says. The plan's own quotes are read anyway.
+        shown = {_comment_of(url) for url in plan.answers}
+        edited = tuple(c.url for c in due_for_verification(kept, ledger, now, 0, exclude=shown).edited)
+        note = record_note(write_record(checker, record, kept, now))
+    written = bucket.put(PLAN_NAME, plan_bytes(plan.answers, plan.verify, {}, plan.written_at, edited, plan.fallback,
+                                               plan.ranks))
+    written_at = plan.written_at if plan.written_at.tzinfo else plan.written_at.replace(tzinfo=UTC)
+    print(f"Plan for the site kept, written {(now - written_at).total_seconds() / 3600:.0f} hours ago: "
+          f"{len(plan.answers):,} comments answers show, worked out again every {READ_AHEAD_PLAN_DAYS} days; "
+          f"{len(edited):,} found edited, read again until a deploy keeps what still verifies. The site's reads of the "
+          f"last 48 hours: {loaded:,} taken from the bucket's bundle, {recorded:,} of kept comments recorded; done in "
+          f"{_duration(time.perf_counter() - started)}.")
+    if note:
+        print(note)
+    if not written:
+        print("The plan couldn't be written again: the bucket keeps it 2 days, and the next run works it out again.")
+    memory = load_bright_data_memory(checker)
+    remember = lambda: save_bright_data_memory(checker, memory, now)  # noqa: E731
+    # Each link at the rank the plan day gave it (Plan.ranks: tier, section, first request; 30 Nov 2026, the review),
+    # so Bright Data's capped records go to the same threads first: a pick's own quotes before the cheapest threads.
+    # Its place in the plan stands for the rest of its order (the plan lists them likeliest first). An older plan has
+    # no ranks: each link then counts as a pick's own quote, in the plan's order.
+    ranks = plan.ranks if len(plan.ranks) == len(plan.answers) else ((0, 0, False),) * len(plan.answers)
+    links = [Candidate(url, _comment_of(url), (), tier, section, number, 0, first)
+             for number, (url, (tier, section, first)) in enumerate(zip(plan.answers, ranks))]
+    through = verify_through_bright_data(links, checker, bright_data, library_dir, max_records=bright_data_records,
+                                         max_threads=bright_data_threads,
+                                         until=None if minutes is None else now + timedelta(minutes=minutes),
+                                         memory=memory, remember=remember)
+    if not through.off:
+        remember()  # every run: so the bucket's 2-day rule never removes it while the job runs daily
+    print(bright_data_report(through))
+    if through.read:
+        bucket.put(PLAN_NAME, plan_bytes(plan.answers, plan.verify, checker.checks_made("bright_data"),
+                                         plan.written_at, edited, plan.fallback, plan.ranks))
+    if bucket.problems:
+        print(f"The bucket failed {bucket.problems} time(s) (said above).")
+    return 0
+
+
+def _comment_of(url: str) -> str:
+    """A comment's id, from its link (.../comments/<post>/<slug>/<comment>/), as live_check.embed_url reads it."""
+    return [part for part in urlparse(url).path.split("/") if part][-1]
 
 
 def main(argv: list[str]) -> int:
@@ -1383,8 +1644,16 @@ def main(argv: list[str]) -> int:
     read_on_demand = on_demand.precheck_types(os.environ, DEFAULT_LIBRARY_DIR)
     requests += [t for t in dict.fromkeys(read_on_demand) if t not in requests]
     if plan:  # the daily job since 14 Oct 2026: the site reads ahead (engine/read_ahead.py)
+        checker = checker_from_env()
+        bucket = getattr(checker, "bucket", None)
+        # Worked out every other day since 30 Nov 2026 (plan_due); a dry run always works it out, and writes nothing.
+        current = read_plan(bucket.get(PLAN_NAME)) if bucket is not None and not dry_run else None
         minutes = minutes if "--minutes" in argv else PRECHECK_PLAN_MINUTES
-        return plan_run(requests, DEFAULT_LIBRARY_DIR, checker_from_env(), pipeline.cached_profiles(),
+        verify_limit = verify.get("verify_limit", LIBRARY_VERIFY_READS)
+        if current is not None and not plan_due(current, checker.now(), deployed_at(os.environ), verify_limit):
+            return keep_plan_run(DEFAULT_LIBRARY_DIR, checker, current, minutes=minutes,
+                                 bright_data=bright_data_from_env())
+        return plan_run(requests, DEFAULT_LIBRARY_DIR, checker, pipeline.cached_profiles(),
                         dry_run=dry_run, minutes=minutes, bright_data=bright_data_from_env(), **verify)
     return run(requests, limit, dry_run, DEFAULT_LIBRARY_DIR, checker_from_env(max_wait=PRECHECK_MAX_WAIT_SECONDS),
                pipeline.cached_profiles(), minutes=minutes, bright_data=bright_data_from_env(), **verify)

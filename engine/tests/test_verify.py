@@ -172,9 +172,15 @@ def test_an_unreadable_page_verifies_nothing_and_drops_nothing(tmp_path):
     assert (result.stamped, result.dropped) == (0, {})
 
 
-def test_a_kept_comment_not_verified_within_the_deadline_loses_its_words_and_mentions(tmp_path):
+def test_a_kept_comment_not_verified_within_the_deadline_keeps_its_words_unless_the_age_lapse_is_on(tmp_path,
+                                                                                                    monkeypatch):
+    # Changed on purpose 30 Nov 2026 (Noemi's decision): no age lapse, so no kept comment goes for not being re-read.
+    # The deadline stays behind config.LIBRARY_VERIFY_AGE_LAPSE, should it come back: turned on below, as it was.
     assert LIBRARY_VERIFY_DAYS == 30
     root = slimmed_library(tmp_path)
+    assert apply_checks(root, Ledger(), now=day(LIBRARY_VERIFY_DAYS + 1)).dropped == {}
+    assert all(comment(root, cid).status == "ok" for cid in KEPT)
+    monkeypatch.setattr(verify, "LIBRARY_VERIFY_AGE_LAPSE", True)
     ledger = Ledger()
     ledger.record("s1kept", day(20), "passing")
     assert apply_checks(root, ledger, now=day(LIBRARY_VERIFY_DAYS, hour=20)).dropped == {}  # the 30th day: still kept
@@ -187,9 +193,12 @@ def test_a_kept_comment_not_verified_within_the_deadline_loses_its_words_and_men
     assert check_extraction(left, thread).kept[0].comment_id == "s1kept"
 
 
-def test_an_archive_comment_never_verified_counts_from_the_day_the_archive_was_read(tmp_path):
+def test_an_archive_comment_never_verified_counts_from_the_day_the_archive_was_read(tmp_path, monkeypatch):
     root = slimmed_library(tmp_path, read_from="arctic_shift", collected_at="2026-10-01")
     assert comment(root, "s1kept").verified_at is None
+    # Changed on purpose 30 Nov 2026 (Noemi's decision): no age lapse, so none goes; with it on, as before.
+    assert apply_checks(root, Ledger(), now=datetime(2026, 11, 1, tzinfo=UTC)).dropped == {}
+    monkeypatch.setattr(verify, "LIBRARY_VERIFY_AGE_LAPSE", True)
     assert apply_checks(root, Ledger(), now=datetime(2026, 10, 31, 20, tzinfo=UTC)).dropped == {}
     assert apply_checks(root, Ledger(), now=datetime(2026, 11, 1, tzinfo=UTC)).dropped == {"expired": len(KEPT)}
 
@@ -296,17 +305,32 @@ def test_a_slimmed_thread_keeping_no_comment_counts_from_its_own_live_read(tmp_p
 
 # --- check-live and refresh: Bright Data and Parse are never spent on a slimmed thread ---
 
-def test_check_live_never_reads_a_slimmed_thread_again_but_keeps_its_comments_deadline(tmp_path):
+def test_check_live_never_reads_a_slimmed_thread_again_and_drops_its_comments_for_age_only_with_the_lapse_on(
+        tmp_path, monkeypatch):
     from engine.tests.test_live_checks import thread as live_thread
 
-    root = slimmed_library(tmp_path, live_thread("1archive", read_from="arctic_shift", collected="2026-11-05",
-                                                 now=datetime(2026, 11, 6, tzinfo=UTC)),
-                           read_from="arctic_shift", collected_at="2026-10-01")
+    def a_root(folder):
+        return slimmed_library(folder, live_thread("1archive", read_from="arctic_shift", collected="2026-11-05",
+                                                   now=datetime(2026, 11, 6, tzinfo=UTC)),
+                               read_from="arctic_shift", collected_at="2026-10-01")
+
+    root = a_root(tmp_path / "off")
     client = FakeLiveParse(now=datetime(2026, 11, 6, tzinfo=UTC))
     result = library.check_live(client, root, shown={TID, "1archive"}, now=datetime(2026, 11, 6, tzinfo=UTC))
     assert client.fetches == ["1archive"]  # the whole archive thread is checked as before; the slimmed one never
-    assert result.comments_expired == len(KEPT) and result.text_removed == []
+    # Changed on purpose 30 Nov 2026 (Noemi's decision): no age lapse, so check-live drops none of its comments.
+    assert result.comments_expired == 0 and result.text_removed == []
+    assert all(comment(root, cid).status == "ok" for cid in KEPT)
     assert result.waiting == 0  # the slimmed thread doesn't wait for a whole-thread check
+    # With the age lapse on (config.LIBRARY_VERIFY_AGE_LAPSE), as before: its comments' deadline applies here too.
+    monkeypatch.setattr(library, "LIBRARY_VERIFY_AGE_LAPSE", True)
+    monkeypatch.setattr(verify, "LIBRARY_VERIFY_AGE_LAPSE", True)
+    root = a_root(tmp_path / "on")
+    client = FakeLiveParse(now=datetime(2026, 11, 6, tzinfo=UTC))
+    result = library.check_live(client, root, shown={TID, "1archive"}, now=datetime(2026, 11, 6, tzinfo=UTC))
+    assert client.fetches == ["1archive"]
+    assert result.comments_expired == len(KEPT) and result.text_removed == []
+    assert result.waiting == 0
 
 
 def test_a_slimmed_thread_is_never_due_for_a_refresh(tmp_path):
@@ -370,10 +394,15 @@ def test_a_reply_whose_source_was_found_edited_is_rejected_saying_so(tmp_path):
     assert thread_of(root).whole_thread.dropped == {"s4source": "changed"}  # why its words went: no words kept
 
 
-def test_a_reply_whose_source_went_unverified_too_long_is_rejected_saying_so(tmp_path):
+def test_a_reply_whose_source_went_unverified_too_long_is_rejected_saying_so(tmp_path, monkeypatch):
     root = slimmed_library(tmp_path)
     ledger = Ledger()
     ledger.record("s5reply", day(LIBRARY_VERIFY_DAYS), "passing")  # the reply itself is verified; its source isn't
+    # Changed on purpose 30 Nov 2026 (Noemi's decision): no age lapse, so its source keeps its words and the reply
+    # stands; with the lapse on (config.LIBRARY_VERIFY_AGE_LAPSE), as before.
+    apply_checks(root, ledger, now=day(LIBRARY_VERIFY_DAYS + 2))
+    assert "s5reply" not in {m.comment_id for m, _ in check_extraction(extraction_of(root), thread_of(root)).rejected}
+    monkeypatch.setattr(verify, "LIBRARY_VERIFY_AGE_LAPSE", True)
     apply_checks(root, ledger, now=day(LIBRARY_VERIFY_DAYS + 2))
     reasons = {m.comment_id: why for m, why in check_extraction(extraction_of(root), thread_of(root)).rejected}
     assert f"wasn't verified on Reddit within {LIBRARY_VERIFY_DAYS} days" in reasons["s5reply"]

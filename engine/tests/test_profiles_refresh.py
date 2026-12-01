@@ -64,14 +64,17 @@ def stored_days_ago(store, clock, **ages):
 
 
 def test_stored_writers_go_stalest_first_and_those_never_asked_before_come_last(tmp_path):
-    # An expired entry is what the cliff of 9 to 16 Nov is made of: answers keep their standing signs only while it is
-    # looked up again in time. A writer never looked up is neutral already, so it loses nothing by waiting.
+    # An expired entry is what the cliff of 9 to 16 Nov was made of: answers kept their standing signs only while it was
+    # looked up again in time. A writer never looked up is neutral already, so it loses nothing by waiting. Since 30 Nov
+    # 2026 (Noemi's decision 3: config.PROFILE_KEEP_DAYS None) no entry runs out, so a refresh of the entries older than
+    # LIBRARY_REFRESH_DAYS is asked for (refresh_before, the command's --refresh-before), in the same order.
     threads_dir, archive = many_writers(tmp_path, 4)
     clock = FakeClock()
     store = store_at(tmp_path, clock)
     stored_days_ago(store, clock, writer1=5, writer2=config.LIBRARY_REFRESH_DAYS + 5, writer3=config.LIBRARY_REFRESH_DAYS + 15)
     assert store.user_stats("writer1") is not profiles.MISSING  # 5 days old: fresh, not asked at all
-    warm(threads_dir, make_client(tmp_path, archive), say=say(), store=store)
+    warm(threads_dir, make_client(tmp_path, archive), say=say(), store=store,
+         refresh_before=clock.now - timedelta(days=config.LIBRARY_REFRESH_DAYS))
     assert archive.writers_asked == ["writer3", "writer2", "writer4"]  # the oldest first, the never asked last
 
 
@@ -92,8 +95,11 @@ def test_quoted_writers_come_before_stale_ones_and_each_group_goes_stalest_first
     threads_dir, archive = many_writers(tmp_path, 4)
     clock = FakeClock()
     store = store_at(tmp_path, clock)
-    stored_days_ago(store, clock, writer1=40, writer2=41, writer3=42, writer4=43)  # all expired
-    warm(threads_dir, make_client(tmp_path, archive), say=say(), store=store, quoted={"c1aaaa", "c2aaaa"})
+    stored_days_ago(store, clock, writer1=40, writer2=41, writer3=42, writer4=43)  # all due a refresh
+    # Since 30 Nov 2026 none of them runs out (config.PROFILE_KEEP_DAYS None): a refresh is asked for, as the command's
+    # --refresh-before does, and goes in the same order.
+    warm(threads_dir, make_client(tmp_path, archive), say=say(), store=store, quoted={"c1aaaa", "c2aaaa"},
+         refresh_before=clock.now - timedelta(days=config.LIBRARY_REFRESH_DAYS))
     assert archive.writers_asked == ["writer2", "writer1", "writer4", "writer3"]
 
 

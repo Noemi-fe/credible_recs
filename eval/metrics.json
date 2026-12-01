@@ -1,11 +1,11 @@
 {
-  "measured_on": "2026-11-06",
+  "measured_on": "2026-12-01",
   "metrics": {
     "quote_verification": {
       "value": 1.0,
       "target": 1.0,
-      "count": 257,
-      "out_of": 257,
+      "count": 250,
+      "out_of": 250,
       "threads": null
     },
     "extraction_precision": {
@@ -58,10 +58,10 @@
       "threads": null
     },
     "ai_quotes_found": {
-      "value": 0.9946643188255136,
+      "value": 0.9935251645332368,
       "target": null,
-      "count": 93768,
-      "out_of": 94271,
+      "count": 93294,
+      "out_of": 93902,
       "threads": null
     },
     "request_outcome": {
@@ -119,8 +119,8 @@
     "with_all_picks": 10,
     "with_a_pick": 10,
     "picks_wanted": 3,
-    "quotes_shown": 257,
+    "quotes_shown": 250,
     "unverified_quotes_shown": 0,
-    "threads_waiting_live_check": 56
+    "threads_waiting_live_check": 0
   }
 }
