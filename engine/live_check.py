@@ -576,7 +576,10 @@ class LiveChecker:
             finally:
                 done.set()
 
-        threading.Thread(target=read, name="live-check-read", daemon=True).start()
+        try:
+            threading.Thread(target=read, name="live-check-read", daemon=True).start()
+        except RuntimeError:  # no thread to be had just now: read here, as before, so its turn is never left counted
+            return self._read(url, *turn)
         end = time.monotonic() + max(0.0, seconds)
         while True:
             left = max(0.0, end - time.monotonic())

@@ -13,6 +13,7 @@ import re
 import threading
 import time
 import urllib.error
+from types import SimpleNamespace
 
 import pytest
 
@@ -149,6 +150,27 @@ def test_a_read_waited_for_gives_way_as_soon_as_it_is_told_to(tmp_path):
     reddit.release.set()
     assert result.status == "later" and 0.15 <= took < 0.6
     wait_until(lambda: live.checked_at(URL) is not None)  # its check is kept when Reddit answers
+
+
+def test_a_read_with_no_thread_to_be_had_is_made_here_and_never_left_counted(tmp_path, monkeypatch):
+    # The system can refuse a new thread (too many at once): the read is then made on the visitor's own thread, as
+    # before 1 Dec 2026, and its turn is given back, never left counted as a read under way (Reddit's allowance would
+    # look smaller for every read after it).
+    class NoThread(threading.Thread):
+        def start(self):
+            raise RuntimeError("can't start new thread")
+
+    from engine import live_check
+    asked = []
+
+    def quick(url, headers):
+        asked.append(url)
+        return 200, page(QUOTE), {}
+
+    live = real_checker(tmp_path, quick)
+    monkeypatch.setattr(live_check, "threading", SimpleNamespace(**(vars(threading) | {"Thread": NoThread})))
+    assert live.check(URL, QUOTE, wait_at_most=5, back_within=5).show
+    assert asked == [live_check.embed_url(URL)] and live._in_flight == 0
 
 # --- A visitor's answer is held to its deadline, whatever Reddit does ---
 
