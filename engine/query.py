@@ -3611,6 +3611,8 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
         needed = _kind_a_need_names(text.lower(), routing)
         if needed is not None:
             routing = needed
+    if not led:  # WS-1's open items: a product named more closely by its other words (E5, 1 Dec 2026)
+        routing = _named_more_closely(text, routing)
     model = default_query_model() if model is _DEFAULT else model
     if led or model is None:
         pass  # an ingredient-led request is placed by the rules: the open model is never asked about it
@@ -3659,11 +3661,57 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
     )
 
 
+# --- Named more closely (E5, 1 Dec 2026: WS-1's open items that stay module 1's own) ---
+# A bare product whose owner is in another clause is that owner's ("shampoo, my dog rolled in fox poo" is a pet
+# shampoo, "a bed, it's for my dog" a dog bed); a monitor or a camera for a baby's room or a nursery is a baby monitor;
+# "spf 50 lotion" is a sunscreen (a lotion, a cream, a milk, a spray or a stick with an SPF, and no moisturiser named);
+# a vacuum for a car is a car vacuum. Chosen by Claude, reported to Noemi.
+_AN_OWNERS_CLAUSE = re.compile(r"^(?P<x>[^,;:]{2,60}?)\s*(?:,|;|:|\s[-–—]\s)\s*(?P<rest>.+)$")
+_OWNER_IN_A_CLAUSE = re.compile(r"\b(?:my|our|his|her|their|the)\s+(?P<owner>[a-z][a-z'-]*(?:\s+[a-z][a-z'-]*)?)")
+_BABYS_ROOM = re.compile(r"\b(?:monitors?|cameras?|cams?)\b.*\b(?:bab(?:y|ies)['’]?s?\s+(?:room|bedroom|cot|crib)"
+                         r"|nursery|nurseries)\b")
+_SPF_FORM = re.compile(r"\bspf\s*\d{0,3}\+?\s+(?:[a-z]+\s+)?(?:lotions?|creams?|milks?|sprays?|sticks?|fluids?|gels?)\b"
+                       r"|\b(?:lotions?|creams?|milks?|sprays?|sticks?|fluids?|gels?)\s+(?:with\s+)?spf\b")
+_FOR_A_CAR = re.compile(r"\bfor\s+(?:my|the|a|an|our|your|his|her|their)?\s*(?:car|cars|van|vehicle|motor|truck"
+                        r"|campervan|motorhome)\b")
+
+
 def wish_names(text: str, product_type: str | None) -> list[str]:
     """engine.wishes.wish_names, read here (engine.wishes imports this module for its typo mending)."""
     from engine.wishes import wish_names as names
 
     return names(text, product_type)
+
+
+def _routing_of_kind(name: str) -> Routing:
+    kind = next(k for k in PRODUCT_TYPES if k.name == name)
+    return Routing("ok", kind.category, kind.name, kind.subreddits or SUBREDDITS[kind.category],
+                   department=kind.department)
+
+
+def _named_more_closely(text: str, routing: Routing) -> Routing:
+    """The routing of a request whose product module 1's first reading names too broadly or not at all (see above)."""
+    lowered = text.lower().replace("’", "'")
+    if routing.status == "out_of_scope":
+        return routing
+    if routing.product_type in (None, "monitor", "camera") and _BABYS_ROOM.search(lowered):
+        return _routing_of_kind("baby monitor")
+    if routing.product_type in (None, "moisturiser") and _SPF_FORM.search(lowered) and not _mentions_any(
+            lowered, ("moisturiser", "moisturizer", "moisturising", "moisturizing")):
+        return _routing_of_kind("sunscreen")
+    if routing.product_type == "vacuum cleaner" and _FOR_A_CAR.search(lowered):
+        return _routing_of_kind("car vacuum")
+    m = _AN_OWNERS_CLAUSE.match(lowered)
+    if m is not None and not re.search(r"\bfor\s", m["x"]):
+        owner = _OWNER_IN_A_CLAUSE.search(m["rest"])  # the clause's first "my X" only ("my neighbour ... my dog")
+        words = owner["owner"].split() if owner else []
+        who = next((w for w in (" ".join(words), words[0]) if w in OWNER_NAMES), None) if words else None
+        if who is not None:
+            again = classify(f"{m['x']} for my {who}")
+            if again.status == "ok" and again.product_type != routing.product_type and (
+                    routing.status != "ok" or again.department in ("pets", "baby")):
+                return again
+    return routing
 
 
 def _with_ingredients(text: str, routing: Routing, found: list) -> tuple[Routing, bool]:

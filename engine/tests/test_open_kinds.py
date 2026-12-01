@@ -194,3 +194,28 @@ def test_the_makers_facts_settle_a_wish_first():
 ])
 def test_a_look_for_line_is_kept_only_when_it_matches(found, line, expected):
     assert wishes.line_matches(found, line) is expected
+
+
+# --- WS-1's open items that stay E5's (the brief's addition of 1 Dec 2026: the medical, mask and thermometer ones are
+# harm-health-r4's) ---
+
+@pytest.mark.parametrize("text, product_type", [
+    ("shampoo, my dog rolled in fox poo", "pet shampoo"),
+    ("conditioner, my dog has a matted coat", "pet shampoo"),
+    ("a bed, it's for my dog", "dog bed"),
+    ("a bed - for my cat", "dog bed"),
+    ("a monitor for my baby's room", "baby monitor"),
+    ("monitor for the nursery", "baby monitor"),
+    ("spf 50 lotion", "sunscreen"),
+    ("spf 30 face lotion", "sunscreen"),
+    ("cordless handheld vacuum for the car", "car vacuum"),
+    ("handheld vacuum for my car", "car vacuum"),
+])
+def test_ws1_open_items_find_the_right_kind(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
+
+@pytest.mark.parametrize("text", ["shampoo, it's for me", "a bed, it's for my son", "a monitor for my office",
+                                  "body lotion", "a vacuum for my house"])
+def test_ws1_open_items_leave_the_others_alone(text):
+    assert routed(text)[2] not in {"pet shampoo", "dog bed", "baby monitor", "sunscreen", "car vacuum"}
