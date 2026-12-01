@@ -2502,7 +2502,13 @@ ON_DEMAND_GUARD_BACKFILL_REST_HOURS = 24
 # ARCHIVE_TEXT_KEPT_DAYS until a deploy bakes them in (the job's bundle, the site's folder and the bucket's 37-day rule
 # all keep them; their quotes are still checked live before they are shown). Off: today's behaviour, every one let go
 # 37 days after the archive read. PROPOSED, off until she decides.
+# On, the bucket's queue still goes 37 days after its last change, and the bundle ON_DEMAND_KEPT_BUNDLE_DAYS after its
+# last (deploy/cloudrun/on_demand_lifecycle_keep.json; fix round of 1 Dec 2026, from the review: the bucket's rule was
+# cleared, the queue's too, and a deploy with reading off, which leaves the bucket as it is, would have kept both for
+# ever). The job rewrites the bundle at every read and extraction, so only a bundle nobody wrote for about four months,
+# reading off, goes. PROPOSED.
 ON_DEMAND_KEEP_UNTIL_BAKED = False
+ON_DEMAND_KEPT_BUNDLE_DAYS = 120
 
 # --- Google's free allowance for Cloud Run: one pot in dollars (6 Nov 2026, Noemi's doubling, option A) ---
 # Cloud Run's pricing page (https://cloud.google.com/run/pricing, read 6 Nov 2026): the free tier "is applied as a

@@ -1210,12 +1210,29 @@ def lifecycle_args(tmp_path, keep: bool) -> str:
 
 
 def test_the_buckets_lifecycle_follows_the_switch(tmp_path):
-    # Off: every object goes at 37 days, as before (a bundle the job stopped rewriting goes with its text). On: no age
-    # rule, so a bundle nobody rewrote for 37 days keeps its threads until a deploy bakes them in.
+    # Off: every object goes at 37 days, as before (a bundle the job stopped rewriting goes with its text). On: the
+    # bundle has its own rule (below), so one nobody rewrote for 37 days keeps its threads until a deploy bakes them in.
+    # Changed in the fix round (1 Dec 2026, the review): on, the bucket's rule was cleared, the queue's 37 days too.
     assert lifecycle_args(tmp_path, keep=False) == "--lifecycle-file deploy/cloudrun/on_demand_lifecycle.json"
-    assert lifecycle_args(tmp_path, keep=True) == "--clear-lifecycle"
+    assert lifecycle_args(tmp_path, keep=True) == "--lifecycle-file deploy/cloudrun/on_demand_lifecycle_keep.json"
     script = (REPO / "deploy" / "cloudrun" / "on_demand.sh").read_text(encoding="utf-8")
     assert "$(on_demand_lifecycle)" in script and "ON_DEMAND_KEEP_UNTIL_BAKED" in script
+    assert "--clear-lifecycle" not in script
+
+
+def test_with_d2_on_the_queue_still_goes_at_37_days_and_the_bundle_at_120():
+    # The review (fix round, 1 Dec 2026): a deploy with reading off leaves the bucket's rules as the last deploy set
+    # them, so with D2 on the bundle needs an age too, or its threads would stay forever once reading is off. Each of
+    # the bucket's objects has one rule: the queue the archive's 37 days, the bundle ON_DEMAND_KEPT_BUNDLE_DAYS.
+    rules = json.loads((REPO / "deploy" / "cloudrun" / "on_demand_lifecycle_keep.json").read_text(encoding="utf-8"))
+    ages = {}
+    for rule in rules["rule"]:
+        assert rule["action"] == {"type": "Delete"} and set(rule["condition"]) == {"age", "matchesPrefix"}
+        for prefix in rule["condition"]["matchesPrefix"]:
+            ages[prefix] = rule["condition"]["age"]
+    assert ages == {on_demand.PREFIX + on_demand.QUEUE_NAME: config.ARCHIVE_TEXT_KEPT_DAYS,
+                    on_demand.PREFIX + on_demand.THREADS_NAME: config.ON_DEMAND_KEPT_BUNDLE_DAYS}
+    assert (config.ARCHIVE_TEXT_KEPT_DAYS, config.ON_DEMAND_KEPT_BUNDLE_DAYS) == (37, 120)
 
 
 # --- 7. The pre-check's day ---

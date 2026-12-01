@@ -15,8 +15,9 @@ READER_JOB_NAME="projects/${PROJECT}/locations/${REGION}/jobs/${READER_JOB}"  # 
 #     CREDIBLE_RECS_ON_DEMAND=off sh deploy/cloudrun/deploy.sh
 # Off, a deploy is the one without the Gemini key below: the site gets none of on-demand reading's settings, so it answers
 # a product it hasn't read about with the honest no-threads message and never queues a request or starts the reading
-# job, and the pre-check doesn't look at the queue. Nothing is deleted: the code, the bucket (its objects go at 37 days
-# as always) and the job stay, and the next deploy without "off" turns it on again.
+# job, and the pre-check doesn't look at the queue. Nothing is deleted: the code, the bucket (its objects go 37 days
+# after their last change, by the age rule the last deploy with reading on set: with D2 on, the bundle 120) and the job
+# stay, and the next deploy without "off" turns it on again.
 ON_DEMAND_SWITCH="${CREDIBLE_RECS_ON_DEMAND:-on}"
 
 # The Gemini key, the Secret Manager secret gemini-key, which Noemi creates herself (DEPLOY.md, "The Gemini key"). This
@@ -42,8 +43,9 @@ on_demand_secret() {
 # public access prevented), in the site's region, every object deleted once 37 days old (the archive's keeping time:
 # a bundle the job stopped rewriting goes with its text), and nothing kept after a deletion (no soft delete). The site
 # and both jobs run as RUNNER, which may read, write and delete its objects only.
-# D2 (still open, 1 Dec 2026): with config's ON_DEMAND_KEEP_UNTIL_BAKED on, the bucket has no age rule, so the threads
-# read on demand stay until a deploy bakes them in; off, as today, the 37-day rule (on_demand_lifecycle below).
+# D2 (still open, 1 Dec 2026): with config's ON_DEMAND_KEEP_UNTIL_BAKED on, the bundle of threads read on demand goes
+# only 120 days after its last change (the job rewrites it at every read), so its threads stay until a deploy bakes them
+# in, and the queue still goes at 37 days; off, as today, the 37-day rule for both (on_demand_lifecycle below).
 on_demand_bucket() {
     if ! $GCLOUD storage buckets describe "gs://$ON_DEMAND_BUCKET" --project "$PROJECT" >/dev/null 2>&1; then
         $GCLOUD storage buckets create "gs://$ON_DEMAND_BUCKET" --project "$PROJECT" --location "$REGION" \
@@ -56,12 +58,14 @@ on_demand_bucket() {
         --member "serviceAccount:$RUNNER" --role roles/storage.objectUser >/dev/null
 }
 
-# The bucket's age rule, from config's ON_DEMAND_KEEP_UNTIL_BAKED (D2, PROPOSED, off): the 37-day rule while it is off
-# (and whenever the repository's python can't say), none once it is on. ON_DEMAND_PYTHON is for the tests.
+# The bucket's age rules, from config's ON_DEMAND_KEEP_UNTIL_BAKED (D2, PROPOSED, off): the 37-day rule for every
+# object while it is off (and whenever the repository's python can't say); once it is on, 37 days for the queue and
+# config's ON_DEMAND_KEPT_BUNDLE_DAYS, 120, for the bundle (fix round of 1 Dec 2026: it cleared the bucket's rule, the
+# queue's too). ON_DEMAND_PYTHON is for the tests.
 on_demand_lifecycle() {
     if [ "$("${ON_DEMAND_PYTHON:-.venv/bin/python}" -c 'from engine.config import ON_DEMAND_KEEP_UNTIL_BAKED as keep
 print("on" if keep else "off")' 2>/dev/null)" = on ]; then
-        echo "--clear-lifecycle"
+        echo "--lifecycle-file deploy/cloudrun/on_demand_lifecycle_keep.json"
     else
         echo "--lifecycle-file deploy/cloudrun/on_demand_lifecycle.json"
     fi

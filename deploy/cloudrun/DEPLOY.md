@@ -371,7 +371,8 @@ word as for every reader. Every deploy turns it on, with one setting to turn it 
 Off, the site gets none of its settings (CREDIBLE_RECS_ON_DEMAND_BUCKET, CREDIBLE_RECS_ON_DEMAND_JOB): a product it
 hasn't read about gets the honest no-threads message ("We haven't read any Reddit threads about teapots yet..."),
 nothing is queued, the reading job is never started, and the pre-check doesn't look at the queue. Nothing is deleted:
-the code, the bucket (whose objects go at 37 days, as always) and the job stay, and the job is moved to the site's image
+the code, the bucket (whose objects go 37 days after their last change, by the age rule the last deploy with reading on
+set: with D2 on, below, the bundle 120) and the job stay, and the job is moved to the site's image
 again by the first deploy without "off". The switch's default is `ON_DEMAND_SWITCH` in deploy/cloudrun/on_demand.sh.
 
 Since 14 Oct 2026 (Noemi: "I want recs regardless of the category"; the plan's part 3). A request module 1 understands,
@@ -512,9 +513,13 @@ below), so the month's 92,000 seconds were chosen to keep 10% of each part in ha
 **Keeping threads read on demand until a deploy bakes them in** (D2, still open: built 1 Dec 2026 behind a switch that is
 off, config ON_DEMAND_KEEP_UNTIL_BAKED, PROPOSED). Off, as today: a thread the job read from the archive is let go at 37
 days (the library's keeping time for archive text not read live) by the job, the site and the bucket's age rule. On: the
-job and the site keep it until a deploy bakes it into the image, and on_demand.sh takes the bucket's age rule away at
-its next run (`--clear-lifecycle`, where off sets deploy/cloudrun/on_demand_lifecycle.json as before). Its quotes are
-still checked live on Reddit before they are shown. Turning it on is Noemi's call.
+job and the site keep it until a deploy bakes it into the image, and on_demand.sh gives the bucket two age rules at its
+next run (deploy/cloudrun/on_demand_lifecycle_keep.json, where off sets deploy/cloudrun/on_demand_lifecycle.json as
+before): the queue still goes 37 days after its last change, and the bundle 120 days after its last (config
+ON_DEMAND_KEPT_BUNDLE_DAYS, PROPOSED). The job rewrites the bundle at every read and extraction, so only a bundle nobody
+wrote for about four months goes, which is what keeps the threads from staying for ever once reading is turned off (a
+deploy with reading off leaves the bucket's rules as they are; until the fix round of 1 Dec 2026 D2 cleared the rule,
+the queue's too). Its quotes are still checked live on Reddit before they are shown. Turning it on is Noemi's call.
 
 The reader's model is config ON_DEMAND_GEMINI_MODEL (a deploy may set CREDIBLE_RECS_ON_DEMAND_MODEL on the job instead).
 
