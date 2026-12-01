@@ -815,3 +815,17 @@ def test_getting_out_of_a_thing_asks_for_the_thing(text, product_type):
 ])
 def test_getting_something_off_a_thing_still_works_on_the_thing(text, product_type):
     assert kind_of(text) == product_type
+
+
+# An active ingredient's powder is skincare, never a face powder.
+@pytest.mark.parametrize("text, product_type", [
+    ("vitamin c powder for my face", "vitamin C product"),  # HE17
+    ("vitamin c powder", "vitamin C product"), ("niacinamide powder for my skin", "niacinamide product"),
+])
+def test_an_ingredients_powder_is_the_ingredients_product(text, product_type):
+    assert kind_of(text) == product_type
+
+
+@pytest.mark.parametrize("text", ["powder for my face", "a face powder for my mum", "setting powder for oily skin"])
+def test_a_powder_with_no_ingredient_is_still_a_face_powder(text):
+    assert kind_of(text) == "setting powder"

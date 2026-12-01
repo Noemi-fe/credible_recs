@@ -2696,6 +2696,9 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
     lowered = _past_shops(lowered)
     for m in _REVERSED.finditer(lowered):
         thing, plural = m.group(1), m.group(2)
+        if thing == "powder" and any(found.end <= m.start(1) and not lowered[found.end:m.start(1)].strip()
+                                     for found in find_ingredients(lowered)):
+            continue  # an active ingredient's powder is skincare, never a face powder (E5, HE17: "vitamin c powder")
         before = re.search(r"\b([a-z][a-z'-]*)\s+$", lowered[:m.start(1)])
         things = ([(before.start(1), f"{before.group(1)} {thing}")] if before else []) + [(m.start(1), thing)]
         # Y's first word read as a name's straight after "for", never of someone ("a mask for my sleeping baby")
@@ -4526,7 +4529,12 @@ def _with_ingredients(text: str, routing: Routing, found: list) -> tuple[Routing
         return routing, False
     if routing.message == HEALTH_MESSAGE and _doses(_ORAL_DOSE, text.lower().replace("-", " ")):
         return routing, False  # "vitamin c tablets" are a supplement (1 Dec 2026), "vitamin c drops" still skincare
-    rest = classify(blanked(text, found))
+    rest = blanked(text, found)
+    for f in found:  # an active ingredient's powder is the ingredient's, never a face powder (E5, HE17)
+        powder = re.match(r"\s+powders?\b", text[f.end:], re.IGNORECASE)
+        if powder is not None:
+            rest = rest[:f.end] + " " * powder.end() + rest[f.end + powder.end():]
+    rest = classify(rest)
     level = text.lower().replace("-", " ")
     if rest.message == HEALTH_MESSAGE and _SKIN_CAPSULES.search(level) and not _doses(_HEALTH_DOSE, level):
         rest = routing  # capsules read as skincare with their ingredient ("ceramide capsules for menopause skin")
