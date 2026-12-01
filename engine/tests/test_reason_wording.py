@@ -19,10 +19,10 @@ from engine.rank import rank_products
 from engine.tests.ranking_factories import bodies_for, mentions
 
 
-def reason(request: str, needs_talked_about: tuple[str, ...]) -> str:
+def reason(request: str, needs_talked_about: tuple[str, ...], name: str = "Acme thing") -> str:
     """The first pick's reason for `request`, its three credible recommendations each talking about those needs."""
     query = parse_query(request)
-    items = mentions(3, "Acme thing", category=query.category, needs=needs_talked_about)
+    items = mentions(3, name, category=query.category, needs=needs_talked_about)
     answer = write_answer(rank_products(items, query.category), bodies_for(*items), query.product_type,
                           asks=request_asks(query), needs=judged_needs(query), request=query.text)
     return answer.picks[0].reason
@@ -43,9 +43,12 @@ def test_a_must_have_asked_for_in_other_words_is_named_as_the_must_have():
 
 def test_kitchen_and_general_reasons_never_name_the_products_own_words():
     assert reason("fridge freezer that's quiet", ("freezer", "quiet")).endswith("3 of them about noise.")
-    assert reason("cordless drill for diy", ("cordless", "diy")).endswith("3 of them about diy.")
+    # Changed on purpose 1 Dec 2026 (M1, the coordinator's decision for the merge: a power is strict, as a material is):
+    # a drill whose name doesn't confirm it is cordless is no pick for "cordless drill", so the made-up drill's name
+    # says so. Was "Acme thing" for both rows; what the reason says is unchanged.
+    assert reason("cordless drill for diy", ("cordless", "diy"), "Acme cordless thing").endswith("3 of them about diy.")
     # Only the product's own words: nothing is said when they are all the comments talk about.
-    assert "about" not in reason("cordless drill for diy", ("cordless",))
+    assert "about" not in reason("cordless drill for diy", ("cordless",), "Acme cordless thing")
 
 
 def test_skincare_reasons_are_as_before():
