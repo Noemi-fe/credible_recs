@@ -1775,6 +1775,28 @@ def test_a_dogs_common_name_a_two_word_breed_or_a_cross_is_an_owner(text, produc
 def test_a_breeds_tablets_get_the_polite_no(text):
     assert parse_query(text, model=None).message == HEALTH_MESSAGE
 
+# An owner's phrase ends at more budget, filler and helping words and at a subject pronoun, and failing those the last
+# owner's word is the owner unless a thing's word follows it (item 13: the blocker of the last round, not finished)
+@pytest.mark.parametrize("text, product_type", [
+    ("a bed for my labrador no more than £60", "dog bed"), ("a bed for my labrador any ideas?", "dog bed"),
+    ("a bed for my labrador he is 35kg", "dog bed"), ("a coat for my greyhound sub £40", "dog coat"),
+    ("a coat for my whippet she feels the cold", "dog coat"), ("a bed for my labrador within £60", "dog bed"),
+    ("a bed for my labrador recs", "dog bed"), ("a bed for my labrador help", "dog bed"),
+    ("a bed for my labrador lol", "dog bed"), ("a bed for my labrador she is old", "dog bed"),
+    ("a bed for my labrador hes 35kg", "dog bed"), ("a bed for my labrador im on a budget", "dog bed"),
+    ("a bed for my labrador they recommended memory foam", "dog bed"),
+    ("a bed for my labrador gets cold at night", "dog bed"),  # the fallback: no end word, no thing's word after it
+])
+def test_an_owners_phrase_ends_at_fillers_and_pronouns_or_at_its_last_owner(text, product_type):
+    assert routed(text)[2] == product_type
+
+
+@pytest.mark.parametrize("text", ["a coat for my dog walks", "a camera for my labrador walks",
+                                  "a camera for bird photography", "a lamp for the kids room",
+                                  "a jumper for my labrador mad husband"])
+def test_an_animal_that_only_says_what_a_product_suits_is_still_no_owner(text):
+    assert routed(text)[2] not in ("dog coat", "pet camera", "night light")
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [

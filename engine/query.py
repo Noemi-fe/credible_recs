@@ -2330,9 +2330,50 @@ _ENDS_AN_OWNER = frozenset({"when", "while", "whilst", "that", "who", "which", "
                             "pls", "plz", "thanks", "thank", "thx", "uk", "us", "usa", "asap", "now", "today", "too",
                             "x", "xx", "xxx", "ideally", "preferably",
                             # another owner's word starts another phrase ("for my labrador my budget is...")
-                            "my", "our", "your", "his", "her", "their", "its"})
+                            "my", "our", "your", "his", "her", "their", "its",
+                            # since the third re-review of 1 Dec 2026 (item 13) more of a budget, helping and filler
+                            # words, and a subject's pronoun ("a bed for my labrador no more than £60", "any ideas?",
+                            # "he is 35kg")
+                            "no", "more", "than", "sub", "within", "any", "ideas", "recs", "help", "lol", "he", "she",
+                            "it", "they", "hes", "shes", "im", "he's", "she's", "it's", "they're", "theyre", "i'm",
+                            "i", "we"})
 _PEOPLE = frozenset({"son", "sons", "daughter", "daughters", "boy", "boys", "girl", "girls", "twins", "grandson",
                      "granddaughter", "nephew", "niece"})
+# Words after an owner's word that make it say what X suits, never whose X is (the third re-review of 1 Dec 2026, item
+# 13): a person's ("a jumper for my dog loving son"), a pastime's, a place's, an event's, or another thing's, any
+# kind's last word among them ("a camera for my labrador walks", "a lamp for the kids room", "a cover for my dog
+# crate", "a tablet for cat videos"), and any word in -ing ("binoculars for bird watching"); but a person's right after
+# the owner's word is the owner ("my baby boy"). Chosen by Claude, reported to Noemi.
+_KIND_LAST_WORDS = {name.split()[-1] for name in _NAME_INDEX}
+_NOT_AN_OWNERS_NOUNS = (frozenset({
+    "walk", "walks", "walkies", "walker", "walkers", "owner", "owners", "lover", "lovers", "sitter", "sitters",
+    "minder", "minders", "groomer", "groomers", "trainer", "trainers", "class", "classes", "lesson", "lessons",
+    "school", "club", "group", "groups", "business", "show", "shows", "party", "parties", "birthday", "birthdays",
+    "wedding", "christening", "funeral", "concert", "competition", "competitions", "race", "races", "trials",
+    "agility", "rescue", "rescues", "sleepover", "sleepovers", "playdate", "playdates", "photography", "photo",
+    "photos", "picture", "pictures", "pics", "selfies", "portrait", "portraits", "video", "videos", "film", "films",
+    "movie", "movies", "clip", "clips", "meme", "memes", "music", "song", "songs", "content", "channel", "channels",
+    "room", "rooms", "bedroom", "bedrooms", "playroom", "nursery", "area", "corner", "park", "garden", "kitchen",
+    "lounge", "hall", "hallway", "garage", "office", "van", "caravan", "hutch", "door", "doors", "flap", "flaps",
+    "fence", "fences", "daycare", "creche", "hotel", "kennels", "cattery", "food", "seed", "seeds", "treat", "treats",
+    "snacks", "cake", "hair", "hairs", "fur", "dander", "allergy", "allergies", "flea", "fleas", "tick", "ticks",
+    "worms", "mites", "lice", "bite", "bites", "scratch", "scratches", "poo", "poop", "pee", "wee", "urine", "sick",
+    "vomit", "accident", "accidents", "odour", "odours", "odor", "smell", "smells", "mess", "waste", "bump", "scan",
+    "scans", "insurance", "licence", "license", "passport", "chip", "microchip", "tag", "tags", "name", "names",
+    "breed", "breeds", "breeder", "breeders", "stuff", "things", "essentials", "keepsakes", "outfit", "outfits",
+    "gift", "gifts", "present", "presents", "memorial", "ashes", "art", "sign", "signs", "trip", "trips", "journey",
+    "journeys", "holiday", "holidays", "days", "proof", "friendly", "safe", "themed", "print", "prints", "pattern",
+    "patterns", "shaped", "mad", "obsessed", "crazy", "fans", "friend", "friends", "mum", "mom", "dad", "parent",
+    "parents", "wife", "husband", "partner", "boyfriend", "girlfriend", "sister", "brother", "nan", "gran", "grandma",
+    "grandad", "aunt", "auntie", "uncle", "cousin", "colleague", "colleagues", "boss", "neighbour", "neighbours",
+    "family", "people", "person", "man", "woman", "lady", "vet", "vets", "teacher", "teachers"
+    }) | _PEOPLE | _KIND_LAST_WORDS | {word + "s" for word in _KIND_LAST_WORDS}) - {
+    # never such a word after an owner's word: what a subject does, or a short word some kind's name ends with
+    "a", "s", "x", "on", "for", "up", "down", "can", "set", "sets", "turn", "turns", "point", "pick", "picks", "press",
+    "shoot", "shoots", "split", "switch", "stick", "sticks", "peel", "rinse", "freeze", "wash", "squeeze", "support",
+    "supports", "repair", "stream", "talk", "talks", "play", "plays", "work", "works", "care", "cares", "loop", "watch",
+    "watches", "stand", "stands", "rest", "rests", "step", "steps", "level", "levels", "lock", "locks", "joy", "lite",
+    "mini", "pro"}
 
 
 def _owner_words(words: list[str], owned: bool = True) -> list[str]:
@@ -2342,7 +2383,8 @@ def _owner_words(words: list[str], owned: bool = True) -> list[str]:
     baby up to 12 months, and a child ("year old") up to CHILD_AGE; an older child is nobody's owner. Since the third
     re-review of 1 Dec 2026 (item 12) a head may be a two-word breed ("german shepherd"), "lab" and "boxer" are owners
     only when Y is `owned` (after my, our, your, his, her or their), and an "x" between two breeds is a cross, never
-    the end of Y ("my jack russell x chihuahua")."""
+    the end of Y ("my jack russell x chihuahua"). Since its item 13 the head is Y's last owner's word, unless a noun
+    of another follows it (_NOT_AN_OWNERS_NOUNS): "a bed for my labrador gets cold at night" is a dog bed."""
     phrase = []
     for i, word in enumerate(words):
         if word == "x" and _breed_at(phrase[-2:], last=True) and _breed_at(words[i + 1:i + 3], last=False):
@@ -2350,7 +2392,8 @@ def _owner_words(words: list[str], owned: bool = True) -> list[str]:
         if word in _ENDS_AN_OWNER or (phrase and re.match(r"[£$€]?\d", word)):  # a price, never an age, after it
             break
         phrase.append(word)
-    if len(phrase) > 1 and phrase[-1] in _PEOPLE:
+    if len(phrase) > 1 and phrase[-1] in _PEOPLE and (phrase[-2] in OWNER_NAMES or _YEAR_OLD.search(" ".join(
+            phrase[:-1])) or _MONTH_OLD.search(" ".join(phrase[:-1]))):  # "my baby boy", "my 5 year old son"
         phrase = phrase[:-1]
     text = " ".join(phrase)
     age = _YEAR_OLD.search(text) or _MONTH_OLD.search(text)
@@ -2361,10 +2404,12 @@ def _owner_words(words: list[str], owned: bool = True) -> list[str]:
         return ["toddler"] if number <= TODDLER_AGE else ["year old"] if number <= CHILD_AGE else []
     if re.search(r"\blittle ones?$", text):
         return ["little ones" if text.endswith("ones") else "little one"]
-    two = " ".join(phrase[-2:]) if len(phrase) > 1 else ""
-    for owner in ([two] if two in _ANIMAL_OWNERS else []) + phrase[-1:]:
-        if owner in OWNER_NAMES and (owned or owner not in _OWNED_ONLY):
-            return [owner]
+    for end in range(len(phrase), 0, -1):  # the last owner's word, unless another's noun follows it (item 13)
+        for owner in (" ".join(phrase[end - 2:end]) if end > 1 else "", phrase[end - 1]):
+            if owner in OWNER_NAMES and owner != "year old" and (owned or owner not in _OWNED_ONLY):
+                after = phrase[end + 1:] if phrase[end:end + 1] and phrase[end] in _PEOPLE else phrase[end:]
+                return [] if any(w in _NOT_AN_OWNERS_NOUNS or len(w) > 4 and w.endswith("ing") for w in after) else [
+                    owner]
     return []
 
 
