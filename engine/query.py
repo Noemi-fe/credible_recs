@@ -449,21 +449,100 @@ HEALTH = (
     "contact lenses", "cold sore", "hay fever", "allergy tablets", "sleeping pills", "steroid cream",
     # 30 Nov 2026 (the 80/20 round; Noemi's answer to D8, "we are not a pharmacist": devices that measure or treat a
     # condition, and treatments, stay refused; comfort items are in)
-    "thermometer", "tens machine", "tens unit", "pulse oximeter", "oximeter", "ear wax", "earwax", "hair loss",
+    "tens machine", "tens unit", "pulse oximeter", "oximeter", "ear wax", "earwax", "hair loss",
     "hair falling out", "minoxidil", "finasteride", "nebuliser", "nebulizer", "glucometer", "pregnancy test",
     "ovulation test", "eye drops", "ear drops", "nasal spray", "cough syrup", "lozenge",
+    # 1 Dec 2026 (the review of the 80/20 round, findings 6 to 11; treatments for pets are treatments too): conditions
+    # a mask or a product's word was wrongly answered for. A thermometer is refused only for a person
+    # (_body_thermometer).
+    "fleas", "worming", "deworming", "head lice", "dry eye", "blepharitis", "stye",
 )
 # A supplement or a medicine in a dose's form (30 Nov 2026, the 80/20 round): "vitamin d tablets", "zinc capsules",
 # "magnesium gummies". The dose's word names no product of module 1's ("tablets" isn't a tablet computer): it is set
 # aside, and the request gets the polite no when nothing else is named. "vitamin c serum" and "dishwasher tablets" are
-# still products. Chosen by Claude, reported to Noemi.
-_HEALTH_DOSE = re.compile(
-    r"\b(?:vitamins?|multi-?vitamins?|b12|b-12|d3|k2|(?<!cast )(?<!cast-)(?<!steam )(?<!flat )iron|zinc|magnesium"
+# still products. Chosen by Claude, reported to Noemi. Since 1 Dec 2026 (the review of the 80/20 round, findings 7, 12
+# and 17): sleep counts only with pills, tablets, gummies, drops or capsules, and "caps" is no dose ("satin sleep caps"
+# are for hair); the words between say nothing of what links them ("an iron that never drops water" is no dose); and a
+# skincare ingredient taken by mouth is a supplement too ("vitamin c tablets", "niacinamide tablets"), though in drops
+# it is still skincare ("vitamin c drops for my face").
+_DOSE_BETWEEN = (r"(?:\s+(?!(?:that|which|who|never|not|no|to|for|and|or|with|without|in|on|at|of|the|a|an|my|is|are|"
+                 r"it|its|but|so|also|just|only|then|than|when|if|keeps?|always|from|into|onto)\b)[a-z0-9%.-]+){0,2}?")
+_ORAL_FORMS = r"(?:tablets?|tabs|pills?|capsules?|caplets?|gummies|gummy|lozenges?|softgels?|sachets?|chewables?)"
+_SUPPLEMENT_WORDS = (
+    r"(?:vitamins?|multi-?vitamins?|b12|b-12|d3|k2|(?<!cast )(?<!cast-)(?<!steam )(?<!flat )iron|zinc|magnesium"
     r"|calcium|potassium|melatonin|biotin|collagen|probiotics?|omega(?:[ -]?3)?|fish oil|cod liver oil|glucosamine"
-    r"|turmeric|ashwagandha|creatine|caffeine|electrolytes?|allergy|hay ?fever|antihistamines?|sleep|sleeping"
+    r"|turmeric|ashwagandha|creatine|caffeine|electrolytes?|allergy|hay ?fever|antihistamines?"
     r"|painkillers?|pain relief|ibuprofen|paracetamol|aspirin|folic acid|supplements?|diet|weight loss|fat burner"
-    r"|hair growth|menopause)(?:\s+[a-z0-9-]+){0,2}?\s+(?:tablets?|pills?|capsules?|caps|gummies|gummy|lozenges?"
-    r"|softgels?|tabs|sachets?|drops)\b")
+    r"|hair growth|menopause|glutathione)")
+_INGREDIENT_WORDS = "(?:" + "|".join(p for entry in INGREDIENTS.values() for p in entry["asked"]) + ")"
+_HEALTH_DOSE = re.compile(
+    rf"\b{_SUPPLEMENT_WORDS}{_DOSE_BETWEEN}\s+(?:{_ORAL_FORMS}|drops)\b"
+    rf"|\b(?:sleep|sleeping){_DOSE_BETWEEN}\s+(?:pills?|tablets?|gummies|gummy|drops|capsules?)\b"
+    rf"|\b{_INGREDIENT_WORDS}{_DOSE_BETWEEN}\s+{_ORAL_FORMS}\b")
+# A dose taken by mouth, of a supplement or a skincare ingredient: never read again as skincare (_with_ingredients).
+_ORAL_DOSE = re.compile(rf"\b(?:{_SUPPLEMENT_WORDS}|{_INGREDIENT_WORDS}){_DOSE_BETWEEN}\s+{_ORAL_FORMS}\b")
+
+# A medicine, a treatment or a device for a condition named with a product's word (1 Dec 2026, the review of the 80/20
+# round, finding 11, and D8: "we are not a pharmacist", treatments for pets too): "flea tablets for my dog", "steroid
+# cream", "bp monitor", "minoxidil serum", "ear wax vacuum". The product's word names no product of module 1's here
+# ("cream" isn't a moisturiser): it is set aside like a dose, and the request gets the polite no when nothing else is
+# named. "flea comb", "calming bed", "heart rate monitor" and "cold cream" are still products. Chosen by Claude.
+_TREATMENT_FORMS = (r"(?:tablets?|tabs|pills?|capsules?|caplets?|gummies|gummy|chews?|drops|sprays?|creams?|ointments?"
+                    r"|gels?|lotions?|serums?|shampoos?|foams?|syrups?|liquids?|sachets?|lozenges?|sweets|patch(?:es)?"
+                    r"|plasters?|treatments?|solutions?|powders?|rubs?|balms?)")
+_TREATMENT = re.compile(
+    # pets' medicines and treatments
+    rf"\b(?:fleas?|ticks?|flea (?:and|&) tick|worming|wormers?|de-?wormers?|de-?worming){_DOSE_BETWEEN}\s+"
+    r"(?:tablets?|tabs|pills?|chews?|drops|sprays?|collars?|shampoos?|spot[- ]?ons?|treatments?|powders?|liquids?"
+    r"|pastes?|pipettes?)\b"
+    rf"|\bcalming{_DOSE_BETWEEN}\s+(?:tablets?|tabs|pills?|chews?|drops|supplements?|treats?|capsules?|gummies)\b"
+    # people's medicines and treatments
+    rf"|\b(?:travel sickness|motion sickness|sea ?sickness|antacids?|heartburn|indigestion|laxatives?"
+    r"|cold (?:and|&) flu|flu|cough|sore throat|antifungal|anti-fungal|thrush|steroids?|hydrocortisone|cortisone"
+    r"|minoxidil|finasteride|antibiotics?|antiseptic|pain relief|wart|verruca|haemorrhoids?|hemorrhoids?"
+    rf"|tranexamic(?: acid)?|head lice|lice|nits?){_DOSE_BETWEEN}\s+(?:{_TREATMENT_FORMS}|combs?)\b"
+    # devices that measure or treat a condition
+    rf"|\b(?:bp|blood pressure|ecg|ekg|glucose|blood sugar|blood glucose|ketone|cholesterol){_DOSE_BETWEEN}\s+"
+    r"(?:monitors?|meters?|machines?|tests?|testers?|strips?|cuffs?|readers?|kits?)\b"
+    rf"|\b(?:ear ?wax|ear cleaning|ear cleaner){_DOSE_BETWEEN}\s+(?:vacuums?|removers?|removal|kits?|cameras?|drops"
+    r"|sprays?|syringes?|tools?|cleaners?|irrigators?)\b")
+
+# Masks that protect or treat (1 Dec 2026, the review of the 80/20 round, finding 8): with a medical, protective or
+# therapy word anywhere in the request, a face mask or an eye mask is neither the beauty kind nor the sleep kind
+# ("kn95 face mask", "face mask for covid", "led face mask for acne", "eye mask for dry eyes", "steam eye mask").
+_TREATING_MASK = re.compile(
+    r"\b(?:k?n95s?|kf94s?|ffp[123]s?|medical|surgical|respirators?|covid(?:-19)?|coronavirus|flu|virus(?:es)?|germs?"
+    r"|ppe|c?pap|bipap|oxygen|led|light therapy|red light|blue light|therapy|therapeutic|dry eyes?|blepharitis|styes?"
+    r"|meibomian|mgd|compress|steam|heated|self[- ]heating)\b")
+
+# A thermometer for a person (1 Dec 2026, the review of the 80/20 round, findings 6 and 10): only a body thermometer is
+# a medical device (D8); a thermometer for a room, a fridge, a tank, a greenhouse, an oven or food measures no one, in
+# any word order. A body thermometer by its name ("ear thermometer", "fever thermometer"), or a thermometer for a
+# person, an illness or taking a temperature with no place or food named ("digital thermometer for kids").
+_BODY_THERMOMETER = re.compile(r"\b(?:ear|forehead|oral|rectal|underarm|armpit|temporal|clinical|medical|fever|basal"
+                               r"|bbt|body)\s+thermometers?\b")
+_THERMOMETER = re.compile(r"\bthermometers?\b")
+_FOR_A_PERSON = re.compile(
+    r"\b(?:baby|babies|infants?|newborns?|toddlers?|kids?|child|children|sons?|daughters?|me|myself|family|person"
+    r"|people|adults?|elderly|mum|mom|dad|husband|wife|partner|grandma|grandad|grandpa|grandparents?|patients?"
+    r"|humans?|i'?m|year[- ]olds?|little ones?|fevers?|ill|sick|poorly|unwell|flu|covid)\b"
+    r"|\b(?:take|taking|took|check|checking|measure|measuring|read|reading)\s+(?:\S+\s+){0,2}?temp(?:erature)?s?\b")
+_THERMOMETER_PLACES = re.compile(
+    r"\b(?:rooms?|nursery|bedrooms?|fridges?|freezers?|tanks?|aquariums?|vivariums?|terrariums?|reptiles?|greenhouses?"
+    r"|ovens?|meat|bbq|barbecues?|grills?|smokers?|pools?|hot tubs?|spa|sauna|bath|baths|bathwater|milk|wine|jam|candy"
+    r"|sugar|oil|frying|cooking|food|garden|outdoors?|indoors?|house|home|car|weather|wall|window|incubators?|brewing"
+    r"|beer|fermentation|kombucha|sous vide|coffee|kitchen|compost|soil|pond|office|garage|loft|cellar|shed"
+    r"|conservatory|caravan|boat|engine|chocolate|bread|steak|turkey|roast|pizza|humidity|hygrometer)\b")
+
+
+def _body_thermometer(lowered: str) -> bool:
+    """Whether a request (in small letters) asks for a thermometer for a person (_BODY_THERMOMETER above)."""
+    if _BODY_THERMOMETER.search(lowered):
+        return True
+    return bool(_THERMOMETER.search(lowered) and _FOR_A_PERSON.search(lowered)
+                and not _THERMOMETER_PLACES.search(lowered))
+
+
 FOOD_AND_DRINK = (
     "food for", "healthy food", "snack", "snacks", "coffee beans", "whole bean coffee", "ground coffee", "instant coffee", "coffee pods",
     "coffee capsules", "nespresso pods", "decaf", "wine", "beer", "whisky", "whiskey", "vodka", "gin", "rum",
@@ -520,13 +599,7 @@ NOT_RECOMMENDED = ((HEALTH, HEALTH_MESSAGE), (FOOD_AND_DRINK, FOOD_MESSAGE), (ME
 # request is asked about, or placed by the open model. Never for HARMFUL: a gun case is still its polite no.
 NOT_RECOMMENDED_LOOKALIKES = ("photo album", "camera film", "35mm film", "instant film", "polaroid film",
                               "film for my camera", "film for a camera", "film for my polaroid", "spa pool",
-                              "lay z spa", "lay-z-spa", "inflatable spa", "hot tub",
-                              # 30 Nov 2026 (the 80/20 round): thermometers that measure no one
-                              "room thermometer", "fridge thermometer", "freezer thermometer", "indoor thermometer",
-                              "outdoor thermometer", "garden thermometer", "greenhouse thermometer", "pool thermometer",
-                              "aquarium thermometer", "fish tank thermometer", "wine thermometer", "bath thermometer",
-                              "milk thermometer", "coffee thermometer", "weather thermometer", "wall thermometer",
-                              "car thermometer")
+                              "lay z spa", "lay-z-spa", "inflatable spa", "hot tub")
 # Kept for code that imports it (the open model's answers in engine/query_model.py): nothing stays out by holding a
 # product's name any more (an air conditioner and an oven cleaner are products of the general category since 14 Oct).
 OUT_OF_SCOPE_LOOKALIKES = ()
@@ -729,7 +802,8 @@ def classify(text: str) -> Routing:
        and pans gets the question too, frying pan or saucepan (18 Oct 2026).
     4. No product: a polite no in the words of what it is (NOT_RECOMMENDED, ADVICE; not for a thing made for what it
        names, "wine rack", nor NOT_RECOMMENDED_LOOKALIKES, "photo album"; a supplement in a dose's form, "vitamin d
-       tablets", since 30 Nov 2026), else a product of no type of module 1's
+       tablets", since 30 Nov 2026; a treatment named with a product's word, "steroid cream", and a thermometer for a
+       person, since 1 Dec 2026), else a product of no type of module 1's
        named in its own words (LONG_TAIL_PRODUCTS: a kitchen mixer tap, 17 Oct 2026), else a question within the
        category or department its words suggest (since 17 Oct 2026 also its skin concerns, coffee makers' names and
        the brand-lines list's brands: "something for dark circles", "aeropress or v60", "le creuset or staub"), else
@@ -738,9 +812,12 @@ def classify(text: str) -> Routing:
     if _HARMFUL.mentioned(_phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), lowered)):
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
     aside = _set_aside(lowered, LOOKALIKES)
-    dose = _HEALTH_DOSE.search(aside)
-    if dose:  # "vitamin d tablets" name no tablet computer (30 Nov 2026)
-        aside = _HEALTH_DOSE.sub(lambda m: " " * len(m.group(0)), aside)
+    if _TREATING_MASK.search(aside):  # "kn95 face mask" is no sheet mask, "eye mask for dry eyes" no sleep mask
+        aside = _beauty_and_sleep_masks().sub(lambda m: " " * len(m.group(0)), aside)
+    dose = _HEALTH_DOSE.search(aside) or _TREATMENT.search(aside)
+    if dose:  # "vitamin d tablets" name no tablet computer (30 Nov 2026), "steroid cream" no moisturiser (1 Dec 2026)
+        aside = _TREATMENT.sub(lambda m: " " * len(m.group(0)),
+                               _HEALTH_DOSE.sub(lambda m: " " * len(m.group(0)), aside))
     context = _context_ranges(aside)
     every_name = _find_matches(aside, strong=True)
     owners = [(s, e) for s, e, _ in every_name if _accessory_after(aside, e)]  # "ipad" in "ipad case"
@@ -783,7 +860,7 @@ def classify(text: str) -> Routing:
         hints = () if own_named else tuple(h for h in product.hints if _mentions_any(aside, (h,)))
         return Routing("ok", product.category, product.name, product.subreddits or SUBREDDITS[product.category],
                        clues=hints, department=product.department)
-    if dose:
+    if dose or _body_thermometer(lowered):
         return Routing("out_of_scope", message=HEALTH_MESSAGE)
     left = _not_recommended_text(lowered)
     for words, message in NOT_RECOMMENDED:
@@ -850,6 +927,14 @@ NEEDS_TO_KINDS: tuple[tuple[tuple[str, ...], str], ...] = (
       r"\b(?:leak(?:s|ing|y)?|creases?|creased|wrinkles?|crumpled|shirts?)\b"), "steam iron"),
 )
 _NEEDS_TO_KINDS = tuple((tuple(re.compile(p) for p in patterns), kind) for patterns, kind in NEEDS_TO_KINDS)
+
+
+@cache
+def _beauty_and_sleep_masks() -> re.Pattern:
+    """The names of the face mask and the sleep mask kinds, set aside in a request about a mask that protects or treats
+    (_TREATING_MASK)."""
+    names = {n for p in PRODUCT_TYPES if p.name in ("face mask", "sleep mask") for n in (*p.keywords, *p.request_names)}
+    return re.compile(r"\b(?:" + "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True)) + r")s?\b")
 
 
 def _kind_a_need_names(lowered: str) -> Routing | None:
@@ -2092,6 +2177,8 @@ def _with_ingredients(text: str, routing: Routing, found: list) -> tuple[Routing
     for, and the request is ingredient-led, in skincare ("salicylic acid for acne")."""
     if not found or (routing.status == "ok" and not routing.clues):
         return routing, False
+    if routing.message == HEALTH_MESSAGE and _ORAL_DOSE.search(text.lower()):
+        return routing, False  # "vitamin c tablets" are a supplement (1 Dec 2026), "vitamin c drops" still skincare
     rest = classify(blanked(text, found))
     if rest.status in ("ok", "out_of_scope") or rest.several or rest.category not in (None, "skincare"):
         return rest, False

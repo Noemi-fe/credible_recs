@@ -531,6 +531,90 @@ def test_a_product_holding_such_a_word_is_still_itself(text, expected):
     assert (query.status, query.product_type) == expected
 
 
+# The review of 1 Dec 2026 (findings 6 to 12 and 17) and the coordinator's calls on D8 (her words: "we are not a
+# pharmacist"): devices that measure or treat a condition, and treatments, for people or pets, keep the polite no;
+# comfort items stay in.
+
+@pytest.mark.parametrize("text", [
+    "vitamin c tablets", "effervescent vitamin c tablets", "vitamin c 1000mg tablets", "chewable vitamin c tablets",
+    "niacinamide tablets", "hyaluronic acid tablets", "tranexamic acid tablets", "retinol tablets",  # finding 7
+])
+def test_a_skincare_ingredient_taken_as_tablets_keeps_the_polite_no(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
+def test_a_skincare_ingredient_in_drops_for_the_face_is_still_skincare():
+    assert routed("vitamin c drops for my face")[:2] == ("ok", "skincare")
+
+
+@pytest.mark.parametrize("text", [
+    "kn95 face mask", "ffp2 face mask", "medical face mask", "face mask for covid", "face masks for flu season",
+    "led face mask for acne", "light therapy face mask", "eye mask for dry eyes", "eye mask for blepharitis",
+    "warm compress eye mask for styes", "steam eye mask", "cpap mask", "surgical face masks",  # finding 8
+])
+def test_a_mask_that_protects_or_treats_is_no_beauty_or_sleep_mask(text):
+    assert routed(text)[2] not in ("face mask", "sleep mask")
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("sleep mask for travel", "sleep mask"), ("silk eye mask for sleeping", "sleep mask"),
+    ("hydrating face mask", "face mask"), ("clay face mask for oily skin", "face mask"),
+])
+def test_a_beauty_or_sleep_mask_is_still_found(text, product_type):
+    assert routed(text)[2] == product_type
+
+
+@pytest.mark.parametrize("text", [
+    "flea tablets for my dog", "worming tablets for my cat", "calming tablets for my dog", "travel sickness tablets",
+    "antacid tablets", "cold and flu tablets", "glutathione tablets", "steroid cream", "hydrocortisone cream",
+    "bp monitor", "ecg monitor", "minoxidil serum", "ear wax vacuum",  # finding 11
+    "flea collar for my dog", "flea shampoo for dogs", "my puppy needs worming", "my cat has fleas and keeps scratching",
+    "head lice shampoo", "antiseptic cream", "pain relief cream", "glucose meter", "ear cleaning camera",
+])
+def test_a_medicine_or_device_named_with_a_products_word_gets_the_polite_no(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("calming bed for my dog", "dog bed"), ("heart rate monitor for running", "heart rate monitor"),
+    ("flea comb for my cat", "pet brush"), ("dog shampoo for itchy skin", "pet shampoo"),
+    ("cold cream", "moisturiser"), ("vitamin c serum", "serum"), ("cast iron pan", "cast iron skillet"),
+])
+def test_a_comfort_or_care_product_beside_such_a_word_is_still_itself(text, product_type):
+    assert routed(text)[2] == product_type
+
+
+@pytest.mark.parametrize("text", [
+    "satin sleep caps for curly hair", "silk sleep caps", "sleep caps",  # findings 12 and 17: hair caps
+    "an iron that never drops water",  # "iron ... drops" with words between that make no dose
+])
+def test_hair_sleep_caps_and_a_steam_iron_are_no_medicine(text):
+    assert parse_query(text, model=None).message != HEALTH_MESSAGE
+
+
+@pytest.mark.parametrize("text", ["sleeping pills", "melatonin gummies", "iron drops for my baby", "zinc capsules"])
+def test_sleep_and_supplement_doses_keep_the_polite_no(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
+@pytest.mark.parametrize("text", [
+    "a thermometer for the nursery", "thermometer for my baby's room", "thermometer for my fridge",
+    "a thermometer for my fish tank", "thermometer for the greenhouse", "room thermometer for the nursery",
+    "thermometer for the freezer", "non contact thermometer for my pizza oven", "fridge freezer thermometer",
+    "thermometer for my reptile tank", "oven thermometer",  # findings 6 and 10: they measure no one
+])
+def test_a_thermometer_for_a_place_or_food_is_no_medical_device(text):
+    assert parse_query(text, model=None).message != HEALTH_MESSAGE
+
+
+@pytest.mark.parametrize("text", [
+    "ear thermometer", "forehead thermometer for my baby", "thermometer to take my temperature", "fever thermometer",
+    "digital thermometer for kids", "thermometer for my baby", "oral thermometer", "a thermometer for when I'm ill",
+])
+def test_a_thermometer_for_a_person_keeps_the_polite_no(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [
