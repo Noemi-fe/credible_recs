@@ -968,6 +968,10 @@ def test_a_device_to_check_a_bodys_blood_pressure_or_sugar_gets_the_health_no(te
     ("a watch to check the time", "watch"),
     ("a monitor to check my work", "monitor"),
     ("a notebook to log my blood pressure", "notebook"),
+    ("a monitor with speakers, i also need to check my blood pressure", "monitor"),
+    ("a monitor, i also need to check my blood pressure", "monitor"),
+    ("a smartwatch, i need to check my blood pressure too", "smartwatch"),
+    ("a monitor with speakers, my dad needs to check his blood pressure", "monitor"),
 ])
 def test_a_device_that_only_lists_a_bodys_measure_or_checks_none_stays_itself(text, kind):
     assert outcome(text) == f"ok:{kind}"
@@ -1009,6 +1013,9 @@ def test_a_cpaps_or_an_inhalers_dryer_hose_or_humidifier_gets_the_health_no(text
     ("a hair dryer, i use a cpap at night so my hair gets flat", "hair dryer"),
     ("a humidifier for my bedroom, i use a cpap", "humidifier"),
     ("a dryer, not for my cpap, for my clothes", "tumble dryer"),
+    ("a dryer for my clothes, my son uses an inhaler", "tumble dryer"),
+    ("a dryer that won't shrink clothes, i use a cpap at night", "tumble dryer"),
+    ("a dryer, i also use a cpap", "tumble dryer"),
 ])
 def test_a_home_dryer_hose_or_pillow_stays_itself(text, kind):
     assert outcome(text) == f"ok:{kind}"

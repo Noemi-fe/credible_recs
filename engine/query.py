@@ -1367,13 +1367,15 @@ def _said_later(aside: str, names: list[tuple[int, int]]) -> list[re.Match]:
 
 
 # A device word said before a clause that says it checks a body's blood pressure or blood sugar (_measured_later; see
-# _MEASURED): a monitor, a watch, a smartwatch, a fitness tracker or a smart ring, though never another kind's name
-# ("a coffee machine, my doctor says i need to watch my blood pressure", "a gaming monitor"), a monitor for a desk or a
-# computer (_ANOTHER_MONITOR), the verb "watch", a clause that denies it ("i don't need it to check my blood pressure")
-# or one about another device ("my dad already has a monitor to check his blood pressure"). A bare monitor, meter,
-# machine or device said before a clause that names high blood pressure or diabetes checks it too ("a monitor, my dad
-# has high blood pressure"), while a watch stays a watch ("a smartwatch for my dad, he has high blood pressure": a
-# condition is no product). Chosen by Claude.
+# _MEASURED): a monitor, a watch, a smartwatch, a fitness tracker or a smart ring with nothing said of it in its own
+# phrase but who it is for ("a monitor for my mum, she has to check her blood pressure every day"), though never
+# another kind's name ("a coffee machine, my doctor says i need to watch my blood pressure", "a gaming monitor"), a
+# monitor for a desk or a computer (_ANOTHER_MONITOR), one said with what it has ("a monitor with speakers"), the verb
+# "watch", a clause that denies it or says it as another need ("i don't need it to check my blood pressure", "i also
+# need to check my blood pressure") or one about another device ("my dad already has a monitor to check his blood
+# pressure"). A bare monitor, meter, machine or device said before a clause that names high blood pressure or
+# diabetes checks it too ("a monitor, my dad has high blood pressure"), while a watch stays a watch ("a smartwatch for
+# my dad, he has high blood pressure": a condition is no product). Chosen by Claude.
 _DEVICE_WORD = re.compile(rf"\b(?:{_A_DEVICE}|{_A_WEARABLE})\b")
 _MEASURED_SAID = re.compile(rf"(?:\b{_MEASURE}|\s{{7,}}){_ITS_MEASURE}"
                             r"|\b(?P<condition>(?:high|low)\s+(?:blood pressure|bp|blood sugars?|cholesterol)"
@@ -1383,8 +1385,11 @@ _ANOTHER_MONITOR = re.compile(r"\b(?:computer|pc|gaming|desk|laptop|mac|macbook|
                               r"|ultrawide|curved|oled|baby|video|security|pet|dog|cat|plant|soil|air|co2|humidity"
                               r"|energy|electricity|tyres?|tires?|gps)\b")
 _DENIED_LATER = re.compile(r"\b(?:don['’]?t|doesn['’]?t|didn['’]?t|not|never|no need|without|isn['’]?t|won['’]?t"
-                             r"|already)\b")
+                           r"|already|also)\b")
 _A_VERB_BEFORE = re.compile(r"\b(?:to|can|could|will|would|i|we|you|he|she|they|and|or)\s+$")
+_AS_WELL = re.compile(r"\s+(?:too|as well)\b")
+_ONLY_WHO_FOR = re.compile(r"\s*(?:for\s+(?:me|myself|him|her|them|us|(?:my|our|his|her|their)\s+(?:[\w'’-]+\s+)?"
+                           r"[\w'’-]+)\s*)?")
 
 
 def _measured_later(aside: str, matches: list) -> list[re.Match]:
@@ -1398,12 +1403,11 @@ def _measured_later(aside: str, matches: list) -> list[re.Match]:
                for start, end, kind in matches):
             continue  # "a coffee machine", "a gaming monitor", "a baby monitor"
         start, end = _own_phrase(aside, device.start(), device.end())
-        if _ANOTHER_MONITOR.search(aside, start, end):
-            continue  # "a monitor for my desk"
+        if _ANOTHER_MONITOR.search(aside, start, end) or not _ONLY_WHO_FOR.fullmatch(aside, device.end(), end):
+            continue  # "a monitor for my desk", "a monitor with speakers"
         for said in _MEASURED_SAID.finditer(aside, end):
-            begun = max((m.end() for m in _PHRASE_STARTS.finditer(aside, 0, said.start())), default=end)
-            if _DENIED_LATER.search(aside, begun, said.start()) or _DEVICE_WORD.search(aside, device.end(),
-                                                                                          said.start()):
+            if (_DENIED_LATER.search(aside, end, said.start()) or _DEVICE_WORD.search(aside, device.end(), said.start())
+                    or _AS_WELL.match(aside, said.end())):
                 continue
             if said.group("condition") and not re.fullmatch(_A_DEVICE, device.group(0)):
                 continue  # "a smartwatch for my dad, he has high blood pressure"
@@ -1412,11 +1416,14 @@ def _measured_later(aside: str, matches: list) -> list[re.Match]:
     return found
 
 
-# A bare dryer said before a clause that names a CPAP, an inhaler or a nebuliser dries it (_dried_later: "a dryer, my
-# cpap hose is always wet"), while a tumble or a hair dryer stays itself ("a tumble dryer, i also have a cpap").
-# Chosen by Claude.
+# A bare dryer, with nothing said of it in its own phrase, before a clause that names a CPAP, an inhaler or a
+# nebuliser and its drying dries it (_dried_later: "a dryer, my cpap hose is always wet"), while a tumble or a hair
+# dryer stays itself ("a tumble dryer, i also have a cpap"), as do a dryer for clothes and one said beside a breathing
+# device with no drying ("a dryer for my clothes, my son uses an inhaler", "a dryer, i also use a cpap"). Chosen by
+# Claude.
 _A_DRYER = re.compile(r"\b(?:dryers?|driers?)\b")
 _BREATHING_DEVICE_SAID = re.compile(rf"\b{_A_BREATHING_DEVICE}\b")
+_DRYING = re.compile(r"\b(?:wet|damp|moist\w*|dry|dries|drying|dried|water|condensation|mou?ld\w*|rainout)\b")
 
 
 def _dried_later(aside: str, matches: list) -> list[re.Match]:
@@ -1427,8 +1434,10 @@ def _dried_later(aside: str, matches: list) -> list[re.Match]:
         if any(start <= dryer.start() < end and (start, end) != dryer.span() for start, end, _ in matches):
             continue  # "a tumble dryer", "a hair dryer"
         end = _own_phrase(aside, dryer.start(), dryer.end())[1]
+        if aside[dryer.end():end].strip():
+            continue  # "a dryer for my clothes", "a dryer that won't shrink clothes"
         said = _BREATHING_DEVICE_SAID.search(aside, end)
-        if said and not _DENIED_LATER.search(aside, end, said.start()):
+        if said and _DRYING.search(aside, end) and not _DENIED_LATER.search(aside, end, said.start()):
             found.append(dryer)
     return found
 
