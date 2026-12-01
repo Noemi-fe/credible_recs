@@ -22,7 +22,9 @@
 8. The bundle's limits, from the site's and the jobs' measured memory with a full bundle; the reading job reads
    and writes the bundle a piece at a time, as the site reads it, so the whole of it is never held at once.
 9. A simulated 31-day month, from November's measured use less the upkeep savings, reads about 60 to 70 kinds and never
-   projects over 90% of either part of the free pot.
+   projects over 90% of either part of the free pot. With visitors' thin kinds (1 Dec 2026, Noemi's "yes on the 8 plus
+   threads (even more if possible)"), backfill reads them past 24 threads, 7 days apart, in the same places: the same
+   reads, the same projection.
 
 Every text is made up; every service is a stand-in (engine/tests/on_demand_fakes.py, fake_google.py): no test reaches
 the network.
@@ -46,7 +48,7 @@ from engine.on_demand import (Bundle, BundleStore, Entry, Item, JobStarter, Queu
 from engine.query import parse_query
 from engine.sources import rank_posts
 from engine.tests.fake_google import FakeGoogle
-from engine.tests.on_demand_fakes import NOW, FakeArchive, FakeGemini, Ticks, archive, gemini
+from engine.tests.on_demand_fakes import NOW, FakeArchive, FakeGemini, Ticks, archive, gemini, without_priority_kinds
 from engine.tests.test_on_demand_backfill import FakeGuard, made_up, with_candidates
 from engine.tests.test_site_memory import TEXT_WITH_EVERYTHING, an_item, bundle_bytes
 from engine.tests.test_on_demand_job import (NAME, MakeupArchive, SearchesFail, bucket, blush_world, makeup_post,
@@ -1475,8 +1477,6 @@ def a_failing_gemini_day(tmp_path, monkeypatch, length: float | None, visitors=(
     bundle and the fake Gemini."""
     import types
 
-    from engine.tests.on_demand_fakes import without_priority_kinds
-
     without_priority_kinds(monkeypatch)
     ticks, google = Ticks(start=0.0), FakeGoogle()
     monkeypatch.setattr(gemini_extract, "time", types.SimpleNamespace(monotonic=lambda: ticks.now,
@@ -1839,6 +1839,36 @@ def test_the_job_writes_a_bundle_byte_for_byte_as_it_always_wrote_it():
     assert BundleStore(bucket).read() == (Bundle(odd_items() | {"t7": added}), "2")
 
 
+# Thin kinds visitors asked about, with their own threads: the five WS-4's reading of the everyday 300 left with fewer
+# than 3 picks at 6 or more threads (1 Dec 2026, the brief's: gym bags are module 1's duffel bag), never read again
+# until then, and every kind of the everyday 300 whose answer showed fewer than 3 picks at 6 to 23 threads (its last run
+# that day).
+FIVE_THIN = {"tablet": 7, "gaming headset": 7, "fan": 7, "duffel bag": 6, "weight bench": 7}
+EVERYDAY_THIN = {"fan": 7, "smart plug": 6, "slow cooker": 12, "tablet": 7, "phone": 21, "gaming headset": 7,
+                 "dog lead": 6, "shoes": 7, "duffel bag": 6, "weight bench": 7, "sleeping bag": 8, "travel pillow": 9,
+                 "hair gel": 7, "heat protectant": 13, "hair oil": 18, "hair brush": 7, "charger": 8,
+                 "sewing machine": 7, "camera": 16, "desk": 8, "humidifier": 7, "garden furniture": 6}
+
+
+@pytest.mark.parametrize("thin_kinds, first, again", [(FIVE_THIN, 5, 10), (EVERYDAY_THIN, 13, 41)])
+def test_a_simulated_month_reads_thin_kinds_past_24_threads_7_days_apart_in_the_same_reads(monkeypatch, thin_kinds,
+                                                                                            first, again):
+    # Noemi, 1 Dec 2026: "yes on the 8 plus threads (even more if possible)". Kinds visitors asked about whose answers
+    # stay thin whatever they read: backfill reads each under 8 first, then again under 24, 7 days after a reading that
+    # added threads, before the plan's list. They take places backfill had: the month's reads (66), its time, the day's
+    # calls and its projection are the plain month's, under the 90% line; visitors' reads are the same.
+    without_priority_kinds(monkeypatch)
+    plain = simulate_month()
+    counts: dict = {}
+    kinds, highest, actual, visitors = simulate_month(thin_kinds=thin_kinds, counts=counts)
+    assert (kinds, highest, actual, visitors) == plain and kinds == 66
+    assert highest["cpu"] < config.FREE_TIER_SHARE and highest["memory"] < config.FREE_TIER_SHARE
+    assert (counts["first"], counts["again"], counts["plan"]) == (first, again, kinds - first - again)
+    assert min(counts["threads"].values()) >= config.ON_DEMAND_THIN_MOST_THREADS  # every one read past 24
+    gaps = [b - a for hours in counts["hours"].values() for a, b in zip(hours, hours[1:])]
+    assert min(gaps) >= config.ON_DEMAND_THIN_AGAIN_DAYS * 24
+
+
 def momentary_memory(work):
     """What `work` holds for a moment beyond what it leaves behind (its result included), traced, and its result."""
     tracemalloc.reset_peak()
@@ -1894,7 +1924,8 @@ DEPLOY_EVERY_DAYS = 14  # a data-only deploy every two weeks takes the bundle in
 
 
 def simulate_month(start=datetime(2026, 12, 1, 8, 0, tzinfo=UTC), visitors_before: float = 0.0,
-                   visitors_due: tuple[int, ...] = tuple(n * 5 * 24 + 15 for n in range(VISITOR_READS))):
+                   visitors_due: tuple[int, ...] = tuple(n * 5 * 24 + 15 for n in range(VISITOR_READS)),
+                   thin_kinds: dict[str, int] | None = None, counts: dict | None = None):
     """December 2026 (31 days of Google's billing month), hour by hour: the site, the plan job and the reader in Cloud
     Monitoring's sums, visitors' reads, and a backfill read whenever the job's own rules (backfill_stop) and the
     free-tier guard's projection (engine.free_tier.project, visitors' reservation kept) allow one. A visitor asks at
@@ -1903,7 +1934,16 @@ def simulate_month(start=datetime(2026, 12, 1, 8, 0, tzinfo=UTC), visitors_befor
     whose no rests all reading ON_DEMAND_GUARD_REST_HOURS (fix round, 1 Dec 2026). `visitors_before`: what visitors
     read in November (their reservation is twice that, at least 15,000). Returns the kinds backfill read, the highest
     share of each part the month was projected at, its actual share at the end, and visitors' reads, the guard's
-    questions about them and its noes."""
+    questions about them and its noes.
+
+    With `thin_kinds` (1 Dec 2026, Noemi's "yes on the 8 plus threads (even more if possible)"): kinds visitors asked
+    about, each with its threads at the month's start, whose answers the daily pre-check finds thin however many
+    threads they get (the most reads the rule can ask for; one stand-in category, only names and threads matter). Each
+    backfill read is then the one the job's own order picks (backfill_due: the visitors' kinds under 8 threads, then
+    their re-reads under 24, 7 days after a reading that added threads, then the daily plan's thin list, made-up kinds
+    here), adding READ_THREADS threads to its kind. `counts` gets the reads of each ("first": a visitors' kind under 8,
+    "again": a re-read, "plan": the plan's list), each thin kind's threads at the month's end and the hours it was
+    read."""
     prices = config.CLOUD_RUN_PRICES
     site_cpu = SITE_CPU_A_DAY - SITE_SAVED["cpu"] / 31 / prices["service"]["cpu"]
     site_memory = SITE_MEMORY_A_DAY - SITE_SAVED["memory"] / 31 / prices["service"]["memory"]
@@ -1948,6 +1988,17 @@ def simulate_month(start=datetime(2026, 12, 1, 8, 0, tzinfo=UTC), visitors_befor
     queue.usage.update(month="2026-11", seconds=visitors_before, backfill_seconds=0.0, day="2026-11-30",
                        gemini_calls=0)
     queue.usage_now(start)
+    counts = {} if counts is None else counts
+    if thin_kinds is not None:
+        for kind, threads in thin_kinds.items():
+            record = Entry(key=f"everyday/{kind}/", category="everyday", product_type=kind,
+                           subreddits=["BuyItForLife"], had=threads, asked=True, thin=True)
+            record.finish(start - timedelta(days=31), found=0)  # read for a visitor before the month
+            queue.entries.append(record)
+        listed = [Entry(key=e.key, category=e.category, product_type=e.product_type, subreddits=list(e.subreddits),
+                        had=e.had, backfill=True) for e in queue.entries]
+        with_candidates(queue, listed + [made_up(f"made-up thing {n}") for n in range(100)], start.date().isoformat())
+        counts.update(first=0, again=0, plan=0, threads={}, hours={kind: [] for kind in thin_kinds})
     bundle, kinds, waiting = 0, 0, 0
     visitors = {"read": 0, "asked": 0, "refused": 0}
     highest = {"cpu": 0.0, "memory": 0.0}
@@ -2002,12 +2053,25 @@ def simulate_month(start=datetime(2026, 12, 1, 8, 0, tzinfo=UTC), visitors_befor
         if cpu >= limit["cpu"] or memory >= limit["memory"]:
             backfill_resting_until = now + timedelta(hours=config.ON_DEMAND_GUARD_BACKFILL_REST_HOURS)
             continue
+        if thin_kinds is not None:
+            queue.bundle_threads = bundle
+            entry = backfill_due(queue, now)
+            if entry is None:
+                continue  # nothing to read
+            record = queue.add(entry)
+            record.finish(now, found=READ_THREADS)
+            counts["again" if record.more else "first" if record.asked else "plan"] += 1
+            if record.product_type in thin_kinds:
+                counts["hours"][record.product_type].append(h)
         kinds += 1
         usage["seconds"] += ran
         usage["backfill_seconds"] += ran
         usage["gemini_calls"] += READ_CALLS
         bundle += READ_THREADS
         add(hour, read(ran))
+    if thin_kinds is not None:
+        shown = on_demand.threads_shown(queue)
+        counts["threads"] = {kind: shown[("everyday", kind)] for kind in thin_kinds}
     month = reading(hours[before:])
     end = start + timedelta(days=31) - timedelta(seconds=1)
     actual = free_tier.project(month, reading(hours[-7 * 24:]), end, 0.0, 0.0)
