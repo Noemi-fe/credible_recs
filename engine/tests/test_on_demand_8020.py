@@ -878,9 +878,17 @@ def test_a_refused_second_try_whose_threads_wait_for_gemini_keeps_its_record_unt
     a_run_with(tmp_path, google, moment, fake, FakeArchive(threads=every), "second", FakeGuard(yes=False))
     [entry], queue = the_queue(google).entries, the_queue(google)
     assert entry.status == "waiting" and entry.read_at == moment["now"].isoformat()  # read: it waits for Gemini
-    assert queue.gemini_waiting == 2 and queue.backfill_resting_why == "guard"
+    # Third fix round (1 Dec 2026, the coordinator's call on open item 1): an extraction asks the free-tier guard as
+    # reading does, so while backfill rests for the guard its threads wait, and they aren't counted as waiting for a
+    # run (2 before), nor extracted at 91 minutes (they were, with the guard saying no).
+    assert queue.gemini_waiting == 0 and queue.backfill_resting_why == "guard"
     moment["now"] = NOW + timedelta(minutes=91)  # Gemini's rest after its second busy run is over, and it answers
-    later = a_run_with(tmp_path, google, moment, fake, FakeArchive(threads=every), "third", FakeGuard(yes=False))
+    held = a_run_with(tmp_path, google, moment, fake, FakeArchive(threads=every), "third", FakeGuard(yes=False))
+    [entry] = the_queue(google).entries
+    assert held.extracted == 0 and entry.status == "waiting"  # its record kept while they wait
+    # Backfill's rest over, the guard says yes: they are extracted, and the record closed with them.
+    moment["now"] = NOW + timedelta(minutes=62, hours=config.ON_DEMAND_GUARD_BACKFILL_REST_HOURS)
+    later = a_run_with(tmp_path, google, moment, fake, FakeArchive(threads=every), "fourth", FakeGuard(yes=True))
     [entry] = the_queue(google).entries
     assert later.extracted == 2 and entry.status == "done" and entry.found == 2
     assert entry.note == "2 threads read and extracted"

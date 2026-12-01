@@ -511,6 +511,11 @@ class Queue:
         """No backfill until then (visitors' reading goes on)."""
         self.backfill_resting_until, self.backfill_resting_why = until.isoformat(), why
 
+    def backfill_held(self, now: datetime) -> bool:
+        """Whether backfill rests for the free-tier guard: then the threads of reads paid from its share wait for
+        Gemini too (third fix round, 1 Dec 2026: an extraction asks the guard as reading does)."""
+        return self.backfill_resting(now) and self.backfill_resting_why == "guard"
+
     def gemini_busy(self, now: datetime) -> bool:
         """Whether Gemini rests after a busy spell (gemini_busy_until): the archive can still be read meanwhile."""
         until = _time(self.gemini_busy_until)
@@ -1692,11 +1697,15 @@ class SiteReader:
         gemini_rests = queue.gemini_busy(now)
         for_gemini = queue.gemini_waiting > 0 and not gemini_rests
         # Nor only for a visitor's re-read the day's calls have no room for (1 Dec 2026, keeps_visitors_reads), nor
-        # since the third fix round (1 Dec 2026) one backfill can't read now: re-reads are paid from its share.
+        # since the third fix round (1 Dec 2026) one backfill can't read now: re-reads are paid from its share. Nor
+        # for a read paid from backfill's share that waits only for Gemini while backfill rests for the guard: its
+        # threads wait then (Queue.backfill_held), and the job doesn't count them as waiting for a run.
         room = rereads_may_start(queue, now)
+        held = queue.backfill_held(now)
         if not for_gemini and not [entry for entry in queue.waiting()
                                    if not entry.waits_for_its_try(now)
                                    and not (gemini_rests and entry.read_at is not None)
+                                   and not (held and (entry.backfill or entry.more) and entry.read_at is not None)
                                    and not (entry.more and not entry.backfill and entry.read_at is None and not room)]:
             return
         if self._last_start is not None and self._clock() - self._last_start < ON_DEMAND_START_EVERY_SECONDS:
@@ -2028,15 +2037,23 @@ def run_job(bucket: Bucket, library_dir: Path, archive, gemini, now=_now, clock=
 def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path, archive, gemini, now, clock,
                      started: float, work: Path, report: RunReport, new_reading_seconds: float, guard=None) -> None:
     refused: set[str] = set()  # backfill this run may not read (taken off the queue, or left there if it couldn't be)
+    cleared: set[str] = set()  # the shares ("backfill", "visitors") the guard said yes to in this run
     while True:
         found_queue, found_bundle = queues.read(), bundles.read()
         if found_queue is None or found_bundle is None:
             report.notes.append("The bucket couldn't be read: the rest waits for the next run.")
             return
         queue, bundle = found_queue[0], found_bundle[0]
-        report.bundle_threads = len(bundle.threads)
-        report.gemini_waiting = sum(1 for item in bundle.threads.values() if item.extraction is None)
         moment = now()
+        # Paid from backfill's share: backfill's reads and, since the third fix round (1 Dec 2026), visitors' re-reads.
+        backfill_keys = {e.key for e in queue.entries if e.backfill or e.more}
+        # Their threads waiting for Gemini wait while backfill rests for the free-tier guard (third fix round, 1 Dec
+        # 2026: an extraction asks the guard as reading does, _extraction_may_start), and aren't counted as waiting
+        # for a run then, so the site starts none only for them.
+        held = backfill_keys if queue.backfill_held(moment) else set()
+        report.bundle_threads = len(bundle.threads)
+        report.gemini_waiting = sum(1 for item in bundle.threads.values()
+                                    if item.extraction is None and item.entry not in held)
         if queue.resting(moment):
             report.resting = f"until {queue.resting_until} ({queue.resting_why})"
             return
@@ -2045,12 +2062,11 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
         if float(usage.get("seconds", 0.0)) + ran >= ON_DEMAND_MONTH_SECONDS:
             _rest(queues, next_month(moment), "month", report)
             return
-        # Paid from backfill's share: backfill's reads and, since the third fix round (1 Dec 2026), visitors' re-reads.
-        backfill_keys = {e.key for e in queue.entries if e.backfill or e.more}
         # While Gemini rests after a busy spell, or once it was busy in this run (fix round, 1 Dec 2026), its threads
         # wait for a later run; the archive is still read for the requests that wait.
         gemini_rests = report.gemini_busy or queue.gemini_busy(moment)
-        waiting_items = [] if gemini_rests else waiting_for_gemini(bundle, queue)
+        waiting_items = [] if gemini_rests else [tid for tid in waiting_for_gemini(bundle, queue)
+                                                 if bundle.threads[tid].entry not in held]
         ready = [e for e in queue.waiting() if e.read_at is None and not e.tried_lately(moment) and e.key not in refused]
         unread = next((e for e in ready if not e.backfill and not e.more), None)
         # A kind not read yet is read from the archive before the threads of re-reads and backfill waiting for Gemini
@@ -2067,6 +2083,16 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
                 report.notes.append(f"This run's time is nearly up: {len(waiting_items)} thread(s) wait for Gemini in "
                                     "the next run.")
                 return
+            # The guard first, unless this run asked it for the thread's share already (third fix round, 1 Dec 2026).
+            share = "backfill" if item.entry in backfill_keys else "visitors"
+            if share not in cleared:
+                may, said_yes = _extraction_may_start(share, queue, queues, moment, ran, guard, report)
+                if said_yes:
+                    cleared.add(share)
+                if not may:
+                    if share == "visitors":
+                        return  # reading rests
+                    continue  # backfill rests: its threads wait, visitors' are still extracted
             step, calls = clock(), report.gemini_calls
             going_on = _extract_one(waiting_items[0], bundle, queues, bundles, library_dir, gemini, now, work, report)
             _count_step(report, item.entry, item.product_type, item.entry in backfill_keys, clock() - step,
@@ -2110,6 +2136,7 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
                 report.backfill_work = True
                 refused.add(entry.key)
                 continue
+            cleared.add("backfill")
             _change_entry(queues, entry.key, lambda e: setattr(e, "started_at", moment.isoformat()))
         elif entry.more and not _holds_enough(entry, bundle):
             # A visitor's re-read: only when a backfill read could (third fix round, 1 Dec 2026). One its kind's other
@@ -2120,6 +2147,7 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
                 report.backfill_work = True
                 refused.add(entry.key)
                 continue
+            cleared.add("backfill")
             # Begun: it counts in the told wait of a kind not read yet (backfill_in_progress).
             _change_entry(queues, entry.key, lambda e: setattr(e, "started_at", moment.isoformat()))
         elif not entry.more and _visitors_seconds(usage, ran, report) >= ON_DEMAND_GUARD_FREE_SECONDS:
@@ -2135,6 +2163,7 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
                 report.notes.append(f"Past visitors' first {ON_DEMAND_GUARD_FREE_SECONDS:,} seconds this month, the "
                                     f"free-tier guard said no ({verdict.why}): reading rests.")
                 return
+            cleared.add("visitors")
         _read_entry(entry, queue, bundle, queues, bundles, library_dir, _ArchiveWithinRun(archive, clock, started), now,
                     work, report)
         _count_step(report, entry.key, entry.product_type, entry.backfill or entry.more, clock() - step)
@@ -2256,6 +2285,40 @@ def _backfill_may_start(entry: Entry, queue: Queue, queues: QueueStore, moment: 
 
     queues.change(drop)
     return False
+
+
+def _extraction_may_start(share: str, queue: Queue, queues: QueueStore, moment: datetime, ran: float, guard,
+                          report: RunReport) -> tuple[bool, bool]:
+    """Before a run's first extraction of a share's threads waiting for Gemini, unless the run's reading asked the
+    free-tier guard for that share already (third fix round, 1 Dec 2026, the coordinator's call on open item 1: runs
+    started only for such threads never asked it, and the reviewers' worst month of them billed 22,680 seconds, 24.7%
+    of ON_DEMAND_MONTH_SECONDS, over the 10% the coordinator set). Backfill's threads (a visitor's re-read's too: paid
+    from backfill's share) are asked about as a backfill read is (_backfill_verdict, visitors' reservation kept), and a
+    no rests backfill ON_DEMAND_GUARD_BACKFILL_REST_HOURS, its threads waiting meanwhile; a visitor's, past the month's
+    first ON_DEMAND_GUARD_FREE_SECONDS of visitors' reading, as a visitor's read is, and a no rests reading
+    ON_DEMAND_GUARD_REST_HOURS. (Whether the extraction may start, whether the guard said yes.)"""
+    usage = queue.usage_now(moment)
+    if share == "backfill":
+        verdict, kept = _backfill_verdict(guard, queue, moment, ran, report)
+        if verdict.yes:
+            return True, True
+        until = moment + timedelta(hours=ON_DEMAND_GUARD_BACKFILL_REST_HOURS)
+        queues.change(lambda waiting: waiting.rest_backfill(until, "guard"))
+        report.backfill_work = True
+        report.notes.append(f"The free-tier guard said no to extracting backfill's threads waiting for Gemini, with "
+                            f"{kept:,.0f} of visitors' seconds kept ({verdict.why}): they wait, and backfill rests "
+                            f"until {until.isoformat()}.")
+        return False, False
+    if _visitors_seconds(usage, ran, report) < ON_DEMAND_GUARD_FREE_SECONDS:
+        return True, False
+    verdict = _ask(guard, moment, float(usage.get("seconds", 0.0)) + ran, report)
+    if verdict.yes:
+        return True, True
+    report.visitor_work = True
+    _rest(queues, min(moment + timedelta(hours=ON_DEMAND_GUARD_REST_HOURS), next_month(moment)), "guard", report)
+    report.notes.append(f"Past visitors' first {ON_DEMAND_GUARD_FREE_SECONDS:,} seconds this month, the free-tier "
+                        f"guard said no to extracting their threads waiting for Gemini ({verdict.why}): reading rests.")
+    return False, False
 
 
 def _backfill_verdict(guard, queue: Queue, moment: datetime, ran: float, report: RunReport):

@@ -21,6 +21,8 @@
    a thin answer with no picks is "not read yet", as the site shows it.
 9. A Gemini that can't be reached (a URLError that isn't a timeout: DNS, a refused connection) is waited out as a busy
    spell at first, and its requests close as failed 2 hours into it; it then doesn't rest as if busy.
+10. A run's extraction asks the free-tier guard as reading does: runs started only for threads waiting for Gemini
+    never asked it, and the reviewers' worst month of them billed 22,680 seconds, 24.7% of the month's 92,000.
 
 Every text is made up; every service is a stand-in (engine/tests/on_demand_fakes.py, fake_google.py): no test reaches
 the network.
@@ -739,3 +741,95 @@ def test_a_short_fault_reaching_gemini_loses_no_thread(tmp_path, monkeypatch):
     [entry], queue = the_queue(google).entries, the_queue(google)
     assert later.extracted == read >= 6 and entry.status == "done" and entry.found == read
     assert (queue.gemini_busy_runs, queue.gemini_busy_since) == (0, None)  # a run Gemini answers in ends the spell
+
+
+# --- 10. A run's extraction asks the free-tier guard as reading does ---
+#
+# The coordinator's call on open item 1: runs started only for threads waiting for Gemini never asked the guard. The
+# reviewers' worst month of them (Gemini always answering 503 slowly, a visitor every 3 hours, no backfill) billed
+# 22,680 seconds, 24.7% of the month's 92,000, over the 10% the coordinator set, so they ask it now: before a run's
+# first extraction of a share's threads, unless the run's reading asked it already. Backfill's threads (a visitor's
+# re-read's too: paid from backfill's share) as a backfill read does; a visitor's past the month's first 15,000 seconds
+# as a visitor's read does.
+
+TOMORROW = on_demand.next_gemini_reset(NOW) + timedelta(minutes=1)
+
+
+def left_for_tomorrow(tmp_path, google, entry: Entry | None = None) -> None:
+    """A request read today, its threads left waiting for Gemini (the day's allowance ran out at its first call)."""
+    if entry is None:
+        queued(google, TEAPOT)
+    else:
+        QueueStore(bucket(google)).change(lambda queue: queue.add(entry) and None)
+    guarded(tmp_path / "today", google, FakeGuard(yes=True), fake_gemini=FakeGemini(daily_limit_after=0))
+    assert the_queue(google).gemini_waiting == 3 and the_queue(google).waiting()[0].read_at is not None
+
+
+def with_seconds(google, visitors: float, backfill: float = 0.0) -> None:
+    def edit(queue: Queue):
+        queue.usage_now(TOMORROW).update(seconds=visitors + backfill, backfill_seconds=backfill)
+
+    QueueStore(bucket(google)).change(edit)
+
+
+def test_a_run_only_for_a_visitors_threads_past_15000_seconds_asks_the_guard_and_a_no_rests_reading(tmp_path):
+    google = FakeGoogle()
+    left_for_tomorrow(tmp_path, google)
+    with_seconds(google, visitors=config.ON_DEMAND_GUARD_FREE_SECONDS)
+    guard = FakeGuard(yes=False)
+    report = guarded(tmp_path / "next", google, guard, now=TOMORROW)
+    queue = the_queue(google)
+    assert len(guard.asked) == 1 and report.extracted == 0
+    assert queue.resting_why == "guard"
+    assert queue.resting_until == (TOMORROW + timedelta(hours=config.ON_DEMAND_GUARD_REST_HOURS)).isoformat()
+    assert all(item.extraction is None for item in the_bundle(google).threads.values())
+    yes = FakeGuard(yes=True)
+    QueueStore(bucket(google)).change(lambda q: setattr(q, "resting_until", None) or setattr(q, "resting_why", None))
+    assert guarded(tmp_path / "after", google, yes, now=TOMORROW).extracted == 3 and len(yes.asked) == 1
+
+
+def test_under_visitors_first_15000_seconds_their_threads_extraction_asks_nothing(tmp_path):
+    google = FakeGoogle()
+    left_for_tomorrow(tmp_path, google)
+    with_seconds(google, visitors=config.ON_DEMAND_GUARD_FREE_SECONDS - 2_000)
+    guard = FakeGuard(yes=False)
+    assert guarded(tmp_path / "next", google, guard, now=TOMORROW).extracted == 3 and guard.asked == []
+
+
+@pytest.mark.parametrize("share", ["backfill", "re-read"])
+def test_a_run_only_for_backfills_threads_asks_the_guard_as_a_backfill_read_does_and_a_no_rests_backfill(tmp_path,
+                                                                                                        share):
+    google = FakeGoogle()
+    if share == "backfill":
+        left_for_tomorrow(tmp_path, google, Entry.waiting_for(parse_query(TEAPOT), had=0, backfill=True))
+    else:
+        queue_thin(google, had=10, more=True)
+        guarded(tmp_path / "today", google, FakeGuard(yes=True), fake_gemini=FakeGemini(daily_limit_after=0))
+        assert the_queue(google).gemini_waiting == 3
+    with_seconds(google, visitors=1_000, backfill=5_000)
+    guard = FakeGuard(yes=False)
+    report = guarded(tmp_path / "next", google, guard, now=TOMORROW)
+    queue = the_queue(google)
+    kept = on_demand.visitors_reservation(queue, TOMORROW) - 1_000
+    assert len(guard.asked) == 1 and report.extracted == 0
+    assert guard.asked[0]["extra_seconds"] == pytest.approx(config.ON_DEMAND_PRODUCT_MINUTES * 60 + kept, abs=200)
+    assert queue.backfill_resting_why == "guard" and not queue.resting(TOMORROW)
+    assert queue.backfill_resting_until == (
+        TOMORROW + timedelta(hours=config.ON_DEMAND_GUARD_BACKFILL_REST_HOURS)).isoformat()
+    # Held while backfill rests: they don't count as waiting for a run, so the site starts none only for them.
+    assert queue.gemini_waiting == 0 and len(the_bundle(google).threads) == 3
+    at, ticks = [TOMORROW + timedelta(minutes=10)], Ticks()
+    reader = site(tmp_path, google, now=lambda: at[0], clock=ticks)
+    reader.on_ping()
+    assert runs_started(google) == 0
+    # Once backfill's rest is over, its request waiting for them starts a run again.
+    later(at, ticks, TOMORROW + timedelta(hours=config.ON_DEMAND_GUARD_BACKFILL_REST_HOURS, minutes=1))
+    reader.on_ping()
+    assert runs_started(google) == 1
+
+
+def test_a_run_whose_reading_asked_the_guard_extracts_its_threads_without_asking_again(tmp_path):
+    google, guard = FakeGoogle(), FakeGuard(yes=True)
+    queue_thin(google, had=10, more=True)  # a visitor's re-read: its read asks the guard, as backfill's does
+    report = guarded(tmp_path, google, guard)
+    assert report.extracted == 3 and len(guard.asked) == 1
