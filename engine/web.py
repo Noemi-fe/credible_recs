@@ -1018,7 +1018,8 @@ def _fresh_answer(request: str, library_dir: Path, quiet: bool = False, region: 
     result = answer_request(request, library_dir, **with_profiles)
     reading = on_demand.after_answer(result) if on_demand is not None else None
     if reading is not None and reading.again:  # threads read on demand have just come in: answered with them
-        _forget_answers_after_a_change(library_dir)  # (the lock is held here) the answers they can alter are worked out again too
+        # (the lock is held here) the answers they can alter are worked out again with them too
+        _forget_answers_after_a_change(library_dir)
         result = answer_request(request, library_dir, **with_profiles)
         reading = on_demand.after_answer(result)
     timing = {"total_s": round(time.perf_counter() - started, 2), "reddit_s": round(timed.waited(), 2) if timed else 0.0,

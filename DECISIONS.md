@@ -3500,3 +3500,128 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   quick read's searches also find threads about other things that name the kind's word: read only threads whose title
   names the product or asks for advice (module 2's ranking); (3) Bright Data's discover as a background fallback when
   Arctic Shift's search stays busy (it needs the key in the reading job: deploy.sh); (4) the page budget above.
+
+## 1 Dec 2026, F2 library-in-place (branch library-in-place, from read-while-you-wait at 4c29753; Claude, the builder; not pushed, merged or deployed)
+
+- Why: F1 traced the live site's 122 s answer of 1 Dec to what a library change cost the next answer, not to Reddit: when
+  threads read on demand came in (or expired) the site read its whole library again and made module 4's name index again
+  for the answer's whole category (the general one: 36 s of a 47 s first answer on Noemi's computer, about two minutes on
+  the live site's one processor), and Cloud Run held every other request, page loads included. E10 changes the library up
+  to twice per request (after the quick read and after the whole read) and Show HN is Tue 8 Dec, so this was the next
+  bottleneck. The site also logged nothing when the library changed.
+- What changed, in plain words. The library is a folder of thread files and extraction files. Before, any change to the
+  folder meant: read all ~2,800 threads again, check every quote of every extraction, forget everything worked out of the
+  library, forget every remembered answer. Now a change that only adds and removes files is applied to what is kept:
+  1. **The name index grows and shrinks in place** (engine/group_products.py: NameIndex.change, _pairs_with, LibraryNameIndex.
+     update). Whether two product names could be one product depends on the two names alone. So a name that comes in is
+     compared with the names already there and the other new ones (no more of the library than its words are looked at: the
+     lists of names holding each of its words, found as candidate_pairs finds them, plus the names that could be found in
+     the new name from their own side), and a name that goes takes its links with it. Each name counts what holds it (a
+     mention of its own, and each name it is the base of: "fellow" is a name and the base of "fellow kettle"), so a name
+     held by several threads leaves with the last. The library's index also keeps, for each name, how many of its mentions
+     the AI gave each type, and what the library names of each brand's products (LibraryRanges) is now made from those counts
+     (library_ranges_from: the same tables, in the same order, as library_ranges makes of every mention), not from every
+     mention read again (that was 3.7 s on the Mac).
+  2. **The loaded library is updated, not reread** (engine/library_cache.py). Each file that came is read on its own, by the
+     same code that reads a whole folder (so a broken file is reported in the same words), each file that went is let go,
+     and the library made is the one a full read gives: the same threads in the same order, the same checked extractions,
+     the same problems in the same order. What the library worked out of itself comes along: its name index and ranges
+     (engine/pipeline.py: _follow_the_library, told by library_cache.on_change), the category's list of readable threads
+     (made again only for the threads that came and went), and each thread's comments read and per-type work (a thread that
+     goes takes its own). The old library object is untouched, so an answer in flight keeps the library it started with.
+  3. **A full read stays**, for what can't be classified: a file edited under its own name (size, date or identity changed),
+     a folder that can't be listed, a thread file with a problem in the library (a comment held by two threads leaves the
+     later thread out of a full read, and which is later can change with a thread coming in), a new thread holding a comment
+     another thread holds, a change of more than IN_PLACE_MOST_OF_THE_LIBRARY (10%, and at least 20 threads) of the
+     library's threads, and any failure while applying a change. Each says why in one log line. A file that came within
+     2 s of the read (the disk dates files in steps, so a rewrite at the same size could look unchanged: why a library read
+     just after a change was never kept) is kept all the same, with its content hashed before it is read and looked at again
+     each time the library is asked for until it is no longer recent; changed content reads the library in full.
+  4. **The site forgets only the remembered answers a change can alter** (engine/web.py: _forget_answers_after_a_change,
+     RememberedAnswers.forget_if), where it forgot every one. At the keep-warm ping (reload_on_demand_if_due), for a page
+     following its reading (_take_in_reading) and in the answer that finds threads just come in, the kept library is
+     brought up to date in place (library_cache.refresh, which never reads in full and waits at most 2 s for the cache) and
+     asked what changed since the answers were last right (changes_since: the threads that came or went, their checked
+     extractions). An answer is kept only when, for every thread whose files came or went: (a) the answer didn't use it;
+     (b) retrieval couldn't offer it to the request: it isn't in the request's category, or the thread's title, post and
+     comments name nothing of the request's product type (sources.relevance is 0, the test that decides which threads are
+     candidates; an ingredient-led request or one without a type takes any thread of its category); (c) none of its mentions
+     is in a category (pipeline._category_of) that a mention of the answer's own threads is in. Rule (c) is the coarse one,
+     on purpose: what the library names of each brand's products is asked by category, and whether a name is generic or a
+     brand's range can turn on a name the answer never shows (a maker written alone elsewhere), so the sure rule is by
+     category, not by name. Answers that never read the library (module 1 asked a question or said no) are kept; anything
+     that can't be told (an answer that isn't JSON, a change that isn't known, the library read in full since, the cache busy
+     for more than 2 s) is forgotten, as it always was. Another library's answers are never touched. Every region follows
+     the same rule.
+  5. **One log line** when threads come in or go: "Library changed in place: 8 thread(s) in, 0 out, 8 with files that came or
+     went (kinds: ...); reading them took 0.07 s, the name index 1.37 s." Kinds are product types, never a title. A library read
+     in full instead says why ("Library not updated in place (a file was edited under its own name): it is read in full.").
+- The lines, from measurements (frozen library of 30 Nov, the general category's 35,600 names and bases, Noemi's computer).
+  Made whole, the index took 36 s (14.5 s for the bases, 21.6 s for the pairs, about 1 ms a name). In place, a name that
+  comes in costs 5 to 9 ms (141 names in 1.3 s, 907 in 5.2 s, 2,500 in 13.5 s, 6,710 in 35.7 s) and one that goes about 2 ms
+  (141 in 0.3 s, 6,710 in 11 s). So in place wins up to about a fifth of the names, and the line is **12% of a category's
+  names changing** (NAME_INDEX_REBUILD_SHARE, PROPOSED; below 300 names (NAME_INDEX_ALWAYS_IN_PLACE) always in place): past
+  it the category's index is dropped and made again when next asked, the certain way. At 12% in place costs about 23 s
+  against 36 s. The library's own line is **10% of its threads, and at least 20** (IN_PLACE_MOST_OF_THE_LIBRARY and
+  IN_PLACE_ALWAYS, PROPOSED): reading a thread costs the same either way (4 ms), so it isn't about reading; it keeps a
+  kept library from drifting far from its files however many changes it has followed (a full read puts every structure back
+  to what a full read gives). The worst-case bundle (the 300 largest threads, 10.9% of 2,748) is read in full, as before.
+- Tests first, no network, none touching data/ (engine/tests/test_library_in_place.py, 53 tests, each watched failing
+  before its code): the index property test (random sequences of threads coming and going over three categories, the
+  in-place index equals a fresh library_name_index in every category: names, bases, pairs, and the ranges' tables in their
+  order), names coming in one at a time and in groups against the quick look looked at both ways round for every pair
+  (with the cases of "soon jung" and "soonjung", an "and", slips, plurals and an "and" alone; three mutations of the
+  candidate lookups were each caught), a name in two threads or both a name and a base staying until the last holder
+  goes, the kept library after each kind of change (a thread in, a thread out, both in any order over forty random
+  ids, an extraction after its thread and before it, broken files) equal to a full read (threads, their order, checked
+  extractions, problems), an extraction before its thread and after it, broken and edited files, a comment held by two
+  threads, recent files, changes told and let go of, answers after a change equal to a full read (kettle, skillet, wallet,
+  a question), no NameIndex made again, the remembered answers (the kind touched is worked out again, the others kept,
+  every region, another library, an unknown change), a busy cache not waited for, and an index being made not holding up
+  a change (the change is put to the index made before anyone sees it).
+- One test changed, and why: engine/tests/test_answers_memory.py::test_a_library_read_again_lets_the_old_one_go_before_
+  reading added a thread to make the library read again; a thread added is exactly what no longer reads it again, so its
+  change became an edited extraction (still read in full) and its last assertion checks that edit. What it tests (the old
+  library and what it worked out are let go before the new one is read) is as it was.
+- Measured, on the frozen library of 30 Nov (2,781 threads), Noemi's computer, no network, rules alone. F1's replay (the
+  library read, the leather wallet and the chef knife answered cold, the wallet again warm), then 8 general threads taken
+  out beforehand put back as threads read on demand are, and the three answered again, at 4c29753 and now:
+  **the leather wallet as the first answer after the change took 56.2 s at 4c29753 and 2.30 s now**,
+  against 0.57 s warm (target: at most 5 s more than warm; it is 1.7 s more). The chef knife after it took 5.9 s and now
+  2.2 s. The same answers in both runs (digests equal). Of the 2.30 s, 1.44 s was the update itself, made inside the answer
+  because this replay has no ping: reading the 8 threads' files 0.07 s and the name index 1.37 s (0.85 s in a second run), where
+  the whole general index was 36 s (14.5 s for the bases, 21.6 s for the pairs) and the library read 11.9 s. On the live site
+  the ping makes the update, so the answer after it pays about 0.9 s on this computer, 0.3 s over a warm one. The live
+  site's one processor is about three times slower: about 4 s of index work at the ping, where the first answer after a
+  change took two minutes. A cold start (library read, first answer) is unchanged: 41 to 48 s.
+- Answers after an update in place equal the answers after a full read, on the frozen library with threads taken out and
+  put back, twice. (a) 8 threads (3 general, 3 kitchen, 2 skincare): of the 300's requests, the 24 the 8 threads touch (a
+  thread of the request's category that retrieval could offer it) plus 20 that they don't in the changed categories and 20 in
+  other categories, 55 in all, worked out before the threads came, then after, and by a library that held them from the
+  start: **the after answers equal the full read's for all 55** (every field of the answer's JSON). 9 answers changed, all
+  among the 24. The site's rule would have kept 13 and forgotten 42, and **none of the 13 kept is an answer that changed**.
+  (b) The 8 general threads of the replay: 70 requests (30 touched): all 70 equal; 10 changed, all among the 30; the rule
+  keeps 11 and forgets 59, none kept changed. The rule is sure, not sharp: 49 of the 59 forgotten had not changed, since
+  rule (c) is by category and the general category is where most mentions are.
+- eval/everyday.py on the frozen library, rules alone (the 300 and the 99): **identical to 4c29753, every outcome, every
+  pick and its order, every cause** (the files differ only in seconds): the 300 give 115 with 3 picks (112 of the right kind,
+  3 confidently wrong), 41 with 1 or 2, 123 not read yet, 5 no picks, 6 questions, 10 polite no, 0 errors; the 99 give 93 with
+  3 picks. eval/run_eval.py's output is identical to 4c29753's line for line (blind test 10 of 10, 250 quotes shown, 0
+  unverified; modules 3 and 5 not measured here: the gold set's threads stay in the main checkout).
+- The whole suite at the last code commit, under the heavy lock: 9,626 passed, 3 skipped, 2 failed: the two known, the git-ignore
+  test that fails only where data/eval is a link (a worktree) and the page's size budget, which the coordinator decides.
+- Memory. The structures are the same size: tracemalloc (Python's own allocations) on the frozen library, the general
+  category's index: retained 68.6 MiB against 68.3 at 4c29753, 200.5 MiB over its start at its peak against 200.0; the
+  library's name counts 9.3 MiB against 9.8 retained (their making peaks 9 MiB higher, 36.3 against 27.3, once, when the
+  library is first asked). The process's resident set after every category's index is made, collected: 619 MiB against 599,
+  its peak 665 against 610 (allocator noise: the same Python objects). The site's memory harness (eval/site_memory) for the
+  worst case's peak: @@SITE_MEMORY@@
+- Left, for the coordinator: (1) a thread file re-read under the same id (the job's refresh) is an edited file and reads the
+  library in full, as the brief says; applying it as a thread that goes and one that comes would be a small step on this
+  code (the old thread is kept to take out) and is the next thing to do if the log shows "edited under its own name"; (2) a
+  library holding a thread file with a problem (a malformed file, a comment held by two threads) never updates in place, so
+  none of this runs on the live site until its library has none (its start logs the problems: "Library files left out"); (3)
+  rule (c) of the remembered answers is by category: a rule by the names an answer's own threads hold would keep most of the
+  49 of 59 above, but needs the answer path to record what grouping asked of the library's ranges (F1's files); (4) the
+  ping does the update, so a ping that finds 8 new threads spends about 4 s of the live site's processor on it (the log line
+  says how long); (5) nothing a visitor sees changed, so there is no visible-changes file: the new lines go to the server's log.
