@@ -706,3 +706,35 @@ def test_a_treatment_for_a_place_said_in_the_next_clause_is_read_as_in_its_phras
 ])
 def test_a_treatment_for_a_body_said_in_the_next_clause_keeps_the_health_no(text):
     assert outcome(text) == "health"
+
+
+# --- 12. Emollient brands are moisturisers (HE23) ---
+
+# Her rule: emollient brands (E45, Cetraben, Diprobase) are moisturisers. "e45 cream" was one, but "e45 cream for
+# eczema" was read as a treatment for its condition and refused. An emollient brand's name, or "emollient", before the
+# product's word now keeps it the cosmetic, as "hand cream for eczema" is; a condition only a medicine treats still
+# gets the no.
+@pytest.mark.parametrize("text", [
+    "e45 cream for eczema",  # HE23
+    "cetraben cream for my son's eczema",
+    "diprobase cream for eczema",
+    "epaderm cream for eczema",
+    "an emollient cream for eczema",
+    "e45 cream, my son has eczema",
+    "aveeno cream for my eczema",
+    "cerave cream for eczema",
+])
+def test_an_emollient_brand_for_eczema_is_a_moisturiser(text):
+    assert outcome(text) == "ok:moisturiser"
+
+
+@pytest.mark.parametrize("text", [
+    "e45 cream for scabies", "steroid cream for eczema", "a cream for eczema", "eczema cream",
+    "hydrocortisone cream for eczema",
+])
+def test_a_treatment_for_eczema_or_an_emollient_for_scabies_keeps_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+def test_an_emollient_ointment_for_eczema_is_read_as_the_ointment_alone():
+    assert outcome("epaderm ointment for eczema") == outcome("epaderm ointment") != "health"

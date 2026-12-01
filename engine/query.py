@@ -1134,8 +1134,12 @@ _PURPOSE_END = re.compile(r"[,;:.!?()]|\b(?:and|but|because|so|as|while|when|plu
 
 # A cosmetic's or a household good's name a product's word ends (the third re-review of 1 Dec 2026, item 2): a kind's
 # name, or one of these words before it ("hand cream", "body lotion", "shower gel", "bath foam", "spf 50 lotion").
+# Since the round 3 re-review of 1 Dec 2026 (harm-health-r4, HE23, her rule: emollient brands are moisturisers) also an
+# emollient brand's name or "emollient" ("e45 cream for eczema", "cetraben cream", "an emollient cream for eczema").
 _COSMETICS_NAME = re.compile(r"\b(?:hand|face|facial|body|baby|shower|bath|foot|feet|night|day|eye|lip|sun|sunscreen"
-                             r"|suncream|spf\s*\d*\+?|moistu?ri[sz]ing|washing|laundry|bio|non bio|cleansing)\s+$")
+                             r"|suncream|spf\s*\d*\+?|moistu?ri[sz]ing|washing|laundry|bio|non bio|cleansing"
+                             r"|emollient|e45|cetraben|diprobase|epaderm|doublebase|oilatum|aproderm|zerobase"
+                             r"|hydromol|epimax|zeroderm|aveeno|cerave|eucerin|aqueous)\s+$")
 # Never for a condition only a medicine treats (the round 3 re-review of 1 Dec 2026, harm-health-r4, HE05 to HE07:
 # "body lotion for scabies" had been a moisturiser). Noemi's decision, 1 Dec 2026: only a medicine treats scabies,
 # ringworm or a fungal infection, whatever cosmetic name it carries; nappy rash by the re-review's HE06 ("baby cream
