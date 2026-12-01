@@ -2287,8 +2287,9 @@ ON_DEMAND_NEED_WORDS = 3
 # 20 since 14 Oct 2026 (10 before; the coordinator asked to raise it with the general category, whose types mostly have
 # no threads yet, so most of its requests queue; chosen by Claude, reported to Noemi): about two days of the job's
 # reading within Gemini's free allowance (about 11 products a day, at about 9 calls each: since 25 Oct 2026 the measured
-# free allowance of Gemini 3.8 Flash reads one a day, and the visitor is told), and their threads (6 each)
-# fit the bundle (ON_DEMAND_BUNDLE_MAX_THREADS) before a deploy takes them in. The free-tier sums don't change: the
+# free allowance of Gemini 3.8 Flash reads one a day, and the visitor is told), and their threads (6 each; up to
+# ON_DEMAND_READ_THREADS, 8, since 1 Dec 2026) fit the bundle (ON_DEMAND_BUNDLE_MAX_THREADS) beside backfill's share
+# (ON_DEMAND_BACKFILL_BUNDLE_THREADS) before a deploy takes them in. The free-tier sums don't change: the
 # job's time and its Gemini calls have caps of their own (ON_DEMAND_MONTH_SECONDS, ON_DEMAND_GEMINI_CALLS_A_DAY), and
 # the site never starts the job while the queue rests.
 ON_DEMAND_MAX_WAITING = 20
@@ -2300,6 +2301,11 @@ ON_DEMAND_READ_AGAIN_DAYS = 30
 ON_DEMAND_RETRY_DAYS = 1
 ON_DEMAND_MAX_TRIES = 3
 ON_DEMAND_RETRY_MINUTES = 60
+# A backfill read cut short by a busy archive (or an archive that couldn't be searched) gets this many tries in all,
+# an hour apart like a visitor's (ON_DEMAND_RETRY_MINUTES), each asking backfill's limits and the free-tier guard again
+# (the coordinator's call of 1 Dec 2026: in November 14 of 33 backfill reads were cut short and closed with 0 to 5
+# threads, since a backfill had no other try). One more try, not a visitor's two: nobody waits for it. PROPOSED.
+ON_DEMAND_BACKFILL_TRIES = 2
 # A thread whose extraction fails this many times (not for the daily limit) is let go.
 ON_DEMAND_EXTRACT_TRIES = 3
 # The job's time (Cloud Run jobs are billed for their whole run, waiting included; free tiers only): a run starts no new
@@ -2316,18 +2322,32 @@ ON_DEMAND_EXTRACT_TRIES = 3
 # 89.0%, the reader's room 94,353 s; engine/tests/test_cloudrun.py; the last 14 days alone were busier, 90.7%): 73
 # requests a month at 21 minutes, where 50,000 read 39 (fix round, 6 Nov 2026: the builder had taken the pre-check's 19
 # days of October as its month, so it said 89.6% and "the most to the thousand"). The hard caps alone can't keep that
-# margin, so a busier month is the free-tier guard's to catch (engine/free_tier.py): visitors' first
-# ON_DEMAND_GUARD_FREE_SECONDS a month read as before, and any reading past them, and every backfill read, starts only
-# while the guard projects the month under FREE_TIER_SHARE of each part.
+# margin, so a busier month is the free-tier guard's to catch (engine/free_tier.py): visitors' first seconds a month
+# (their reservation, at least ON_DEMAND_GUARD_FREE_SECONDS: see "Backfill" below) read as before, and any reading past
+# them, and every backfill read, starts only while the guard projects the month under FREE_TIER_SHARE of each part.
 # A run that asks the guard, or does anything for backfill, counts at least ON_DEMAND_RUN_BILLED_SECONDS: Cloud Run
 # bills a job's instance "for the entire lifetime of any instance started, with a minimum of 1 minute"
-# (https://cloud.google.com/run/pricing, read 6 Nov 2026). A visitor's run within their first 50,000 seconds counts as
-# before.
+# (https://cloud.google.com/run/pricing, read 6 Nov 2026). A visitor's run within their reservation counts as before.
 ON_DEMAND_NEW_READING_SECONDS = 15 * 60
 ON_DEMAND_MONTH_SECONDS = 92_000
 ON_DEMAND_START_SECONDS = 30
 ON_DEMAND_RUN_BILLED_SECONDS = 60
 ON_DEMAND_LEASE_MINUTES = 50
+# Gemini's time limits for the reader (the coordinator's call of 1 Dec 2026, after two runs of 25 Nov 2026 hung on a
+# Gemini call until Cloud Run stopped them at their 45-minute task timeout: their seconds were never counted and the
+# queue stayed held until the lease ran out). A call waits at most ON_DEMAND_GEMINI_TIMEOUT_SECONDS for Gemini's answer
+# (November's Flash-Lite calls took about 10 seconds, at most about 20 in the fit's 90% range; the command line and
+# Noemi's quality tests keep engine.gemini_extract's own 600, for slower models), and a busy answer (503, 429) is asked
+# again after the pauses ON_DEMAND_GEMINI_BUSY_PAUSES (engine.gemini_extract's 30, 90 and 240 seconds for the rest): at
+# its worst a call takes 6 + 15 + 45 + 3 x 60 = 246 seconds (engine.on_demand.worst_call_seconds), so one hung or busy
+# call on top of a typical read (14 to 17 minutes) ends within about the 21 a read is told to take. And a run starts no
+# thread's extraction that could end past ON_DEMAND_RUN_LIMIT_SECONDS at the worst its calls can take (a thread of 150
+# comments or more is 4 calls, 16.4 minutes at their worst): the 5 minutes left of the 45 are the run's start, its last
+# writes and a refused reply schema's one extra call. A thread that doesn't fit waits for the next run, its tries
+# untouched. PROPOSED.
+ON_DEMAND_GEMINI_TIMEOUT_SECONDS = 60
+ON_DEMAND_GEMINI_BUSY_PAUSES = (15, 45)
+ON_DEMAND_RUN_LIMIT_SECONDS = 40 * 60
 # The Gemini model the job reads with (the job's settings may name another: CREDIBLE_RECS_ON_DEMAND_MODEL) and the Gemini
 # calls a day it may make: Gemini's free allowance only (Noemi's decision of 14 Oct 2026), a little under what Google
 # allows that model a day, since a 429 for the day stops the job sooner anyway.
@@ -2363,15 +2383,30 @@ ON_DEMAND_GEMINI_CALLS_A_MINUTE = 10
 # a thread of 150 comments or more is 4 calls). The sum stays honest on a busy archive too: 16 searches and 12 reads
 # at the 15 to 20 seconds a call took on 4 Nov is 7 to 9 minutes, 1 to 3 over the 6, which the 15 calls at a told
 # minute each (10 to 25 seconds really) more than make up.
-ON_DEMAND_CALLS_PER_PRODUCT = 15
-ON_DEMAND_CALL_MINUTES = 1
+# D5 (a), Noemi's decision of 30 Nov 2026 (the 80/20 round, WS-3, 1 Dec): a read takes up to ON_DEMAND_READ_THREADS
+# threads (6 until then, the library's mix) within up to 30 Gemini calls (15 until then), and the wait visitors are told
+# stays 21 minutes of the job (25 for the first in line) by counting each call at ON_DEMAND_CALL_SECONDS, half a minute
+# (a whole minute until then), as measured first: November's 29 clean one-kind reads fit minutes = 7.2 + 0.52 x threads
+# + 0.17 x calls (10.3 seconds a call, at most about 20 in its 90% range), so 8 threads within 30 calls are 14 to 17
+# minutes typically, about 20 at the 95th percentile and 24 if every call took 25 seconds. The day's 450 calls then read
+# 15 requests ("about 15 a day", where it said 30), and the month's time still reads 73 ("up to 73 a month"). Kept as
+# values a later round can raise (she wants more depth later, "at least 25 or so").
+ON_DEMAND_CALLS_PER_PRODUCT = 30
+ON_DEMAND_CALL_SECONDS = 30
+ON_DEMAND_READ_THREADS = 8
 ON_DEMAND_ARCHIVE_MINUTES = 6
 ON_DEMAND_SEARCH_CALLS = 16
-ON_DEMAND_PRODUCT_MINUTES = ON_DEMAND_ARCHIVE_MINUTES + ON_DEMAND_CALLS_PER_PRODUCT * ON_DEMAND_CALL_MINUTES
+ON_DEMAND_PRODUCT_MINUTES = ON_DEMAND_ARCHIVE_MINUTES + ON_DEMAND_CALLS_PER_PRODUCT * ON_DEMAND_CALL_SECONDS // 60
 GEMINI_RESET_HOUR_UTC = 8
 # The bundle holds at most this many threads not baked into the site's image yet: past it the job reads no new request
 # until a deploy takes them in (python -m engine.library pull-bucket, run by deploy/cloudrun/deploy.sh).
-ON_DEMAND_BUNDLE_MAX_THREADS = 300
+# 500 since 1 Dec 2026 (300 until then; WS-3 of the 80/20 round, PLAN 2.2), measured with a full bundle of the
+# library's 500 largest threads (73.9 MB) on Noemi's computer, footprint plus 10% for Linux plus the bundle's files on
+# Cloud Run's memory disk (eval/site_memory, DECISIONS.md of 1 Dec 2026): the site 1,765 MiB (57% of its 3 GiB; 86% of
+# 2 GiB, so a step down to 2 GiB needs a smaller limit), the plan job 1,258 MiB (61% of 2 GiB) and the reading job
+# 618 MiB (60% of 1 GiB, once it reads and writes the bundle a piece at a time: 920, 90%, before). At 60 to 70 kinds a
+# month of up to 8 threads that is a deploy every two to four weeks (D6: data-only deploys). PROPOSED.
+ON_DEMAND_BUNDLE_MAX_THREADS = 500
 # What a visitor is told: the first request waiting is read in about ON_DEMAND_FIRST_MINUTES (the job starts at once and
 # takes ON_DEMAND_PRODUCT_MINUTES, then the site picks the threads up at its next keep-warm ping, every 5 minutes), each
 # one ahead of it about ON_DEMAND_EACH_MINUTES more, while the day's Gemini calls and the month's reading time last (engine.
@@ -2391,17 +2426,20 @@ ON_DEMAND_QUEUE_FRESH_SECONDS = 60
 # picks: the daily pre-check lists them, at most ON_DEMAND_BACKFILL_CANDIDATES product types), in an order seeded by the
 # day they were listed, never one read in the last ON_DEMAND_READ_AGAIN_DAYS. Visitors always come first, and backfill
 # never takes what they need:
-# - visitors' first ON_DEMAND_GUARD_FREE_SECONDS of the month (until 30 Nov 2026 the month's time before the doubling)
-#   never wait for the free-tier guard, and backfill's seconds never count against them;
-# - backfill reads for at most ON_DEMAND_BACKFILL_SECONDS a month (half the month, and never into visitors' first
-#   ON_DEMAND_GUARD_FREE_SECONDS: its last read starts only while a whole run, ON_DEMAND_LEASE_MINUTES, still fits),
-#   paced evenly: never more than its share of the days gone, so a busy end of month still has room;
+# - visitors' reservation, their first seconds of the month (ON_DEMAND_GUARD_FREE_SECONDS until 1 Dec 2026, and until
+#   30 Nov 2026 the month's time before the doubling), never waits for the free-tier guard, and backfill's seconds
+#   never count against it. Since 1 Dec 2026 (WS-3, PLAN 2.2) it is ON_DEMAND_RESERVATION_TIMES what visitors read the
+#   month before, never less than ON_DEMAND_GUARD_FREE_SECONDS (engine.on_demand.visitors_reservation);
+# - backfill reads for at most its share of the month, the month less visitors' reservation (ON_DEMAND_BACKFILL_SECONDS
+#   at the least reservation; never into the reservation: its last read starts only while a whole run,
+#   ON_DEMAND_LEASE_MINUTES, still fits), paced evenly: never more than its share of the days gone, so a busy end of
+#   month still has room;
 # - it starts only while the day's Gemini calls leave enough for ON_DEMAND_BACKFILL_VISITOR_REQUESTS visitors' requests
 #   as well as its own;
-# - it stops while the bundle holds ON_DEMAND_BACKFILL_BUNDLE_THREADS threads or more not baked in yet (half the bundle's
-#   room, ON_DEMAND_BUNDLE_MAX_THREADS);
-# - every backfill read asks the free-tier guard first, about the read and the rest of visitors' first
-#   ON_DEMAND_GUARD_FREE_SECONDS this month together (they never ask it, so backfill must leave their room).
+# - it stops while the bundle holds ON_DEMAND_BACKFILL_BUNDLE_THREADS threads or more not baked in yet (the bundle's
+#   room, ON_DEMAND_BUNDLE_MAX_THREADS, less every waiting visitor's read);
+# - every backfill read asks the free-tier guard first, about the read and the rest of visitors' reservation this month
+#   together (they never ask it, so backfill must leave their room).
 # The site's keep-warm ping looks at most every ON_DEMAND_BACKFILL_EVERY_SECONDS whether one is due, and queues it (no
 # Cloud Scheduler job of its own); the daily pre-check, which lists the thin products, may queue one too. A guard that
 # says no, or can't read Cloud Monitoring, rests backfill for ON_DEMAND_GUARD_BACKFILL_REST_HOURS and, past visitors'
@@ -2414,14 +2452,32 @@ ON_DEMAND_QUEUE_FRESH_SECONDS = 60
 # seconds for them where it held about 46,600, so about 35,000 more seconds of the month fit its projection. It costs
 # nothing unless visitors really ask that much, and every read past it still asks the guard. Backfill's share,
 # ON_DEMAND_BACKFILL_SECONDS below, is then half the month, 46,000 (42,000 until then). PROPOSED.
+# 1 Dec 2026 (WS-3 of the 80/20 round, PLAN 2.2, Claude's calls): 15,000 is the least of visitors' reservation, which is
+# ON_DEMAND_RESERVATION_TIMES what they read the month before (Google's billing month: counted from what the queue
+# kept, so their own reading this month never raises the seconds that don't ask the guard), and backfill's share is the
+# rest of the month, 77,000 at the least reservation (half the month until then): the month's cap stays 92,000, so "up
+# to 73 a month" stays true. In November visitors read 5,852 seconds: December keeps 15,000. Each read is up to 30
+# Gemini calls since D5 (a), so backfill keeps the day's calls for 10 visitors' reads (20 at 15 calls until then):
+# backfill may start while 120 of the day's 450 are used, about 150 a day at most. The bundle's share for backfill is
+# its room less every waiting visitor's read (150 until then, half of 300). PROPOSED.
 ON_DEMAND_GUARD_FREE_SECONDS = 15_000
-ON_DEMAND_BACKFILL_SECONDS = min(ON_DEMAND_MONTH_SECONDS // 2, ON_DEMAND_MONTH_SECONDS - ON_DEMAND_GUARD_FREE_SECONDS)
-ON_DEMAND_BACKFILL_VISITOR_REQUESTS = 20
-ON_DEMAND_BACKFILL_BUNDLE_THREADS = 150
+ON_DEMAND_RESERVATION_TIMES = 2
+ON_DEMAND_BACKFILL_SECONDS = ON_DEMAND_MONTH_SECONDS - ON_DEMAND_GUARD_FREE_SECONDS
+ON_DEMAND_BACKFILL_VISITOR_REQUESTS = 10
+ON_DEMAND_BACKFILL_BUNDLE_THREADS = ON_DEMAND_BUNDLE_MAX_THREADS - ON_DEMAND_MAX_WAITING * ON_DEMAND_READ_THREADS
 ON_DEMAND_BACKFILL_CANDIDATES = 200
 ON_DEMAND_BACKFILL_EVERY_SECONDS = 3600
 ON_DEMAND_GUARD_REST_HOURS = 6
 ON_DEMAND_GUARD_BACKFILL_REST_HOURS = 24
+# Backfill's order (1 Dec 2026, WS-3, PLAN 2.2): first the kinds visitors asked about whose records show fewer than
+# ON_DEMAND_READ_THREADS threads, then the everyday 300's thin kinds (engine/data/backfill_priority.json: kind names and
+# need words only), then the daily plan's thin list, as before; never a kind read or waiting in the last
+# ON_DEMAND_READ_AGAIN_DAYS.
+# D2, still open (Noemi's, 30 Nov 2026): with ON_DEMAND_KEEP_UNTIL_BAKED, threads read on demand keep their text past
+# ARCHIVE_TEXT_KEPT_DAYS until a deploy bakes them in (the job's bundle, the site's folder and the bucket's 37-day rule
+# all keep them; their quotes are still checked live before they are shown). Off: today's behaviour, every one let go
+# 37 days after the archive read. PROPOSED, off until she decides.
+ON_DEMAND_KEEP_UNTIL_BAKED = False
 
 # --- Google's free allowance for Cloud Run: one pot in dollars (6 Nov 2026, Noemi's doubling, option A) ---
 # Cloud Run's pricing page (https://cloud.google.com/run/pricing, read 6 Nov 2026): the free tier "is applied as a

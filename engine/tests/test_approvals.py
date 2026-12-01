@@ -133,7 +133,9 @@ class Line:
 def test_a_request_takes_about_21_minutes_of_the_job_with_the_fast_reader():
     # A Flash-Lite call took 10 to 25 seconds on 25 Oct 2026; a safe minute a call, 15 calls and 6 minutes of Arctic
     # Shift's paced reads: 21 minutes, the first one's wait 4 minutes more (the site's next ping).
-    assert config.ON_DEMAND_CALL_MINUTES == 1 and config.ON_DEMAND_PRODUCT_MINUTES == 21
+    # D5 (a), 1 Dec 2026 (Noemi's decision of 30 Nov): up to 30 calls, each counted at half a minute (November's took
+    # about 10 seconds, measured, about 20 at the top of the fit's range): still 21 minutes, and 25 told to the first.
+    assert config.ON_DEMAND_CALL_SECONDS == 30 and config.ON_DEMAND_PRODUCT_MINUTES == 21
     assert (config.ON_DEMAND_FIRST_MINUTES, config.ON_DEMAND_EACH_MINUTES) == (25, 21)
 
 
@@ -144,20 +146,22 @@ def test_the_first_request_is_told_about_25_minutes(tmp_path):
 
 
 def test_the_days_capacity_in_the_wait_message_is_the_calls_over_a_requests_calls():
-    assert on_demand.products_a_day() == 450 // config.ON_DEMAND_CALLS_PER_PRODUCT == 30
+    # D5 (a), 1 Dec 2026: 30 calls a request (15 until then), so 450 calls a day read 15 (30 until then).
+    assert on_demand.products_a_day() == 450 // config.ON_DEMAND_CALLS_PER_PRODUCT == 15
 
 
-def test_in_line_past_the_days_calls_the_message_says_30_a_day(tmp_path):
+def test_in_line_past_the_days_calls_the_message_says_15_a_day(tmp_path):
     used = config.ON_DEMAND_GEMINI_CALLS_A_DAY  # nothing left today, plenty of the month's time
     state = Line(tmp_path, waiting=2, calls_used=used).asked()
     assert state["message"] == (
         "We haven't read Reddit about teapots yet. It's in line: 2 products are ahead of it, and our free reading "
-        "allowance covers about 30 a day. Check back tomorrow.")
+        "allowance covers about 15 a day. Check back tomorrow.")  # "about 30 a day" until D5 (a), 1 Dec 2026
 
 
 def test_when_the_months_time_is_what_runs_out_the_capacity_is_told_by_the_month_not_the_day(tmp_path):
     # 50,000 seconds of job time a month read 39 requests of 21 minutes: it is the month's time, not Gemini's 450
-    # calls, that limits the reading, so "about 30 a day" next to "check back on 1 November" would not be true.
+    # calls, that limits the reading, so "about 30 a day" next to "check back on 1 November" would not be true (about 15
+    # a day since D5 (a), 1 Dec 2026, and still the month's time that limits).
     # Changed on purpose 6 Nov 2026 (Noemi's doubling of on-demand reading, 5 Nov: "You can double"): 92,000 seconds a
     # month, which keeps 10% of the shared free allowance in hand on the measured use of 17 Oct to 5 Nov 2026 (engine/
     # tests/test_cloudrun.py; "the most, on October's use" until the fix round of 6 Nov 2026, which redid the measured

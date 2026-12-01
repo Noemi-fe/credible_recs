@@ -313,7 +313,9 @@ def test_the_on_demand_budget_is_mains_blush_round():
 
     # Main's "blush" round on 4 Nov 2026: 2 title words in 3 communities, both date windows (12), and 4 warnings.
     assert config.ON_DEMAND_SEARCH_CALLS == 16
-    assert (config.ON_DEMAND_ARCHIVE_MINUTES, config.ON_DEMAND_CALLS_PER_PRODUCT) == (6, 15)  # as on main
+    # D5 (a), 1 Dec 2026 (Noemi's decision of 30 Nov): a read takes up to 8 threads within 30 Gemini calls (15 until
+    # then); the round's searches and its 6 minutes of Arctic Shift are as on main.
+    assert (config.ON_DEMAND_ARCHIVE_MINUTES, config.ON_DEMAND_CALLS_PER_PRODUCT) == (6, 30)
 
 
 def test_a_blush_like_round_asks_the_advice_searches_before_the_title_searches_and_stays_inside_the_budget():

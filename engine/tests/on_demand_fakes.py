@@ -139,6 +139,15 @@ class FakeEmbed:
                      f'</div></html>').encode()
 
 
+def without_priority_kinds(monkeypatch) -> None:
+    """Since 1 Dec 2026 backfill reads the everyday 300's thin kinds (engine/data/backfill_priority.json) before the
+    daily plan's thin list, and the site's hourly look queues one whenever nothing waits (engine/tests/
+    test_on_demand_8020.py): none of them is left to read, for a test about the plan's list or one visitor's request."""
+    from engine import on_demand
+
+    monkeypatch.setattr(on_demand, "_priority_entries", lambda: ())
+
+
 class Ticks:
     """A monotonic clock (seconds) that moves only when a test moves it."""
 

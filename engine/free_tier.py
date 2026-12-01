@@ -2,9 +2,10 @@
 
 Google's free allowance for Cloud Run is one pot in dollars at Tier 1 prices, shared by the site and both jobs
 (engine/config.py, FREE_TIER_DOLLARS), and the hard caps alone can't keep 10% of it in hand once the reading month is
-doubled (engine/tests/test_cloudrun.py). So before any backfill read, and before any visitor read past the first
-ON_DEMAND_GUARD_FREE_SECONDS of the month, the reading job asks this guard, which reads what the month has used so far
-from Cloud Monitoring and projects the month:
+doubled (engine/tests/test_cloudrun.py). So before any backfill read, and before any visitor read past visitors'
+reservation this month (engine.on_demand.visitors_reservation: twice what they read the month before, at least
+ON_DEMAND_GUARD_FREE_SECONDS, since 1 Dec 2026), the reading job asks this guard, which reads what the month has used so
+far from Cloud Monitoring and projects the month:
 
 1. What it reads. For the site's kind (Cloud Run revisions, grouped by service) and the jobs' kind (grouped by job), three
    metrics, each summed over two windows: the month so far (Google's billing month, which runs on US Pacific time,
@@ -21,8 +22,8 @@ from Cloud Monitoring and projects the month:
 3. The projection. The spent so far, plus the days left in the month at the last 7 days' pace at today's sizes (so a
    service that has just stepped down in memory counts its old size for the days it ran at it, and its new size from
    now), plus the read about to start (its told minutes at the reader's size). For a backfill read the job adds what
-   is left of visitors' first ON_DEMAND_GUARD_FREE_SECONDS this month to that read (fix round, 6 Nov 2026): they never
-   ask the guard, so the month must have room for them too.
+   is left of visitors' reservation this month to that read (fix round, 6 Nov 2026): they never ask the guard, so the
+   month must have room for them too.
 4. The answer: yes only while each part's projection stays under FREE_TIER_SHARE (90%) of the free dollars. No on any
    failure (fail closed): no project, no token, an HTTP error, an answer that isn't JSON, more than one page, a unit or a
    kind of value it doesn't expect, a series without points, a value that isn't a number of 0 or more (NaN, infinity,

@@ -486,9 +486,12 @@ def test_the_plan_job_still_starts_daily_and_knows_when_it_was_deployed():
     assert '--schedule "0 4 * * *"' in _command(script, '$GCLOUD scheduler jobs "$VERB" http')
 
 
-def test_visitors_keep_15000_seconds_of_on_demand_reading_and_backfill_keeps_its_half():
+def test_visitors_keep_15000_seconds_of_on_demand_reading_and_backfill_keeps_the_rest_of_the_month():
     assert config.ON_DEMAND_GUARD_FREE_SECONDS == 15_000
-    assert config.ON_DEMAND_BACKFILL_SECONDS == config.ON_DEMAND_MONTH_SECONDS // 2 == 46_000
+    # WS-3, 1 Dec 2026 (PLAN 2.2): backfill's share is the month less visitors' 15,000 (their least reservation, twice
+    # what they read the month before when that is more), where it was half the month.
+    month, free = config.ON_DEMAND_MONTH_SECONDS, config.ON_DEMAND_GUARD_FREE_SECONDS
+    assert config.ON_DEMAND_BACKFILL_SECONDS == month - free == 77_000
 
 
 def test_the_image_holds_no_open_model_and_no_step_that_fails_quietly():

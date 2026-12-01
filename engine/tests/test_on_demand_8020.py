@@ -1,0 +1,928 @@
+"""The free reader reads more and better (WS-3 of the 80/20 round, 1 Dec 2026: PLAN 2.2, Noemi's D2 and D5 of 30 Nov
+2026, and the coordinator's two jobs of 1 Dec 2026), tests first.
+
+1. D5 (a), measured first (November's reads, read only): a read takes up to 8 threads within 30 Gemini calls, and the
+   told wait stays "about 25 minutes" by counting the half minute a call took at most (about 10 seconds in November,
+   up to about 20), where it counted a whole minute; the day's line says "about 15 a day" (the day's 450 calls over 30).
+2. Visitors' reservation: twice what visitors read the month before, at least 15,000 seconds, fixed for the month; their
+   reads inside it never ask the free-tier guard, and backfill's share of the month is the rest of the 92,000 seconds.
+3. Backfill's order: the kinds visitors asked about that are still under 8 threads, then the everyday 300's thin kinds
+   (engine/data/backfill_priority.json, kind names and need words only), then the daily plan's thin list as before.
+4. A backfill read cut short by a busy archive is tried once more, an hour later, asking the guard again; the site never
+   starts the job for a request that is only waiting for its next try.
+5. Gemini's time limits for the reader: a call's timeout and the pauses after busy answers are short, and no Gemini step
+   starts that could run the job into its 45-minute limit.
+6. D2 (PROPOSED, off until Noemi says): threads read on demand keep their text past 37 days, until a deploy bakes them
+   in.
+7. The pre-check's on-demand threads are aged by the pre-check's day (the clock the tests give it).
+8. The bundle's limits, from the site's and the jobs' measured memory with a full bundle; the reading job reads
+   and writes the bundle a piece at a time, as the site reads it, so the whole of it is never held at once.
+9. A simulated 31-day month, from November's measured use less the upkeep savings, reads about 60 to 70 kinds and never
+   projects over 90% of either part of the free pot.
+
+Every text is made up; every service is a stand-in (engine/tests/on_demand_fakes.py, fake_google.py): no test reaches
+the network.
+"""
+
+import json
+import os
+import subprocess
+import tracemalloc
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+from engine import config, free_tier, gemini_extract, on_demand
+from engine.free_tier import Use
+from engine.gemini_extract import GeminiClient, GeminiError
+from engine.live_check import Bucket
+from engine.on_demand import (Bundle, BundleStore, Entry, Item, JobStarter, Queue, QueueStore, SiteReader,
+                              backfill_due, backfill_stop, entry_for, run_job)
+from engine.query import parse_query
+from engine.sources import rank_posts
+from engine.tests.fake_google import FakeGoogle
+from engine.tests.on_demand_fakes import NOW, FakeArchive, FakeGemini, Ticks, archive, gemini
+from engine.tests.test_on_demand_backfill import FakeGuard, made_up, with_candidates
+from engine.tests.test_site_memory import TEXT_WITH_EVERYTHING, an_item, bundle_bytes
+from engine.tests.test_on_demand_job import (NAME, MakeupArchive, SearchesFail, bucket, blush_world, makeup_post,
+                                             more_teapots, queued, the_bundle, the_library, the_queue)
+
+REPO = Path(__file__).resolve().parents[2]
+JOB = "projects/credible-picks/locations/europe-west1/jobs/credible-recs-reader"
+TEAPOT = "teapot for loose leaf tea"
+PRODUCT_SECONDS = config.ON_DEMAND_PRODUCT_MINUTES * 60
+
+
+# --- 1. D5 (a): 8 threads within 30 calls, the told wait unchanged ---
+
+def test_a_read_takes_up_to_8_threads_within_30_calls_and_a_request_is_still_told_21_minutes_of_the_job():
+    assert config.ON_DEMAND_READ_THREADS == 8 and config.ON_DEMAND_CALLS_PER_PRODUCT == 30
+    # A call counted at half a minute (November's took about 10 seconds; at most about 20 in its 90% range), where it
+    # was counted at a whole one: 6 minutes of Arctic Shift and 30 calls are still 21 minutes, 25 told to the first in
+    # line.
+    assert config.ON_DEMAND_CALL_SECONDS == 30
+    assert config.ON_DEMAND_PRODUCT_MINUTES == config.ON_DEMAND_ARCHIVE_MINUTES + 30 * 30 // 60 == 21
+    assert (config.ON_DEMAND_FIRST_MINUTES, config.ON_DEMAND_EACH_MINUTES) == (25, 21)
+    assert isinstance(config.ON_DEMAND_PRODUCT_MINUTES, int)  # "up to 73 a month", never "73.0"
+    # The thin library's bar for queuing a visitor's request is the library's mix, as before.
+    assert config.ON_DEMAND_MIN_THREADS == config.LIBRARY_THREADS_PER_PRODUCT == 6
+
+
+def test_the_day_reads_about_15_by_gemini_calls_and_the_month_still_up_to_73():
+    assert on_demand.products_a_day() == config.ON_DEMAND_GEMINI_CALLS_A_DAY // 30 == 15
+    assert on_demand.products_a_month() == config.ON_DEMAND_MONTH_SECONDS // (21 * 60) == 73
+
+
+def test_the_line_past_the_days_calls_says_about_15_a_day(tmp_path):
+    # PLAN 3f, D5 (a): "...and our free reading allowance covers about 30 a day." becomes "...covers about 15 a day."
+    google = FakeGoogle()
+    site = SiteReader(bucket(google), tmp_path / "site", job=JobStarter(JOB, bucket(google), request=google),
+                      clock=Ticks(), now=lambda: NOW)
+    ahead = [Entry(key=f"kitchen/gadget {n}/", category="kitchen", product_type=f"gadget {n}",
+                   subreddits=["BuyItForLife"]) for n in range(2)]
+
+    def prepare(queue: Queue):
+        queue.entries.extend(ahead)
+        queue.usage_now(NOW).update(gemini_calls=config.ON_DEMAND_GEMINI_CALLS_A_DAY)
+
+    QueueStore(bucket(google)).change(prepare)
+    import types
+
+    state = site.after_answer(types.SimpleNamespace(query=parse_query(TEAPOT), threads_available=0,
+                                                    own_threads_available=0, newest_own_thread=None)).state
+    assert state["message"] == ("We haven't read Reddit about teapots yet. It's in line: 2 products are ahead of it, "
+                                "and our free reading allowance covers about 15 a day. Check back tomorrow.")
+
+
+MORE_BIG_ADVICE = {"1adv08": 190, "1adv09": 175, "1adv10": 166, "1adv11": 158, "1adv12": 149, "1adv13": 142}
+
+
+def crowded_blush_world() -> list[dict]:
+    """The blush world of test_on_demand_job (four big advice threads, three small) with six more big advice threads, so
+    a round finds more than 30 calls' worth of big threads: 4 calls each."""
+    return blush_world() + [
+        makeup_post("1adv08", "Makeup", "Blush recommendations for oily skin?", 190, "2025-03-02"),
+        makeup_post("1adv09", "MakeupAddiction", "Favorite blush that lasts all day?", 175, "2024-08-19"),
+        makeup_post("1adv10", "drugstoreMUA", "Blush recommendations under ten pounds?", 166, "2025-01-15"),
+        makeup_post("1adv11", "Sephora", "Best blush you always rebuy?", 158, "2024-10-07"),
+        makeup_post("1adv12", "drugstoreMUA", "Favorite cream blush for dry skin?", 149, "2025-05-23"),
+        makeup_post("1adv13", "MakeupAddiction", "Blush recommendations for fair skin?", 142, "2024-06-30"),
+    ]
+
+
+def test_a_reads_threads_are_8_whose_calls_fit_30():
+    query = parse_query("blush")
+    ranked = rank_posts(query, [p for p in crowded_blush_world() if p["num_comments"] > 6])
+    chosen = on_demand.within_calls(query, ranked)
+    calls = sum(on_demand.estimated_calls(p) for p in chosen)
+    assert len(chosen) == config.ON_DEMAND_READ_THREADS == 8 and calls <= 30
+    assert calls > 30 - 4  # the budget binds: one more big thread (4 calls) would pass the 30
+    assert len({p["id"] for p in chosen} & (set(MORE_BIG_ADVICE) | {"1adv01", "1adv02", "1adv03", "1adv04"})) == 7
+
+
+@pytest.mark.parametrize("backfill", [False, True])
+def test_a_visitors_read_and_a_backfill_read_take_up_to_8_threads_within_30_calls(tmp_path, backfill):
+    google, fake_archive, fake_gemini = FakeGoogle(), MakeupArchive(crowded_blush_world()), FakeGemini()
+    if backfill:
+        QueueStore(bucket(google)).change(
+            lambda queue: queue.add(Entry.waiting_for(parse_query("blush"), had=0, backfill=True)) and None)
+    else:
+        queued(google, "blush")
+    report = run_job(bucket(google), the_library(tmp_path), archive(tmp_path, fake_archive), gemini(fake_gemini),
+                     now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "work", guard=FakeGuard(yes=True))
+    read = set(the_bundle(google).threads)
+    assert 6 < len(read) <= 8 and report.threads_read == len(read)  # more than the 6 a read took until now
+    assert fake_gemini.calls == report.gemini_calls <= 30
+    [entry] = the_queue(google).entries
+    assert entry.status == "done" and entry.found == len(read) and entry.backfill == backfill
+
+
+class PacedArchive(MakeupArchive):
+    """Arctic Shift at November's measured pace, on the job's clock: the round's searches 27 seconds each (7.2 minutes
+    for 16, the fit's fixed part) and each thread's comments 31 seconds (0.52 minutes a thread)."""
+
+    def __init__(self, posts, ticks):
+        super().__init__(posts)
+        self.ticks = ticks
+
+    def __call__(self, url, headers):
+        if "/posts/search" in url:
+            self.ticks.now += 27
+        elif "/comments/tree" in url:
+            self.ticks.now += 31
+        return super().__call__(url, headers)
+
+
+class SlowGemini(FakeGemini):
+    """Gemini at the slow end of what its calls took on 25 Oct 2026: 25 seconds a call, on the job's clock."""
+
+    def __init__(self, ticks, seconds=25):
+        super().__init__()
+        self.ticks, self.seconds = ticks, seconds
+
+    def __call__(self, url, headers, body):
+        self.ticks.now += self.seconds
+        return super().__call__(url, headers, body)
+
+
+def test_a_visitors_read_on_a_slow_gemini_is_done_inside_its_told_wait(tmp_path):
+    # The heaviest read D5 (a) allows, 8 big threads and nearly all 30 calls, with Gemini at 25 seconds a call the whole
+    # time and Arctic Shift at November's pace: done, the job's start counted, before the 25 minutes the first in line
+    # is told. (The visitor asking again then gets the answer: the site reads the queue and takes the threads in.)
+    ticks = Ticks()
+    google, slow = FakeGoogle(), SlowGemini(ticks)
+    queued(google, "blush")
+    client = GeminiClient(key="test-key", model="gemini-test", fetch=slow, sleep=lambda s: None, min_interval=0,
+                          timeout=config.ON_DEMAND_GEMINI_TIMEOUT_SECONDS,
+                          busy_pauses=config.ON_DEMAND_GEMINI_BUSY_PAUSES)
+    report = run_job(bucket(google), the_library(tmp_path),
+                     archive(tmp_path, PacedArchive(crowded_blush_world(), ticks)), client, now=lambda: NOW,
+                     clock=ticks, work_dir=tmp_path / "work")
+    assert report.threads_read == 8 and 26 <= report.gemini_calls <= 30
+    assert the_queue(google).entries[0].status == "done"
+    assert report.seconds + config.ON_DEMAND_START_SECONDS <= config.ON_DEMAND_FIRST_MINUTES * 60
+
+
+# --- 2. Visitors' reservation and backfill's share ---
+
+DECEMBER = datetime(2026, 12, 2, 12, 0, tzinfo=UTC)
+
+
+def last_month(visitors: float, backfill: float, month: str = "2026-11") -> Queue:
+    queue = Queue()
+    queue.usage.update(month=month, seconds=visitors + backfill, backfill_seconds=backfill, day="2026-11-30",
+                       gemini_calls=3)
+    return queue
+
+
+def test_visitors_keep_twice_what_they_read_last_month_and_never_less_than_15000_seconds():
+    assert config.ON_DEMAND_RESERVATION_TIMES == 2 and config.ON_DEMAND_GUARD_FREE_SECONDS == 15_000
+    # November as the queue counted it: 27,400.8 seconds, 21,549.2 of them backfill's: visitors read 5,851.6.
+    november = last_month(5_851.6, 21_549.2)
+    november.usage_now(DECEMBER)
+    assert november.usage["visitors_before"] == pytest.approx(5_851.6)
+    assert on_demand.visitors_reservation(november, DECEMBER) == 15_000  # twice 5,851.6 is under the floor
+    assert on_demand.backfill_share(november, DECEMBER) == 92_000 - 15_000 == config.ON_DEMAND_BACKFILL_SECONDS
+    busy = last_month(20_000, 10_000)
+    busy.usage_now(DECEMBER)
+    assert on_demand.visitors_reservation(busy, DECEMBER) == 40_000
+    assert on_demand.backfill_share(busy, DECEMBER) == 52_000
+
+
+def test_the_reservation_is_fixed_for_the_month_whatever_visitors_read_in_it():
+    # Counted from this month too, visitors' own reading would raise the seconds that never ask the guard as fast as
+    # they read them, and they would never reach it.
+    queue = last_month(10_000, 0)
+    queue.usage_now(DECEMBER)
+    queue.usage.update(seconds=19_000)  # visitors read 19,000 seconds this month
+    assert on_demand.visitors_reservation(queue, DECEMBER) == 20_000
+    queue.usage.update(seconds=45_000)
+    assert on_demand.visitors_reservation(queue, DECEMBER + timedelta(days=20)) == 20_000
+
+
+@pytest.mark.parametrize("month", ["2026-10", None])
+def test_without_last_months_count_the_reservation_is_the_floor(month):
+    # A month with no run at all in between, a new queue, or a queue the code before this round wrote (it kept no count
+    # of the month before): 15,000 seconds.
+    queue = last_month(30_000, 0, month=month) if month else Queue()
+    queue.usage_now(DECEMBER)
+    assert queue.usage.get("visitors_before", 0) == 0
+    assert on_demand.visitors_reservation(queue, DECEMBER) == 15_000
+    older = Queue(usage={"month": "2026-12", "seconds": 4_000.0, "backfill_seconds": 1_000.0})  # no "visitors_before"
+    assert on_demand.visitors_reservation(older, DECEMBER) == 15_000
+
+
+def test_the_reservation_never_passes_the_month():
+    queue = last_month(60_000, 0)
+    queue.usage_now(DECEMBER)
+    assert on_demand.visitors_reservation(queue, DECEMBER) == config.ON_DEMAND_MONTH_SECONDS
+    assert on_demand.backfill_share(queue, DECEMBER) == 0
+    assert backfill_stop(queue, DECEMBER)[0] == "share"
+
+
+def test_backfill_takes_the_rest_of_the_month_and_stops_at_its_share():
+    # Its share was half the month (46,000 seconds); now the month less visitors' reservation, 77,000 at the floor.
+    assert config.ON_DEMAND_BACKFILL_SECONDS == config.ON_DEMAND_MONTH_SECONDS - config.ON_DEMAND_GUARD_FREE_SECONDS
+    late = datetime(2026, 12, 31, 20, 0, tzinfo=UTC)
+    longest = config.ON_DEMAND_LEASE_MINUTES * 60
+    queue = with_candidates(Queue(), [made_up("made-up teapot")])
+    queue.usage_now(late).update(seconds=77_000 - longest, backfill_seconds=77_000 - longest)
+    assert backfill_stop(queue, late) is None
+    queue.usage.update(seconds=77_000 - longest + 1, backfill_seconds=77_000 - longest + 1)
+    assert backfill_stop(queue, late)[0] == "share"
+    # A busy month before: visitors keep 40,000 seconds and backfill's share is 52,000.
+    busy = last_month(20_000, 10_000)
+    busy.usage_now(late).update(seconds=52_000 - longest + 1, backfill_seconds=52_000 - longest + 1)
+    assert backfill_stop(busy, late)[0] == "share"
+
+
+def test_backfill_keeps_the_days_calls_for_10_visitors_reads():
+    # Each read now takes up to 30 calls: 20 visitors' reads kept (600 calls) would never let backfill start.
+    assert config.ON_DEMAND_BACKFILL_VISITOR_REQUESTS == 10
+    room = config.ON_DEMAND_GEMINI_CALLS_A_DAY - 30 * (1 + 10)
+    assert room == 120  # backfill starts while 120 of the day's 450 are used: at most about 150 a day are backfill's
+    queue = with_candidates(Queue(), [made_up("made-up teapot")])
+    noon = datetime(2026, 12, 16, 12, 0, tzinfo=UTC)
+    queue.usage_now(noon).update(gemini_calls=room)
+    assert backfill_stop(queue, noon) is None
+    queue.usage.update(gemini_calls=room + 1)
+    assert backfill_stop(queue, noon)[0] == "gemini"
+
+
+def test_visitors_inside_a_busy_months_reservation_are_read_without_the_guard(tmp_path):
+    # A busy month before (visitors read 20,000 seconds): this month they keep 40,000, and at 30,000 a visitor's read
+    # still never asks the guard, though it says no.
+    google, guard = FakeGoogle(), FakeGuard(yes=False)
+
+    def busy(queue: Queue):
+        queue.usage.update(month="2026-09", seconds=30_000.0, backfill_seconds=10_000.0)
+        queue.usage_now(NOW).update(seconds=30_000.0, backfill_seconds=0.0)
+        queue.add(entry_for(parse_query(TEAPOT), had=0))
+
+    QueueStore(bucket(google)).change(lambda queue: busy(queue) and None)
+    report = run_job(bucket(google), the_library(tmp_path), archive(tmp_path, FakeArchive()), gemini(FakeGemini()),
+                     now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "work", guard=guard)
+    assert guard.asked == [] and report.threads_read == 3
+    # Past its 40,000, the guard's no rests reading.
+    google, guard = FakeGoogle(), FakeGuard(yes=False)
+
+    def past(queue: Queue):
+        busy(queue)
+        queue.usage.update(seconds=40_000.0)
+
+    QueueStore(bucket(google)).change(lambda queue: past(queue) and None)
+    run_job(bucket(google), the_library(tmp_path), archive(tmp_path, FakeArchive()), gemini(FakeGemini()),
+            now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "work2", guard=guard)
+    assert len(guard.asked) == 1 and the_queue(google).resting_why == "guard"
+
+
+def test_a_backfill_asks_the_guard_to_keep_visitors_whole_reservation(tmp_path):
+    # With visitors keeping 40,000 seconds (a busy month before) and 8,000 read this month, a backfill read is asked
+    # about together with the 32,000 still theirs, at the reader's size.
+    google, guard = FakeGoogle(), FakeGuard(yes=True)
+
+    def setup(queue: Queue):
+        queue.usage.update(month="2026-09", seconds=30_000.0, backfill_seconds=10_000.0)
+        queue.usage_now(NOW).update(seconds=9_000.0, backfill_seconds=1_000.0)
+        queue.add(Entry.waiting_for(parse_query(TEAPOT), had=0, backfill=True))
+
+    QueueStore(bucket(google)).change(lambda queue: setup(queue) and None)
+    run_job(bucket(google), the_library(tmp_path), archive(tmp_path, FakeArchive()), gemini(FakeGemini()),
+            now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "work", guard=guard)
+    visitors = 8_000 + config.ON_DEMAND_START_SECONDS  # this run's start counts as theirs so far
+    assert guard.asked[0]["extra_seconds"] == PRODUCT_SECONDS + 40_000 - visitors
+
+
+def test_the_real_guard_keeps_visitors_whole_reservation_out_of_backfills_room(tmp_path):
+    # A made-up month (9 Oct at noon), Cloud Monitoring read by the real guard: one backfill read with visitors' least
+    # 15,000 seconds kept projects the CPU part at 87.5%, under the 90% line, so backfill reads. After a busy month
+    # (visitors read 20,000 seconds, so they keep 40,000 now) the same read with their 40,000 kept projects 98%: no
+    # backfill, though visitors have read nothing yet this month, and their own reads never ask the guard.
+    from engine.free_tier import Guard
+    from engine.tests.test_free_tier import PROJECT, FakeMonitoring
+
+    site, precheck = ("cloud_run_revision", config.CLOUD_RUN_SITE), ("cloud_run_job", config.CLOUD_RUN_PRECHECK)
+
+    def a_guard() -> Guard:
+        monitoring = FakeMonitoring(month={site: (16_000, 24_000, 48_000), precheck: (16_000, 16_000, 32_000)},
+                                    week={site: (14_000, 23_000, 42_000), precheck: (14_000, 14_000, 28_000)},
+                                    starts=("2026-10-01T08:00:00Z", "2026-10-02T12:00:00Z"))
+        return Guard(PROJECT, token=lambda: "token-1", request=monitoring, clock=lambda: 0.0)
+
+    quiet = FakeGoogle()
+    QueueStore(bucket(quiet)).change(
+        lambda queue: queue.add(Entry.waiting_for(parse_query(TEAPOT), had=0, backfill=True)) and None)
+    report = run_job(bucket(quiet), the_library(tmp_path), archive(tmp_path, FakeArchive()), gemini(FakeGemini()),
+                     now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "work", guard=a_guard())
+    assert report.threads_read == 3 and the_queue(quiet).entries[0].status == "done"
+    busy, fake = FakeGoogle(), FakeArchive()
+
+    def after_a_busy_month(queue: Queue):
+        queue.usage.update(month="2026-09", seconds=30_000.0, backfill_seconds=10_000.0, day="2026-09-30")
+        queue.add(Entry.waiting_for(parse_query(TEAPOT), had=0, backfill=True))
+
+    QueueStore(bucket(busy)).change(lambda queue: after_a_busy_month(queue) and None)
+    report = run_job(bucket(busy), the_library(tmp_path), archive(tmp_path / "busy", fake), gemini(FakeGemini()),
+                     now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "work2", guard=a_guard())
+    queue = the_queue(busy)
+    assert fake.requests == [] and queue.entries == [] and queue.backfill_resting_why == "guard"
+    assert any("39,970 of visitors' seconds kept" in note and "(98%" in note for note in report.notes)
+
+
+# --- 3. Backfill's order ---
+
+def visitors_kind(request: str, had: int, found: int, days_ago: int) -> Entry:
+    entry = entry_for(parse_query(request), had=had)
+    entry.finish(NOW - timedelta(days=days_ago), found=found)
+    return entry
+
+
+@pytest.fixture
+def priority(monkeypatch, tmp_path):
+    """A made-up priority list of two kinds the library's module 1 reads as their own."""
+    path = tmp_path / "backfill_priority.json"
+    path.write_text(json.dumps({"about": "made up", "kinds": [{"kind": "electric kettle", "needs": ["quiet"]},
+                                                               {"kind": "toaster", "needs": []}]}), encoding="utf-8")
+    monkeypatch.setattr(on_demand, "PRIORITY_PATH", path)
+    on_demand._priority_entries.cache_clear()
+    yield path
+    on_demand._priority_entries.cache_clear()
+
+
+def test_a_visitors_thin_kind_is_backfilled_first_then_the_priority_list_then_the_plans_thin_list(priority):
+    queue = with_candidates(Queue(), [made_up("made-up thing")])  # the daily plan's thin list
+    teapot = visitors_kind(TEAPOT, had=1, found=4, days_ago=31)  # a visitor's kind, 5 threads, its 30 days over
+    queue.entries.append(teapot)
+    first = backfill_due(queue, NOW)
+    assert first.product_type == "teapot" and first.backfill and first.key == teapot.key
+    assert first.had == 5  # what it has so far: the library's when it was asked for, and what its read found
+    # Once its records show 8 threads, the priority list's first kind comes next.
+    teapot.found = 7
+    assert backfill_due(queue, NOW).product_type == "electric kettle"
+    assert backfill_due(queue, NOW).needs == ["quiet"]
+    # The priority list read in the last 30 days, or its records at 8 threads: the plan's thin list, as before.
+    kettle = visitors_kind("electric kettle that is quiet", had=0, found=3, days_ago=2)
+    kettle.backfill = True
+    toaster = Entry(key="kitchen/toaster/", category="kitchen", product_type="toaster", subreddits=["BuyItForLife"],
+                    had=2, backfill=True)
+    toaster.finish(NOW - timedelta(days=40), found=6)  # its 30 days are over, but it has 8
+    queue.entries += [kettle, toaster]
+    assert backfill_due(queue, NOW).product_type == "made-up thing"
+
+
+def test_a_visitors_kind_read_in_the_last_30_days_waits_for_its_30_days(priority):
+    queue = with_candidates(Queue(), [])
+    queue.entries.append(visitors_kind(TEAPOT, had=0, found=2, days_ago=10))
+    assert backfill_due(queue, NOW).product_type == "electric kettle"
+
+
+def test_a_visitors_kind_stays_one_after_backfill_reads_it():
+    # Read again by backfill, it is still the kind a visitor asked about, first in line while it is under 8.
+    queue = with_candidates(Queue(), [])
+    teapot = visitors_kind(TEAPOT, had=1, found=2, days_ago=31)
+    queue.entries.append(teapot)
+    again = backfill_due(queue, NOW)
+    queue.add(again)
+    [entry] = queue.entries
+    assert entry.backfill and entry.asked and entry.status == "waiting"
+    entry.finish(NOW - timedelta(days=31), found=2)  # read again a month ago: 5 threads in all
+    assert entry.had + entry.found == 5
+    assert backfill_due(queue, NOW).key == teapot.key
+
+
+def test_the_priority_list_holds_kind_names_and_need_words_only_and_each_is_read_as_its_own_kind():
+    on_demand._priority_entries.cache_clear()
+    data = json.loads((REPO / "engine" / "data" / "backfill_priority.json").read_text(encoding="utf-8"))
+    assert set(data) == {"about", "kinds"} and len(data["kinds"]) >= 50
+    for item in data["kinds"]:
+        assert set(item) == {"kind", "needs"} and len(item["needs"]) <= config.ON_DEMAND_NEED_WORDS
+        assert all(isinstance(word, str) and word.islower() and " " not in word for word in item["needs"])
+    entries = on_demand.priority_candidates()
+    assert [e.product_type for e in entries] == [item["kind"] for item in data["kinds"]]
+    for entry, item in zip(entries, data["kinds"]):
+        assert entry.backfill and entry.needs == item["needs"] and entry.status == "waiting"
+        query = parse_query(item["kind"], model=None)
+        assert query.status == "ok" and query.product_type == item["kind"]  # module 1's rules read it as its own kind
+        assert entry.category == query.category and entry.subreddits == list(query.subreddits)
+
+
+# --- 4. A busy archive: one more try for backfill, politely ---
+
+def queue_backfill_teapot(google) -> Entry:
+    entry = Entry.waiting_for(parse_query(TEAPOT), had=0, backfill=True)
+    QueueStore(bucket(google)).change(lambda queue: queue.add(entry) and None)
+    return entry
+
+
+def test_a_backfill_read_cut_short_by_a_busy_archive_is_tried_once_more_an_hour_later_asking_the_guard_again(
+        tmp_path, monkeypatch):
+    every = more_teapots(monkeypatch)
+    google, guard = FakeGoogle(), FakeGuard(yes=True)
+    queue_backfill_teapot(google)
+    run_job(bucket(google), the_library(tmp_path), archive(tmp_path, SearchesFail(threads=every)),
+            gemini(FakeGemini()), now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "work", guard=guard)
+    [entry] = the_queue(google).entries
+    assert entry.status == "waiting" and entry.backfill and entry.tries == 1 and entry.read_at is None
+    assert sorted(the_bundle(google).threads) == ["1tea001", "1tea003"]  # what the first try read is kept
+    # Within the hour nothing is read; an hour later the guard is asked again and the rest is read.
+    soon = run_job(bucket(google), the_library(tmp_path), archive(tmp_path, FakeArchive(threads=every)),
+                   gemini(FakeGemini()), now=lambda: NOW + timedelta(minutes=30), clock=Ticks(),
+                   work_dir=tmp_path / "work2", guard=guard)
+    assert soon.threads_read == 0 and len(guard.asked) == 1
+    later = run_job(bucket(google), the_library(tmp_path), archive(tmp_path, FakeArchive(threads=every)),
+                    gemini(FakeGemini()), now=lambda: NOW + timedelta(minutes=61), clock=Ticks(),
+                    work_dir=tmp_path / "work3", guard=guard)
+    assert len(guard.asked) == 2 and later.threads_read > 0
+    [entry] = the_queue(google).entries
+    assert entry.status == "done" and entry.found == len(the_bundle(google).threads) > 2
+
+
+def test_a_backfill_cut_short_twice_is_closed_with_what_it_has(tmp_path, monkeypatch):
+    every = more_teapots(monkeypatch)
+    google, guard = FakeGoogle(), FakeGuard(yes=True)
+    queue_backfill_teapot(google)
+    for n, minutes in enumerate((0, 61)):
+        run_job(bucket(google), the_library(tmp_path), archive(tmp_path / f"a{n}", SearchesFail(threads=every)),
+                gemini(FakeGemini()), now=lambda: NOW + timedelta(minutes=minutes), clock=Ticks(),
+                work_dir=tmp_path / f"work{n}", guard=guard)
+    [entry] = the_queue(google).entries
+    assert entry.status == "done" and entry.tries == config.ON_DEMAND_BACKFILL_TRIES == 2
+    assert entry.found == 2
+
+
+def test_an_archive_that_cant_be_searched_gives_a_backfill_one_more_try(tmp_path):
+    google, guard = FakeGoogle(), FakeGuard(yes=True)
+    queue_backfill_teapot(google)
+    run_job(bucket(google), the_library(tmp_path), archive(tmp_path, FakeArchive(down=True)), gemini(FakeGemini()),
+            now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "work", guard=guard)
+    [entry] = the_queue(google).entries
+    assert entry.status == "waiting" and entry.tries == 1
+    run_job(bucket(google), the_library(tmp_path), archive(tmp_path / "b", FakeArchive(down=True)),
+            gemini(FakeGemini()), now=lambda: NOW + timedelta(minutes=61), clock=Ticks(), work_dir=tmp_path / "work2",
+            guard=guard)
+    [entry] = the_queue(google).entries
+    assert entry.status == "done" and entry.note == "the archive couldn't be searched"
+
+
+def test_the_site_never_starts_the_job_for_a_request_only_waiting_for_its_next_try(tmp_path):
+    # Each start is a paid run of at least a minute: a request waiting for its try an hour later has nothing to read
+    # yet.
+    google = FakeGoogle()
+    ticks = Ticks()
+    entry = Entry.waiting_for(parse_query(TEAPOT), had=0, backfill=True)
+    entry.tries, entry.tried_at = 1, (NOW - timedelta(minutes=10)).isoformat()
+    QueueStore(bucket(google)).change(lambda queue: queue.add(entry) and None)
+    moment = {"now": NOW}
+    site = SiteReader(bucket(google), tmp_path / "site", job=JobStarter(JOB, bucket(google), request=google),
+                      clock=ticks, now=lambda: moment["now"])
+    site.on_ping()
+    assert not [url for url in google.asked("POST") if url.endswith(":run")]
+    moment["now"] = NOW + timedelta(minutes=51)  # its try is due
+    ticks.now += config.ON_DEMAND_START_EVERY_SECONDS
+    site.on_ping()
+    assert [url for url in google.asked("POST") if url.endswith(":run")]
+
+
+# --- 5. Gemini's time limits for the reader ---
+
+def test_the_readers_client_has_short_time_limits_and_the_command_lines_keep_theirs(monkeypatch):
+    monkeypatch.delenv(on_demand.MODEL_VAR, raising=False)
+    client = on_demand.reader_client()
+    assert client.timeout == config.ON_DEMAND_GEMINI_TIMEOUT_SECONDS == 60
+    assert client.busy_pauses == config.ON_DEMAND_GEMINI_BUSY_PAUSES == (15, 45)
+    plain = GeminiClient(key="made-up")  # python -m engine.gemini_extract, Noemi's quality tests: as before
+    assert plain.timeout == gemini_extract.TIMEOUT == 600
+    assert plain.busy_pauses == gemini_extract.BUSY_PAUSES == (30, 90, 240)
+
+
+def test_a_call_is_sent_with_the_clients_timeout(monkeypatch):
+    seen = {}
+
+    class Answer:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self, *args):
+            return json.dumps({"candidates": [{"content": {"parts": [{"text": "{}"}]}}]}).encode()
+
+    def urlopen(request, timeout=None, context=None):
+        seen["timeout"] = timeout
+        return Answer()
+
+    monkeypatch.setattr(gemini_extract.urllib.request, "urlopen", urlopen)
+    GeminiClient(key="made-up", timeout=60, min_interval=0).generate("system", "user")
+    assert seen["timeout"] == 60
+    GeminiClient(key="made-up", min_interval=0).generate("system", "user")
+    assert seen["timeout"] == 600
+
+
+def test_a_busy_gemini_is_asked_again_after_the_readers_pauses_only():
+    pauses, calls = [], []
+
+    def busy(url, headers, body):
+        calls.append(url)
+        raise GeminiError("Gemini answered 503: made-up high demand", status=503)
+
+    client = GeminiClient(key="made-up", fetch=busy, sleep=pauses.append, min_interval=0, busy_pauses=(15, 45))
+    with pytest.raises(GeminiError):
+        client.generate("system", "user")
+    assert pauses == [15, 45] and len(calls) == 3
+
+
+def test_the_worst_a_call_can_take_lets_any_thread_start_a_run_and_the_run_end_inside_its_45_minutes():
+    timeout, pauses = config.ON_DEMAND_GEMINI_TIMEOUT_SECONDS, config.ON_DEMAND_GEMINI_BUSY_PAUSES
+    worst = 60 / config.ON_DEMAND_GEMINI_CALLS_A_MINUTE + sum(pauses) + (1 + len(pauses)) * timeout
+    assert on_demand.worst_call_seconds() == worst == 246
+    most_calls = -(-config.EXTRACT_MAX_COMMENTS // gemini_extract.PART_COMMENTS)  # a thread of 150 comments or more: 4
+    assert most_calls * worst <= config.ON_DEMAND_RUN_LIMIT_SECONDS == 40 * 60
+    script = (REPO / "deploy" / "cloudrun" / "on_demand.sh").read_text(encoding="utf-8")
+    assert "--task-timeout 45m" in script
+    # 5 minutes left of the 45: the job's start, its last writes, and a refused reply schema's one more call (Gemini's
+    # 400 to a schema, once a client: engine.gemini_extract.GeminiClient.generate asks again without it).
+    assert config.ON_DEMAND_RUN_LIMIT_SECONDS + worst + 54 <= 45 * 60
+
+
+class BusyThenHung:
+    """Gemini busy twice, then hung until the call's timeout, for every call, on the job's clock."""
+
+    def __init__(self, ticks, timeout):
+        self.ticks, self.timeout, self.calls = ticks, timeout, 0
+
+    def __call__(self, url, headers, body):
+        self.calls += 1
+        if self.calls % 3:
+            raise GeminiError("Gemini answered 503: made-up high demand", status=503)
+        self.ticks.now += self.timeout
+        raise GeminiError("couldn't reach Gemini: The read operation timed out")
+
+
+def test_a_hung_gemini_never_runs_the_job_into_its_45_minute_limit(tmp_path):
+    # 25 Nov 2026: two runs hung until Cloud Run stopped them at 45 minutes, their seconds never counted and the queue
+    # held until its lease ran out. Now each call waits a minute at most, a busy Gemini is asked again after 15 and 45
+    # seconds, and no thread's extraction starts unless its calls fit the run's time even at their worst.
+    ticks = Ticks()
+    google = FakeGoogle()
+    queued(google, "blush")
+    hung = BusyThenHung(ticks, config.ON_DEMAND_GEMINI_TIMEOUT_SECONDS)
+
+    def sleep(seconds):
+        ticks.now += seconds
+
+    client = GeminiClient(key="test-key", model="gemini-test", fetch=hung, sleep=sleep, min_interval=0,
+                          timeout=config.ON_DEMAND_GEMINI_TIMEOUT_SECONDS,
+                          busy_pauses=config.ON_DEMAND_GEMINI_BUSY_PAUSES)
+    report = run_job(bucket(google), the_library(tmp_path),
+                     archive(tmp_path, PacedArchive(crowded_blush_world(), ticks)), client, now=lambda: NOW,
+                     clock=ticks, work_dir=tmp_path / "work")
+    assert report.seconds <= config.ON_DEMAND_RUN_LIMIT_SECONDS
+    assert any("time" in note and "next run" in note for note in report.notes)
+    bundle = the_bundle(google)
+    assert [tid for tid, item in bundle.threads.items() if item.extraction is None]  # left for the next run
+    queue = the_queue(google)
+    assert queue.lease_until is None and queue.usage["seconds"] == pytest.approx(
+        report.seconds + config.ON_DEMAND_START_SECONDS, abs=1)
+
+
+# --- 6. D2: threads read on demand kept past 37 days, behind a switch that is off ---
+
+def test_the_switch_is_off_until_noemi_says():
+    assert config.ON_DEMAND_KEEP_UNTIL_BAKED is False
+
+
+@pytest.mark.parametrize("keep", [False, True])
+def test_the_job_lets_go_of_old_threads_only_when_the_switch_is_off(tmp_path, monkeypatch, keep):
+    monkeypatch.setattr(on_demand, "ON_DEMAND_KEEP_UNTIL_BAKED", keep)
+    google = FakeGoogle()
+    old = (NOW - timedelta(days=config.ARCHIVE_TEXT_KEPT_DAYS + 1)).isoformat()
+    google.put(NAME, on_demand.PREFIX + on_demand.THREADS_NAME, json.dumps(Bundle({
+        "1old001": Item(thread="{}", extraction="{}", entry="kitchen/teapot/", product_type="teapot", added_at=old),
+    }).as_json()).encode())
+    queued(google, "stovetop kettle that whistles")
+    run_job(bucket(google), the_library(tmp_path), archive(tmp_path, FakeArchive(threads=())), gemini(FakeGemini()),
+            now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "work")
+    assert ("1old001" in the_bundle(google).threads) == keep
+
+
+@pytest.mark.parametrize("keep", [False, True])
+def test_the_site_lets_go_of_old_threads_only_when_the_switch_is_off(tmp_path, monkeypatch, keep):
+    monkeypatch.setattr(on_demand, "ON_DEMAND_KEEP_UNTIL_BAKED", keep)
+    google = FakeGoogle()
+    queued(google, TEAPOT)
+    run_job(bucket(google), the_library(tmp_path), archive(tmp_path, FakeArchive()), gemini(FakeGemini()),
+            now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "work")
+    moment = {"now": NOW}
+    ticks = Ticks()
+    site = SiteReader(bucket(google), tmp_path / "site", clock=ticks, now=lambda: moment["now"])
+    site.load_threads()
+    assert (tmp_path / "site" / "threads" / "1tea001.json").is_file()
+    moment["now"] = NOW + timedelta(days=config.ARCHIVE_TEXT_KEPT_DAYS + 1)
+    site.load_threads()
+    assert (tmp_path / "site" / "threads" / "1tea001.json").is_file() == keep
+
+
+def lifecycle_args(tmp_path, keep: bool) -> str:
+    """on_demand.sh's lifecycle choice on its own, as deploy.sh sources it, with a stand-in for the repository's python
+    that answers the switch."""
+    fake = tmp_path / "python"
+    fake.write_text(f"#!/bin/sh\necho {'on' if keep else 'off'}\n", encoding="utf-8")
+    fake.chmod(0o755)
+    command = ". deploy/cloudrun/on_demand.sh; on_demand_lifecycle"
+    env = {**os.environ, "ON_DEMAND_PYTHON": str(fake), "PROJECT": "made-up", "REGION": "europe-west1"}
+    return subprocess.run(["sh", "-c", command], cwd=REPO, env=env, capture_output=True, text=True,
+                          check=True).stdout.strip()
+
+
+def test_the_buckets_lifecycle_follows_the_switch(tmp_path):
+    # Off: every object goes at 37 days, as before (a bundle the job stopped rewriting goes with its text). On: no age
+    # rule, so a bundle nobody rewrote for 37 days keeps its threads until a deploy bakes them in.
+    assert lifecycle_args(tmp_path, keep=False) == "--lifecycle-file deploy/cloudrun/on_demand_lifecycle.json"
+    assert lifecycle_args(tmp_path, keep=True) == "--clear-lifecycle"
+    script = (REPO / "deploy" / "cloudrun" / "on_demand.sh").read_text(encoding="utf-8")
+    assert "$(on_demand_lifecycle)" in script and "ON_DEMAND_KEEP_UNTIL_BAKED" in script
+
+
+# --- 7. The pre-check's day ---
+
+def test_the_precheck_ages_its_on_demand_threads_by_its_own_day(monkeypatch):
+    import engine.pipeline as pipeline
+
+    monkeypatch.setattr(pipeline, "_today", lambda: date(2026, 10, 9))
+    assert on_demand._precheck_now() == datetime(2026, 10, 9, 12, 0, tzinfo=UTC)
+    monkeypatch.setattr(pipeline, "_today", date.today)  # as on Google Cloud: the real day
+    assert abs((on_demand._precheck_now() - datetime.now(UTC)).total_seconds()) < 60  # the real now
+
+
+# --- 8. The bundle's limits ---
+
+def test_the_bundle_has_room_for_a_month_of_backfill_between_deploys_and_for_every_waiting_visitor():
+    # Sized by the site's and both jobs' memory with a full bundle of the library's 500 largest threads (eval/site_memory,
+    # 1 Dec 2026): each stays under 80% of its memory with Linux's 10% and the bundle's files on the memory disk.
+    most, backfill = config.ON_DEMAND_BUNDLE_MAX_THREADS, config.ON_DEMAND_BACKFILL_BUNDLE_THREADS
+    assert most >= 300 and backfill >= 250
+    assert backfill + config.ON_DEMAND_MAX_WAITING * config.ON_DEMAND_READ_THREADS <= most
+
+
+
+# The reading job's memory (Cloud Run gives it 1 GiB). It read the bundle with json.loads of the whole file, which holds
+# the file's whole text decoded (4 bytes a letter once an emoji is in it) while it parses, and wrote it with json.dumps,
+# which holds the whole text as one string while it encodes. With the library's 500 largest threads in the bundle (73.9
+# MB) it peaked at 836 MiB on Noemi's computer, past 80% of its 1 GiB once Linux's 10% is added (1 Dec 2026). It now
+# reads the bundle one item at a time, as the site does, and writes it a piece at a time: the same items in the same
+# order, the same bytes.
+
+class OneBundle:
+    """A made-up bucket that holds the bundle alone (nothing leaves the test)."""
+
+    def __init__(self, data: bytes | None = None):
+        self.data, self.generation = data, None if data is None else "1"
+
+    def lookup(self, name):
+        return True, self.generation
+
+    def get(self, name, generation=None):
+        return self.data
+
+    def put_if(self, name, data, generation):
+        if generation != self.generation:
+            return Bucket.CHANGED
+        self.data, self.generation = data, str(int(generation or 0) + 1)
+        return self.generation
+
+
+def odd_items() -> dict[str, Item]:
+    return {f"t{n}": an_item(n, extraction=None if n == 3 else TEXT_WITH_EVERYTHING) for n in (5, 3, 9, 1, 12)}
+
+
+@pytest.mark.parametrize("style", [{}, {"separators": (",", ":")}, {"indent": 2}, {"ensure_ascii": True}])
+def test_the_job_reads_a_bundle_item_by_item_into_what_a_whole_parse_gives_in_the_files_order(style):
+    data = bundle_bytes(odd_items(), **style)
+    bundle, generation = BundleStore(OneBundle(data)).read()
+    assert list(bundle.threads.items()) == list(Bundle.from_json(json.loads(data)).threads.items())
+    assert list(bundle.threads.items()) == list(odd_items().items()) and generation == "1"
+
+
+def test_a_bundle_with_other_keys_a_thread_named_twice_and_odd_items_reads_as_a_whole_parse_reads_it():
+    one, two = an_item(1), an_item(2)
+    text = ('{"note": {"threads": {"decoy": {"thread": "x"}}, "list": [1, {"threads": 2}, "}"]}, "version": 1, '
+            f'"threads": {{"b": {json.dumps(two.as_json())}, "skipped": 5, "also": [1, 2], "a": '
+            f'{json.dumps(one.as_json() | {"future_field": {"nested": [1, 2]}})}, "b": {json.dumps(one.as_json())}}}, '
+            '"after": {"threads": 3}}')
+    data = text.encode("utf-8")
+    bundle, _ = BundleStore(OneBundle(data)).read()
+    assert list(bundle.threads.items()) == list(Bundle.from_json(json.loads(data)).threads.items())
+    assert list(bundle.threads.items()) == [("b", one), ("a", one)]  # a thread named twice: first place, last copy
+
+
+@pytest.mark.parametrize("text", ['{"version": 1}', '{"version": 1, "threads": null}', '{"threads": {}}',
+                                  '{"threads": []}', '{"threads": 0}',
+                                  '{"threads": {"a": 5, "b": [1], "c": "text", "d": null}}'])
+def test_a_bundle_with_no_threads_reads_as_an_empty_one(text):
+    assert BundleStore(OneBundle(text.encode())).read() == (Bundle(), "1")
+    assert Bundle.from_json(json.loads(text)) == Bundle()
+
+
+@pytest.mark.parametrize("broken", [b"", b"not json", b"[]", b"5", b"null", b'{"threads": [1]}', b'{"threads": "a"}',
+                                    b'{"threads": {"a": {"thread": "x"', b'{"threads": {"a": {"nope": 1}}}',
+                                    b'{"threads": {"a": 1,}}', b'{"threads": {}} junk', b'\xff\xfe{"threads": {}}'])
+def test_a_bundle_that_cannot_be_read_is_still_started_again_empty_with_a_line_in_the_log(broken, capsys):
+    with pytest.raises((ValueError, TypeError, AttributeError)):
+        Bundle.from_json(json.loads(broken))
+    assert BundleStore(OneBundle(broken)).read() == (Bundle(), "1")
+    assert "The bucket's threads.json couldn't be read" in capsys.readouterr().err
+
+
+def test_the_job_writes_a_bundle_byte_for_byte_as_it_always_wrote_it():
+    bucket = OneBundle(bundle_bytes(odd_items()))
+    added = an_item(7, thread='{"id": "t7", "body": "\\u escapes, \x00 \x1f \x7f \u2028 \u00e9 \U0001f600 \\\\ \\" \r\n\t"}')
+
+    def add(bundle: Bundle):
+        bundle.threads["t7"] = added
+
+    written = BundleStore(bucket).change(add)
+    assert bucket.data == json.dumps(written.as_json(), ensure_ascii=False).encode("utf-8")
+    assert bucket.data == bundle_bytes(odd_items() | {"t7": added}) and bucket.generation == "2"
+    assert BundleStore(bucket).read() == (Bundle(odd_items() | {"t7": added}), "2")
+
+
+def momentary_memory(work):
+    """What `work` holds for a moment beyond what it leaves behind (its result included), traced, and its result."""
+    tracemalloc.reset_peak()
+    result = work()
+    current, peak = tracemalloc.get_traced_memory()
+    return peak - current, result
+
+
+def test_the_job_never_holds_a_bundles_whole_text_while_it_reads_or_writes_it():
+    big = ("A “curly” 😀 sentence, with a comma and {braces} and \"quotes\". " * 40)[:2400]
+    items = {f"t{n:03d}": an_item(n, extraction=json.dumps({"mentions": [big] * 25}, ensure_ascii=False),
+                                  thread=json.dumps({"c": [big] * 25}, ensure_ascii=False)) for n in range(60)}
+    data = bundle_bytes(items)
+    assert len(data) > 3_000_000
+    store = BundleStore(OneBundle(data))
+
+    def add(bundle: Bundle):
+        bundle.threads["t999"] = an_item(999)
+
+    tracemalloc.start()
+    try:
+        reading, read = momentary_memory(store.read)
+        writing, written = momentary_memory(lambda: store.change(add))
+        whole_parse, _ = momentary_memory(lambda: Bundle.from_json(json.loads(data)))
+        whole_dumps, _ = momentary_memory(lambda: json.dumps(written.as_json(), ensure_ascii=False).encode("utf-8"))
+    finally:
+        tracemalloc.stop()
+    assert len(read[0].threads) == 60 and len(written.threads) == 61
+    assert whole_parse > 3 * len(data) and whole_dumps > 3 * len(data)  # what the old way took (the yardstick)
+    assert reading < 0.25 * len(data)
+    # 0.07 and 0.07 times the file on Noemi's computer, where the whole parse took 3.6 and json.dumps 6.3 (1 Dec 2026)
+    assert writing < 0.5 * len(data)  # the read before the write included
+
+# --- 9. A simulated month ---
+
+# November as Cloud Monitoring counted it (the upkeep audit of 30 Nov 2026: the billing month so far, 29.3 days): the
+# site 55,401 vCPU-seconds and 159,539 GiB-seconds (at 3 GiB), the plan job a run of about 2,170 vCPU-seconds and 4,200
+# GiB-seconds a day (at 2 GiB), visitors' reading 5,852 seconds (the queue's count).
+SITE_CPU_A_DAY, SITE_MEMORY_A_DAY = 55_401 / 29.3, 159_539 / 29.3
+PLAN_CPU_A_RUN, PLAN_MEMORY_A_RUN = 2_170, 4_200
+# The upkeep savings of the first deploy (PLAN 2.3), a month in dollars: the site no longer re-reads every kept comment
+# ($0.47 CPU, $0.15 memory) and reads ahead only the quotes answers show ($0.13, $0.04); the plan runs every other day
+# (half its runs) with a light run between (6.4 seconds of work on the frozen library, billed a minute and its start).
+SITE_SAVED = {"cpu": 0.47 + 0.13, "memory": 0.15 + 0.04}
+DAY_BETWEEN_SECONDS = 90
+# The grown library: the frozen 2,781 threads, Tier 1's about 203 and a full bundle's 500 in the plan's library, the
+# plan's time growing with them (about 1.25 times), rounded up.
+PLAN_GROWTH = 1.3
+# A read: an 8-thread kind about 1,100 seconds of the job (PLAN 2.2; November's fit predicts 14 to 17 minutes), 30
+# Gemini calls at most, 8 threads into the bundle; visitors' reads as many as November's that were read (6).
+READ_SECONDS, READ_CALLS, READ_THREADS, VISITOR_READS = 1_100, 30, 8, 6
+DEPLOY_EVERY_DAYS = 14  # a data-only deploy every two weeks takes the bundle in (D6)
+
+
+def simulate_month(start=datetime(2026, 12, 1, 8, 0, tzinfo=UTC)):
+    """December 2026 (31 days of Google's billing month), hour by hour: the site, the plan job and the reader in Cloud
+    Monitoring's sums, visitors' reads, and a backfill read whenever the job's own rules (backfill_stop) and the
+    free-tier guard's projection (engine.free_tier.project, visitors' reservation kept) allow one. Returns the kinds
+    backfill read and the highest share of each part the month was projected at, and its actual share at the end."""
+    prices = config.CLOUD_RUN_PRICES
+    site_cpu = SITE_CPU_A_DAY - SITE_SAVED["cpu"] / 31 / prices["service"]["cpu"]
+    site_memory = SITE_MEMORY_A_DAY - SITE_SAVED["memory"] / 31 / prices["service"]["memory"]
+    site_key = ("cloud_run_revision", config.CLOUD_RUN_SITE)
+    plan_key = ("cloud_run_job", config.CLOUD_RUN_PRECHECK)
+    reader_key = ("cloud_run_job", config.CLOUD_RUN_READER)
+    hours: list[dict] = []  # each hour's use, (billable, cpu, memory) per key
+
+    def site_hour():
+        return {site_key: (site_memory / 3 / 24, site_cpu / 24, site_memory / 24)}
+
+    def plan_run(day: int):
+        if day % 2 == 0:
+            cpu = PLAN_CPU_A_RUN * PLAN_GROWTH
+            return {plan_key: (cpu, cpu, PLAN_MEMORY_A_RUN * PLAN_GROWTH)}
+        return {plan_key: (DAY_BETWEEN_SECONDS, DAY_BETWEEN_SECONDS, 2 * DAY_BETWEEN_SECONDS)}
+
+    def read(seconds):
+        return {reader_key: (seconds, seconds, seconds)}
+
+    def add(into: dict, use: dict):
+        for key, (billable, cpu, memory) in use.items():
+            old = into.get(key, (0.0, 0.0, 0.0))
+            into[key] = (old[0] + billable, old[1] + cpu, old[2] + memory)
+
+    def reading(window: list[dict]) -> dict:
+        sums: dict = {}
+        for hour in window:
+            add(sums, hour)
+        return {key: Use(*values) for key, values in sums.items()}
+
+    # The week before the month, at the same pace (backfill reading about two kinds a day, visitors their share).
+    for h in range(7 * 24):
+        hour = site_hour()
+        if h % 24 == 20:
+            add(hour, plan_run(h // 24))
+        if h % 12 == 6:
+            add(hour, read(READ_SECONDS + config.ON_DEMAND_START_SECONDS))
+        hours.append(hour)
+    before = len(hours)
+    queue = Queue()
+    queue.usage_now(start)
+    bundle, kinds, visitors_read = 0, 0, 0
+    highest = {"cpu": 0.0, "memory": 0.0}
+    resting_until = None
+    limit = free_tier.limits()
+    for h in range(31 * 24):
+        now = start + timedelta(hours=h)
+        day = h // 24
+        hour = site_hour()
+        if h % 24 == 20:  # 04:00 in London, the plan job
+            add(hour, plan_run(day))
+        if day and day % DEPLOY_EVERY_DAYS == 0 and h % 24 == 0:
+            bundle = 0
+        usage = queue.usage_now(now)
+        if h % 24 == 2:
+            usage["gemini_calls"] = 0  # Gemini's day (8 am UTC, two hours after the month's cut at 6 am... as counted)
+        hours.append(hour)
+        month = reading(hours[before:])
+        week = reading(hours[-7 * 24:])
+        cpu, memory = free_tier.project(month, week, now, 0.0, float(usage.get("seconds", 0.0)))
+        highest = {"cpu": max(highest["cpu"], cpu / config.FREE_TIER_DOLLARS["cpu"]),
+                   "memory": max(highest["memory"], memory / config.FREE_TIER_DOLLARS["memory"])}
+        ran = READ_SECONDS + config.ON_DEMAND_START_SECONDS
+        if visitors_read < VISITOR_READS and h == visitors_read * 5 * 24 + 15:  # a visitor's read every five days
+            visitors_read += 1
+            usage["seconds"] += ran
+            usage["gemini_calls"] += READ_CALLS
+            bundle += READ_THREADS
+            add(hour, read(ran))
+            continue
+        if resting_until is not None and now < resting_until:
+            continue
+        if backfill_stop(queue, now, bundle_threads=bundle) is not None:
+            continue
+        visitors = float(usage["seconds"]) - float(usage["backfill_seconds"])
+        kept = max(0.0, on_demand.visitors_reservation(queue, now) - visitors)
+        cpu, memory = free_tier.project(month, week, now, PRODUCT_SECONDS + kept, float(usage["seconds"]))
+        if cpu >= limit["cpu"] or memory >= limit["memory"]:
+            resting_until = now + timedelta(hours=config.ON_DEMAND_GUARD_BACKFILL_REST_HOURS)
+            continue
+        kinds += 1
+        usage["seconds"] += ran
+        usage["backfill_seconds"] += ran
+        usage["gemini_calls"] += READ_CALLS
+        bundle += READ_THREADS
+        add(hour, read(ran))
+    month = reading(hours[before:])
+    end = start + timedelta(days=31) - timedelta(seconds=1)
+    actual = free_tier.project(month, reading(hours[-7 * 24:]), end, 0.0, 0.0)
+    return kinds, highest, {"cpu": actual[0] / config.FREE_TIER_DOLLARS["cpu"],
+                            "memory": actual[1] / config.FREE_TIER_DOLLARS["memory"]}
+
+
+def test_a_simulated_month_reads_about_60_to_70_kinds_and_never_projects_over_90_percent():
+    kinds, highest, actual = simulate_month()
+    assert 60 <= kinds <= 70
+    assert highest["cpu"] < config.FREE_TIER_SHARE and highest["memory"] < config.FREE_TIER_SHARE
+    assert actual["cpu"] < config.FREE_TIER_SHARE and actual["memory"] < config.FREE_TIER_SHARE

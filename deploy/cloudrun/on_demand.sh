@@ -42,6 +42,8 @@ on_demand_secret() {
 # public access prevented), in the site's region, every object deleted once 37 days old (the archive's keeping time:
 # a bundle the job stopped rewriting goes with its text), and nothing kept after a deletion (no soft delete). The site
 # and both jobs run as RUNNER, which may read, write and delete its objects only.
+# D2 (still open, 1 Dec 2026): with config's ON_DEMAND_KEEP_UNTIL_BAKED on, the bucket has no age rule, so the threads
+# read on demand stay until a deploy bakes them in; off, as today, the 37-day rule (on_demand_lifecycle below).
 on_demand_bucket() {
     if ! $GCLOUD storage buckets describe "gs://$ON_DEMAND_BUCKET" --project "$PROJECT" >/dev/null 2>&1; then
         $GCLOUD storage buckets create "gs://$ON_DEMAND_BUCKET" --project "$PROJECT" --location "$REGION" \
@@ -49,9 +51,20 @@ on_demand_bucket() {
             --lifecycle-file deploy/cloudrun/on_demand_lifecycle.json
     fi
     $GCLOUD storage buckets update "gs://$ON_DEMAND_BUCKET" --project "$PROJECT" --public-access-prevention \
-        --clear-soft-delete --lifecycle-file deploy/cloudrun/on_demand_lifecycle.json
+        --clear-soft-delete $(on_demand_lifecycle)
     $GCLOUD storage buckets add-iam-policy-binding "gs://$ON_DEMAND_BUCKET" --project "$PROJECT" \
         --member "serviceAccount:$RUNNER" --role roles/storage.objectUser >/dev/null
+}
+
+# The bucket's age rule, from config's ON_DEMAND_KEEP_UNTIL_BAKED (D2, PROPOSED, off): the 37-day rule while it is off
+# (and whenever the repository's python can't say), none once it is on. ON_DEMAND_PYTHON is for the tests.
+on_demand_lifecycle() {
+    if [ "$("${ON_DEMAND_PYTHON:-.venv/bin/python}" -c 'from engine.config import ON_DEMAND_KEEP_UNTIL_BAKED as keep
+print("on" if keep else "off")' 2>/dev/null)" = on ]; then
+        echo "--clear-lifecycle"
+    else
+        echo "--lifecycle-file deploy/cloudrun/on_demand_lifecycle.json"
+    fi
 }
 
 # The reading job, on the image the site now runs: `python -m engine.on_demand run`, never retried by Cloud Run (the

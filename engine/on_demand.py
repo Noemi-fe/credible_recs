@@ -22,9 +22,10 @@ How it works, in four parts:
    with Arctic Shift's free title search and reads them from its archive (engine.sources.ArchiveSource, the library's
    own archive reader, at its own polite pace: no Bright Data, no Parse), the library's mix of thread kinds, threads
    already saved left out; within what the visitor's wait is told to take (4 Nov 2026, Noemi's "Keep 25 min"): at most
-   ON_DEMAND_SEARCH_CALLS searches, the advice searches before the title searches for a common word, and threads whose
-   extraction fits ON_DEMAND_CALLS_PER_PRODUCT Gemini calls (within_calls). Gemini extracts each, one at a time,
-   within its free allowance (engine/gemini_extract.py;
+   ON_DEMAND_SEARCH_CALLS searches, the advice searches before the title searches for a common word, and up to
+   ON_DEMAND_READ_THREADS threads (8 since D5 (a), 1 Dec 2026; 6 until then) whose extraction fits
+   ON_DEMAND_CALLS_PER_PRODUCT Gemini calls (within_calls: 30, 15 until then). Gemini extracts each, one at a time,
+   within its free allowance (engine/gemini_extract.py, with the reader's short time limits: reader_client;
    at most ON_DEMAND_GEMINI_CALLS_A_DAY calls a day, and none more that day after its daily 429), and the extraction's
    own checks run: every quote word for word against its comment (engine.extract.check_extraction; a quote that fails
    is never used). Then, when engine.slim is there (the lean library, Noemi's "Keep only comments we use"), the thread
@@ -36,8 +37,9 @@ How it works, in four parts:
    downloads it only when it changed, writing the new threads into its library folder next to the baked ones (a baked
    thread is never overwritten). Answers read them like any other, and every quote shown is checked live on Reddit. A
    thread taken from the bundle goes from the folder ARCHIVE_TEXT_KEPT_DAYS after the job read it from the archive,
-   as archive text not read live does in the library, and the bundle lets go of it then too. The daily pre-check
-   loads them too, and checks ahead the answers about every product read on demand (precheck_types).
+   as archive text not read live does in the library, and the bundle lets go of it then too (unless
+   ON_DEMAND_KEEP_UNTIL_BAKED, Noemi's D2, still open and off: then they stay until a deploy bakes them in). The daily
+   pre-check loads them too, and checks ahead the answers about every product read on demand (precheck_types).
 4. A deploy bakes them in (pull, forget_baked: `python -m engine.library pull-bucket` and `forget-baked`, run by
    deploy/cloudrun/deploy.sh): before the image is built, the bundle's threads come into data/library on Noemi's
    computer (a thread already there stays as it is), and once the site is deployed the bundle lets go of every thread
@@ -45,23 +47,28 @@ How it works, in four parts:
 
 5. Backfill (6 Nov 2026, Noemi's doubling: "do it with random products if people don't research any"): when no
    request waits, the job reads a product nobody asked for, one whose answer the daily pre-check found thin, after
-   every visitor's request and within backfill's own limits (see "Backfill" below).
+   every visitor's request and within backfill's own limits (see "Backfill" below). Since 1 Dec 2026 (the 80/20
+   round): most of the month, the kinds visitors asked about still under 8 threads first, then the everyday 300's thin
+   kinds, then the daily plan's.
 
 Free tiers only (the sums are in deploy/cloudrun/DEPLOY.md): no scheduler of its own (the site starts the job, and the
 keep-warm ping starts it again when a start failed), the job's runs at most ON_DEMAND_MONTH_SECONDS a month (92,000
 since the doubling of 6 Nov 2026: 73 requests at 21 minutes), Gemini's free allowance only, two small objects in the
 bucket. A month is Google's billing month, which runs on US Pacific time: it turns at 08:00 UTC on the 1st, never
 earlier than Google's (config.BILLING_MONTH_CUT_HOUR_UTC, midnight UTC until 6 Nov 2026). Google's free allowance is one
-pot shared with the site, so every backfill read, and every visitor read past the month's first
-ON_DEMAND_GUARD_FREE_SECONDS of visitors' reading, asks the free-tier guard first (engine/free_tier.py), which answers no
-when the month is projected at 90% of either part or when it can't read Cloud Monitoring.
+pot shared with the site, so every backfill read, and every visitor read past visitors' reservation this month (twice
+what they read the month before, at least ON_DEMAND_GUARD_FREE_SECONDS: visitors_reservation), asks the free-tier guard
+first (engine/free_tier.py), which answers no when the month is projected at 90% of either part or when it can't read
+Cloud Monitoring.
 
     python -m engine.on_demand run       the reading job (on Google Cloud: CREDIBLE_RECS_ON_DEMAND_BUCKET, GEM_API_KEY)
     python -m engine.on_demand status    the queue, in counts and product types (on Noemi's computer, through gcloud)
 """
 
+import functools
 import hashlib
 import importlib
+import io
 import json
 import math
 import os
@@ -86,11 +93,10 @@ from engine.config import (
     FAST_MOVING_TYPES,
     GEMINI_RESET_HOUR_UTC,
     LIBRARY_MIX,
-    LIBRARY_THREADS_PER_PRODUCT,
     ON_DEMAND_BACKFILL_BUNDLE_THREADS,
     ON_DEMAND_BACKFILL_CANDIDATES,
     ON_DEMAND_BACKFILL_EVERY_SECONDS,
-    ON_DEMAND_BACKFILL_SECONDS,
+    ON_DEMAND_BACKFILL_TRIES,
     ON_DEMAND_BACKFILL_VISITOR_REQUESTS,
     ON_DEMAND_BUNDLE_MAX_THREADS,
     ON_DEMAND_CALLS_PER_PRODUCT,
@@ -98,11 +104,14 @@ from engine.config import (
     ON_DEMAND_EXTRACT_TRIES,
     ON_DEMAND_FIRST_MINUTES,
     ON_DEMAND_GEMINI_CALLS_A_DAY,
+    ON_DEMAND_GEMINI_BUSY_PAUSES,
     ON_DEMAND_GEMINI_CALLS_A_MINUTE,
     ON_DEMAND_GEMINI_MODEL,
+    ON_DEMAND_GEMINI_TIMEOUT_SECONDS,
     ON_DEMAND_GUARD_BACKFILL_REST_HOURS,
     ON_DEMAND_GUARD_FREE_SECONDS,
     ON_DEMAND_GUARD_REST_HOURS,
+    ON_DEMAND_KEEP_UNTIL_BAKED,
     ON_DEMAND_LATE_MINUTES,
     ON_DEMAND_LEASE_MINUTES,
     ON_DEMAND_MAX_DONE,
@@ -116,9 +125,12 @@ from engine.config import (
     ON_DEMAND_PRODUCT_MINUTES,
     ON_DEMAND_QUEUE_FRESH_SECONDS,
     ON_DEMAND_READ_AGAIN_DAYS,
+    ON_DEMAND_READ_THREADS,
+    ON_DEMAND_RESERVATION_TIMES,
     ON_DEMAND_RETRY_DAYS,
     ON_DEMAND_RETRY_MINUTES,
     ON_DEMAND_RUN_BILLED_SECONDS,
+    ON_DEMAND_RUN_LIMIT_SECONDS,
     ON_DEMAND_SEARCH_CALLS,
     ON_DEMAND_START_EVERY_SECONDS,
     ON_DEMAND_START_SECONDS,
@@ -133,6 +145,8 @@ BUCKET_VAR = "CREDIBLE_RECS_ON_DEMAND_BUCKET"  # the private bucket of the queue
 MODEL_VAR = "CREDIBLE_RECS_ON_DEMAND_MODEL"  # the Gemini model the reading job asks (the job's settings; blank: config)
 JOB_VAR = "CREDIBLE_RECS_ON_DEMAND_JOB"  # projects/<project>/locations/<region>/jobs/<job>: the site starts it
 DEFAULT_BUCKET = "credible-picks-on-demand"  # its name in Noemi's project (deploy/cloudrun/deploy.sh)
+# The everyday 300's thin kinds, backfill's second in line (1 Dec 2026): kind names and need words only.
+PRIORITY_PATH = Path(__file__).resolve().parent / "data" / "backfill_priority.json"
 PREFIX = "on_demand/"  # the bucket's objects are under this prefix
 QUEUE_NAME = "queue.json"
 THREADS_NAME = "threads.json"
@@ -187,6 +201,15 @@ def _time(text: str | None) -> datetime | None:
         return None
 
 
+def _number(value) -> float:
+    """A count the queue keeps, as a number of 0 or more (0 when it isn't one)."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    return number if math.isfinite(number) and number > 0 else 0.0
+
+
 # --- The queue: one small object, written by the site and the job ---
 
 def key_of(category: str, product_type: str, needs: list[str]) -> str:
@@ -221,6 +244,9 @@ class Entry:
     # products if people don't research any"): visitors' requests are always read first.
     backfill: bool = False
     started_at: str | None = None  # when a run began reading it (UTC): a backfill read in progress counts in the wait
+    # True once a visitor has asked for it (1 Dec 2026): it stays so when backfill reads it again, so backfill's order
+    # still knows it as a kind visitors asked about (backfill_due). The same fact `backfill` held, kept longer.
+    asked: bool = False
 
     @classmethod
     def waiting_for(cls, query: ParsedQuery, had: int, refresh: bool = False, backfill: bool = False) -> "Entry":
@@ -230,7 +256,8 @@ class Entry:
         needs = need_words(query)[:ON_DEMAND_NEED_WORDS]
         return cls(key=key_of(query.category, query.product_type, needs), category=query.category,
                    product_type=query.product_type, subreddits=list(query.subreddits), needs=needs,
-                   ingredient_led=query.ingredient_led, had=had, refresh=refresh, backfill=backfill)
+                   ingredient_led=query.ingredient_led, had=had, refresh=refresh, backfill=backfill,
+                   asked=not backfill)
 
     def query(self) -> ParsedQuery:
         """The request as module 2 reads it, made again from the entry: its product type, category and subreddits, and
@@ -261,6 +288,15 @@ class Entry:
         tried = _time(self.tried_at)
         return tried is not None and now - tried < timedelta(minutes=ON_DEMAND_RETRY_MINUTES)
 
+    def waits_for_its_try(self, now: datetime) -> bool:
+        """Whether it waits only for its next try (nothing of it read yet, its last try under an hour ago): no run can
+        read it before then."""
+        return self.status == "waiting" and self.read_at is None and self.tried_lately(now)
+
+    def visitors(self) -> bool:
+        """Whether a visitor asked for it (a queue written before 1 Dec 2026 knows only its visitors' entries)."""
+        return self.asked or not self.backfill
+
     def as_json(self) -> dict:
         return asdict(self)
 
@@ -286,8 +322,8 @@ class Queue:
     usage: dict = field(default_factory=dict)
     last_run: dict | None = None  # the last run's report, in counts
     # Backfill (6 Nov 2026): the thin products the daily pre-check listed ({"day": the day it listed them, "candidates":
-    # their entries}), whether backfill rests until a time and why ("pace", "half", "month", "gemini", "bundle" or
-    # "guard"), and the threads the bundle held at the job's last look (not baked in yet).
+    # their entries}), whether backfill rests until a time and why ("pace", "share", "month", "gemini", "bundle" or
+    # "guard"; "half" until 1 Dec 2026), and the threads the bundle held at the job's last look (not baked in yet).
     backfill: dict | None = None
     backfill_resting_until: str | None = None
     backfill_resting_why: str | None = None
@@ -315,12 +351,13 @@ class Queue:
                 self.entries.remove(old)
             return entry
         if found.status == "done":
+            found.asked = found.visitors() or entry.asked
             found.wait_again(entry.had, entry.refresh)
             found.backfill = entry.backfill
             self.entries.remove(found)
             self.entries.append(found)
         elif found.backfill and not entry.backfill:
-            found.backfill, found.had, found.refresh = False, entry.had, entry.refresh
+            found.backfill, found.had, found.refresh, found.asked = False, entry.had, entry.refresh, True
             self.entries.remove(found)
             self.entries.append(found)
         return found
@@ -359,11 +396,16 @@ class Queue:
         backfill's share of them, and Gemini's calls today. The month is Google's billing month, turning at 08:00 UTC
         on the 1st (engine.free_tier.month_start, 6 Nov 2026, midnight UTC until then). A month later than now's comes
         only from a queue written in the hours between midnight and 08:00 UTC on a 1st, before that change: its seconds
-        are kept, never started afresh, and count in the month they were written for."""
+        are kept, never started afresh, and count in the month they were written for.
+        A new month keeps what visitors read in the month just ended ("visitors_before", 1 Dec 2026: their reservation
+        is twice that, visitors_reservation); 0 when the queue's month is older, or unknown."""
         month, day = month_key(now), gemini_day(now).isoformat()
         kept = self.usage.get("month")
         if not (isinstance(kept, str) and MONTH_KEY.fullmatch(kept)) or kept < month:
-            self.usage.update(month=month, seconds=0.0, backfill_seconds=0.0)
+            before = 0.0
+            if kept == month_key(month_start(now) - timedelta(seconds=1)):
+                before = max(0.0, _number(self.usage.get("seconds")) - _number(self.usage.get("backfill_seconds")))
+            self.usage.update(month=month, seconds=0.0, backfill_seconds=0.0, visitors_before=round(before, 1))
         if self.usage.get("day") != day:
             self.usage.update(day=day, gemini_calls=0)
         return self.usage
@@ -401,10 +443,21 @@ def reader_model() -> str:
 
 def reader_client():
     """The Gemini client the reading job asks: the reader's model, at most ON_DEMAND_GEMINI_CALLS_A_MINUTE calls a minute
-    (Flash-Lite's free allowance is 15 a minute; 25 Oct 2026). Built where it is used, so no test reaches Google."""
+    (Flash-Lite's free allowance is 15 a minute; 25 Oct 2026), each call waiting at most
+    ON_DEMAND_GEMINI_TIMEOUT_SECONDS for its answer and a busy model asked again after ON_DEMAND_GEMINI_BUSY_PAUSES
+    (1 Dec 2026: engine.gemini_extract's own 600 seconds and 30, 90 and 240 let a hung call run the job into its
+    45-minute limit on 25 Nov). Built where it is used, so no test reaches Google."""
     from engine.gemini_extract import GeminiClient
 
-    return GeminiClient(model=reader_model(), min_interval=60 / ON_DEMAND_GEMINI_CALLS_A_MINUTE)
+    return GeminiClient(model=reader_model(), min_interval=60 / ON_DEMAND_GEMINI_CALLS_A_MINUTE,
+                        timeout=ON_DEMAND_GEMINI_TIMEOUT_SECONDS, busy_pauses=ON_DEMAND_GEMINI_BUSY_PAUSES)
+
+
+def worst_call_seconds() -> float:
+    """The longest one call of the reader's can take (1 Dec 2026): its wait for the pace, the busy pauses, and every try
+    waiting its whole timeout. A run starts a thread's extraction only while its calls fit its time even so."""
+    pauses = ON_DEMAND_GEMINI_BUSY_PAUSES
+    return 60 / ON_DEMAND_GEMINI_CALLS_A_MINUTE + sum(pauses) + (1 + len(pauses)) * ON_DEMAND_GEMINI_TIMEOUT_SECONDS
 
 
 def products_a_day() -> int:
@@ -428,8 +481,9 @@ def capacity_text(place: int, queue: Queue, now: datetime) -> str:
     on Gemini 3.1 Flash-Lite): "about 30 a day" while Gemini's calls decide when the place is reached, "up to 73 a
     month" (39 until the doubling of 6 Nov 2026) once the job's time for the month does. Flash-Lite's 450 calls a day
     could read 30 requests, but the month's job time reads about 73: "30 a day" beside "check back on 1 November" would
-    not be true. "Up to" since 6 Nov 2026 (Noemi: "say up to 73"): past visitors' first 50,000 seconds the free-tier
-    guard may stop the reading sooner in a busy month (engine/free_tier.py)."""
+    not be true. "Up to" since 6 Nov 2026 (Noemi: "say up to 73"): past visitors' reservation (their first 50,000
+    seconds until 30 Nov 2026) the free-tier guard may stop the reading sooner in a busy month (engine/free_tier.py).
+    "About 15 a day" since 1 Dec 2026 (D5 (a): a read takes up to 30 calls, where it took 15)."""
     # A rest for the free-tier guard (6 Nov 2026) is the month's allowance too: Google's, shared with the site.
     month_limits = (queue.resting_why in ("month", "guard")) if queue.resting(now) \
         else place >= month_places_left(queue, now)
@@ -496,6 +550,12 @@ def next_gemini_reset(now: datetime) -> datetime:
 # allowance, every quote checked word for word), only after every visitor's request, and only within backfill's own
 # limits (backfill_stop) and the free-tier guard's yes (engine/free_tier.py). No Claude at run time, no Bright Data, no
 # Cloud Scheduler job of its own.
+#
+# 1 Dec 2026 (the 80/20 round, WS-3, PLAN 2.2): backfill gets most of the month (the month less visitors' reservation,
+# which is twice what they read the month before, at least ON_DEMAND_GUARD_FREE_SECONDS), reads up to 8 threads within
+# 30 calls like a visitor's read (D5 (a)), gets one more try when a busy archive cuts its round short, and reads in a
+# new order: the kinds visitors asked about still under 8 threads, then the everyday 300's thin kinds
+# (engine/data/backfill_priority.json), then the daily plan's thin list.
 
 _BACKFILL_FIELDS = ("key", "category", "product_type", "subreddits", "needs", "ingredient_led", "had")
 
@@ -505,6 +565,53 @@ def _as_backfill(entry: Entry) -> Entry:
     return Entry(key=entry.key, category=entry.category, product_type=entry.product_type,
                  subreddits=list(entry.subreddits), needs=list(entry.needs), ingredient_led=entry.ingredient_led,
                  had=entry.had, backfill=True)
+
+
+def visitors_reservation(queue: Queue, now: datetime) -> float:
+    """Visitors' seconds this month that never ask the free-tier guard, and that backfill keeps for them (1 Dec 2026):
+    ON_DEMAND_RESERVATION_TIMES what they read the month before, never less than ON_DEMAND_GUARD_FREE_SECONDS nor more
+    than the month. Fixed for the month (the queue keeps last month's count when its month turns, Queue.usage_now):
+    counted from this month too, their own reading would raise it as fast as they read and they would never reach it."""
+    usage = Queue(usage=dict(queue.usage)).usage_now(now)
+    twice = ON_DEMAND_RESERVATION_TIMES * _number(usage.get("visitors_before"))
+    return float(max(ON_DEMAND_GUARD_FREE_SECONDS, min(ON_DEMAND_MONTH_SECONDS, twice)))
+
+
+def backfill_share(queue: Queue, now: datetime) -> float:
+    """Backfill's seconds this month at most: the month less visitors' reservation (ON_DEMAND_BACKFILL_SECONDS, 77,000,
+    at the least reservation; half the month until 1 Dec 2026)."""
+    return ON_DEMAND_MONTH_SECONDS - visitors_reservation(queue, now)
+
+
+def priority_candidates() -> list[Entry]:
+    """The everyday 300's thin kinds (engine/data/backfill_priority.json: kind names and need words only, the most asked
+    first), as waiting backfill entries; [] when the file can't be read. Each kind is read as module 1's rules read its
+    name (no open model: the same on the site, the job and the pre-check)."""
+    return [_as_backfill(entry) for entry in _priority_entries()]
+
+
+@functools.cache
+def _priority_entries() -> tuple[Entry, ...]:
+    """The priority list's entries, read once (tests clear it with _priority_entries.cache_clear())."""
+    from engine.query import parse_query
+
+    try:
+        kinds = json.loads(PRIORITY_PATH.read_text(encoding="utf-8"))["kinds"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return ()
+    out = []
+    for item in kinds:
+        try:
+            query = parse_query(str(item["kind"]), model=None)
+            needs = [str(word) for word in item.get("needs") or []][:ON_DEMAND_NEED_WORDS]
+        except (KeyError, TypeError, AttributeError, ValueError):
+            continue
+        if query.status != "ok" or not query.product_type:
+            continue
+        out.append(Entry(key=key_of(query.category, query.product_type, needs), category=query.category,
+                         product_type=query.product_type, subreddits=list(query.subreddits), needs=needs,
+                         ingredient_led=query.ingredient_led, backfill=True))
+    return tuple(out)
 
 
 def backfill_candidates(queue: Queue) -> list[Entry]:
@@ -531,9 +638,10 @@ def backfill_stop(queue: Queue, now: datetime, run_seconds: float = 0.0, run_bac
     a request is told to take (ON_DEMAND_PRODUCT_MINUTES). `run_seconds` and `run_backfill`: the running job's seconds
     and its backfill seconds not counted in the queue yet; `bundle_threads`: the bundle's count, when the job has it.
     - "month": the month's reading time would run out;
-    - "half": backfill's ON_DEMAND_BACKFILL_SECONDS could be passed (half the month, never visitors' first 50,000): the
-      next read counted at the most one run can take (its lease, ON_DEMAND_LEASE_MINUTES, outlasts its 45-minute task
-      timeout), not its told 21 minutes, so a slow last read never eats into visitors' 50,000 (fix round, 6 Nov 2026);
+    - "share": backfill's share of the month could be passed (backfill_share: the month less visitors' reservation;
+      "half" until 1 Dec 2026, when it was half the month): the next read counted at the most one run can take (its
+      lease, ON_DEMAND_LEASE_MINUTES, outlasts its 45-minute task timeout), not its told 21 minutes, so a slow last read
+      never eats into visitors' reservation (fix round, 6 Nov 2026);
     - "pace": backfill would pass its share of the days gone (paced evenly through the month);
     - "gemini": the day's Gemini calls would leave less than ON_DEMAND_BACKFILL_VISITOR_REQUESTS visitors' requests;
     - "bundle": the bundle holds ON_DEMAND_BACKFILL_BUNDLE_THREADS threads or more not baked in yet."""
@@ -542,12 +650,13 @@ def backfill_stop(queue: Queue, now: datetime, run_seconds: float = 0.0, run_bac
     backfill = float(usage.get("backfill_seconds", 0.0)) + run_backfill
     one, longest = ON_DEMAND_PRODUCT_MINUTES * 60, ON_DEMAND_LEASE_MINUTES * 60
     first, after = month_start(now), next_month(now)  # Google's billing month, from 08:00 UTC on the 1st
+    share = backfill_share(queue, now)
     if seconds + one > ON_DEMAND_MONTH_SECONDS:
         return "month", after
-    if backfill + longest > ON_DEMAND_BACKFILL_SECONDS:
-        return "half", after
-    if backfill + one > ON_DEMAND_BACKFILL_SECONDS * ((now - first) / (after - first)):
-        return "pace", first + timedelta(days=(after - first).days * (backfill + one) / ON_DEMAND_BACKFILL_SECONDS)
+    if backfill + longest > share:
+        return "share", after
+    if backfill + one > share * ((now - first) / (after - first)):
+        return "pace", first + timedelta(days=(after - first).days * (backfill + one) / share)
     calls = int(usage.get("gemini_calls", 0))
     if calls + ON_DEMAND_CALLS_PER_PRODUCT * (1 + ON_DEMAND_BACKFILL_VISITOR_REQUESTS) > ON_DEMAND_GEMINI_CALLS_A_DAY:
         return "gemini", next_gemini_reset(now)
@@ -558,16 +667,51 @@ def backfill_stop(queue: Queue, now: datetime, run_seconds: float = 0.0, run_bac
 
 def backfill_due(queue: Queue, now: datetime) -> Entry | None:
     """The backfill entry to queue now, or None: nothing waits, reading and backfill don't rest, backfill has room
-    (backfill_stop), and a listed product hasn't been read (or queued) in the last ON_DEMAND_READ_AGAIN_DAYS: the first
-    such in the day's order. The queue is left as it is."""
+    (backfill_stop), and a product hasn't been read (or queued) in the last ON_DEMAND_READ_AGAIN_DAYS: the first such in
+    backfill's order (1 Dec 2026, WS-3): the kinds visitors asked about whose records show fewer than
+    ON_DEMAND_READ_THREADS threads (fewest first), then the everyday 300's thin kinds (priority_candidates) whose
+    records show fewer, then the daily plan's thin list in the day's order, as before. The queue is left as it is."""
     if queue.waiting() or queue.resting(now) or queue.backfill_resting(now) or backfill_stop(queue, now) is not None:
         return None
     day = str((queue.backfill or {}).get("day") or now.date().isoformat())
-    for entry in backfill_order(backfill_candidates(queue), day):
+    shown = threads_shown(queue)
+    priority = [entry for entry in priority_candidates()
+                if shown.get((entry.category, entry.product_type), 0) < ON_DEMAND_READ_THREADS]
+    for entry in [*visitors_thin_kinds(queue), *priority, *backfill_order(backfill_candidates(queue), day)]:
         if type_taken(queue, entry, now):
             continue
         return entry
     return None
+
+
+def threads_shown(queue: Queue) -> dict[tuple[str, str], int]:
+    """Each kind's threads as the queue's records show them (category, product type -> the most any of its entries
+    shows: the library's threads about it when it was queued and what its reading added). Counts only."""
+    shown: dict[tuple[str, str], int] = {}
+    for entry in queue.entries:
+        if entry.status == "done":
+            kind = (entry.category, entry.product_type)
+            shown[kind] = max(shown.get(kind, 0), entry.had + entry.found)
+    return shown
+
+
+def visitors_thin_kinds(queue: Queue) -> list[Entry]:
+    """The kinds visitors asked about whose records show fewer than ON_DEMAND_READ_THREADS threads, fewest first, each
+    as a backfill of its best-read request (its key and need words), counting what it has so far."""
+    best: dict[tuple[str, str], Entry] = {}
+    for entry in queue.entries:
+        if entry.status != "done" or not entry.visitors():
+            continue
+        kind = (entry.category, entry.product_type)
+        if kind not in best or entry.had + entry.found > best[kind].had + best[kind].found:
+            best[kind] = entry
+    thin = [entry for entry in best.values() if entry.had + entry.found < ON_DEMAND_READ_THREADS]
+    out = []
+    for entry in sorted(thin, key=lambda e: e.had + e.found):
+        again = _as_backfill(entry)
+        again.had = entry.had + entry.found
+        out.append(again)
+    return out
 
 
 def type_taken(queue: Queue, entry: Entry, now: datetime) -> bool:
@@ -802,7 +946,7 @@ class _Stored:
         if data is None:
             return None  # can't be read just now, or written again meanwhile: tried again later
         try:
-            return self.shape.from_json(json.loads(data)), generation
+            return self._parse(data), generation
         except (ValueError, TypeError, AttributeError) as error:
             print(f"The bucket's {self.name} couldn't be read ({type(error).__name__}): it is started again empty.",
                   file=sys.stderr, flush=True)
@@ -819,13 +963,18 @@ class _Stored:
             thing, generation = found
             if edit(thing) is False:
                 return thing
-            saved = self.bucket.put_if(self.name, json.dumps(thing.as_json(), ensure_ascii=False).encode("utf-8"),
-                                       generation)
+            saved = self.bucket.put_if(self.name, self._encode(thing), generation)
             if saved is None:
                 return None
             if saved != Bucket.CHANGED:
                 return thing
         return None
+
+    def _parse(self, data: bytes):
+        return self.shape.from_json(json.loads(data))
+
+    def _encode(self, thing) -> bytes:
+        return json.dumps(thing.as_json(), ensure_ascii=False).encode("utf-8")
 
 
 class QueueStore(_Stored):
@@ -833,7 +982,27 @@ class QueueStore(_Stored):
 
 
 class BundleStore(_Stored):
+    """The bundle, read one item at a time and written a piece at a time (1 Dec 2026, WS-3 of the 80/20 round). Read
+    with json.loads of the whole file, it held the file's whole text decoded (4 bytes a letter once an emoji is in it)
+    while it parsed; written with json.dumps, it held the whole text as one string while it encoded. With the library's
+    500 largest threads in it (73.9 MB) the reading job peaked at 836 MiB of its 1 GiB on Noemi's computer. The same
+    items in the same order (the file's, as a whole parse keeps it), the same bytes."""
+
     name, shape = THREADS_NAME, Bundle
+
+    def _parse(self, data: bytes) -> Bundle:
+        threads: dict[str, Item] = {}
+        for tid, (start, end) in bundle_spans(data).items():
+            item = json.loads(data[start:end])
+            if isinstance(item, dict):
+                threads[tid] = Item.from_json(item)
+        return Bundle(threads=threads)
+
+    def _encode(self, bundle: Bundle) -> bytes:
+        out = io.BytesIO()
+        for piece in json.JSONEncoder(ensure_ascii=False).iterencode(bundle.as_json()):
+            out.write(piece.encode("utf-8"))
+        return out.getvalue()
 
 
 # --- Starting the job (the site, and the keep-warm ping) ---
@@ -1046,7 +1215,12 @@ class SiteReader:
         return self._queue
 
     def _start_if_due(self, queue: Queue, now: datetime) -> None:
-        if self.job is None or not queue.waiting() or queue.leased(now) or queue.resting(now):
+        """Starts the job when something waits that a run can read now: never only for requests waiting for their next
+        try (1 Dec 2026: each start is a paid run of at least a minute, and a backfill cut short now waits for one too),
+        never while a run holds the queue or reading rests, and at most every ON_DEMAND_START_EVERY_SECONDS."""
+        if self.job is None or queue.leased(now) or queue.resting(now):
+            return
+        if not [entry for entry in queue.waiting() if not entry.waits_for_its_try(now)]:
             return
         if self._last_start is not None and self._clock() - self._last_start < ON_DEMAND_START_EVERY_SECONDS:
             return
@@ -1096,7 +1270,10 @@ class SiteReader:
     def _let_go_of_old(self) -> int:
         """Lets go of the threads taken from the bundle that the job read from the archive more than
         ARCHIVE_TEXT_KEPT_DAYS ago (none of them is ever read live as a whole thread: their quotes are checked one by
-        one before they are shown); how many."""
+        one before they are shown); how many. None with ON_DEMAND_KEEP_UNTIL_BAKED (D2, PROPOSED, off): they stay until
+        a deploy bakes them in."""
+        if ON_DEMAND_KEEP_UNTIL_BAKED:
+            return 0
         gone = 0
         for tid in list(self._written):
             read_on = self._read_on.get(tid)
@@ -1172,7 +1349,11 @@ def _write_file(path: Path, text: str) -> None:
 
 def _past_keeping(item: Item, now: datetime) -> bool:
     """Whether a thread the job read from the archive was read more than ARCHIVE_TEXT_KEPT_DAYS ago (the library's
-    keeping time for archive text not read live: engine.library). A thread whose date can't be read counts as past."""
+    keeping time for archive text not read live: engine.library). A thread whose date can't be read counts as past.
+    Never with ON_DEMAND_KEEP_UNTIL_BAKED (D2, PROPOSED, off): a thread stays in the bundle until a deploy bakes it
+    in."""
+    if ON_DEMAND_KEEP_UNTIL_BAKED:
+        return False
     read_on = _time(item.added_at)
     return read_on is None or (now - read_on).days > ARCHIVE_TEXT_KEPT_DAYS
 
@@ -1191,14 +1372,27 @@ def site_reader_from_env(environ, library_dir: Path) -> SiteReader | None:
     return SiteReader(bucket, library_dir, job=JobStarter(job, bucket))
 
 
-def precheck_types(environ, library_dir: Path, bucket: Bucket | None = None) -> list[str]:
+def _precheck_now() -> datetime:
+    """The pre-check's now: the real one, unless its day (engine.pipeline._today, the day its answers are judged on)
+    was fixed to another (the tests fix it): then noon UTC that day, so the threads read on demand are aged by the day
+    it checks (1 Dec 2026: they were aged by the real clock, and two tests of a fixed day failed once the real one was
+    37 days past it)."""
+    from datetime import date
+
+    from engine.pipeline import _today
+
+    day = _today()
+    return _now() if day == date.today() else datetime(day.year, day.month, day.day, 12, 0, tzinfo=UTC)
+
+
+def precheck_types(environ, library_dir: Path, bucket: Bucket | None = None, now=None) -> list[str]:
     """For the daily pre-check, with CREDIBLE_RECS_ON_DEMAND_BUCKET set: the threads read on demand written into its
     library folder, and the product types of the queue (its answers about them are checked ahead). [] without it.
-    `bucket` can be a fake (the tests)."""
+    `bucket` can be a fake (the tests); `now`, its clock (by default the pre-check's own day, _precheck_now)."""
     name = (environ.get(BUCKET_VAR) or "").strip()
     if not name:
         return []
-    reader = SiteReader(bucket or Bucket(name, prefix=PREFIX), library_dir)
+    reader = SiteReader(bucket or Bucket(name, prefix=PREFIX), library_dir, now=now or _precheck_now)
     if reader.load_threads() is None:
         print(f"The threads read on demand couldn't be read from {name}: checked ahead without them.",
               file=sys.stderr, flush=True)
@@ -1284,8 +1478,10 @@ def run_job(bucket: Bucket, library_dir: Path, archive, gemini, now=_now, clock=
     engine.gemini_extract.GeminiClient; `now` (datetimes) and `clock` (seconds) can be fakes.
 
     Visitors first (6 Nov 2026): their requests are read, and their threads extracted, before any backfill. `guard`, the
-    free-tier guard (engine.free_tier.Guard), is asked before every backfill read and before any visitor read past the
-    month's first ON_DEMAND_GUARD_FREE_SECONDS of visitors' reading; without one, it is a no."""
+    free-tier guard (engine.free_tier.Guard), is asked before every backfill read and before any visitor read past
+    visitors' reservation this month (visitors_reservation, at least ON_DEMAND_GUARD_FREE_SECONDS); without one, it is
+    a no. No thread's extraction starts unless its calls, at the worst a call can take, end by
+    ON_DEMAND_RUN_LIMIT_SECONDS (1 Dec 2026): the rest wait for the next run."""
     report = RunReport()
     started = clock()
     queues, bundles = QueueStore(bucket), BundleStore(bucket)
@@ -1328,7 +1524,7 @@ def run_job(bucket: Bucket, library_dir: Path, archive, gemini, now=_now, clock=
             ran = report.seconds + ON_DEMAND_START_SECONDS
             # A run that asked the free-tier guard, or did anything for backfill, counts at least the minute Google
             # bills a job's run (fix round, 6 Nov 2026: a start only to be refused is spent too, and Cloud Monitoring
-            # hardly shows a run that short). A visitor's run within their first 50,000 seconds counts as before.
+            # hardly shows a run that short). A visitor's run within their reservation counts as before.
             if report.guard_asked or report.backfill_work:
                 ran = max(ran, ON_DEMAND_RUN_BILLED_SECONDS)
             usage["seconds"] = round(float(usage.get("seconds", 0.0)) + ran, 1)
@@ -1369,6 +1565,12 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
         waiting_items = waiting_for_gemini(bundle, queue)
         if waiting_items:
             item = bundle.threads[waiting_items[0]]
+            # 1 Dec 2026: a thread's calls at their worst (a hung call waits its whole timeout) must end inside the
+            # run's time, or the job could run into its 45-minute limit, uncounted and holding the queue (25 Nov 2026).
+            if clock() - started + max(1, _item_calls(item)) * worst_call_seconds() > ON_DEMAND_RUN_LIMIT_SECONDS:
+                report.notes.append(f"This run's time is nearly up: {len(waiting_items)} thread(s) wait for Gemini in "
+                                    "the next run.")
+                return
             step, calls = clock(), report.gemini_calls
             going_on = _extract_one(waiting_items[0], bundle, queues, bundles, library_dir, gemini, now, work, report)
             _count_step(report, item.entry, item.product_type, item.entry in backfill_keys, clock() - step,
@@ -1399,7 +1601,7 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
                 refused.add(entry.key)
                 continue
             _change_entry(queues, entry.key, lambda e: setattr(e, "started_at", moment.isoformat()))
-        elif _visitors_seconds(usage, ran, report) >= ON_DEMAND_GUARD_FREE_SECONDS:
+        elif _visitors_seconds(usage, ran, report) >= (reservation := visitors_reservation(queue, moment)):
             verdict = _ask(guard, moment, float(usage.get("seconds", 0.0)) + ran, report)
             if not verdict.yes:
                 report.visitor_work = True
@@ -1407,7 +1609,7 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
                 # reading started the paid job again every hour), never past the month's end.
                 _rest(queues, min(moment + timedelta(hours=ON_DEMAND_GUARD_REST_HOURS), next_month(moment)), "guard",
                       report)
-                report.notes.append(f"Past visitors' first {ON_DEMAND_GUARD_FREE_SECONDS:,} seconds this month, the "
+                report.notes.append(f"Past visitors' reservation of {reservation:,.0f} seconds this month, the "
                                     f"free-tier guard said no ({verdict.why}): reading rests.")
                 return
         _read_entry(entry, queue, bundle, queues, bundles, library_dir, archive, now, work, report)
@@ -1459,9 +1661,10 @@ def _backfill_may_start(entry: Entry, queue: Queue, queues: QueueStore, moment: 
     the queue (a later hour queues one again) and, but for its type, backfill rests; visitors' reading goes on.
 
     The guard is asked about the read and about what visitors may still read without asking it (fix round, 6 Nov 2026,
-    from the code and cost reviews): the rest of their first ON_DEMAND_GUARD_FREE_SECONDS this month, at the reader's
-    size, so backfill never takes the room those seconds need later in the month. A no, or a reading that failed,
-    rests backfill for ON_DEMAND_GUARD_BACKFILL_REST_HOURS (a day: each try starts the paid job)."""
+    from the code and cost reviews): the rest of their reservation this month (visitors_reservation, at least
+    ON_DEMAND_GUARD_FREE_SECONDS), at the reader's size, so backfill never takes the room those seconds need later in
+    the month. A no, or a reading that failed, rests backfill for ON_DEMAND_GUARD_BACKFILL_REST_HOURS (a day: each try
+    starts the paid job)."""
     usage = queue.usage_now(moment)
     if type_taken(queue, entry, moment):
         why, until = None, None
@@ -1473,7 +1676,7 @@ def _backfill_may_start(entry: Entry, queue: Queue, queues: QueueStore, moment: 
         stop = backfill_stop(queue, moment, run_seconds=ran, run_backfill=report.backfill_seconds,
                              bundle_threads=threads)
         if stop is None:
-            kept = max(0.0, ON_DEMAND_GUARD_FREE_SECONDS - _visitors_seconds(usage, ran, report))
+            kept = max(0.0, visitors_reservation(queue, moment) - _visitors_seconds(usage, ran, report))
             verdict = _ask(guard, moment, float(usage.get("seconds", 0.0)) + ran, report,
                            extra_seconds=ON_DEMAND_PRODUCT_MINUTES * 60 + kept)
             if verdict.yes:
@@ -1571,9 +1774,12 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
     left, isn't kept.
 
     A round of searches cut short (some failed: Arctic Shift busy) that leaves the request with fewer than
-    LIBRARY_THREADS_PER_PRODUCT threads, and calls to spare, keeps it waiting, one try more (4 Nov 2026: such rounds had
-    closed requests with 2 threads): the next try reads the rest of the mix, never the threads read already, which keep
-    their places in it when the searches find them again; after ON_DEMAND_MAX_TRIES it is closed with what it has."""
+    ON_DEMAND_READ_THREADS threads (the library's 6 until 1 Dec 2026), and calls to spare, keeps it waiting, one try
+    more (4 Nov 2026: such rounds had closed requests with 2 threads): the next try reads the rest of the mix, never the
+    threads read already, which keep their places in it when the searches find them again; after ON_DEMAND_MAX_TRIES it
+    is closed with what it has. A backfill gets ON_DEMAND_BACKFILL_TRIES (1 Dec 2026, the coordinator's call: it had
+    none), its next try asking backfill's limits and the free-tier guard again (_backfill_may_start); so does an
+    archive that couldn't be searched at all."""
     from engine.arctic_shift import ArcticShiftError
     from engine.gold import GoldThreadError, unlabelled_gold_ids
     from engine.library import _save
@@ -1601,7 +1807,7 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
 
         def failed(mine: Entry):
             mine.tries, mine.tried_at = mine.tries + 1, moment.isoformat()
-            if mine.tries >= ON_DEMAND_MAX_TRIES or mine.backfill:  # a backfill never waits for another try
+            if mine.tries >= _tries(mine):  # a backfill's tries are fewer (1 Dec 2026: it had only one)
                 mine.finish(moment, found=0, failed=True, note="the archive couldn't be searched")
 
         _change_entry(queues, key, failed)
@@ -1617,12 +1823,12 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
         oldest = _years_before(moment, ON_DEMAND_OLD_YEARS)
         fresh = [post for post in fresh if not _posted_before(post, oldest)]
     spent = sum(_item_calls(bundle.threads[tid]) for tid in mine)  # Gemini calls of the threads read on earlier tries
-    chosen = within_calls(query, fresh, spent=spent, wanted=LIBRARY_THREADS_PER_PRODUCT - len(mine), mine=mine)
+    chosen = within_calls(query, fresh, spent=spent, wanted=ON_DEMAND_READ_THREADS - len(mine), mine=mine)
     room = ON_DEMAND_CALLS_PER_PRODUCT - spent - sum(estimated_calls(post) for post in chosen)
     # Cut short: searches failed, and the request has fewer threads than a whole round reads, with Gemini calls to
-    # spare for more. Tried again unless this was its last try.
-    cut_short = bool(source.failed) and len(mine) + len(chosen) < LIBRARY_THREADS_PER_PRODUCT and room > 0
-    again = cut_short and entry.tries + 1 < ON_DEMAND_MAX_TRIES and not entry.backfill  # backfill: what it has
+    # spare for more. Tried again unless this was its last try (a backfill's tries are fewer: _tries).
+    cut_short = bool(source.failed) and len(mine) + len(chosen) < ON_DEMAND_READ_THREADS and room > 0
+    again = cut_short and entry.tries + 1 < _tries(entry)
     read: dict[str, Item] = {}
     for post in chosen:
         post_id = _plain_id(post)
@@ -1664,6 +1870,12 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
         report.requests_done.append(entry.product_type)
 
 
+def _tries(entry: Entry) -> int:
+    """The tries a request's reading gets when the archive is busy or can't be searched: ON_DEMAND_MAX_TRIES for a
+    visitor's, ON_DEMAND_BACKFILL_TRIES for a backfill (1 Dec 2026; it had one until then)."""
+    return ON_DEMAND_BACKFILL_TRIES if entry.backfill else ON_DEMAND_MAX_TRIES
+
+
 def _plain_id(post: dict) -> str:
     return str(post["id"]).removeprefix("t3_")
 
@@ -1695,24 +1907,25 @@ def _item_calls(item: "Item") -> int:
         return 0
 
 
-def within_calls(query: ParsedQuery, ranked: list[dict], spent: int = 0, wanted: int = LIBRARY_THREADS_PER_PRODUCT,
+def within_calls(query: ParsedQuery, ranked: list[dict], spent: int = 0, wanted: int = ON_DEMAND_READ_THREADS,
                  mine: set[str] | frozenset[str] = frozenset(),
                  budget: int = ON_DEMAND_CALLS_PER_PRODUCT) -> list[dict]:
     """The threads to read for a request (4 Nov 2026, Noemi's "Keep 25 min"): the library's mix of the ranked posts
-    (engine.sources.choose_mix), best first, each taken while its extraction (estimated_calls) still fits the request's
-    Gemini calls, `budget` less the `spent` on the threads read for it before (`mine`, never taken again); then, for the
-    places left, the next best posts that fit, as many from each community as the mix allows. At most `wanted`.
+    (engine.sources.choose_mix: its shares of thread kinds, then the best of the rest, ON_DEMAND_READ_THREADS in all),
+    best first, each taken while its extraction (estimated_calls) still fits the request's Gemini calls, `budget` less
+    the `spent` on the threads read for it before (`mine`, never taken again); then, for the places left, the next best
+    posts that fit, as many from each community as the mix allows. At most `wanted`.
 
-    The told wait counts 15 calls a request (config.ON_DEMAND_CALLS_PER_PRODUCT); the advice searches find big threads,
-    and six of 150 comments would be 24. So a request reads, say, its three biggest advice threads (12 calls) and three
-    small ones, not six big ones."""
+    The told wait counted 15 calls a request until 1 Dec 2026, and six threads; since D5 (a) it is up to 8 threads
+    within 30 calls (config.ON_DEMAND_CALLS_PER_PRODUCT). The advice searches find big threads, and eight of 150
+    comments would be 32 calls: a request reads, say, its seven biggest advice threads (28 calls) and a small one."""
     from engine.config import MAX_THREADS_PER_SUBREDDIT
     from engine.sources import _subreddit, choose_mix
 
-    mix = choose_mix(query, ranked, total=LIBRARY_THREADS_PER_PRODUCT, mix=LIBRARY_MIX)
+    mix = choose_mix(query, ranked, total=ON_DEMAND_READ_THREADS, mix=LIBRARY_MIX)
     in_mix = {_plain_id(post) for post in mix}
     communities = max(1, len(query.subreddits))
-    per_subreddit = max(MAX_THREADS_PER_SUBREDDIT, math.ceil(LIBRARY_THREADS_PER_PRODUCT / communities))
+    per_subreddit = max(MAX_THREADS_PER_SUBREDDIT, math.ceil(ON_DEMAND_READ_THREADS / communities))
     taken = {_subreddit(post): 0 for post in ranked}
     for post in ranked:
         if _plain_id(post) in mine:
@@ -1973,8 +2186,9 @@ def status_text(queue: Queue, now: datetime) -> str:
     usage = queue.usage_now(now)
     hours = float(usage.get("seconds", 0)) / 3600
     backfill = float(usage.get("backfill_seconds", 0)) / 3600
+    share, kept = backfill_share(queue, now) / 3600, visitors_reservation(queue, now) / 3600
     lines.append(f"This month: {hours:.1f} h of {ON_DEMAND_MONTH_SECONDS / 3600:.1f} h (backfill {backfill:.1f} h of "
-                 f"{ON_DEMAND_BACKFILL_SECONDS / 3600:.1f} h); Gemini today: {usage.get('gemini_calls', 0)} of "
+                 f"{share:.1f} h; visitors keep {kept:.1f} h); Gemini today: {usage.get('gemini_calls', 0)} of "
                  f"{ON_DEMAND_GEMINI_CALLS_A_DAY} calls.")
     listed = (queue.backfill or {}).get("candidates") or []
     said = f"Backfill: {len(listed)} thin product(s) listed"
