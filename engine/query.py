@@ -1098,8 +1098,14 @@ _MEASURE_WAY = (r"(?:(?:can|could|will|would|also|easily|regularly|help|helps|le
 # "to monitor" and "to watch" are set aside (LOOKALIKES) before a treatment is read, so a gap of eight spaces or more
 # stands for them ("a watch to monitor my blood pressure").
 _MEASURING = rf"(?:{_MEASURE_WAY}{_MEASURE}|{_MEASURE_WAY}\s{{7,}})"
-_ITS_MEASURE = rf"\s+(?:(?:{_SOMEONES}|the|a|an)\s+)?(?:[\w'’-]+\s+)?{_BODY_MEASURE}\b"
-_ONES_MEASURE = rf"\s+{_SOMEONES}\s+(?:[\w'’-]+\s+)?{_BODY_MEASURE}\b"
+# never a drink's, a brew's or a garden's ("a meter to check the sugar levels in my homebrew")
+_NOT_A_BODYS = (r"(?!(?:\s+(?:levels?|content|readings?))?\s+(?:in|of)\s+(?:(?:my|the|a|an|our|your|his|her|their"
+                r"|this|some)\s+)?(?:[\w'’-]+\s+)?"
+                r"(?:home ?brew\w*|brews?|wines?|beers?|ciders?|meads?|kombucha|kefir|juices?|jams?|honey|syrups?"
+                r"|sap|grapes?|must|wort|fruit|soil|compost|water|pools?|ponds?|tanks?|aquariums?|fish|plants?|crops?"
+                r"|soaps?|candles?|baking|cakes?|food|drinks?|coffee|tea|milk|smoothies?|recipes?)\b)")
+_ITS_MEASURE = rf"\s+(?:(?:{_SOMEONES}|the|a|an)\s+)?(?:[\w'’-]+\s+)?{_BODY_MEASURE}\b{_NOT_A_BODYS}"
+_ONES_MEASURE = rf"\s+{_SOMEONES}\s+(?:[\w'’-]+\s+)?{_BODY_MEASURE}\b{_NOT_A_BODYS}"
 _TO_MEASURE = (r"(?:\s+(?:to|for|so\s+(?:that\s+)?(?:i|he|she|they|we|you|(?:my|our|his|her|their)\s+[\w'’-]+)"
                r"\s+(?:can|could))\s+|(?=\s{8}))")
 _DEVICE_TO_MEASURE = (

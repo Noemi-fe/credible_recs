@@ -991,6 +991,21 @@ def test_a_device_that_only_lists_a_bodys_measure_or_checks_none_stays_itself(te
     assert outcome(text) == f"ok:{kind}"
 
 
+# The sugar in a drink, a brew or a garden's soil is no body's (on 108ef61 these were a question and another no).
+@pytest.mark.parametrize("text", [
+    "a meter to check the sugar levels in my homebrew",
+    "a kit to test the sugar levels in my wine",
+    "a tester to check the sugar levels of my kombucha",
+    "a meter to check the glucose levels in my beer",
+])
+def test_a_meter_for_a_drinks_sugar_is_no_medical_device(text):
+    assert outcome(text) != "health"
+
+
+def test_a_meter_for_the_sugar_in_a_body_keeps_the_health_no():
+    assert outcome("a meter to check the sugar levels in my blood") == "health"
+
+
 # --- 19. A CPAP's or an inhaler's dryer, hose or humidifier (WS-1's open item) ---
 
 # A CPAP or an inhaler dryer is no tumble dryer but part of a medical device: D8's no (the brief). So are a CPAP's
