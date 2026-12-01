@@ -248,6 +248,9 @@ class Entry:
     # True once a visitor has asked for it (1 Dec 2026): it stays so when backfill reads it again, so backfill's order
     # still knows it as a kind visitors asked about (backfill_due). The same fact `backfill` held, kept longer.
     asked: bool = False
+    # A done record backfill has queued again (fix round, 1 Dec 2026): the record as it was, so a backfill read refused
+    # or stopped before it begins puts it back (_backfill_may_start), never deleting a record backfill didn't create.
+    before: dict | None = None
 
     @classmethod
     def waiting_for(cls, query: ParsedQuery, had: int, refresh: bool = False, backfill: bool = False) -> "Entry":
@@ -272,7 +275,7 @@ class Entry:
         ON_DEMAND_RETRY_DAYS when its reading failed."""
         wait = timedelta(days=ON_DEMAND_RETRY_DAYS if failed else ON_DEMAND_READ_AGAIN_DAYS)
         self.status, self.done_at, self.found = "done", now.isoformat(), found
-        self.read_again_after, self.note = (now + wait).isoformat(), note
+        self.read_again_after, self.note, self.before = (now + wait).isoformat(), note, None
 
     def due_again(self, now: datetime) -> bool:
         """Whether a done entry may be queued again (its library still thin)."""
@@ -358,12 +361,14 @@ class Queue:
             # visitor's request keeps the library's baked count: the job adds the bundle's threads to it itself
             # (_read_entry), so its record's found would be counted twice.
             had = max(entry.had, found.had + found.found) if entry.backfill else entry.had
+            before = found.as_json() if entry.backfill else None
             found.wait_again(had, entry.refresh)
-            found.backfill = entry.backfill
+            found.backfill, found.before = entry.backfill, before
             self.entries.remove(found)
             self.entries.append(found)
         elif found.backfill and not entry.backfill:
             found.backfill, found.had, found.refresh, found.asked = False, entry.had, entry.refresh, True
+            found.before = None  # the visitor's request now: never backfill's to put back
             self.entries.remove(found)
             self.entries.append(found)
         return found
@@ -1621,7 +1626,10 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
             return
         step = clock()
         if entry.backfill:
-            if not _backfill_may_start(entry, queue, queues, moment, ran, len(bundle.threads), guard, report):
+            read_before = sum(1 for tid, item in bundle.threads.items()
+                              if item.entry == entry.key and tid not in REMOVED_THREADS)
+            if not _backfill_may_start(entry, queue, queues, moment, ran, len(bundle.threads), guard, report,
+                                       read_before):
                 report.backfill_seconds += clock() - step  # backfill's time, but nothing read: no line in its log
                 report.backfill_work = True
                 refused.add(entry.key)
@@ -1683,10 +1691,15 @@ def _ask(guard, now: datetime, reader_seconds: float, report: RunReport | None =
 
 
 def _backfill_may_start(entry: Entry, queue: Queue, queues: QueueStore, moment: datetime, ran: float, threads: int,
-                        guard, report: RunReport) -> bool:
+                        guard, report: RunReport, read_before: int = 0) -> bool:
     """Before a backfill read: its product type not read lately nor waiting for a visitor, backfill's own limits
     (backfill_stop, this run's seconds counted), then the free-tier guard. When any says no, the backfill is taken off
     the queue (a later hour queues one again) and, but for its type, backfill rests; visitors' reading goes on.
+
+    Only what backfill created is taken off (fix round, 1 Dec 2026: the review's critic found a visitor's done record
+    deleted with it). A request whose earlier try read threads (`read_before`, its threads in the bundle: a round cut
+    short by a busy archive) is closed with them, so the 30-day rule still holds its kind back; a done record backfill
+    had queued again is put back as it was (Entry.before), a visitor's with its asked mark, had, found and done_at.
 
     The guard is asked about the read and about the rest of visitors' reservation this month (fix round, 6 Nov 2026,
     from the code and cost reviews; visitors_reservation, at least ON_DEMAND_GUARD_FREE_SECONDS, since 1 Dec 2026), at
@@ -1721,7 +1734,12 @@ def _backfill_may_start(entry: Entry, queue: Queue, queues: QueueStore, moment: 
     def drop(waiting: Queue):
         mine = waiting.find(entry.key)
         if mine is not None and mine.status == "waiting" and mine.backfill:
-            waiting.entries.remove(mine)
+            if mine.tries and read_before:
+                mine.finish(moment, found=read_before, note=f"{read_before} threads read: its next try wasn't allowed")
+            elif mine.before is not None:
+                waiting.entries[waiting.entries.index(mine)] = Entry.from_json(mine.before)
+            else:
+                waiting.entries.remove(mine)
         if why is not None:
             waiting.rest_backfill(until, why)
 

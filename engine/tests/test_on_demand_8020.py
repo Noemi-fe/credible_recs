@@ -584,6 +584,93 @@ def test_an_archive_that_cant_be_searched_gives_a_backfill_one_more_try(tmp_path
     assert entry.status == "done" and entry.note == "the archive couldn't be searched"
 
 
+# A backfill read that is refused or stopped before it begins (the guard's no, backfill's own limits, its type taken)
+# was taken off the queue, whatever it was: a visitor's done record that backfill had queued again was deleted with it,
+# and a second try's no deleted the record of what the first try read (the review's critic finding 1, fix round, 1 Dec
+# 2026). Now backfill only takes off what it created.
+
+def a_refused_backfill_of_a_visitors_kind(tmp_path, monkeypatch, guard, calls_meanwhile: int | None = None):
+    """A visitor's teapot record (1 thread in the library, 4 read, 31 days ago) that backfill queues again, as the
+    site's hourly look does; then a run with `guard`, after a visitor's read spent `calls_meanwhile` of the day's
+    Gemini calls (if given). Returns (the record before, the queue after)."""
+    path = tmp_path / "priority.json"
+    path.write_text(json.dumps({"about": "made up", "kinds": [{"kind": "electric kettle", "needs": ["quiet"]}]}),
+                    encoding="utf-8")
+    monkeypatch.setattr(on_demand, "PRIORITY_PATH", path)
+    on_demand._priority_entries.cache_clear()
+    google = FakeGoogle()
+    teapot = visitors_kind(TEAPOT, had=1, found=4, days_ago=31)
+
+    def setup(queue: Queue):
+        with_candidates(queue, [made_up("made-up thing")])
+        queue.usage_now(NOW)
+        queue.usage["gemini_calls"] = 0 if calls_meanwhile is None else 100
+        queue.entries.append(Entry.from_json(teapot.as_json()))
+
+    QueueStore(bucket(google)).change(lambda queue: setup(queue) and None)
+    due = backfill_due(the_queue(google), NOW)
+    assert due.key == teapot.key  # the visitor's kind, first in backfill's order
+    QueueStore(bucket(google)).change(lambda queue: queue.add(due) and None)
+    if calls_meanwhile is not None:
+        QueueStore(bucket(google)).change(lambda queue: queue.usage.update(gemini_calls=calls_meanwhile) and None)
+    run_job(bucket(google), the_library(tmp_path), archive(tmp_path, FakeArchive()), gemini(FakeGemini()),
+            now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "work", guard=guard)
+    after = the_queue(google)
+    on_demand._priority_entries.cache_clear()
+    return teapot, after
+
+
+@pytest.mark.parametrize("guard, calls", [(FakeGuard(yes=False), None), (FakeGuard(yes=False, failed=True), None),
+                                          (FakeGuard(yes=True), 130)])
+def test_a_refused_backfill_puts_back_the_visitors_done_record_it_had_queued_again(tmp_path, monkeypatch, guard,
+                                                                                    calls):
+    # The guard's no, a guard that can't read Cloud Monitoring, or the day's Gemini calls spent by a visitor's read
+    # between the hourly look and the run (backfill's own limit, "gemini").
+    teapot, after = a_refused_backfill_of_a_visitors_kind(tmp_path, monkeypatch, guard, calls)
+    record = after.find(teapot.key)
+    assert record is not None and record.as_json() == teapot.as_json()  # done, asked, had 1, found 4, its done_at
+    assert after.backfill_resting_why == ("gemini" if calls else "guard")
+    later = backfill_due(after, NOW + timedelta(days=2))  # past backfill's rest: still first in its order
+    assert later.key == teapot.key and later.had == 5
+
+
+def test_a_backfill_with_the_guards_yes_still_reads_the_visitors_kind(tmp_path, monkeypatch):
+    teapot, after = a_refused_backfill_of_a_visitors_kind(tmp_path, monkeypatch, FakeGuard(yes=True))
+    record = after.find(teapot.key)
+    assert record.status == "done" and record.asked and record.backfill and record.found == 3
+    assert record.done_at == NOW.isoformat()
+
+
+def test_a_refused_second_try_keeps_a_done_record_of_what_the_first_try_read(tmp_path, monkeypatch):
+    # Job 5: a backfill cut short by a busy archive keeps its first try's threads and waits an hour; the guard says
+    # no to its second try. Its record stays, done with those threads, so the 30-day rule still holds the kind back.
+    every = more_teapots(monkeypatch)
+    google = FakeGoogle()
+    queue_backfill_teapot(google)
+    run_job(bucket(google), the_library(tmp_path), archive(tmp_path, SearchesFail(threads=every)),
+            gemini(FakeGemini()), now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "w1", guard=FakeGuard(yes=True))
+    run_job(bucket(google), the_library(tmp_path), archive(tmp_path / "b", FakeArchive(threads=every)),
+            gemini(FakeGemini()), now=lambda: NOW + timedelta(minutes=61), clock=Ticks(), work_dir=tmp_path / "w2",
+            guard=FakeGuard(yes=False))
+    after = the_queue(google)
+    [record] = after.entries
+    assert record.status == "done" and record.backfill and record.found == 2 == len(the_bundle(google).threads)
+    assert after.backfill_resting_why == "guard"
+    with_candidates(after, [Entry.waiting_for(parse_query(TEAPOT), had=0, backfill=True)])
+    monkeypatch.setattr(on_demand, "PRIORITY_PATH", tmp_path / "none.json")  # no priority list: the plan's only
+    on_demand._priority_entries.cache_clear()
+    assert backfill_due(after, NOW + timedelta(days=2)) is None  # read 2 days ago: not again for 30 days
+    on_demand._priority_entries.cache_clear()
+
+
+def test_a_refused_backfill_it_created_is_still_taken_off_the_queue(tmp_path):
+    google = FakeGoogle()
+    queue_backfill_teapot(google)
+    run_job(bucket(google), the_library(tmp_path), archive(tmp_path, FakeArchive()), gemini(FakeGemini()),
+            now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "work", guard=FakeGuard(yes=False))
+    assert the_queue(google).entries == []
+
+
 def test_the_site_never_starts_the_job_for_a_request_only_waiting_for_its_next_try(tmp_path):
     # Each start is a paid run of at least a minute: a request waiting for its try an hour later has nothing to read
     # yet.
