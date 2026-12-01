@@ -1,14 +1,17 @@
 """POST /api/reading (E10 read-while-you-wait, step 2, 1 Dec 2026): the page follows the reading of its request while
 the visitor waits. The request travels in the body, never in the address, as an answer's does; the reply is how the
-reading goes (engine.on_demand.SiteReader.follow), and once the first threads are in, the library is read again with
-them here, inside the request (Cloud Run gives the server its processor only while it answers one), so the answer the
-page asks for next is quick. Only the site's own page may ask, within a rate limit of its own.
+reading goes (engine.on_demand.SiteReader.follow). Once the first threads are in the library folder, every remembered
+answer is forgotten and the page is told its answer is ready to ask for: the answer's own job works it out (F1's, since
+the merge of 1 Dec 2026: one at a time, the visitor replied to with "checking" while it takes longer), reading the
+library again with the threads. Following a reading never reads the library or takes the answers' turn itself. Only the
+site's own page may ask, within a rate limit of its own.
 
 No test reaches the network: servers listen on 127.0.0.1, and on-demand reading is a stand-in.
 """
 
 import io
 import json
+import threading
 
 import pytest
 
@@ -41,22 +44,22 @@ def post(body, content_type="application/json"):
 
 @pytest.fixture
 def reloads(monkeypatch):
-    """The library's reading (engine.library_cache.loaded), and the server's pauses, noted instead of done; the
-    server's clock where the test sets it; and the answers worked out ahead (engine.web.warm_answer), in `warmed`."""
+    """Any reading of the library (engine.library_cache.loaded) and any answer worked out (engine.web.answer_request)
+    noted instead of done, in `read` and `answered`, so a test can see that following a reading does neither; and the
+    server's clock where the test sets it."""
     noted, clock = Noted(), {"now": 1_000.0}
-    monkeypatch.setattr(library_cache, "loaded", lambda threads: noted.append(("read", str(threads))))
-    monkeypatch.setattr(web, "_reading_pause", lambda seconds: noted.append(("pause", seconds)))
-    monkeypatch.setattr(web, "warm_answer", lambda request, library_dir: noted.warmed.append(request))
+    monkeypatch.setattr(library_cache, "loaded", lambda threads: noted.read.append(str(threads)))
+    monkeypatch.setattr(web, "answer_request", lambda request, *args, **kwargs: noted.answered.append(request))
     monkeypatch.setattr(web, "_clock", lambda: clock["now"])
     monkeypatch.setattr(web, "_reading_due", None)
     noted.clock = clock
     return noted
 
 
-class Noted(list):
+class Noted:
     def __init__(self):
-        super().__init__()
-        self.warmed: list[str] = []
+        self.read: list[str] = []
+        self.answered: list[str] = []
 
 
 def test_without_on_demand_reading_there_is_nothing_to_follow(monkeypatch):
@@ -86,96 +89,66 @@ def test_the_reply_is_how_the_reading_goes(monkeypatch, reloads):
     following = Following(reading)
     monkeypatch.setattr(web, "on_demand", following)
     assert post({"request": "teapot for loose leaf tea", "region": "us"}) == (200, reading)
-    assert following.asked == ["teapot for loose leaf tea"] and reloads == []
+    assert following.asked == ["teapot for loose leaf tea"] and reloads.read == reloads.answered == []
 
 
-def test_once_the_first_threads_are_in_the_page_hears_its_answer_is_being_drawn_and_its_next_look_reads_them(
-        monkeypatch, reloads):
+def test_once_the_first_threads_are_in_the_page_hears_its_answer_is_being_drawn_then_that_it_is_ready(monkeypatch,
+                                                                                                    reloads):
     monkeypatch.setattr(web, "on_demand", Following({"state": "reading", "stage": "ready", "written": 3},
                                                     {"state": "reading", "stage": "ready", "written": 0}))
     web._answers["made-up key"] = (0.0, (200, "application/json", b"{}"))
-    # Written into the folder just now: the page shows its answer being drawn, at once ("written" stays here).
+    # Written into the folder just now: every remembered answer is forgotten (as at a ping that takes threads in), and
+    # the page shows its answer being drawn, at once ("written" stays here).
     assert post({"request": "teapot"}) == (200, LOADING)
-    assert reloads == [] and web._answers == {}
-    # Its next look reads the library again with them, here, then says the answer is ready.
+    assert web._answers == {}
+    # Its next look: ready. The answer it asks for then is worked out by the answer's own job, which reads the library
+    # again with the threads (the first answer of a kind after that is the slow one: F1 measured about two minutes on
+    # the live site, so its visitor is told "checking" meanwhile and the page asks again by itself), never here.
     reloads.clock["now"] += QUICK_READ_POLL_SECONDS
-    web._answers["made-up key"] = (0.0, (200, "application/json", b"{}"))
     assert post({"request": "teapot"}) == (200, {"state": "reading", "stage": "ready"})
-    assert [what for what, _ in reloads] == ["read"] and reloads[0][1].endswith("threads") and web._answers == {}
-    assert post({"request": "teapot"}) == (200, {"state": "reading", "stage": "ready"}) and len(reloads) == 1
+    assert post({"request": "teapot"}) == (200, {"state": "reading", "stage": "ready"})
+    assert reloads.read == reloads.answered == []
 
 
-def test_once_read_again_the_requests_answer_is_worked_out_ahead_so_the_pages_next_ask_is_quick(monkeypatch, reloads):
-    # Measured on 1 Dec 2026 (eval/quick_read_measure.py reload, on Noemi's computer): the library read again took 9
-    # seconds, and the kind's first answer after it 10 and 44 (0.1 and 0.2 the next time), the slow work retrieval keeps
-    # until the next reload; the answer the page asks for next has a deadline for its live checks
-    # (ANSWER_DEADLINE_SECONDS). Worked out here, with no live check and thrown away (warm_answer, as getting ready
-    # does), the answer the page asks for is quick.
+def test_a_look_just_after_the_write_is_told_to_wait_until_the_library_can_be_kept(monkeypatch, reloads):
     monkeypatch.setattr(web, "on_demand", Following({"state": "reading", "stage": "ready", "written": 3},
                                                     {"state": "reading", "stage": "ready", "written": 0}))
-    post({"request": "teapot for loose leaf tea"})
-    assert reloads.warmed == []  # not before the library is read again
-    reloads.clock["now"] += QUICK_READ_POLL_SECONDS
-    assert post({"request": "teapot for loose leaf tea"}) == (200, {"state": "reading", "stage": "ready"})
-    assert reloads.warmed == ["teapot for loose leaf tea"] and [what for what, _ in reloads] == ["read"]
-    # Once: the next looks find it ready.
-    assert post({"request": "teapot for loose leaf tea"})[1]["stage"] == "ready" and len(reloads.warmed) == 1
-
-
-def test_an_answer_that_cant_be_worked_out_ahead_is_reported_and_the_page_still_asks_for_it(monkeypatch, reloads,
-                                                                                            capsys):
-    def broken(request, library_dir):
-        raise ValueError("made-up: a broken extraction file")
-
-    monkeypatch.setattr(web, "warm_answer", broken)
-    monkeypatch.setattr(web, "on_demand", Following({"state": "reading", "stage": "ready", "written": 2},
-                                                    {"state": "reading", "stage": "ready", "written": 0}))
-    post({"request": "teapot for loose leaf tea"})
-    reloads.clock["now"] += QUICK_READ_POLL_SECONDS
-    assert post({"request": "teapot for loose leaf tea"}) == (200, {"state": "reading", "stage": "ready"})
-    printed = capsys.readouterr().err
-    # The request's own words never go to the server's window (the public site's rule).
-    assert "ValueError" in printed and "teapot" not in printed and web._reading_due is None
-
-
-def test_a_look_just_after_the_write_waits_until_the_library_can_be_kept(monkeypatch, reloads):
-    monkeypatch.setattr(web, "on_demand", Following({"state": "reading", "stage": "ready", "written": 3},
-                                                    {"state": "reading", "stage": "ready", "written": 0}))
-    post({"request": "teapot"})
+    post({"request": "another visitor's request"})  # their threads were written just now
+    # A library read within RECENT_SECONDS of a write isn't kept (engine.library_cache), so an answer asked for so soon
+    # would read it twice: a page looking then hears its answer is being drawn, and looks again.
     reloads.clock["now"] += 0.5
-    assert post({"request": "teapot"})[1]["stage"] == "ready"
-    # A library read within RECENT_SECONDS of a write isn't kept (engine.library_cache): it waits the rest first.
-    assert [what for what, _ in reloads] == ["pause", "read"]
-    assert reloads[0][1] == pytest.approx(library_cache.RECENT_SECONDS + 0.5 - 0.5)
+    assert post({"request": "teapot"}) == (200, LOADING)
+    reloads.clock["now"] += library_cache.RECENT_SECONDS
+    assert post({"request": "teapot"}) == (200, {"state": "reading", "stage": "ready"})
+    assert reloads.read == reloads.answered == []
+
+
+def test_following_a_reading_never_waits_for_the_answers_turn(monkeypatch, reloads):
+    # The answers' turn (_answers_lock) is held by a visitor's answer job for as long as the answer takes (F1, 1 Dec
+    # 2026: about two minutes on the live site for the first answer of a kind after the library changes). Following a
+    # reading never takes it, so the page hears how its reading goes at once, whoever is being answered.
+    monkeypatch.setattr(web, "on_demand", Following({"state": "reading", "stage": "ready", "written": 3},
+                                                    {"state": "reading", "stage": "ready", "written": 0}))
+    replies = []
+
+    def look_twice():
+        replies.append(post({"request": "teapot"}))
+        reloads.clock["now"] += QUICK_READ_POLL_SECONDS
+        replies.append(post({"request": "teapot"}))
+
+    with web._answers_lock:  # a visitor's answer is being worked out
+        looking = threading.Thread(target=look_twice, daemon=True)
+        looking.start()
+        looking.join(timeout=5)
+        assert not looking.is_alive(), "following a reading waited for the answers' turn"
+    looking.join()
+    assert replies == [(200, LOADING), (200, {"state": "reading", "stage": "ready"})]
 
 
 def test_nothing_new_reads_nothing(monkeypatch, reloads):
     monkeypatch.setattr(web, "on_demand", Following({"state": "done", "stage": "ready", "written": 0}))
-    assert post({"request": "teapot"}) == (200, {"state": "done", "stage": "ready"}) and reloads == []
-
-
-def test_while_another_visitors_look_reads_the_library_the_page_is_told_to_wait(monkeypatch, reloads):
-    monkeypatch.setattr(web, "on_demand", Following({"state": "reading", "stage": "ready", "written": 2},
-                                                    {"state": "reading", "stage": "ready", "written": 0}))
-    post({"request": "another visitor's request"})  # their threads were written just now
-    reloads.clock["now"] += QUICK_READ_POLL_SECONDS
-    with web._reading_load:  # another request is reading the library just now
-        assert post({"request": "teapot"}) == (200, LOADING)
-    assert post({"request": "teapot"}) == (200, {"state": "reading", "stage": "ready"})
-
-
-def test_a_problem_reading_the_library_is_reported_and_the_answer_reads_it_instead(monkeypatch, capsys):
-    def broken(threads):
-        raise OSError("made-up: the disk is full")
-
-    monkeypatch.setattr(library_cache, "loaded", broken)
-    monkeypatch.setattr(web, "_reading_pause", lambda seconds: None)
-    monkeypatch.setattr(web, "_reading_due", None)
-    monkeypatch.setattr(web, "on_demand", Following({"state": "reading", "stage": "ready", "written": 2},
-                                                    {"state": "reading", "stage": "ready", "written": 0}))
-    assert post({"request": "teapot"})[1]["stage"] == "loading"
-    assert post({"request": "teapot"}) == (200, {"state": "reading", "stage": "ready"})
-    assert "OSError" in capsys.readouterr().err and web._reading_due is None  # never tried again and again
+    assert post({"request": "teapot"}) == (200, {"state": "done", "stage": "ready"})
+    assert reloads.read == reloads.answered == []
 
 
 def test_the_page_knows_how_often_to_look():

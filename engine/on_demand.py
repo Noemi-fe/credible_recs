@@ -1621,7 +1621,8 @@ class SiteReader:
         quick read). The queue is read at most every QUICK_READ_STATUS_FRESH_SECONDS (every visitor waiting shares the
         read). Once its quick read is done, or its whole reading, its threads are taken into the library folder here
         (load_threads, once) and the stage is "ready": the page asks for the answer again. "written" says how many
-        files changed (for engine.web, which reads the library again then; never sent to the page).
+        files changed (for engine.web, which forgets remembered answers then, and tells the page its answer is being
+        drawn until the answer can read them; never sent to the page).
 
         {"state": "unknown"} for a request this server didn't queue (or no longer remembers), {"state": "unreachable"}
         when the bucket can't be read just now; otherwise the answer's own "on_demand" fields (_state: "reading",

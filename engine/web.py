@@ -304,8 +304,9 @@ QUICK_READ_POLL_SECONDS how the reading goes (engine.on_demand.SiteReader.follow
 a quick first read's "stage" ("starting", "in_line", "searching", "reading", "checking", "loading", "ready", or "none"),
 and the threads chosen and read so far; {"state": "unknown"} for a request this server didn't queue; 503 unreachable
 (with a Retry-After header) when the queue can't be read just now; 404 not_reading without on-demand reading. At
-"ready" the page asks for the answer again: by then the library has been read again with the new threads and the
-request answered once ahead (no live check, thrown away), so the answer it asks for is quick.
+"ready" the page asks for the answer again, through the same loop as any answer (since the merge of F1, 1 Dec 2026):
+the answer's own job reads the library again with the new threads and works it out, replying "checking" while the
+first answer of the kind after that takes longer than its reply time.
 
 An error is {"error": "<plain words>", "code": "<one word for programs>"}:
     400 empty_request, request_too_long (over WEB_MAX_REQUEST_CHARS characters); bad_length, bad_json, bad_feedback,
@@ -626,12 +627,9 @@ live = None
 # site has its bucket and job (CREDIBLE_RECS_ON_DEMAND_BUCKET, CREDIBLE_RECS_ON_DEMAND_JOB); None otherwise and in the
 # tests, which give their own.
 on_demand = None
-# The threads read while a visitor waits (E10, 1 Dec 2026; handle_reading): whether the library must be read again with
-# threads just written into its folder, and when they were; one reading of it at a time; and the pause before it (a
-# test's stand-in notes it instead).
+# The threads read while a visitor waits (E10, 1 Dec 2026; handle_reading): when threads were last written into the
+# library folder for a page following its reading, until a library read can be kept (_take_in_reading).
 _reading_due: float | None = None
-_reading_load = threading.Lock()
-_reading_pause = time.sleep
 # Where feedback goes (engine.feedback, 11 Oct 2026): set by the command line; None in the tests, which give their own.
 store = None
 # Where the pairwise test's visit ids get their randomness: the system's, so no one can guess an id; the tests give a
@@ -1245,8 +1243,8 @@ def handle_reading(content_type: str | None, content_length: str | None, read,
     its visitor waits. The body is an answer's, {"request": "..."}, the request as the answer was asked (never in the
     address, as answers since 16 Oct 2026; other names are ignored). The reply is engine.on_demand.SiteReader.follow's:
     the reading's state and sentence and, for a quick first read, its stage. At "ready" the page asks for the answer
-    again; when threads have just come into the library folder, the library is first read again with them
-    (_take_in_reading), and until then the stage says "loading". 404 not_reading without on-demand reading."""
+    again; when threads have just come into the library folder, the stage says "loading" until the answer can read them
+    (_take_in_reading). 404 not_reading without on-demand reading."""
     if on_demand is None:
         return _error(404, NOT_READING)
     data, refused = _json_body(content_type, content_length, read, ANSWER_MAX_BODY_BYTES, _ANSWER_BODY)
@@ -1261,23 +1259,22 @@ def handle_reading(content_type: str | None, content_length: str | None, read,
     if state.get("state") == "unreachable":  # the queue can't be read just now: a moment without a reply, as busy
         return _error(503, READING_UNREACHABLE)
     written = state.pop("written", 0) or 0  # for this server only: never sent
-    if state.get("stage") == "ready" and not _take_in_reading(written, Path(library_dir), request):
+    if state.get("stage") == "ready" and not _take_in_reading(written):
         state.update(stage="loading", **quick_progress("loading"))
     return 200, JSON, _json_bytes(state)
 
 
-def _take_in_reading(written: int, library_dir: Path, request: str) -> bool:
-    """Whether the answer the page asks for next finds the threads just read in the library (E10, 1 Dec 2026). Threads
-    have just been written into the folder (`written`): not yet, and the page is told "loading", so it shows that its
-    answer is being drawn, and looks again. At that next look (a page whose reading is ready: its own, nearly always),
-    the library is read again here, inside the request, since Cloud Run gives the server its processor only while it
-    answers one, and every remembered answer is forgotten (as reload_on_demand_if_due forgets them). Then that look's
-    request is answered once, with no live check, and thrown away (warm_answer, as getting ready does): the first answer
-    after the library is read again is the slow one (it reads the threads of the request's kind for retrieval, kept
-    until the next reload; eval/quick_read_measure.py reload), and the answer the page asks for next has a deadline for
-    its live checks (ANSWER_DEADLINE_SECONDS), so it should find that done. A library read within RECENT_SECONDS of a
-    write isn't kept (engine.library_cache), so it waits that long after the write. While another request reads it, not
-    yet. A problem is reported where the server runs (never the request's words), and the answer works itself out."""
+def _take_in_reading(written: int) -> bool:
+    """Whether the page may ask for its answer now that threads read on demand are in the library folder (E10, 1 Dec
+    2026). Threads written just now (`written`): every remembered answer is forgotten (as reload_on_demand_if_due forgets
+    them), and not yet: the page is told "loading", so it shows its answer being drawn, and looks again. A look within
+    RECENT_SECONDS of the write is told the same, since a library read so soon after a write isn't kept (engine.
+    library_cache) and the answer would read it twice. Then it may: the answer the page asks for is worked out by the
+    answer's own job (_answer_in_time: one at a time, replied to by its reply time with the answer or "checking", the
+    page asking again by itself), which reads the library again with the threads. The first answer of a kind after that
+    is the slow one (its category's retrieval and module 4's name index are made again: F1 measured about two minutes
+    on the live site), so it is worked out there, never here: following a reading never reads the library or takes the
+    answers' turn, and a page hears how its reading goes at once, whoever is being answered."""
     global _reading_due
     from engine import library_cache
 
@@ -1285,29 +1282,9 @@ def _take_in_reading(written: int, library_dir: Path, request: str) -> bool:
         _reading_due = _clock()
         _answers.clear()
         return False
-    if _reading_due is None:
-        return True
-    if not _reading_load.acquire(blocking=False):
+    if _reading_due is not None and _clock() - _reading_due < library_cache.RECENT_SECONDS + 0.5:
         return False
-    try:
-        due = _reading_due
-        if due is not None:
-            wait = library_cache.RECENT_SECONDS + 0.5 - (_clock() - due)
-            if wait > 0:
-                _reading_pause(wait)
-            library_cache.loaded(library_dir / "threads")
-            _answers.clear()
-            try:
-                warm_answer(request, library_dir)
-            except Exception as error:  # the page's answer works itself out
-                print(f"The answer couldn't be worked out ahead with the threads read on demand "
-                      f"({type(error).__name__}).", file=sys.stderr, flush=True)
-    except Exception as error:  # reported where the server runs; the next answer reads the library itself
-        print(f"The library couldn't be read again with the threads read on demand ({type(error).__name__}: {error}).",
-              file=sys.stderr, flush=True)
-    finally:
-        _reading_due = None
-        _reading_load.release()
+    _reading_due = None
     return True
 
 

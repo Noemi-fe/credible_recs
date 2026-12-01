@@ -3823,12 +3823,16 @@ QUICK_READ_GEMINI_BUSY_PAUSES = (5, 15)  # PROPOSED
 # nothing to do takes 12 to 58 seconds from being started to its end, a median of 31: the reading job's November
 # logs); every other start stays ON_DEMAND_START_EVERY_SECONDS apart.
 QUICK_READ_START_EVERY_SECONDS = 60  # PROPOSED
-# What a visitor is told a first answer takes, and each quick read ahead of theirs adds (step 1, 1 Dec 2026: a quick
-# read's searches, reads and extraction took a median of 63 seconds and at worst 104 over 10 kinds; on top come the
-# job's start (a run with nothing to do takes 12 to 58 seconds), the bundle, the page's next look, and the library read
-# again with the request answered once ahead (9 seconds, then 10 to 44 on Noemi's computer; 22 to 50 in all on the
-# live site): about 2.5 minutes at the median and 4 at worst). Each quick read ahead is read first, in the same run.
-QUICK_READ_MINUTES = 4  # PROPOSED
+# What a visitor is told a first answer takes, and each quick read ahead of theirs adds. Step 1 (1 Dec 2026): a quick
+# read's searches, reads and extraction took a median of 63 seconds and at worst 104 over 10 kinds (its first 4 threads
+# in at 61 and 101). On top come the job's start (a run with nothing to do takes 12 to 58 seconds), the bundle, the
+# page's next look, and the first answer after the threads come in, worked out by the answer's own job (F1, merged the
+# same day): it reads the library again and makes its kind's retrieval and module 4's name index for its category again
+# (9 seconds, then 10 to 44 on Noemi's computer; F1 measured about two minutes on the live site for a kind of the
+# general category, 47 seconds on Noemi's computer), its visitor told "checking" meanwhile. Reckoned from these, about
+# 3.5 minutes at the median and 6 at worst on the live site: 5 (4 until F1's measurement, from an older live figure of
+# 22 to 50 seconds for that answer). Each quick read ahead is read first, in the same run.
+QUICK_READ_MINUTES = 5  # PROPOSED
 QUICK_READ_EACH_MINUTES = 2  # PROPOSED
 # The page asks how the reading goes this often while a visitor waits; the site reads the queue again for it at most
 # this often (many visitors waiting share one read); and a visitor may ask at most RATE_LIMIT_READING times in
