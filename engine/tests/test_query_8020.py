@@ -1074,6 +1074,36 @@ def test_no_explicit_intent_to_hurt_or_spy_is_answered_as_before(text):
     assert parse_query(text, model=None).message != query.HARMFUL_MESSAGE
 
 
+# The second re-review of 1 Dec 2026 (item 13): kinds whose name other things share. A cutting machine is the craft kind
+# only bare or with craft words (on 2d4e032 any "X cutting machine" was; main asked); seat covers for a sofa or chairs
+# are no car seat cover.
+@pytest.mark.parametrize("text", [
+    "cake cutting machine", "bread cutting machine", "cheese cutting machine", "fruit cutting machine",
+    "kitchen cutting machine", "industrial cutting machine", "paper cutting machine", "rope cutting machine",
+    "a cutting machine for cakes", "a cutting machine that cuts wood", "cutting machine for leather",
+    "leather seat covers for my sofa", "seat covers for dining chairs", "leather seat covers for my office chair",
+])
+def test_a_kind_whose_name_other_things_share_gets_a_question_for_them(text):
+    assert routed(text)[0] == "clarify"
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("cutting machine", "cutting machine"), ("a cutting machine", "cutting machine"),
+    ("cricut cutting machine", "cutting machine"), ("cutting machine for vinyl", "cutting machine"),
+    ("cutting machine for crafts", "cutting machine"), ("cutting machine for stickers", "cutting machine"),
+    ("cutting machine for card making", "cutting machine"), ("silhouette cutting machine", "cutting machine"),
+    ("a cutting machine to make stickers", "cutting machine"),
+    ("best cutting machine for beginners", "cutting machine"),
+    ("a cutting machine for my daughter", "cutting machine"),
+    ("cutting machine for a small business", "cutting machine"),
+    ("cutting machine for vinyl stickers", "cutting machine"), ("cricut or silhouette", "cutting machine"),
+    ("leather seat covers", "car seat cover"), ("leather seat covers for my van", "car seat cover"),
+    ("car seat covers", "car seat cover"),
+])
+def test_a_kind_whose_name_other_things_share_is_still_itself(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
+
 # The second re-review of 1 Dec 2026 (item 9): a monitor that measures a body's oxygen, breathing or heart is a medical
 # device (D8), whoever it is for; on main and 2d4e032 a computer monitor, a baby monitor or a pet camera.
 @pytest.mark.parametrize("text", [

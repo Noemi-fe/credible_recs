@@ -1237,6 +1237,8 @@ def classify(text: str) -> Routing:
     if len(names) > 1:
         return Routing("clarify", question=SEVERAL_QUESTION.format(first=names[0], second=names[1]), several=True,
                        options=(names[0], names[1]))
+    if names and _name_shared(aside, own_named, names[0]):  # "cake cutting machine", "seat covers for my sofa"
+        names = []  # read as naming no product (item 13)
     if names == ["tablet"]:  # "toilet tablets", "my cat's tablets": a tablet computer only with a computer's words
         reading = _bare_tablet(aside, own_named)
         if reading == "health":
@@ -1337,6 +1339,50 @@ def _bare_tablet(aside: str, named: list[tuple[int, int, ProductType]]) -> str |
     if not word or (_TABLET_FITS.fullmatch(word) and not _TABLET_HOUSEHOLD.fullmatch(word)):
         return None
     return "question"
+
+
+# Kinds whose name other things share (the second re-review of 1 Dec 2026, item 13): a cutting machine is the craft kind
+# only by its bare name or with a craft's words ("cutting machine", "a cutting machine for my daughter", "cricut
+# cutting machine", "cutting machine for stickers"); for anything else it cuts it is another machine ("cake cutting
+# machine", "industrial cutting machine", "a cutting machine that cuts wood"). Seat covers named with no vehicle are no
+# car seat covers for a sofa or a chair ("leather seat covers for my sofa"). Such a request is read as one naming no
+# product, as on main, where neither was a kind. Chosen by Claude, reported to Noemi.
+_CRAFT_WORDS = re.compile(r"\b(?:cricut|silhouette|cameo|scan ?n ?cut|vinyl|htv|iron[- ]on|heat transfer|sublimation"
+                          r"|crafts?|crafting|crafters?|crafty|stickers?|card[- ]?making|scrapbook(?:s|ing)?|decals?"
+                          r"|stencils?|cardstock)\b")
+_CUTTER_FITS = re.compile(
+    r"(?:a|an|the|my|our|your|this|that|which|what|any|some|best|good|great|cheap|cheaper|cheapest|budget|affordable"
+    r"|inexpensive|decent|new|beginners?|beginner['’]s|easy|simple|basic|small|smaller|mini|portable|compact|home"
+    r"|personal|top|quality|reliable|recommended|uk|first|starter|popular|used|refurbished|nice|fun|kids"
+    r"|children['’]s|\d+)")
+_CUTTER_FOR = re.compile(
+    r"\s+for\s+(?:(?:my|our|your|his|her|their|a|an|the)\s+)?(?:(?:small|new|little|own|home|online|first)\s+)?"
+    r"(?:beginners?|home|kids?|child(?:ren)?|business(?:es)?|gifts?|christmas|birthdays?|me|myself|people|wife|husband"
+    r"|daughters?|sons?|mum|mom|mother|dad|father|friends?|sister|brother|girlfriend|boyfriend|partner|teens?"
+    r"|teenagers?|grandma|gran|nan|family|students?|teachers?|school|classroom)\b")
+_CUTS_ANOTHER = re.compile(r"\s+(?:(?:that|which)\s+(?:can\s+|will\s+)?cuts?|to\s+cut|for\s+cutting|for)\b")
+_VEHICLE = re.compile(r"\b(?:cars?|vans?|vehicles?|trucks?|lorry|lorries|jeeps?|suvs?|4x4s?|motorhomes?|campervans?"
+                      r"|caravans?)\b")
+_FURNITURE = re.compile(r"\b(?:sofas?|couch(?:es)?|settees?|armchairs?|chairs?|stools?|benches|bench|recliners?"
+                        r"|futons?|loveseats?|ottomans?|pews?)\b")
+
+
+def _name_shared(aside: str, named: list[tuple[int, int, ProductType]], name: str) -> bool:
+    """Whether the one kind a request names (as `name`, at its places in `named`) is named by a word other things
+    share and is said to be for one of them (see above)."""
+    spans = [(start, end) for start, end, product in named if product.name == name]
+    if name == "cutting machine" and not _CRAFT_WORDS.search(aside):
+        for start, end in spans:
+            if not re.fullmatch(r"cutting machines?", aside[start:end]):
+                continue
+            before = re.search(r"([^\s,;:.!?()]+)\s*$", aside[:start])
+            if before and not _CUTTER_FITS.fullmatch(before.group(1)):
+                return True  # "cake cutting machine"
+            if _CUTS_ANOTHER.match(aside, end) and not _CUTTER_FOR.match(aside, end):
+                return True  # "a cutting machine for cakes", "a cutting machine that cuts wood"
+    if name == "car seat cover" and not _VEHICLE.search(aside) and _FURNITURE.search(aside):
+        return True  # "leather seat covers for my sofa"
+    return False
 
 
 # A set of pots and pans (18 Oct 2026, the ws-names builder): a set of pots or pans, pots and pans, a pan set, cookware;
