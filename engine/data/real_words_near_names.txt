@@ -1,7 +1,8 @@
 # Real words the second typo pass never mends (engine/query.py, REAL_WORDS_FILE): the words of Webster's Second
-# International Dictionary (1934, public domain; /usr/share/dict/web2) and of the kinds' names, with their
-# plurals, and the -ed and -ing forms of those it shows inflected, one letter or one swap away from a long
-# word of a kind's names. Made by engine.query.real_words_file_text; engine/tests/test_query_8020.py checks it.
+# International Dictionary (1934, public domain; /usr/share/dict/web2), of the kinds' names and a few real
+# names it lacks (REAL_NAMES_THE_DICTIONARY_LACKS), with their plurals, and the -ed and -ing forms of those
+# it shows inflected, one letter or one swap away from a long word of a kind's names. Made by
+# engine.query.real_words_file_text; engine/tests/test_query_8020.py checks it.
 aaron
 aboma
 abroma
@@ -356,8 +357,13 @@ blushies
 blushless
 blushy
 bluster
+bmxer
+bmxers
 bmxes
+bmxing
 boarder
+boardgamer
+boardgamers
 boardy
 boars
 boaster
@@ -1531,6 +1537,8 @@ easter
 eated
 eatery
 eaver
+ebiker
+ebikers
 edder
 edgar
 edgier
@@ -2047,6 +2055,8 @@ helder
 helge
 helmed
 helmeds
+helmer
+helmers
 hemmer
 hends
 hented
@@ -2243,6 +2253,8 @@ kiakis
 kickers
 kiler
 kilers
+kilner
+kilners
 kilter
 kilters
 kindled
@@ -2405,6 +2417,7 @@ linged
 linger
 linier
 linin
+linjer
 linker
 linn
 linne
@@ -3014,6 +3027,8 @@ perfumies
 perfumy
 perfuse
 perfuses
+perler
+perlers
 perron
 perse
 personas
@@ -3215,6 +3230,8 @@ pont
 ponts
 pooder
 pooders
+pooper
+poopers
 poots
 poper
 popers
@@ -3270,6 +3287,7 @@ prays
 preassure
 precisian
 preguilt
+prepper
 preps
 pres
 presees
@@ -3631,6 +3649,7 @@ rokers
 rokes
 roking
 rokking
+rolfing
 rolleds
 rolley
 rolleys
@@ -4647,6 +4666,7 @@ sticked
 stickier
 stickler
 stile
+stimming
 stine
 stinker
 stirk

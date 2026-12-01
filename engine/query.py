@@ -2866,6 +2866,14 @@ def _name_words(product_type: str) -> frozenset[str]:
 # engine/tests/test_query_8020.py checks it against today's names wherever the dictionary is there. It holds no
 # thread's text.
 REAL_WORDS_FILE = Path(__file__).resolve().parent / "data" / "real_words_near_names.txt"
+# Real names the 1934 dictionary lacks (the third re-review of 1 Dec 2026, item 10: round 2's list had dropped them, so
+# "perler beads" became a peeler): brands and products (Perler and Kilner, IKEA's Helmer, Linjer, Rolfing, a pooper
+# scooper) and today's words for whom and what products are for (a prepper, stimming, a BMXer and BMXing, an e-biker, a
+# board gamer). The list holds them as it holds the dictionary's words. Chosen by Claude, reported to Noemi.
+REAL_NAMES_THE_DICTIONARY_LACKS = frozenset({
+    "bmxer", "bmxing", "boardgamer", "ebiker", "helmer", "kilner", "linjer", "perler", "pooper", "prepper", "rolfing",
+    "stimming",
+})
 
 # Words a public repository doesn't spell out, swearing and slurs (1 Dec 2026: the repo is public and part of her job
 # search): never mended, and written in no list here, so kept as the SHA-256 of each word's plain form.
@@ -3042,10 +3050,12 @@ def _mends_again(text: str) -> list[tuple[int, int, str]]:
 
 
 def real_words_near_names(dictionary: Iterable[str]) -> list[str]:
-    """What REAL_WORDS_FILE holds: the words of a dictionary and of the kinds' names, with their regular forms, that
-    the second pass could mend (one letter or one swap away from a long word of a kind's names, the first letter kept),
-    less the words it leaves as they are anyway (_known_word)."""
+    """What REAL_WORDS_FILE holds: the words of a dictionary and of the kinds' names, with their regular forms, and the
+    real names it lacks with their plurals (REAL_NAMES_THE_DICTIONARY_LACKS), that the second pass could mend (one
+    letter or one swap away from a long word of a kind's names, the first letter kept), less the words it leaves as
+    they are anyway (_known_word)."""
     plain = {w.lower() for w in dictionary if w.isalpha()}
+    names = REAL_NAMES_THE_DICTIONARY_LACKS | {w + "s" for w in REAL_NAMES_THE_DICTIONARY_LACKS if w.endswith("er")}
     plain |= {w for p in PRODUCT_TYPES for t in (p.name, *p.keywords, *p.request_names, *p.hints)
               for w in re.findall(r"[a-z]+", t.lower())}
     letters = "abcdefghijklmnopqrstuvwxyz"
@@ -3059,7 +3069,7 @@ def real_words_near_names(dictionary: Iterable[str]) -> list[str]:
         for word in near - found:
             # A word near this target is a mend of it (_mend_candidates) unless one is the other's plural.
             if (word != target and (not _plural_of(word, target) or (target == word + "s" and word.endswith("s")))
-                    and _a_real_form(word, plain) and not _known_word(word)):
+                    and (_a_real_form(word, plain) or word in names) and not _known_word(word)):
                 found.add(word)
     return sorted(found)
 
@@ -3067,10 +3077,10 @@ def real_words_near_names(dictionary: Iterable[str]) -> list[str]:
 def real_words_file_text(dictionary: Iterable[str]) -> str:
     """REAL_WORDS_FILE's text, made from a dictionary's words (/usr/share/dict/web2): a note, then a word a line."""
     note = ("# Real words the second typo pass never mends (engine/query.py, REAL_WORDS_FILE): the words of Webster's "
-            "Second\n# International Dictionary (1934, public domain; /usr/share/dict/web2) and of the kinds' names, "
-            "with their\n# plurals, and the -ed and -ing forms of those it shows inflected, one letter or one swap "
-            "away from a long\n# word of a kind's names. Made by engine.query.real_words_file_text; "
-            "engine/tests/test_query_8020.py checks it.\n")
+            "Second\n# International Dictionary (1934, public domain; /usr/share/dict/web2), of the kinds' names and "
+            "a few real\n# names it lacks (REAL_NAMES_THE_DICTIONARY_LACKS), with their plurals, and the -ed and -ing "
+            "forms of those\n# it shows inflected, one letter or one swap away from a long word of a kind's names. "
+            "Made by\n# engine.query.real_words_file_text; engine/tests/test_query_8020.py checks it.\n")
     return note + "".join(word + "\n" for word in real_words_near_names(dictionary))
 
 

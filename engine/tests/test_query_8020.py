@@ -1713,6 +1713,20 @@ def test_a_names_own_words_decide_its_kind(text, product_type):
 def test_a_cordless_grinder_for_the_kitchen_is_no_angle_grinder(text):
     assert routed(text)[2] in (None, "coffee grinder", "spice grinder")
 
+# Real names and words the 1934 dictionary lacks, which round 2's list dropped, so the second pass mended them into a
+# kind's word (item 10: "perler beads for my 8 year old" had become a peeler)
+@pytest.mark.parametrize("word", ["perler", "perlers", "kilner", "kilners", "helmer", "linjer", "rolfing", "pooper",
+                                  "prepper", "stimming", "bmxer", "bmxing", "ebiker", "boardgamer"])
+def test_a_real_name_the_dictionary_lacks_is_never_mended(word):
+    from engine.query import _mends_again
+
+    assert _mends_again(word) == []
+
+
+@pytest.mark.parametrize("text", ["perler beads for my 8 year old", "perler beads"])
+def test_perler_beads_are_no_peeler(text):
+    assert routed(text)[2] != "peeler"
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [
