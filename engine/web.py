@@ -381,6 +381,7 @@ import threading
 import time
 import traceback
 from collections import OrderedDict, deque
+from collections.abc import Callable
 from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import timedelta
@@ -404,10 +405,11 @@ from engine.library import DEFAULT_LIBRARY_DIR
 from engine.live_check import LiveResult
 from engine.metrics import METRICS_FILE
 from engine.parse_reddit import REPO_ROOT
-from engine import memo
-from engine.pipeline import PipelineResult, answer_request, request_kind
+from engine import library_cache, memo
+from engine.pipeline import PipelineResult, _category_of, answer_request, request_kind
 from engine.product_pages import ProductPagesError, image_sources, load_product_pages
 from engine.query import FIRST_PRODUCT_TYPES, PRODUCT_TYPES
+from engine.sources import relevance, without_unusable_comments
 
 HOST = "127.0.0.1"  # this computer only. Never "0.0.0.0", which would open the server to the whole network.
 PUBLIC_HOST = "0.0.0.0"  # public mode only: every network interface, so the Space's proxy can reach the server
@@ -602,6 +604,19 @@ class RememberedAnswers(dict):
         with self._changing:
             dict.clear(self)
             self._bytes = 0
+
+    def forget_if(self, alters: Callable[[tuple, tuple], bool]) -> int:
+        """Lets go of the answers for which `alters(key, response)` is true, and of no other: how many. It looks at a copy
+        of what is kept, without the lock, since looking may take a while (F2, 1 Dec 2026: the library changed; which
+        answers can it alter?); an answer made again meanwhile is another answer, and is left."""
+        with self._changing:
+            listed = list(dict.items(self))
+        gone = [(key, value) for key, value in listed if alters(key, value[1])]
+        with self._changing:
+            for key, value in gone:
+                if dict.get(self, key) is value:
+                    self._forget(key)
+        return len(gone)
 
 
 # Answers already worked out, by (request, library folder, region), each until its time is up (_keep_seconds). Per region
@@ -1000,7 +1015,7 @@ def _fresh_answer(request: str, library_dir: Path, quiet: bool = False, region: 
     result = answer_request(request, library_dir, **with_profiles)
     reading = on_demand.after_answer(result) if on_demand is not None else None
     if reading is not None and reading.again:  # threads read on demand have just come in: answered with them
-        _answers.clear()  # (the lock is held here) every remembered answer is worked out again with them too
+        _forget_answers_after_a_change(library_dir)  # (the lock is held here) the answers they can alter are worked out again too
         result = answer_request(request, library_dir, **with_profiles)
         reading = on_demand.after_answer(result)
     timing = {"total_s": round(time.perf_counter() - started, 2), "reddit_s": round(timed.waited(), 2) if timed else 0.0,
@@ -1094,6 +1109,131 @@ def clear_answer_cache() -> None:
     """Forgets every remembered answer (the tests use it; restarting the server does the same)."""
     with _answers_lock:
         _answers.clear()
+    _answers_through.clear()
+    _footprints.clear()
+
+
+# --- The library changed: which remembered answers can it alter? (F2, library-in-place, 1 Dec 2026) ---
+# Threads read on demand coming into the library, or going out of it, used to make the site forget every remembered answer
+# (and read its library again, and make its name index again). Now the library is brought up to date in place
+# (engine.library_cache), told what changed (changes_since), and the site forgets only the answers the change can alter.
+# An answer, as the site worked it out, is a function of its request's module 1 reading (not of the library), of the
+# threads retrieval offers it, of those threads' own extractions, and, through what the library names of each brand's
+# products (module 4's LibraryRanges, kept by category), of the names the library holds in the categories the answer's
+# mentions are in. So a remembered answer is kept only when, for every thread whose files came or went:
+#  1. the answer didn't use the thread;
+#  2. the thread isn't one retrieval could offer the request: not in the request's category, or, in it, the thread's
+#     title, post and comments name nothing of the request's product type (sources.relevance is 0: the same test that
+#     decides which threads are candidates; an ingredient-led request, or one without a type, takes any thread of its
+#     category);
+#  3. none of the thread's mentions (the extraction that came or went) is in a category (pipeline._category_of) that a
+#     mention of the answer's own threads is in.
+# Rule 3 is the coarse one: the library's ranges are asked by name, and whether a name is generic or a brand's range can
+# turn on a name the answer never shows (a maker written alone elsewhere), so the sure rule is by category. An answer
+# that is not a clear request's (module 1 asked a question or said no) never reads the library: kept. Anything that can't
+# be told (an answer that isn't JSON, a change that isn't known, a library read in full since) is forgotten, as it was.
+
+# Where each folder's remembered answers are right for the library: the number of the last change of its kept library
+# (engine.library_cache.serial) that has been dealt with.
+_answers_through: dict[str, int] = {}
+# What an answer says that decides whether a change can alter it, kept for the answers still remembered: the answer's
+# body (the very bytes kept in _answers) -> (category, product type, ingredient led, thread ids, mention categories).
+_footprints: dict[int, tuple[bytes, tuple]] = {}
+
+
+def _footprint(body: bytes, kept) -> tuple | None:
+    """What the answer in `body` depends on, or None when it can't be told. ("none",) for an answer that never read the
+    library (module 1 asked a question or said no)."""
+    found = _footprints.get(id(body))
+    if found is not None and found[0] is body:
+        return found[1]
+    try:
+        query = json.loads(body)["query"]
+        if query["status"] != "ok":
+            footprint: tuple | None = ("none",)
+        else:
+            used = json.loads(body).get("threads_used") or []
+            categories = {_category_of(m) for tid in used if (result := kept.checked.get(tid)) is not None
+                          for m in result.kept}
+            footprint = (query["category"], query["product_type"], bool(query["ingredient_led"]), frozenset(used),
+                         frozenset(categories))
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None
+    _footprints[id(body)] = (body, footprint)
+    return footprint
+
+
+def _library_change_alters(key: tuple, response: tuple, folder: str, changes: list, kept, relevant: dict) -> bool:
+    """Whether an answer remembered under `key` can differ after `changes` (the notes above)."""
+    try:
+        if Path(key[1]).resolve() != Path(folder):
+            return False  # another library's answer
+    except OSError:
+        return True
+    status, _, body = response
+    footprint = _footprint(body, kept) if status == 200 else None
+    if footprint is None:
+        return True
+    if footprint == ("none",):
+        return False
+    category, product_type, ingredient_led, used, mention_categories = footprint
+    for change in changes:
+        if used & change.ids:
+            return True
+        for thread in change.threads:
+            if thread.category != category:
+                continue
+            if ingredient_led or not product_type:
+                return True
+            asked = (thread.id, product_type)
+            if asked not in relevant:
+                relevant[asked] = relevance(without_unusable_comments(thread), product_type) > 0
+            if relevant[asked]:
+                return True
+        if any(_category_of(m) in mention_categories for results in (change.checked_in, change.checked_out)
+               for result in results.values() for m in result.kept):
+            return True
+    return False
+
+
+def _forget_answers_after_a_change(library_dir: Path | None) -> int | None:
+    """Threads read on demand came into the library folder or went out of it (or may have): the kept library is brought
+    up to date in place and the remembered answers its change can alter are forgotten, and no others (the notes above);
+    how many. Every answer of the folder when the change can't be told (the library would be read in full, a change was let
+    go of, a kept library isn't there to ask), and every answer when the folder isn't known (None): what was always
+    done. Never reads the library in full: that is left to the next answer, which finds the files changed."""
+    if library_dir is None:
+        _answers.clear()
+        return None
+    threads = Path(library_dir) / "threads"
+    folder = str(threads.parent.resolve())
+    try:
+        kept = library_cache.refresh(threads)
+        now = library_cache.serial(threads)
+        through = _answers_through.get(folder, 0)
+        changes = library_cache.changes_since(threads, through) if kept is not None and through <= now else None
+        if changes is None:
+            _answers_through[folder] = now
+            return _answers.forget_if(lambda key, response: _is_in_folder(key, folder))
+        relevant: dict = {}
+        _answers_through[folder] = max([through] + [change.serial for change in changes])
+        if not changes:
+            return 0
+        gone = _answers.forget_if(lambda key, response: _library_change_alters(key, response, folder, changes, kept, relevant))
+        current = {id(value[1][2]) for value in dict.values(_answers)}
+        for body_id in [body_id for body_id in _footprints if body_id not in current]:
+            del _footprints[body_id]  # a footprint is kept only while its answer is
+        return gone
+    except Exception:  # whatever went wrong, nothing is trusted: every answer is forgotten, as before
+        _answers.clear()
+        return None
+
+
+def _is_in_folder(key: tuple, folder: str) -> bool:
+    try:
+        return Path(key[1]).resolve() == Path(folder)
+    except OSError:
+        return True
 
 
 def _error(status: int, error: tuple[str, str], **details) -> tuple[int, str, bytes]:
@@ -1280,7 +1420,7 @@ def _take_in_reading(written: int) -> bool:
 
     if written:
         _reading_due = _clock()
-        _answers.clear()
+        _forget_answers_after_a_change(getattr(on_demand, "library_dir", None))
         return False
     if _reading_due is not None and _clock() - _reading_due < library_cache.RECENT_SECONDS + 0.5:
         return False
@@ -1882,7 +2022,7 @@ def reload_on_demand_if_due() -> None:
         return
     try:
         if on_demand.on_ping():
-            _answers.clear()
+            _forget_answers_after_a_change(getattr(on_demand, "library_dir", None))
     except Exception as error:  # reported where the server runs; answers go on with the library they have
         print(f"The threads read on demand couldn't be looked for ({type(error).__name__}: {error}).",
               file=sys.stderr, flush=True)

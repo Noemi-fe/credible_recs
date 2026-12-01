@@ -582,8 +582,10 @@ def library_name_index(mentions: Iterable[ProductMention],
 
     aliases = known_aliases() if aliases is None else aliases
     counts: dict[str, dict[Words, dict[str | None, int]]] = defaultdict(dict)
+    in_threads: Counter = Counter()
     pool: dict[str, str] = {}  # one string a word, shared by the names of this index (sys.intern would keep them for ever)
     for m in mentions:
+        in_threads[m.thread_id] += 1
         words = tuple(pool.setdefault(w, w) for w in product_words(m.product, aliases.get(m.category, {})))
         if words:
             kinds = counts[m.category].setdefault(words, {})
@@ -597,7 +599,7 @@ def library_name_index(mentions: Iterable[ProductMention],
     pairs: dict = {}
     names = {category: {words: _freeze(kinds, pairs) for words, kinds in own.items()} for category, own in counts.items()}
     return LibraryNameIndex(names, {category: first + more[category] for category in names}, aliases,
-                            lambda category: first + more[category])
+                            lambda category: first + more[category], in_threads)
 
 
 class LibraryNameIndex(Mapping):
@@ -613,7 +615,7 @@ class LibraryNameIndex(Mapping):
 
     def __init__(self, names: dict[str, "set[Words] | dict[Words, tuple]"],
                  types: dict[str, list[tuple[frozenset[str], tuple[Words, ...]]]], aliases: dict[str, Aliases] | None = None,
-                 types_of=None):
+                 types_of=None, in_threads: Counter | None = None):
         # {category: {a name: its mentions by the AI's type, ((type or None, how many), ...)}}; a set of names counts each
         # as one mention without a type.
         self._names = {category: own if isinstance(own, dict) else {words: ((None, 1),) for words in own}
@@ -621,6 +623,7 @@ class LibraryNameIndex(Mapping):
         self._types = types  # {category: the types whose bases its index holds}
         self._types_of = types_of  # a category's types when it has none yet (a category that comes in later)
         self._aliases = aliases
+        self._in_threads: Counter = Counter() if in_threads is None else in_threads  # thread id -> its mentions held
         self._made: dict[str, NameIndex] = {}
         self._finders: dict[str, _BasesOf] = {}
         self._lock = threading.RLock()
@@ -651,6 +654,13 @@ class LibraryNameIndex(Mapping):
     def __len__(self) -> int:
         return len(self._names)
 
+    @property
+    def threads(self) -> dict[str, int]:
+        """{thread id: how many of its mentions the index holds}: what a library's index can be checked against after
+        threads came and went (a thread's mentions are held whether or not their names say anything)."""
+        with self._lock:
+            return {tid: n for tid, n in self._in_threads.items() if n}
+
     def _finder(self, category: str) -> "_BasesOf":
         found = self._finders.get(category)
         if found is None:
@@ -668,8 +678,10 @@ class LibraryNameIndex(Mapping):
         started = time.perf_counter()
         pool: dict[str, str] = {}
         delta: dict[tuple[str, Words], dict[str | None, int]] = {}
+        in_threads: Counter = Counter()
         for sign, group in ((1, added), (-1, removed)):
             for m in group:
+                in_threads[m.thread_id] += sign
                 words = tuple(pool.setdefault(w, w) for w in product_words(
                     m.product, (known_aliases() if self._aliases is None else self._aliases).get(m.category, {})))
                 if words:
@@ -677,6 +689,8 @@ class LibraryNameIndex(Mapping):
                     kind = _type_of(m)
                     kinds[kind] = kinds.get(kind, 0) + sign
         with self._lock:
+            if any(self._in_threads[tid] + change < 0 for tid, change in in_threads.items()):
+                raise ValueError("a mention taken out of the library's names was never put in")
             changes = []
             for (category, words), kinds in delta.items():
                 old = self._names.get(category, {}).get(words)
@@ -692,6 +706,9 @@ class LibraryNameIndex(Mapping):
                 new = _freeze(merged) if merged else None
                 if new != old:
                     changes.append((category, words, old, new))
+            self._in_threads.update(in_threads)
+            for tid in [tid for tid, n in self._in_threads.items() if n <= 0]:
+                del self._in_threads[tid]
             taking: dict[str, Counter] = defaultdict(Counter)
             letting_go: dict[str, Counter] = defaultdict(Counter)
             for category, words, old, new in changes:

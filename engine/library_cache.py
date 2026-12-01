@@ -78,6 +78,9 @@ IN_PLACE_MOST_OF_THE_LIBRARY = 0.10
 IN_PLACE_ALWAYS = 20
 # How many changes are told to whoever asks (changes_since) before the oldest are let go.
 CHANGES_KEPT = 64
+# How long `refresh` waits for the cache when an answer is using it (an update in place takes a moment, a full read a
+# minute on the live site): longer than this, whoever asked does without (engine.web forgets every remembered answer).
+REFRESH_WAIT_SECONDS = 2.0
 
 
 @dataclass(frozen=True)
@@ -138,23 +141,22 @@ def on_change(listener: Callable[[KeptLibrary, LibraryChange], float | None]) ->
 
 
 def serial(threads_dir: Path) -> int:
-    """The number of the last change of a folder's kept library (0 for none yet)."""
-    with _lock:
-        follow = _following.get(str(Path(threads_dir).resolve()))
-        return follow.serial if follow is not None else 0
+    """The number of the last change of a folder's kept library (0 for none yet). Never waits for the cache's lock."""
+    follow = _following.get(str(Path(threads_dir).resolve()))
+    return follow.serial if follow is not None else 0
 
 
 def changes_since(threads_dir: Path, through: int) -> list[LibraryChange] | None:
     """The changes made to a folder's kept library after number `through` (`serial` told it), oldest first; [] for none.
     None when they can't be told: the library was read in full since (a file edited, a change too big: everything may
-    have changed), or the changes were let go of (CHANGES_KEPT)."""
-    with _lock:
-        follow = _following.get(str(Path(threads_dir).resolve()))
-        if follow is None:
-            return []
-        if follow.lost > through:
-            return None
-        return [change for change in follow.changes if isinstance(change, LibraryChange) and change.serial > through]
+    have changed), or the changes were let go of (CHANGES_KEPT). Never waits for the cache's lock (a change in the making
+    is told by the next ask)."""
+    follow = _following.get(str(Path(threads_dir).resolve()))
+    if follow is None:
+        return []
+    if follow.lost > through:
+        return None
+    return [change for change in list(follow.changes) if isinstance(change, LibraryChange) and change.serial > through]
 
 
 def loaded(threads_dir: Path) -> KeptLibrary:
@@ -167,41 +169,51 @@ def loaded(threads_dir: Path) -> KeptLibrary:
 
 def refresh(threads_dir: Path) -> KeptLibrary | None:
     """The kept library of a folder brought up to date in place, as `loaded` does, but never read in full: None when
-    nothing is kept yet, or the change can't be applied in place (the next `loaded` reads it in full then). For whoever
-    needs to know what changed now, without waiting for an answer (engine.web, at the keep-warm ping)."""
-    return _loaded(Path(threads_dir), reread=False)
+    nothing is kept yet, when the change can't be applied in place (the next `loaded` reads it in full then), or when the
+    cache is busy for more than REFRESH_WAIT_SECONDS (an answer reading the library in full, say). For whoever needs to
+    know what changed now, without waiting for an answer (engine.web, at the keep-warm ping, and for a page following
+    its reading)."""
+    return _loaded(Path(threads_dir), reread=False, wait=REFRESH_WAIT_SECONDS)
 
 
-def _loaded(threads_dir: Path, reread: bool) -> KeptLibrary | None:
+def _loaded(threads_dir: Path, reread: bool, wait: float | None = None) -> KeptLibrary | None:
+    if not _lock.acquire(timeout=-1 if wait is None else wait):
+        return None
+    try:
+        return _loaded_holding_the_lock(threads_dir, reread)
+    finally:
+        _lock.release()
+
+
+def _loaded_holding_the_lock(threads_dir: Path, reread: bool) -> KeptLibrary | None:
     key = str(threads_dir.resolve())
-    with _lock:
-        started = time.time_ns()
-        now = fingerprint(threads_dir)
-        found = _kept.get(key)
-        if found is not None:
-            library = _bring_up_to_date(key, threads_dir, found, now, started)
-            if library is not None:
-                _kept[key] = (now, library)
-                _kept.move_to_end(key)
-                return library
-        if not reread:
-            return None
-        if found is not None:
-            # Let go first, with what it worked out (15 Oct 2026, the live site's memory): read while the old one was
-            # still kept, the library was in memory twice for a while (with ~1,950 threads, about 430 MB more).
-            del _kept[key]
-            found[1].remembered.clear()
-            found = None
-            _note_read_in_full(key)
-        library = _read(threads_dir)
-        if not _changed_just_now(now, started):
+    started = time.time_ns()
+    now = fingerprint(threads_dir)
+    found = _kept.get(key)
+    if found is not None:
+        library = _bring_up_to_date(key, threads_dir, found, now, started)
+        if library is not None:
             _kept[key] = (now, library)
             _kept.move_to_end(key)
-            while len(_kept) > MAX_KEPT:
-                _forget_folder(next(iter(_kept)))
-        else:
-            _kept.pop(key, None)  # a file changed just now: read again next time
-        return library
+            return library
+    if not reread:
+        return None
+    if found is not None:
+        # Let go first, with what it worked out (15 Oct 2026, the live site's memory): read while the old one was
+        # still kept, the library was in memory twice for a while (with ~1,950 threads, about 430 MB more).
+        del _kept[key]
+        found[1].remembered.clear()
+        found = None
+        _note_read_in_full(key)
+    library = _read(threads_dir)
+    if not _changed_just_now(now, started):
+        _kept[key] = (now, library)
+        _kept.move_to_end(key)
+        while len(_kept) > MAX_KEPT:
+            _forget_folder(next(iter(_kept)))
+    else:
+        _kept.pop(key, None)  # a file changed just now: read again next time
+    return library
 
 
 def _forget_folder(key: str) -> None:
@@ -303,6 +315,7 @@ def _bring_up_to_date(key: str, threads_dir: Path, found: tuple[tuple, KeptLibra
         return _update(key, threads_dir, then, library, now, started, follow)
     except Exception as error:  # a file that changed under us, a listener that failed: read in full, as always
         print(f"Library update in place failed ({type(error).__name__}); it is read in full instead.", flush=True)
+        library.remembered.clear()  # it may be half brought along: what it holds is made again when asked
         return None
 
 

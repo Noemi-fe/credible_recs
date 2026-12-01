@@ -214,13 +214,15 @@ COMMENT_TEXTS = {
 
 
 def write_thread(root, tid: str, kind: str = "zoji", product: str = "Zojirushi kettle", category: str = "kitchen",
-                 with_extraction: bool = True, comment_id: str | None = None) -> None:
+                 with_extraction: bool = True, comment_id: str | None = None, title: str | None = None) -> None:
     """One more made-up thread in a library folder: a post and one comment, with its extraction. The comment's id is
     the thread's (so no two threads share one) unless it is given."""
     cid = comment_id or f"c{tid}"
     text = COMMENT_TEXTS[kind]
     thread = kettle_thread(tid, [comment(cid, tid, text)])
     thread["category"] = category
+    if title is not None:
+        thread["title"], thread["body"] = title, f"{title} Please say which one."
     (root / "threads" / f"{tid}.json").write_text(json.dumps(thread), encoding="utf-8")
     if with_extraction:
         write_extraction(root, tid, [mention(cid, product, text, category=category)])
@@ -549,3 +551,294 @@ def test_the_readable_threads_of_a_category_follow_the_threads_in_it(tmp_path):
     assert [t.id for t in source._readable("kitchen")] == ["1coff01", "1kett00", "1kett01"]
     assert [t.id for t in source._readable("general")] == ["9wall01"] and other == []
     assert source._readable("kitchen") == [without_unusable_comments(t) for t in after.threads if t.category == "kitchen"]
+
+
+# --- What an answer works out of the library follows the threads too ---
+
+from engine import memo  # noqa: E402
+from engine import pipeline  # noqa: E402
+from engine.pipeline import answer_request  # noqa: E402
+
+REQUESTS = ["electric kettle that lasts 10+ years", "Fellow Stagg kettle", "cast iron skillet", "leather wallet",
+            "something nice for my mum"]
+
+
+def whole(result) -> tuple:
+    return (result.text() if result.answer is not None else None, tuple(result.threads_used),
+            result.query.status, result.query.category, result.query.product_type)
+
+
+def answers(root) -> list:
+    return [whole(answer_request(request, library_dir=root)) for request in REQUESTS]
+
+
+def test_answers_after_an_update_in_place_are_those_of_a_full_read(tmp_path, monkeypatch):
+    root = settled(library(tmp_path))
+    answers(root)  # warm: the library's name index and ranges are made for the categories asked
+    made = []
+    real = gp.NameIndex.__init__
+    with monkeypatch.context() as counting:
+        counting.setattr(gp.NameIndex, "__init__", lambda self, names: made.append(1) or real(self, names))
+        reads = counting_full_reads(counting)
+        write_thread(root, "1kett10", "fellow", "Fellow Stagg kettle")
+        write_thread(root, "1kett11", "fellow", "Fellow Stagg kettle", comment_id="k11aaa")
+        write_thread(root, "9wall01", "wallet", "Secrid wallet", category="general")
+        (root / "extracted" / "1kett02.json").unlink()
+        (root / "threads" / "1kett02.json").unlink()
+        age(root, "1kett10.json", "1kett11.json", "9wall01.json")
+        after = answers(root)
+    assert reads == [] and made == []  # the library was updated and no name index was made again
+    library_cache.forget()
+    memo.forget_all()
+    assert after == answers(root)  # every answer is what a library read from nothing gives
+    assert any("Fellow Stagg kettle" in (a[0] or "") for a in after)
+
+
+def test_the_index_and_ranges_kept_in_place_are_those_of_the_threads_left(tmp_path):
+    root = settled(library(tmp_path))
+    answers(root)
+    write_thread(root, "1kett10", "fellow", "Fellow Stagg kettle")
+    write_thread(root, "9wall01", "wallet", "Secrid wallet", category="general")
+    (root / "extracted" / "1kett01.json").unlink()
+    (root / "threads" / "1kett01.json").unlink()
+    age(root, "1kett10.json", "9wall01.json")
+    answers(root)
+    kept = library_cache.loaded(root / "threads")
+    index, ranges = pipeline._name_index(kept), pipeline._library_ranges(kept)
+    mentions = pipeline._product_mentions(kept.checked)
+    assert what_an_index_says(index) == what_an_index_says(library_name_index(mentions))
+    assert what_ranges_hold(ranges) == what_ranges_hold(library_ranges(mentions))
+
+
+def test_an_index_that_does_not_hold_the_threads_the_library_holds_is_made_again(tmp_path):
+    root = settled(library(tmp_path))
+    answers(root)
+    kept = library_cache.loaded(root / "threads")
+    index = pipeline._name_index(kept)
+    index._in_threads["1kett01"] += 3  # an index that has drifted from the library
+    write_thread(root, "1kett10", "fellow", "Fellow Stagg kettle")
+    age(root, "1kett10.json")
+    after = library_cache.loaded(root / "threads")
+    assert pipeline._NAME_INDEX not in after.remembered  # let go: made again, from the library, when next asked
+    again = pipeline._name_index(after)
+    assert again is not index
+    assert what_an_index_says(again) == what_an_index_says(library_name_index(pipeline._product_mentions(after.checked)))
+
+
+def test_one_line_tells_what_came_and_what_the_index_took(tmp_path, capsys):
+    root = settled(library(tmp_path))
+    answers(root)
+    capsys.readouterr()
+    write_thread(root, "1kett10", "fellow", "Fellow Stagg kettle")
+    write_thread(root, "9wall01", "wallet", "Secrid wallet", category="general")
+    age(root, "1kett10.json", "9wall01.json")
+    library_cache.loaded(root / "threads")
+    lines = [line for line in capsys.readouterr().out.splitlines() if line.startswith("Library changed")]
+    assert len(lines) == 1
+    assert "2 thread(s) in, 0 out" in lines[0] and "name index" in lines[0] and " s." in lines[0]
+    assert "kinds: " in lines[0]
+
+
+# --- The site's remembered answers: only those a change can alter are worked out again (engine/web.py) ---
+
+import types  # noqa: E402
+
+from engine import web  # noqa: E402
+
+KETTLE = "electric kettle that lasts 10+ years"
+WALLET = "leather wallet"
+BIN = "a good bin"  # a request with no read thread behind it, in the general category
+
+
+def the_site_hears_of_a_change(root) -> None:
+    """The keep-warm ping, after threads read on demand were written into the library folder."""
+    web.on_demand = types.SimpleNamespace(on_ping=lambda: 1, library_dir=root)
+    try:
+        web.reload_on_demand_if_due()
+    finally:
+        web.on_demand = None
+
+
+@pytest.fixture
+def site(tmp_path, monkeypatch):
+    monkeypatch.setattr(web, "on_demand", None)
+    monkeypatch.setattr(web, "live", None)
+    monkeypatch.setattr(web, "_answers_through", {})
+    web.clear_answer_cache()
+    root = settled(library(tmp_path))
+    yield root
+    web.clear_answer_cache()
+
+
+def remembered(root, region: str = "uk") -> set[str]:
+    """The requests whose answers the site still remembers."""
+    return {key[0] for key in web._answers if key[1] == str(root) and key[2] == region}
+
+
+def ask(root, *requests: str, region: str = "uk") -> None:
+    for request in requests:
+        status, _, body = web.answer_response(request, root, region=region)
+        assert status == 200, body
+
+
+def test_an_answer_a_change_cannot_alter_is_kept_and_one_it_can_is_worked_out_again(site):
+    root = site
+    ask(root, KETTLE, WALLET)
+    assert remembered(root) == {KETTLE, WALLET}
+    write_thread(root, "9wall01", "wallet", "Secrid wallet", category="general", title="Which leather wallet lasts?")
+    age(root, "9wall01.json")
+    the_site_hears_of_a_change(root)
+    assert remembered(root) == {KETTLE}  # a general thread about wallets: no kettle answer can differ
+    ask(root, WALLET)
+    answer = json.loads(web.answer_response(WALLET, root)[2])
+    assert "9wall01" in answer["threads_used"]  # worked out again, with the new thread
+
+
+def test_a_thread_about_the_kind_asked_clears_its_answer_and_not_one_that_read_no_thread(site):
+    root = site
+    ask(root, KETTLE, WALLET, "cast iron skillet")  # no thread is about a skillet: its answer reads none
+    write_thread(root, "1kett10", "fellow", "Fellow Stagg kettle")
+    age(root, "1kett10.json")
+    the_site_hears_of_a_change(root)
+    assert remembered(root) == {WALLET, "cast iron skillet"}  # a kettle thread: no thread an answer used, no skillet one
+
+
+def test_an_answer_that_read_threads_is_cleared_by_any_thread_with_mentions_in_the_categories_it_read(site):
+    # The coarse rule, on purpose: what the library names of each brand's products is asked by category, and a name an
+    # answer never shows can be what turns one of its names generic. A coffee thread has nothing to do with a skillet
+    # request (it names no skillet), but its mentions are the kitchen's, as are the skillet answer's.
+    root = site
+    write_thread(root, "1skil01", "zoji", "Lodge cast iron skillet", title="Which cast iron skillet lasts?")
+    age(root, "1skil01.json")
+    ask(root, "cast iron skillet", WALLET)
+    assert "1skil01" in json.loads(web.answer_response("cast iron skillet", root)[2])["threads_used"]
+    write_thread(root, "1coff09", "fellow", "Fellow Stagg kettle", title="Which hand grinder should I get?")
+    age(root, "1coff09.json")
+    the_site_hears_of_a_change(root)
+    assert remembered(root) == {WALLET}
+
+
+def test_a_change_in_one_category_leaves_every_answer_of_the_others(site):
+    root = site
+    write_thread(root, "9wall01", "wallet", "Secrid wallet", category="general", title="Which leather wallet lasts?")
+    age(root, "9wall01.json")
+    ask(root, KETTLE, "cast iron skillet", WALLET)
+    write_thread(root, "9wall02", "wallet", "Secrid wallet", category="general", title="Which bag lasts?")
+    age(root, "9wall02.json")
+    the_site_hears_of_a_change(root)
+    assert remembered(root) == {KETTLE, "cast iron skillet"}  # the general thread's names: general answers only
+
+
+def test_a_thread_that_goes_clears_the_answers_that_used_it(site):
+    root = site
+    ask(root, KETTLE)
+    (root / "extracted" / "1kett02.json").unlink()
+    (root / "threads" / "1kett02.json").unlink()
+    the_site_hears_of_a_change(root)
+    assert remembered(root) == set()
+    assert "1kett02" not in json.loads(web.answer_response(KETTLE, root)[2])["threads_used"]
+
+
+def test_every_region_follows_the_same_rule(site):
+    root = site
+    for region in ("uk", "us"):
+        ask(root, KETTLE, WALLET, region=region)
+    write_thread(root, "9wall01", "wallet", "Secrid wallet", category="general", title="Which leather wallet lasts?")
+    age(root, "9wall01.json")
+    the_site_hears_of_a_change(root)
+    assert remembered(root, "uk") == {KETTLE} and remembered(root, "us") == {KETTLE}
+
+
+def test_answers_that_never_read_the_library_are_kept(site):
+    root = site
+    ask(root, KETTLE, "something nice for my mum")  # a question: module 1 alone
+    write_thread(root, "1kett10", "fellow", "Fellow Stagg kettle")
+    age(root, "1kett10.json")
+    the_site_hears_of_a_change(root)
+    assert remembered(root) == {"something nice for my mum"}
+
+
+def test_a_change_that_is_not_known_clears_every_answer(site):
+    root = site
+    ask(root, KETTLE, WALLET)
+    path = root / "extracted" / "1kett01.json"
+    path.write_text(path.read_text(encoding="utf-8") + " ", encoding="utf-8")  # edited in place: the library would be read in full
+    the_site_hears_of_a_change(root)
+    assert remembered(root) == set()
+    ask(root, KETTLE)  # and the answer after it reads the library in full, as before
+    assert remembered(root) == {KETTLE}
+
+
+def test_an_answer_with_no_reading_of_its_threads_is_cleared_not_guessed(site):
+    root = site
+    ask(root, KETTLE)
+    key = next(key for key in web._answers if key[0] == KETTLE)
+    web._answers[key] = (web._answers[key][0], (200, web.JSON, b"not json"))
+    write_thread(root, "9wall01", "wallet", "Secrid wallet", category="general", title="Which leather wallet lasts?")
+    age(root, "9wall01.json")
+    the_site_hears_of_a_change(root)
+    assert remembered(root) == set()
+
+
+def test_another_librarys_answers_are_not_touched(site, tmp_path):
+    root = site
+    other = settled(library(tmp_path / "other"))
+    ask(root, KETTLE)
+    ask(other, KETTLE)
+    write_thread(root, "9wall01", "wallet", "Secrid wallet", category="general", title="Which leather wallet lasts?")
+    age(root, "9wall01.json")
+    the_site_hears_of_a_change(root)
+    assert remembered(other) == {KETTLE}
+
+
+def test_changes_that_come_one_after_another_are_each_applied_once(site):
+    root = site
+    ask(root, KETTLE, WALLET)
+    write_thread(root, "9wall01", "wallet", "Secrid wallet", category="general", title="Which leather wallet lasts?")
+    age(root, "9wall01.json")
+    the_site_hears_of_a_change(root)
+    ask(root, WALLET)
+    write_thread(root, "1kett10", "fellow", "Fellow Stagg kettle")
+    age(root, "1kett10.json")
+    the_site_hears_of_a_change(root)
+    assert remembered(root) == {WALLET}  # the second change touched the kitchen's, not the wallet's, answers
+    the_site_hears_of_a_change(root)  # told again with nothing new: nothing more is forgotten
+    assert remembered(root) == {WALLET}
+
+
+def test_an_answer_made_after_the_change_is_never_cleared_for_it(site):
+    root = site
+    write_thread(root, "9wall01", "wallet", "Secrid wallet", category="general", title="Which leather wallet lasts?")
+    age(root, "9wall01.json")
+    ask(root, WALLET)  # the library is brought up to date by this answer, before the site hears of the change
+    the_site_hears_of_a_change(root)
+    assert remembered(root) <= {WALLET}  # the answer already has the thread: forgotten or kept, it is right either way
+    assert "9wall01" in json.loads(web.answer_response(WALLET, root)[2])["threads_used"]
+
+
+def test_a_busy_cache_is_not_waited_for_by_refresh(tmp_path, monkeypatch):
+    # An answer reading the library in full holds the cache for a minute on the live site: the ping that wants to know
+    # what changed doesn't wait for it (and the site then forgets every remembered answer, as it did).
+    import threading
+
+    root = settled(library(tmp_path))
+    library_cache.loaded(root / "threads")
+    monkeypatch.setattr(library_cache, "REFRESH_WAIT_SECONDS", 0.05)
+    held, release = threading.Event(), threading.Event()
+
+    def hold():
+        with library_cache._lock:
+            held.set()
+            release.wait(5)
+
+    holder = threading.Thread(target=hold)
+    holder.start()
+    held.wait(5)
+    try:
+        began = time.perf_counter()
+        assert library_cache.refresh(root / "threads") is None
+        assert time.perf_counter() - began < 1
+        assert library_cache.serial(root / "threads") == 0 and library_cache.changes_since(root / "threads", 0) == []
+    finally:
+        release.set()
+        holder.join()
