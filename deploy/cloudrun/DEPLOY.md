@@ -500,7 +500,8 @@ below), so the month's 92,000 seconds were chosen to keep 10% of each part in ha
   The keep-warm ping looks at most hourly whether one is due and queues it (the pre-check may queue one
   too): no new Cloud Scheduler job. Visitors always come first: a visitor's request is read before any backfill, a
   visitor asking for the product a backfill waits on makes it theirs, a full queue counts visitors only, and a backfill
-  read already begun adds one request's 21 minutes to the wait a visitor is told. Backfill reads for at most its share
+  read already begun adds one place in line, 27 minutes (21 until the fix round of 1 Dec 2026), to the wait a visitor
+  is told. Backfill reads for at most its share
   of the month, the month less visitors' reservation: 77,000 seconds while the reservation is at its least (42,000
   until 30 Nov 2026, then half the month, 46,000), never into visitors' reservation (its last read starts only while a
   whole run still fits), paced evenly (never more than its share of the days gone), only while the day's Gemini calls
