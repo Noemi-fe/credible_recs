@@ -2295,7 +2295,10 @@ ON_DEMAND_NEED_WORDS = 3
 ON_DEMAND_MAX_WAITING = 20
 # The queue remembers at most this many requests already read (the oldest are forgotten): each is read again, when its
 # library is still thin, after ON_DEMAND_READ_AGAIN_DAYS (Reddit may have more by then), or after ON_DEMAND_RETRY_DAYS
-# when its reading failed ON_DEMAND_MAX_TRIES times (Arctic Shift down, say), each try at least an hour apart.
+# when its reading failed ON_DEMAND_MAX_TRIES times (Arctic Shift down, say), each try at least an hour apart. Backfill
+# leaves a kind whose readings failed in a row alone twice as long after each, from ON_DEMAND_RETRY_DAYS up to
+# ON_DEMAND_READ_AGAIN_DAYS: 1, 2, 4, 8, 16, then 30 days (fix round, 1 Dec 2026: a visitor's kind whose archive
+# couldn't be searched came back each day, first in backfill's order; Entry.backfill_rests). PROPOSED.
 ON_DEMAND_MAX_DONE = 300
 ON_DEMAND_READ_AGAIN_DAYS = 30
 ON_DEMAND_RETRY_DAYS = 1

@@ -489,6 +489,53 @@ def test_a_visitors_kind_stays_one_after_backfill_reads_it():
     assert backfill_due(queue, NOW).key == teapot.key
 
 
+# A visitor's kind whose archive search fails every time came back every day, first in backfill's order, each time two
+# paid runs that found nothing (the review, fix round of 1 Dec 2026). Each reading in a row that ends with the archive
+# unsearchable now doubles the days backfill leaves the kind alone: 1, 2, 4, 8, up to the 30 a kind read once waits.
+
+@pytest.mark.parametrize("failed, days", [(1, 1), (2, 2), (3, 4), (4, 8), (5, 16), (6, 30), (9, 30)])
+def test_backfill_leaves_a_kind_whose_archive_couldnt_be_searched_alone_twice_as_long_each_time(priority, failed,
+                                                                                               days):
+    entry = entry_for(parse_query(TEAPOT), had=1)
+    for _ in range(failed):
+        entry.finish(NOW, found=0, failed=True, note="the archive couldn't be searched")
+    assert entry.failed_reads == failed
+    queue = Queue(entries=[entry])
+    assert backfill_due(queue, NOW + timedelta(days=days, hours=-1)).key != entry.key
+    assert backfill_due(queue, NOW + timedelta(days=days, hours=1)).key == entry.key
+
+
+def test_readings_that_find_the_archive_unsearchable_are_counted_in_a_row_until_one_reads(tmp_path, priority):
+    google, guard = FakeGoogle(), FakeGuard(yes=True)
+
+    def a_run(at, fake, name):
+        run_job(bucket(google), the_library(tmp_path), archive(tmp_path / name, fake), gemini(FakeGemini()),
+                now=lambda: at, clock=Ticks(), work_dir=tmp_path / f"work-{name}", guard=guard)
+
+    def backfill_at(at):
+        due = backfill_due(the_queue(google), at)
+        QueueStore(bucket(google)).change(lambda queue: queue.add(due) and None)
+        return due
+
+    queued(google, TEAPOT)
+    for n in range(config.ON_DEMAND_MAX_TRIES):  # a visitor's request, its archive down: 3 tries an hour apart
+        a_run(NOW + timedelta(minutes=61 * n), FakeArchive(down=True), f"visitor{n}")
+    [record] = the_queue(google).entries
+    done = datetime.fromisoformat(record.done_at)
+    assert record.failed_reads == 1 and record.read_again_after == (done + timedelta(days=1)).isoformat()
+    assert backfill_at(done + timedelta(days=1, hours=1)).key == record.key  # first in backfill's order
+    for n in range(config.ON_DEMAND_BACKFILL_TRIES):
+        a_run(done + timedelta(days=1, hours=1, minutes=61 * n), FakeArchive(down=True), f"backfill{n}")
+    record = the_queue(google).find(record.key)
+    done = datetime.fromisoformat(record.done_at)
+    assert record.status == "done" and record.failed_reads == 2
+    assert backfill_due(the_queue(google), done + timedelta(days=1, hours=1)).key != record.key
+    assert backfill_at(done + timedelta(days=2, hours=1)).key == record.key
+    a_run(done + timedelta(days=2, hours=1), FakeArchive(), "answers")
+    record = the_queue(google).find(record.key)
+    assert record.status == "done" and record.found == 3 and record.failed_reads == 0
+
+
 def many_teapots(monkeypatch, more: int) -> tuple[str, ...]:
     """`more` made-up teapot threads besides the three, in the kind's two communities."""
     from engine.tests import on_demand_fakes

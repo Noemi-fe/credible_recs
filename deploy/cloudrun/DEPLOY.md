@@ -430,7 +430,10 @@ day after Gemini's daily 429 (until 8 am UTC, when the allowance is surely back)
 sums below don't change, since the job's time and Gemini calls have caps of their own); a request
 whose archive search fails is tried again an hour later and set aside for a day after 3 tries (a backfill read cut short
 by a busy archive gets one more try an hour later since 1 Dec 2026, config ON_DEMAND_BACKFILL_TRIES: in November 14 of 33
-backfill reads were cut short and closed with 0 to 5 threads); a product read once is read again only after 30 days, if
+backfill reads were cut short and closed with 0 to 5 threads), and backfill leaves the kind alone twice as long after
+each such reading in a row, 1, 2, 4, 8, 16, then 30 days (the fix round of 1 Dec 2026: the kind came back each day,
+first in backfill's order, though a visitor asking again is queued after a day); a product read once is read again
+only after 30 days, if
 its library is still thin then; and while the bundle holds 500 threads not baked in yet it reads no new request, resting a
 day at a time until a deploy takes them in (config ON_DEMAND_BUNDLE_MAX_THREADS, 300 until 1 Dec 2026: sized by the
 memory of the site and both jobs with the library's 500 largest threads as the bundle, Costs below).
@@ -492,7 +495,8 @@ below), so the month's 92,000 seconds were chosen to keep 10% of each part in ha
   nothing else) with fewer than 8, each counted with the threads it already has (what its reads found, or the
   library's own as the daily pre-check counts them; the fix round of 1 Dec 2026: counted from 0 each time, a kind came
   back every month unless one read found 8), then, as before, the products whose answer the daily pre-check found thin
-  (fewer than 3 picks; it lists them in the queue) in an order seeded by the day; never one read in the last 30 days.
+  (fewer than 3 picks; it lists them in the queue) in an order seeded by the day; never one read in the last 30 days,
+  nor one whose readings failed in a row lately (1 to 30 days, above).
   The keep-warm ping looks at most hourly whether one is due and queues it (the pre-check may queue one
   too): no new Cloud Scheduler job. Visitors always come first: a visitor's request is read before any backfill, a
   visitor asking for the product a backfill waits on makes it theirs, a full queue counts visitors only, and a backfill

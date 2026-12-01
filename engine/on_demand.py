@@ -253,6 +253,10 @@ class Entry:
     # A done record backfill has queued again (fix round, 1 Dec 2026): the record as it was, so a backfill read refused
     # or stopped before it begins puts it back (_backfill_may_start), never deleting a record backfill didn't create.
     before: dict | None = None
+    # Its readings in a row that ended failed (fix round, 1 Dec 2026): the archive couldn't be searched, or it no longer
+    # fits module 1. Backfill leaves its kind alone twice as long after each (backfill_rests). A reading that ends any
+    # other way sets it back to 0.
+    failed_reads: int = 0
 
     @classmethod
     def waiting_for(cls, query: ParsedQuery, had: int, refresh: bool = False, backfill: bool = False) -> "Entry":
@@ -274,10 +278,24 @@ class Entry:
 
     def finish(self, now: datetime, found: int, failed: bool = False, note: str | None = None) -> None:
         """Done: read again after ON_DEMAND_READ_AGAIN_DAYS if its library is still thin then, or after
-        ON_DEMAND_RETRY_DAYS when its reading failed."""
+        ON_DEMAND_RETRY_DAYS when its reading failed (backfill waits longer after failed readings in a row:
+        backfill_rests)."""
         wait = timedelta(days=ON_DEMAND_RETRY_DAYS if failed else ON_DEMAND_READ_AGAIN_DAYS)
         self.status, self.done_at, self.found = "done", now.isoformat(), found
         self.read_again_after, self.note, self.before = (now + wait).isoformat(), note, None
+        self.failed_reads = self.failed_reads + 1 if failed else 0
+
+    def backfill_rests(self, now: datetime) -> bool:
+        """Whether backfill leaves its kind alone after its readings failed in a row (fix round, 1 Dec 2026: a visitor's
+        kind whose archive couldn't be searched came back each day, first in backfill's order, for two paid runs that
+        found nothing): ON_DEMAND_RETRY_DAYS after the first, twice as long after each one more, at most
+        ON_DEMAND_READ_AGAIN_DAYS (1, 2, 4, 8, 16, then 30 days). A visitor asking again is queued after
+        ON_DEMAND_RETRY_DAYS all the same."""
+        done = _time(self.done_at)
+        if self.status != "done" or self.failed_reads < 1 or done is None:
+            return False
+        days = min(ON_DEMAND_READ_AGAIN_DAYS, ON_DEMAND_RETRY_DAYS * 2 ** min(self.failed_reads - 1, 10))
+        return now < done + timedelta(days=days)
 
     def due_again(self, now: datetime) -> bool:
         """Whether a done entry may be queued again (its library still thin)."""
@@ -802,10 +820,12 @@ def visitors_thin_kinds(queue: Queue) -> list[Entry]:
 
 def type_taken(queue: Queue, entry: Entry, now: datetime) -> bool:
     """Whether another entry for the same product type (whatever its need words; the same request read before
-    included) waits, or was read in the last ON_DEMAND_READ_AGAIN_DAYS: backfill leaves that type alone."""
+    included) waits, or was read in the last ON_DEMAND_READ_AGAIN_DAYS, or its readings failed lately
+    (Entry.backfill_rests): backfill leaves that type alone."""
     return any(other is not entry and other.category == entry.category
                and other.product_type == entry.product_type
-               and (other.status == "waiting" or not other.due_again(now)) for other in queue.entries)
+               and (other.status == "waiting" or not other.due_again(now) or other.backfill_rests(now))
+               for other in queue.entries)
 
 
 def backfill_in_progress(queue: Queue, now: datetime) -> bool:
