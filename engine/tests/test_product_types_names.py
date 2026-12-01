@@ -169,6 +169,10 @@ def test_a_name_people_use_finds_its_kind(text, kind):
     # a dated console's name comes mostly with its games and controllers ("ps4 games" is a game, as "ps3" and "wii"
     # were)
     ("gaming console", "ps4"),
+    # a kids' bike is any child's bicycle, so a child's age says which (the third re-review of 1 Dec 2026, item 14)
+    ("balance bike", "kids bike"), ("balance bike", "kids bikes"), ("balance bike", "children's bike"),
+    ("balance bike", "childrens bike"), ("balance bike", "kids bicycle"), ("balance bike", "childrens bicycle"),
+    ("balance bike", "child bike"), ("balance bike", "kids cycle"), ("balance bike", "junior bike"),
 ])
 def test_a_name_for_another_product_was_left_out(kind, name):
     assert name not in _names(_kind(kind))

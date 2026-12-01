@@ -2239,9 +2239,9 @@ _REVERSED = re.compile(r"\b([a-z][a-z'-]*?)(s?)\s+(?:for|to\s+(?:practi[sc]e|pla
 
 # Owners (30 Nov 2026, the 80/20 round, PLAN.md WS-1): in "X for my Y", an animal or a young child is who X is for, and
 # X is named with its owner's word as a shop names it: "a bed for my old labrador" is a dog bed, "a feeder for my kitten"
-# a cat feeder, "a carrier for my rabbit" a pet carrier, "a bike for my 5 year old" a kids bike. {an owner's word: the
-# words its products are named with, most specific first}. A small animal's products are a pet's, never one made for
-# dogs or cats ("a bed for my rabbit" isn't the dog bed's "pet bed"). Chosen by Claude, reported to Noemi.
+# a cat feeder, "a carrier for my rabbit" a pet carrier, "a bike for my 3 year old" a balance bike. {an owner's word:
+# the words its products are named with, most specific first}. A small animal's products are a pet's, never one made
+# for dogs or cats ("a bed for my rabbit" isn't the dog bed's "pet bed"). Chosen by Claude, reported to Noemi.
 _DOGS = ("labrador", "labradors", "retriever", "retrievers", "spaniel", "spaniels", "springer", "cockapoo", "cavapoo",
          "labradoodle", "goldendoodle", "doodle", "poodle", "beagle", "dachshund", "pug", "bulldog", "frenchie",
          "terrier", "staffie", "staffy", "westie", "schnauzer", "collie", "sheepdog", "husky", "malamute", "alsatian",

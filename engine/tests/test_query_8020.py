@@ -502,7 +502,7 @@ def test_a_coat_for_walking_the_dog_is_the_walkers(text, product_type):
     # and as before
     ("a bike for my 5 year old", "bicycle"), ("a bike for my 5yo", "bicycle"),
     ("a bike for my toddler", "balance bike"),
-    ("a sleeping bag for my kids", "sleeping bag"), ("a kids bike", "balance bike"),
+    ("a sleeping bag for my kids", "sleeping bag"), ("a kids bike", "bicycle"),
     ("car seat for my 18mo", "car seat"), ("a bike for my 5 year old daughter", "bicycle"),
 ])
 def test_an_owners_age_is_read_whoever_it_belongs_to(text, product_type):
@@ -1796,6 +1796,18 @@ def test_an_owners_phrase_ends_at_fillers_and_pronouns_or_at_its_last_owner(text
                                   "a jumper for my labrador mad husband"])
 def test_an_animal_that_only_says_what_a_product_suits_is_still_no_owner(text):
     assert routed(text)[2] not in ("dog coat", "pet camera", "night light")
+
+
+# A kids' bike is any child's bicycle: a child's age says whether it is a balance bike (the third re-review of 1 Dec
+# 2026, item 14: "kids bike for my 8 year old" had been a balance bike on every version)
+@pytest.mark.parametrize("text, product_type", [
+    ("kids bike for my 8 year old", "bicycle"), ("kids bike", "bicycle"), ("children's bike", "bicycle"),
+    ("a junior bike", "bicycle"), ("kids bike for my 3 year old", "balance bike"), ("toddler bike", "balance bike"),
+    ("balance bike", "balance bike"), ("first bike for my toddler", "balance bike"),
+    ("a bike for my 8 year old", "bicycle"),
+])
+def test_a_kids_bike_is_a_bicycle_unless_an_age_says_a_balance_bike(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
 
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
