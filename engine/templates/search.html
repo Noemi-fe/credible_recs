@@ -1767,33 +1767,31 @@ details[open] > summary .icon { transform: rotate(180deg); }
 
   /** What to show for one request: the answer drawn, or an error in the page's own words; null when a newer search
       cancelled it (`signal`). */
-  async function fetchAnswer(request, signal, since) {
-    let response;
-    try {
-      const region = regionBox.value;
-      response = await fetch("/api/answer", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ request, region }),
-        signal,
-      });
-    } catch (error) {
-      if (signal.aborted) return null;  // a newer search cancelled this one: nothing to show
-      return [errorNotice("offline", request)];  // no reply at all: the server isn't running
-    }
-    const data = await response.json().catch(() => ({}));
-    // F1 (1 Dec 2026): still being checked, Hosting's or Cloud Run's own error (too busy), or busy after: asked again
-    if (data.code === "checking" || !data.code && response.status >= 429 || since && data.code === "busy") {
+  async function fetchAnswer(request, signal) {
+    let response, data, since = 0;
+    for (;;) {  // F1 (1 Dec 2026): asked again while the answer is still being checked
+      try {
+        const region = regionBox.value;
+        response = await fetch("/api/answer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ request, region }),
+          signal,
+        });
+      } catch (error) {
+        if (signal.aborted) return null;  // a newer search cancelled this one: nothing to show
+        return [errorNotice("offline", request)];  // no reply at all: the server isn't running
+      }
+      data = await response.json().catch(() => ({}));
+      // still being checked, Hosting's or Cloud Run's own error (too busy), or busy after one of those
+      if (!(data.code === "checking" || !data.code && response.status >= 429 || since && data.code === "busy")) break;
       since = since || Date.now();
       const wait = 1000 * (Number(response.headers.get("Retry-After")) || 5);
-      if (Date.now() - since + wait < CHECK_FOR_MS) {
-        if (signal.aborted) return null;
-        clearTimeout(slowTimer);
-        status.textContent = LABELS.checking;
-        await new Promise((done) => setTimeout(done, wait));
-        return fetchAnswer(request, signal, since);  // a newer search by then: its fetch is cancelled, null
-      }
-      data.code = data.code && "busy";
+      if (Date.now() - since + wait >= CHECK_FOR_MS) { data.code = data.code && "busy"; break; }
+      if (signal.aborted) return null;
+      clearTimeout(slowTimer);
+      status.textContent = LABELS.checking;
+      await new Promise((done) => setTimeout(done, wait));  // a newer search by then: its fetch is cancelled, null
     }
     drawStarted = performance.now();
     if (!response.ok || !data.query) return [errorNotice(data.code, request)];
