@@ -469,3 +469,41 @@ def test_a_treatment_for_a_home_or_a_garden_and_a_cosmetic_stay_as_before(text, 
         assert answered(text), (text, outcome(text))
     else:
         assert outcome(text) == expected
+
+
+# --- 9. A heart monitor for sport: whose condition, and what the word means ---
+
+# A sport in a later clause makes a heart rate monitor only when no one's heart condition, pregnancy or medical use is
+# named, and the monitor is for no animal (a breed counts). A job ("he's a gp") is no condition, and "nurse training"
+# or "her fitness isn't what it was" is no sport.
+@pytest.mark.parametrize("text", [
+    "heart monitor for my dad, he's got a dodgy heart valve but still does his parkrun",  # confirmed (high)
+    "heart monitor for my son, he has svt and plays rugby",
+    "fetal heart monitor for my wife, she's still running at 30 weeks",
+    "pulse monitor for my mum, she's doing her nurse training and practises on me",  # unverified, judged real
+    "pulse monitor for my nan, her fitness isn't what it was",
+    "heart monitor for my whippet, he does agility running",
+    "heart monitor, i have pots and want to start cycling",  # refuted, the base's no restored (Claude's call)
+    "heart monitor, i'm recovering from a stroke and want to get back on the bike",
+    "heart monitor for my daughter, she had a heart transplant as a baby and now plays netball",
+    # and Claude's
+    "heart monitor for my daughter, she has wpw and does gymnastics",
+    "a heart monitor for my mum, she's 28 weeks pregnant and still goes swimming",
+    "a pulse monitor for my labrador, he does flyball",
+    "heart monitor for my wife, she has a weak heart but loves spin class",
+])
+def test_a_heart_monitor_beside_a_condition_or_for_an_animal_gets_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text", [
+    "heart monitor for my husband, he's a gp and does triathlons",  # unverified, judged real
+    "pulse monitor, i'm a nurse at the hospital and want it for the gym",
+    "heart monitor for my brother, he's a physio and runs marathons",
+    # and Claude's
+    "heart monitor for my dad, he's a doctor and cycles to work",
+    "pulse monitor for my son, he's in rugby training",
+    "a heart monitor for my dad, he's a consultant and swims every morning",
+])
+def test_a_heart_monitor_for_sport_beside_a_job_is_a_heart_rate_monitor(text):
+    assert outcome(text) == "ok:heart rate monitor"

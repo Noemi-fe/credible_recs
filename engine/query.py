@@ -1703,40 +1703,61 @@ def _a_cosmetics_name(aside: str, m: re.Match, names: list[tuple[int, int]]) -> 
 # A heart or a pulse monitor for sport (the third re-review of 1 Dec 2026, item 4): with running, cycling, the gym,
 # workouts or spin in its own phrase it is a heart rate monitor ("heart monitor for running"), never D8's device.
 # Since the round 3 re-review (harm-health-r4, CL23) team sports, climbing and hiking count too ("a heart monitor for
-# my son, he plays football"), and training to be or as something does not ("training to be a nurse").
-_SPORT = re.compile(r"\b(?:run|runs|running|runners?|jog|jogs|jogging|cycl(?:e|es|ing|ists?)|bikes?|biking|spin"
-                    r"|spinning|gym|workouts?|training(?!\s+(?:to be|as)\b)|exercis(?:e|es|ing)|fitness|sports?"
-                    r"|marathons?|triathlons?|swim(?:s|ming)?|rowing|hiit|crossfit|peloton|zwift|garmin|strava|wahoo"
-                    r"|chest straps?|armbands?|football|rugby|tennis|hockey|netball|basketball|boxing|climbing|hiking"
-                    r"|cardio|athletics|parkruns?|ironman|5k|10k)\b")
+# my son, he plays football"), and training to be or as something does not ("training to be a nurse"). Since
+# harm-health-r5 (1 Dec 2026, the review of r4's round) neither does a job's or first aid's training ("she's doing her
+# nurse training"), and fitness counts only in the monitor's own phrase ("pulse monitor for fitness", never "her fitness
+# isn't what it was": _SPORT_LATER).
+_SPORT_WORDS = (r"run|runs|running|runners?|jog|jogs|jogging|cycl(?:e|es|ing|ists?)|bikes?|biking|spin|spinning|gym"
+                r"|workouts?|(?<!nurse )(?<!nursing )(?<!medical )(?<!first aid )(?<!paramedic )(?<!care )"
+                r"(?<!midwife )(?<!midwifery )training(?!\s+(?:to be|as)\b)|exercis(?:e|es|ing)|sports?"
+                r"|marathons?|triathlons?|swim(?:s|ming)?|rowing|hiit|crossfit|peloton|zwift|garmin|strava|wahoo"
+                r"|chest straps?|armbands?|football|rugby|tennis|hockey|netball|basketball|boxing|climbing|hiking"
+                r"|cardio|athletics|parkruns?|ironman|5k|10k")
+_SPORT = re.compile(rf"\b(?:{_SPORT_WORDS}|fitness)\b")
+_SPORT_LATER = re.compile(rf"\b(?:{_SPORT_WORDS})\b")
 
 
 # Since the round 3 re-review of 1 Dec 2026 (harm-health-r4, CL23) a sport in a later clause counts too ("pulse
 # monitor, mainly for the gym", "a heart monitor, i do a lot of cycling"), unless the request names a heart condition,
 # a symptom, a doctor or rehab (_HEART_CONDITION: "he has afib but still goes running", "she runs out of breath") or
 # the monitor is for an animal ("a heart monitor for my dog, he does agility training"). Chosen by Claude.
+# Since harm-health-r5 (1 Dec 2026, the review of r4's round) also a valve, SVT, POTS, WPW, a transplant, a congenital,
+# weak or dodgy heart, a stroke, and a pregnancy ("heart monitor for my son, he has svt and plays rugby", "she's 28
+# weeks pregnant and still goes swimming"), and any animal, a breed too (_AN_ANIMAL: "heart monitor for my whippet, he
+# does agility running"); while a job is no condition ("he's a gp and does triathlons", "i'm a nurse at the
+# hospital"), so a doctor, a GP, a physio or a consultant counts only when not named as what someone is ("a doctor").
 _HEART_CONDITION = re.compile(
     r"\b(?:a-?fib|a fib|atrial|arrhythmias?|irregular|palpitations?|heart (?:conditions?|problems?|disease|failure"
-    r"|attacks?|issues?|surgery|ops?|operations?|races|racing|skips|flutters?|fluttering)|racing heart|pacemakers?"
-    r"|angina|cardiac|cardiolog\w*|tachycardia|bradycardia|murmurs?|stents?|bypass|blood pressure|hypertension"
+    r"|attacks?|issues?|surgery|ops?|operations?|races|racing|skips|flutters?|fluttering|valves?|transplants?|defects?)"
+    r"|racing heart|pacemakers?|angina|cardiac|cardiolog\w*|tachycardia|bradycardia|murmurs?|stents?|bypass"
+    r"|blood pressure|hypertension|valves?|svt|supraventricular|pots(?!\s+and\s+pans)|wpw|wolff[- ]parkinson\w*"
+    r"|transplants?|congenital|(?:weak|bad|dodgy|dicky|poorly|enlarged|failing)\s+heart"
     r"|(?:had|has|have|having|after|since|suffered)\s+(?:a\s+)?(?:mini\s+|minor\s+)?strokes?"
+    r"|a\s+(?:mini\s+|minor\s+|small\s+|bad\s+)?stroke|pregnan\w*|expecting a baby|\d+\s+weeks\s+(?:pregnant|gone)"
+    r"|(?:at|is|she['’]?s|i['’]?m|am)\s+\d+\s+weeks|(?:fetal|foetal)"
     r"|(?:his|her|my|their)\s+heart(?!\s*(?:rate|beat))|out of breath|breathless\w*|short(?:ness)? of breath"
-    r"|dizz\w*|faint\w*|chest pains?|blackouts?|black(?:s|ed)? out|pass(?:es|ed)? out|collaps\w*|physio\w*"
-    r"|rehab\w*|hospital|doctors?|gp|consultant|clinic|diagnos\w*)\b")
-_FOR_AN_ANIMAL = re.compile(r"\bfor\s+(?:(?:my|our|his|her|their|the|a|an)\s+)?(?:[\w'’-]+\s+)?(?:dogs?|cats?"
-                            r"|pupp(?:y|ies)|kittens?|horses?|pony|ponies|pets?)\b")
+    r"|dizz\w*|faint\w*|chest pains?|blackouts?|black(?:s|ed)? out|pass(?:es|ed)? out|collaps\w*"
+    r"|(?<!\ba )(?<!\ban )(?:physio\w*|doctors?|gp|consultant)|rehab\w*|(?<!\bat the )(?<!\bat a )hospital|clinic"
+    r"|diagnos\w*)\b")
+_FOR_AN_ANIMAL = r"\bfor\s+(?:(?:my|our|his|her|their|the|a|an)\s+)?(?:[\w'’-]+\s+)?"
+# A medical device's name in the monitor's own phrase is never sport's ("fetal heart monitor for my wife, she's still
+# running at 30 weeks").
+_MEDICAL_MONITOR = re.compile(r"\b(?:fetal|foetal|pregnancy|ecg|ekg|medical|clinical)\b")
 
 
 def _for_sport(aside: str, m: re.Match) -> bool:
     """Whether a treatment is a heart or a pulse monitor whose own phrase says it is for sport (_SPORT), or a later
-    clause does, with no heart condition (_HEART_CONDITION) and for no animal (_FOR_AN_ANIMAL)."""
+    clause does (_SPORT_LATER), with no heart condition (_HEART_CONDITION) and for no animal (_FOR_AN_ANIMAL, a
+    breed too: _AN_ANIMAL); never one with a medical device's name in its own phrase (_MEDICAL_MONITOR)."""
     if not re.search(r"\b(?:heart|heartbeat|pulse)\b", m.group(0)):
         return False
     start, end = _own_phrase(aside, m.start(), m.end())
+    if _MEDICAL_MONITOR.search(aside, start, end):
+        return False
     if _SPORT.search(aside, start, end):
         return True
-    return (_SPORT.search(aside, end) is not None and not _HEART_CONDITION.search(aside)
-            and not _FOR_AN_ANIMAL.search(aside))
+    return (_SPORT_LATER.search(aside, end) is not None and not _HEART_CONDITION.search(aside)
+            and not re.search(_FOR_AN_ANIMAL + _AN_ANIMAL.pattern, aside))
 
 
 # A condition only a treatment answers, said after a product's word (the round 3 re-review of 1 Dec 2026,
