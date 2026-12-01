@@ -553,8 +553,9 @@ below), so the month's 92,000 seconds were chosen to keep 10% of each part in ha
   whole run still fits), paced evenly (never more than its share of the days gone), only while the day's Gemini calls
   leave room for 10 visitors' requests of up to 30 calls (20 of about 15 until 1 Dec 2026), never while the bundle
   holds 340 threads or more not baked in (the bundle's limit less every waiting visitor's read; 150 until 1 Dec 2026),
-  never a type a visitor waits for or had read in the last 30 days, from Arctic Shift only, and only after the guard's
-  yes. A backfill read takes up to 8 threads within 30 calls, as a visitor's does. The guard is asked about the read
+  never a type a visitor waits for or had read in the last 30 days (7 after a reading that added threads, for a
+  visitors' kind still thin, above), from Arctic Shift only, and only after the guard's yes. A backfill read takes up
+  to 8 threads within 30 calls, as a visitor's does. The guard is asked about the read
   together with what is left of visitors' reservation this month (their first 15,000 seconds never ask it, and past
   them their reads would find the room gone): backfill only reads in a month with room for both. Its threads go
   through every usual check (each quote word for word, and live on Reddit before it is shown), and the job's report
