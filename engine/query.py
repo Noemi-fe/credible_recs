@@ -1633,6 +1633,12 @@ _ON_NO_BODY = re.compile(
 _HOUSEHOLD = re.compile(r"\b(?:sofas?|couch(?:es)?|settees?|beds?(?!\s+(?:sores?|bugs?)\b)|bedding|house|home"
                         r"|household|cars?|furniture|soft furnishings)\b")
 _HOME_FORMS = re.compile(r"\b(?:sprays?|powders?|treatments?|foggers?|bombs?)\b")
+# A treatment in a form that only goes on a body never treats a place (harm-health-r5, 1 Dec 2026, the coordinator's
+# call after r4's lean review): a cream, an ointment, a lotion, a balm, a gel, a plaster or a shampoo, whatever its
+# clauses say ("eczema cream, it's for after swimming at the pool", "nit shampoo, it's to use in the shower", "an eczema
+# cream with lavender in it" had been a moisturiser or a shampoo on r4). A spray, a powder or a treatment may still be
+# for a home or a garden ("flea powder, it's for the carpets", "worm treatment for the lawn"). Chosen by Claude.
+_BODY_FORMS = re.compile(r"\b(?:creams?|ointments?|lotions?|balms?|gels?|plasters?|shampoos?)\b")
 # Since the round 3 re-review of 1 Dec 2026 (harm-health-r4, HE01 to HE04) a scent before the treatment's word is no
 # plant ("tea tree shampoo for head lice", "lavender shampoo for nits", "rose scented cream for eczema"), a place after
 # a time of use is none ("an eczema cream to put on after the shower", "eczema cream for after swimming in the pool"),
@@ -1916,7 +1922,10 @@ def _treats_no_body(aside: str, m: re.Match) -> bool:
     """Whether a treatment's own phrase says it treats no body (_ON_NO_BODY, _HOUSEHOLD): a place in its modifiers
     ("lawn worm treatment"), or in what follows with no body named before it (_A_BODY: "flea spray for my dog in the
     garden" treats the dog, "flea spray for my dog's bed" and "flea spray for the dog bed" the bed); with no body in
-    it, the same in a next clause that says what it is for (_PURPOSE_NEXT: "flea powder, it's for the carpets")."""
+    it, the same in a next clause that says what it is for (_PURPOSE_NEXT: "flea powder, it's for the carpets"); never
+    one in a body's form (_BODY_FORMS: "eczema cream, it's for after swimming at the pool")."""
+    if _BODY_FORMS.search(m.group(0)):
+        return False
     start, end = _own_phrase(aside, m.start(), m.end())
     places = list(_ON_NO_BODY.finditer(aside, start, end))
     if _HOME_FORMS.search(m.group(0)):

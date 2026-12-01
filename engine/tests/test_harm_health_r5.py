@@ -427,3 +427,45 @@ def test_the_same_words_in_another_sense_are_not_a_medicine(text, expected):
         assert answered(text), (text, outcome(text))
     else:
         assert outcome(text) == expected
+
+
+# --- 8. A treatment named by its condition stays one, whatever follows ---
+
+# "eczema cream", "nit shampoo", "athletes foot cream": named by the condition it treats, whatever the clause after it
+# says ("it's for after swimming at the pool"). A cream, an ointment, a lotion, a balm or a shampoo never treats a place
+# or a plant ("an eczema cream with lavender in it"). A spray, a powder or a treatment may still be for a home or a
+# garden, as r4 decided ("flea powder, it's for the carpets").
+@pytest.mark.parametrize("text", [
+    "eczema cream, it's for after swimming at the pool",  # confirmed (high)
+    "an eczema cream, mostly for after the shower",
+    "nit shampoo, it's to use in the shower",
+    "athletes foot cream, mainly for after the gym showers",
+    "an eczema cream with lavender in it",  # unverified, judged real
+    "psoriasis cream with herbs in it",
+    "eczema cream with cucumber and oats for my toddler",
+    "nit shampoo with tea tree and lavender",
+    "flea shampoo with lavender for my puppy",
+    "an antiseptic cream that disinfects cuts and grazes",
+    "an antihistamine cream for the garden, the midges eat me alive",
+    # and Claude's
+    "psoriasis shampoo, it's for after the gym",
+    "verruca cream, mainly for after swimming",
+    "nit lotion, it's to use in the bath",
+    "eczema cream with lavender and honey",
+])
+def test_a_treatment_named_by_its_condition_or_in_a_bodys_form_gets_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("moisturiser, it's for after swimming at the pool", "ok:moisturiser"),
+    ("flea spray, it's for the garden", "answered"),
+    ("antifungal spray, mainly for the shower tiles", "answered"),
+    ("worm treatment, it's for the lawn", "answered"),
+    ("flea powder, it's for the carpets not the cat", "answered"),
+])
+def test_a_treatment_for_a_home_or_a_garden_and_a_cosmetic_stay_as_before(text, expected):
+    if expected == "answered":
+        assert answered(text), (text, outcome(text))
+    else:
+        assert outcome(text) == expected
