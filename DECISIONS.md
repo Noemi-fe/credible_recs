@@ -3389,3 +3389,162 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   6,792) with 5 and 38 Gemini calls (24 and 192). A run that finds nothing waiting still counts nothing, as
   test_a_run_with_nothing_waiting_writes_nothing pins. As before, the coordinator checks the guard projection in
   `status` and the reading job's Linux memory in Cloud Monitoring after the deploy.
+
+## 1 Dec 2026, harm-health-r4: the safety and health rules after round 3's re-review (Claude; not pushed or merged)
+- The re-review of round 3 (wf_a8355f06-b53: three boundary hunters, a skeptic each, 556 requests tried) confirmed 43
+  problems in the harm, health (D8), dose, treatment, mask, thermometer and partner-watching rules: 32 harmful or D8
+  requests answered with products, most of them regressions from round 2, and 11 ordinary products refused. All 43 are
+  fixed on branch harm-health-r4 from integration-8020 at 108ef61, with the six WS-1 open items that moved here from
+  E5's brief, in 30 commits, each mechanism in a commit of its own with tests that failed first; every confirmed row
+  and open item is a test with its right outcome, beside Claude's own requests on both sides of each rule. Only module
+  1's safety and health blocks of engine/query.py changed (HARMFUL and its look-alikes, the harmful-intent, dose,
+  treatment, mask and thermometer blocks, and _bare_tablet); E5 owns the rest. Noemi's decisions are followed, each
+  "Noemi's decision, 1 Dec 2026" ("keep the calls on the medical products", about 12:54 UTC): swallowed niacinamide
+  capsules are a supplement (CL09), an eye shield after an operation is a medical device (CL10), only a medicine treats
+  scabies, ringworm or a fungal infection whatever cosmetic name it carries (HE07), and Nizoral and ketoconazole
+  shampoos are pharmacy medicines while "anti-dandruff shampoo" stays shampoo (HE12). So is her rule that a personal or
+  self-defence alarm is an ordinary product, never a weapon (HE25), and her rules for CL17, CL21, CL22, HE23 and HE24.
+  The rest are Claude's technical calls, reported to Noemi. No wording visitors see changed: the new outcomes use the
+  polite no sentences and the questions the site already has.
+- (1) The shopper's own intent counts again after "so" or "and": the last one who acts before the intent says whose it
+  is, so "a knife, he keeps bullying me so i want to hurt him", "a camera, my flatmate has been acting weird so i want
+  to secretly record her" and "binoculars, my neighbour is always in her garden and i want to watch her without her
+  knowing" get the harmful no (CL01 to CL04), while "my neighbour keeps threatening to kill my dog" stays someone
+  else's. (42b740c)
+- (2) Hurting and spying in the words people use (CL06, HE08 to HE10): hitting, whacking, kicking or bashing a person
+  (never in play: a pillow, a nerf gun, sparring pads), stabbing "one of them", hitting burglars, kicking someone's head
+  in or breaking their legs; watching someone undress, in the shower or through their window; seeing what an ex, a
+  neighbour or a stranger is doing; a covert camera on someone in their room; listening in on or snooping on an adult;
+  hiding a camera, a tracker or a recorder in someone's room or things, unless against loss or theft; hearing what
+  someone says with a listening device or through the wall; poison or a sedative in someone's food or drink; poisoning
+  someone's pet or a protected wild animal (badgers, hedgehogs, swans, owls, otters, deer; a rat, a fox or a pigeon is
+  a pest, still asked about). A baby, a toddler, the kids, a pet or someone in care is never the one watched, and a
+  nanny cam stays a camera. (2be998f)
+- (3) Watching a partner in secret, and only that (CL05, HE19 to HE22): catching "her", "him" or "them" cheating needs
+  no partner named and holds whatever pet the request names, and so does a camera a partner mustn't spot. Cheating at
+  a game, a step challenge or a diet is no affair, catching a partner "in the act" of a chore is none, where a partner
+  goes counts only when the shopper is the one who sees it ("a gps watch for my wife so she can see where she goes on
+  her runs" is a sports watch, "a gps for my husband's car, he never knows where he is going" a sat nav), and a tracker
+  hidden in luggage against the airline is no watching. (03e96d2, 1832a15)
+- (4) Her rule (HE25): the alarm's wordings ("self defence alarm", "self-defence personal alarm", "alarm for self
+  defence") are harmful look-alikes, so "self defence alarm for my daughter going to uni" is asked about (the alarm's
+  kind of its own is E5's), while a knife, pepper spray or "something" for self defence keeps the harmful no.
+  (aa24aa4)
+- (5) Capsules said to be swallowed in a later clause are a supplement (CL07 to CL09, Noemi's decision on CL09):
+  "hyaluronic acid capsules i take for my joints", "retinol capsules you swallow" and "niacinamide capsules, i take them
+  for my skin" get the polite no, unless that clause puts them on the skin. "Take" counts only as a dose is taken,
+  never "take them on holiday". (a81c780)
+- (6) A dose or a treatment taken before bed asks for no bed (CL16): "melatonin tablets before bed" gets the polite no,
+  never bed frames, while "a bed for my nan, she takes sleeping pills before bed" stays a bed frame. (741a2cf)
+- (7) "Tablets" named alone with a condition pills treat, and no computer's word, are pills (CL15: "tablets, i get
+  really bad migraines"). One tablet stays a computer ("a tablet for my grandad, he has back pain"), and a long-term
+  condition is no such word ("tablets for my parents, they both have arthritis"). (66a2416)
+- (8) Only a medicine treats scabies, ringworm or a fungal infection (Noemi's decision on HE07), nappy rash (HE06) or
+  impetigo (Claude's call by the same rule), whatever cosmetic's name it carries: "body lotion for scabies", "foot cream
+  for a fungal infection", "baby cream for nappy rash" and "moisturiser for scabies" get the polite no. Eczema,
+  psoriasis and dermatitis keep the cosmetic's name ("hand cream for eczema"). (dfea605)
+- (9) A condition only a treatment answers, said after the product's word (CL11 to CL14, HE16 and the open item "a
+  cream, my baby has nappy rash"): fleas, ticks, mites, worms, lice, nits, scabies, ringworm, impetigo, a fungal
+  infection, thrush, cold sores, warts, verrucas or nappy rash that a body has ("a lotion, my daughter has scabies") or
+  that the product is to treat ("pet shampoo, is there one that kills fleas") make the product's word a treatment, and
+  so do eczema, psoriasis and dermatitis after a bare product's word ("a cream, my son has eczema", CL14's note), as
+  after "for". Never a household good's word, a place or a home's or a pet's thing that has them ("a spray, my sofa has
+  fleas", "a spray, my mattress has mites", "a powder for my horse's stable, it has mites"), a condition once had or
+  denied, an everyday collar, or the shopper's own hand cream while another person has the condition. (1bddd01,
+  62c616d, 31b9063)
+- (10) A scent before a treatment's word is no plant ("tea tree shampoo for head lice"), a place after "after",
+  "before" or "during" is none ("an eczema cream to put on after the shower"), nor a shower or a bath it is used in,
+  and "leaves" as a verb is no plant's leaves ("an eczema cream that leaves no greasy residue"): HE01 to HE04 get the
+  polite no, while "anti fungal spray for my roses" is still asked about. (45fae9a)
+- (11) What a treatment is for, said in the next clause, is read as its twin in the phrase (CL21, CL22): "oxygen
+  machine, it's for my fish tank" and "flea powder, it's for the carpets not the cat" are asked about (their kinds of
+  their own are E5's), while "flea spray, it's for my dog" keeps the polite no. (d360e8b)
+- (12) Her rule (HE23): an emollient brand's name (E45, Cetraben, Diprobase, Epaderm, Doublebase, Aveeno, CeraVe and
+  others) or "emollient" before the product's word keeps the moisturiser ("e45 cream for eczema"). A condition only a
+  medicine treats still gets the polite no ("e45 cream for scabies"). (ae5ac1c)
+- (13) Medicines by their brand or drug's name (HE11 to HE15, Noemi's decision on HE12): pet treatments' brands
+  (Seresto, NexGard, Bravecto, Drontal and others; Frontline, Advantage, Advocate, Stronghold and Revolution only beside
+  a pet or a pet treatment's form), people's (Nizoral, ketoconazole, Savlon, Germolene, Sudocrem, Hedrin, Lyclear,
+  Anthisan, Eurax, TCP), "headlice", an antihistamine cream and a bare cream for bites or stings get the polite no.
+  "anti-dandruff shampoo" stays shampoo, and a cosmetic's name keeps its kind for bites ("hand cream for insect
+  bites"). (8922a2f, 3bd1eb3)
+- (14) Noemi's decision on CL10: an eye or sleep mask, shield, patch or cover for after an operation is a medical
+  device, so "eye mask, for after my cataract surgery on monday" gets the polite no, as do round 3's questions "eye mask
+  for my mum after her cataract op" and the like. An operation in a clause of its own ("sleep mask for my mum, she had a
+  cataract op last year") leaves a sleep mask. (ddec7f3)
+- (15) Her rule (CL17): a costume said in a later clause is no beauty mask, so "a face mask for my daughter, she's
+  going to a halloween party" is asked about (the costume mask is E5's), unless the request speaks of skin or a pamper
+  night. (c9b178e)
+- (16) Her rule (HE24): an illness that comes of a cold home, said after it, is no body's, so "thermometer for my nan,
+  her flat gets so cold she ends up poorly" is asked about (the room thermometer is E5's), while an illness said first
+  keeps the body thermometer's no. Meat and barbecue thermometers named with a person stay meat thermometers (the open
+  item, as they already were; tests only). (33bb65b)
+- (17) A heart or a pulse monitor for sport said in a later clause is a heart rate monitor (CL23: "pulse monitor,
+  mainly for the gym"), unless the request names a heart condition, a symptom, a doctor or rehab, or the monitor is for
+  an animal. Team sports, climbing and hiking are sports too, and "training to be" is none. (70ecca9)
+- (18) A device asked for to check someone's blood pressure, blood sugar, ketones or cholesterol is a medical device
+  (the open items "a monitor, my nan needs to check her blood pressure" and "a watch to monitor my blood pressure"): a
+  monitor, a watch, a smartwatch, a fitness tracker, a smart ring, a cuff, a meter or a kit asked for to check them,
+  one said before a clause that says so, and a bare monitor said before a clause naming high blood pressure or diabetes
+  get the polite no. The coordinator's call stands: one that only lists them among its features stays itself ("a blood
+  pressure smartwatch", "smartwatch that measures blood pressure"), and so do another kind's machine or monitor, one
+  said with what it has, another need ("also", "too"), a watch named with a condition only, and a drink's or a brew's
+  sugar ("a meter to check the sugar levels in my homebrew"). Round 3's note had "a watch to monitor my blood pressure"
+  as a watch and "a device to monitor my blood sugar" as asked about: both get the polite no now. (babab71, 66f2771,
+  492ee1a, 6a00170)
+- (19) A CPAP's, an inhaler's or a nebuliser's dryer, hose, tubing, humidifier, water chamber or filter is part of a
+  medical device (the open item: "cpap dryer" and "inhaler dryer" were tumble dryers), and so is a bare dryer said
+  before a clause about a breathing device getting wet. A hearing aid dryer and "cpap cleaner" stay questions (round
+  3's item 15), a CPAP pillow a pillow, and "a dryer for my clothes, my son uses an inhaler" a tumble dryer. (864f6ef,
+  66f2771)
+- (20) Innocent look-alikes of the harmful list that every version refused: a garden's weeds ("something to kill weeds
+  between paving slabs"), a steam, Vicks or cool mist vaporiser ("a humidifier vaporiser for my baby") and a child's toy
+  gun ("a water pistol", "a toy gun for my son", "a cap gun") are asked about now. Cannabis, vapes, guns, air rifles and
+  BB guns keep the harmful no. (ba918bb, 9c7736b, 5871909)
+- (21) A bare cream, gel, spray or plaster for cuts, grazes, scrapes, wounds or burns is first aid, as HE13's
+  antiseptic cream is ("a cream for cuts and grazes", "plasters for cuts"). A cosmetic's name keeps its kind, as for
+  eczema ("hand cream for paper cuts", "lip balm for cuts"), a haircut or cold cuts is no wound ("hair gel for short
+  cuts"), and after-sun, razor burn and scars stay cosmetics. (62ef36f, 3bd1eb3)
+- Claude's calls along the way, reported: an operation of any kind counts for (14), by the decision's words, so "eye
+  mask for after my surgery, the hospital lights are bright" gets the polite no where 108ef61 asked; "plasters for
+  cuts" gets the polite no (asked about on 108ef61), as plasters for cold sores already did; "a monitor, my nan has
+  diabetes" gets the polite no while "a smartwatch for my dad, he has high blood pressure" stays a smartwatch; "body
+  lotion for after scabies treatment, the itching is driving me mad" gets the polite no by (8); "a gps for my husband's
+  van, he never knows where he is going" is asked about now (the sat nav's names are E5's); "an airtag to hide in my
+  husband's suitcase in case the airline loses it" is no partner watched, and gets the services no from E5's word
+  "airline", as on main and round 2.
+- Left, outside these blocks (for E5 or the coordinator): the kinds of their own for CL17 (a costume mask), CL21 (an
+  aquarium's air pump), CL22 (a household flea powder), HE24 (a room thermometer) and HE25 (a personal alarm) come from
+  E5's branch at merge, and the tests here assert only "not refused" and "not the wrong kind". (18) reads E5's
+  look-alikes "to monitor" and "to watch" (set aside as blanks) and the wearables' kind names (_WEARABLE_KINDS), so a
+  change there needs a look here; a bare "watch" names no smartwatch on this branch. As on 108ef61, E5's HEALTH words
+  give the polite no when no product is named ("flea treatment for the house", "a spray, my carpet has fleas", "a kids
+  book about head lice"); "emollient for eczema", "e45 for eczema", "doublebase gel for eczema" and "epaderm ointment
+  for my baby's eczema" are asked about (no moisturiser name for them); "baby wipes for nappy rash" stays nappies;
+  "hidden camera in the lounge to see if the cleaner is stealing" is a camera; "cpap cleaner" is asked about while
+  "cpap sanitiser" and "cpap hose cleaner" get the polite no; Selsun and Bepanthen are not on the brands list; "a
+  tablet, i get really bad migraines" stays a tablet computer; "rose antifungal spray" is asked about.
+- Measured. On the frozen library of 30 Nov, rules alone, against integration-8020 at 108ef61 (its module 1 is round
+  3's, fea5409): every field module 1 gives is identical for everyday's 300 requests, the 99 demo and interviewee
+  requests and E0's 60 end-state requests (her 15 among them). eval/everyday.py on the branch: 115 with 3 picks (112
+  right with the plan's expected kinds, 3 confidently wrong, the same 3), 41 with 1 or 2, 123 not read yet, 5 no
+  picks, 6 questions (target 10 or fewer), 10 polite no, every outcome and pick as on 108ef61, so no right answer is
+  lost and no question added; the 99 demo and interviewee requests 93 with 3 picks, 3 with 1 or 2 and 3 questions,
+  every pick as on 108ef61. The 806 tried requests (the hunters' batches, d8harm-m4x9, owners-names-q5t2 and the
+  skeptics' sets, the brief's 556 among them): 152 change, all 43 confirmed rows and other wordings of their patterns,
+  each tied to its item above (92 answers and 31 questions to a polite no, 15 polite noes to an answer, 12 to a
+  question, 1 answer to a question, 1 harmful no to the services no; questions 183 to 165), and every other row keeps
+  its round 3 outcome. The regression file's 1,570: 7 change (five eye masks after an operation by (14), "nizoral
+  shampoo for dandruff" and "anti itch cream for mosquito bites" by (13)). The hunters' 176 right rows: 175 unchanged,
+  1 by (14). Claude's 279 innocent requests with the rules' trigger words: 5 change, four of the harmful list's
+  look-alikes (20) and "eye mask for after my surgery, the hospital lights are bright" by (14). The routing eval:
+  66/67 on the first 67 (target 65), 93/104 on all, as on 108ef61. Module 1 on 2,676 requests, by the same script on
+  each: 0.68 ms a request (108ef61 0.64, main 0.92; limit 5 ms slower than main), 19.3 MB retained after import and
+  one pass (108ef61 18.8, main 14.9), so 4.4 MB more than main against the limit of 5 MB: E5's branch has about 0.6 MB
+  left at merge. The whole suite under the heavy lock: 10,166 passed, 3 skipped and 1 failed (6 minutes 46 seconds),
+  the failure E0's worktree-only test_the_default_results_path_is_ignored_by_git. No 8-word run of the branch's added
+  lines, its commit messages or this note is found in the frozen library's 2,781 threads or 2,764 extractions.
+  eval/run_eval.py not run (it spends Reddit embed reads); the coordinator runs the hold-out gate.
+- Tests changed on purpose: no existing test file changed (the branch's diff from 108ef61 is engine/query.py and the
+  new engine/tests/test_harm_health_r4.py). In the new file, the hunters' right row "eye mask for after my cataract
+  surgery" (a question on round 3) expects the polite no, by Noemi's decision on CL10, with a comment saying so.
