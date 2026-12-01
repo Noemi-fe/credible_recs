@@ -3,22 +3,27 @@
 1. Holds. A request closed as "enough threads about it already" (another request of its kind had just been read), and
    every record written before this deploy (no "added"), hold a thin answer's kind 7 days after a reading that added
    threads, never 30.
+2. A reading's own threads. A visitor's request queued again is closed by what this reading read: failed when its new
+   threads were all let go (read again after a day), "no new threads" at once when it found none.
 
 Every text is made up; every service is a stand-in (engine/tests/on_demand_fakes.py, fake_google.py): no test reaches
 the network.
 """
 
+import json
+import re
 from datetime import timedelta
 
 from engine import config, on_demand
+from engine.gemini_extract import GeminiError
 from engine.on_demand import Entry, Queue, QueueStore, entry_for
 from engine.query import parse_query
 from engine.tests.fake_google import FakeGoogle
-from engine.tests.on_demand_fakes import NOW, FakeArchive, Ticks
+from engine.tests.on_demand_fakes import NOW, FakeArchive, FakeGemini, Ticks
 from engine.tests.test_on_demand_8020 import many_teapots
 from engine.tests.test_on_demand_backfill import with_candidates
 from engine.tests.test_on_demand_job import bucket, run, the_queue
-from engine.tests.test_on_demand_thin import MORE, answered, later, site
+from engine.tests.test_on_demand_thin import MORE, answered, later, queue_thin, site
 
 TEAPOT = "teapot for loose leaf tea"
 POURS = "teapot that pours well"
@@ -97,3 +102,45 @@ def test_a_kind_read_in_november_is_queued_again_7_days_on_at_the_site_and_in_ba
     with_candidates(queue, [Entry.waiting_for(parse_query("teapot"), had=10, backfill=True)])
     due = on_demand.backfill_due(queue, NOW)
     assert due is not None and (due.product_type, due.more) == ("teapot", True)
+
+
+# --- 2. A reading's own threads ---
+
+def test_a_request_queued_again_whose_new_threads_are_all_let_go_is_closed_as_failed(tmp_path, monkeypatch):
+    # The review's finding 4: its earlier reading's 3 threads, still in the bundle, made it close as "3 threads read and
+    # extracted", held 30 days, where a first reading with the same refusals closes as failed and is read again after
+    # a day.
+    every = many_teapots(monkeypatch, 10)
+    google = FakeGoogle()
+    queue_thin(google, had=6)
+    run(tmp_path, google, FakeArchive(threads=every[:3]))
+    assert the_queue(google).entries[0].added == 3
+    at = NOW + WEEK + timedelta(hours=1)
+    queue_thin(google, had=6)  # asked again: the same request, queued again
+
+    class RefusesNew(FakeGemini):  # Gemini refuses every thread the first reading hadn't read
+        def __call__(self, url, headers, body):
+            text = json.loads(body)["contents"][0]["parts"][0]["text"]
+            if any(int(n) > 3 for n in re.findall(r"^\[t([0-9]+)[a-z]\] score", text, re.M)):
+                raise GeminiError("Gemini answered 400: made-up refusal", status=400)
+            return super().__call__(url, headers, body)
+
+    run(tmp_path / "again", google, FakeArchive(threads=every), RefusesNew(), now=at)  # a fresh archive cache
+    [entry] = the_queue(google).entries
+    assert entry.status == "done" and entry.failed_reads == 1 and entry.added == 0
+    assert entry.read_again_after == (at + timedelta(days=config.ON_DEMAND_RETRY_DAYS)).isoformat()
+    assert entry.found == 3  # the earlier reading's threads, as a visitor's request queued again counts them
+
+
+def test_a_request_queued_again_that_finds_nothing_new_is_closed_at_once_and_waits_30_days(tmp_path):
+    google = FakeGoogle()
+    queue_thin(google, had=6)
+    run(tmp_path, google)  # the archive's 3 threads
+    at = NOW + WEEK + timedelta(hours=1)
+    queue_thin(google, had=6)
+    report = run(tmp_path, google, now=at)  # the same 3: nothing new
+    [entry] = the_queue(google).entries
+    assert report.threads_read == 0 and report.requests_done == ["teapot"]
+    assert (entry.status, entry.found, entry.added, entry.failed_reads) == ("done", 3, 0, 0)
+    assert entry.note == "no new threads in the archive"
+    assert entry.read_again_after == (at + timedelta(days=config.ON_DEMAND_READ_AGAIN_DAYS)).isoformat()

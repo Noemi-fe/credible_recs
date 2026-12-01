@@ -2074,7 +2074,9 @@ def _finish_complete(queues: QueueStore, now, report: RunReport) -> bool:
     round 3's fixer, 6 Nov 2026), its threads since it was queued again if backfill did (_threads_of); whether any
     was. One whose threads were all let go before Gemini extracted any (a
     busy Gemini, or failed tries) closes as failed (second fix round, 1 Dec 2026: it closed as read with nothing found,
-    held ON_DEMAND_READ_AGAIN_DAYS though only Gemini had failed): read again after ON_DEMAND_RETRY_DAYS."""
+    held ON_DEMAND_READ_AGAIN_DAYS though only Gemini had failed): read again after ON_DEMAND_RETRY_DAYS. Judged by
+    this reading's own threads (_since_queued; third fix round, 1 Dec 2026, the review's finding 4): a visitor's
+    request queued again whose new threads were all let go closed as read, its earlier reading's still in the bundle."""
     bundle_found = BundleStore(queues.bucket).read()
     if bundle_found is None:
         return False
@@ -2087,12 +2089,14 @@ def _finish_complete(queues: QueueStore, now, report: RunReport) -> bool:
             if entry.read_at is None:
                 continue
             mine = _threads_of(entry, bundle)
-            if not mine:  # it read threads (mark: none read closes it at once), all let go since
-                entry.finish(now(), found=0, failed=True, note="its threads were let go before Gemini extracted any")
+            since = _since_queued(entry, bundle, mine)
+            if not since:  # it read threads (mark: none read closes it at once), all let go since
+                entry.finish(now(), found=len(mine), failed=True, added=0,
+                             note="its threads were let go before Gemini extracted any")
                 done.append(entry.product_type)
             elif all(bundle.threads[tid].extraction is not None for tid in mine):
                 entry.finish(now(), found=len(mine), note=f"{len(mine)} threads read and extracted",
-                             added=len(_since_queued(entry, bundle, mine)))
+                             added=len(since))
                 done.append(entry.product_type)
         if not done:
             return False
@@ -2235,17 +2239,20 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
                              f"Arctic Shift's searches for {entry.product_type} were cut short: ")
                             + ("tried again later." if again else "closed with what it has."))
 
+    # Nothing new: none read now, none on this reading's earlier tries (`mine`). A visitor's request queued again
+    # counts its earlier readings' threads as found, but closes at once (third fix round, 1 Dec 2026: it waited for
+    # _finish_complete and closed as "3 threads read and extracted").
     def mark(waiting: Entry):
         if cut_short:
             waiting.tries, waiting.tried_at = waiting.tries + 1, moment.isoformat()
         if again:
             return  # still waiting: the next try reads the rest
         waiting.read_at = moment.isoformat()
-        if not read and not own:
-            waiting.finish(moment, found=0, note="no new threads in the archive")
+        if not read and not mine:
+            waiting.finish(moment, found=len(own), added=0, note="no new threads in the archive")
 
     _change_entry(queues, key, mark)
-    if not read and not own and not again:
+    if not read and not mine and not again:
         report.requests_done.append(entry.product_type)
 
 
