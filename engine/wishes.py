@@ -59,6 +59,11 @@ _CARE_WORDS = frozenset({
 _CLAUSE_ENDS = re.compile(r"[,;.!?()]|\s-\s|\s–\s|\s—\s")
 
 
+# What shows a product is cordless (PW, 2 Dec 2026, the coordinator's rule 3 after review 1202): its words for a battery
+# (not "no battery", "battery-free"), a volt rating from 14 to 89 V ("18V", "20V MAX", "40 volt"; not 12V, nor mains'
+# 230V), Milwaukee's M18 and M12 and DeWalt's XR, all as plain as "cordless" or "rechargeable".
+_CORDLESS_SHOWS = (r"cordless|rechargeable|(?<!no )(?<!without )(?<!non )(?<!non-)\bbatter(?:y|ies)\b(?![- ]free|[- ]less)"
+                   r"|(?<![\d.])(?:1[4-9]|[2-8]\d)(?:\.\d)? ?-?(?:v|volts?)\b|\bm1[28]\b|\bxr\b")
 # Words in a note that make it a note about several ranges, not one product's power (P-2).
 _MIXED_POWER = re.compile(r"\bcorded\b|\bmains\b|plug[- ]in|\bwired\b|\bpetrol\b|\bgas[- ]powered\b|\bdiesel\b")
 
@@ -244,7 +249,7 @@ RULES: tuple[Rule, ...] = (
          meaning="We read non toxic as no PTFE (Teflon-type) coating: stainless steel, cast iron, carbon steel, "
                  "enamel, ceramic or a coating its maker says is PFAS-free."),
     Rule("cordless", POWER, said=r"cordless|battery[- ]powered|battery[- ]operated",
-         shows=r"cordless|battery[- ]powered|rechargeable",
+         shows=_CORDLESS_SHOWS,
          against=r"\bcorded\b|\bmains\b|plug[- ]in|\bwired\b"),
     Rule("handheld", POWER, said=r"hand[- ]?held", shows=r"hand[- ]?held|\bhand ?vac",
          against=r"\bupright\b|\bstick\b|\bcylinder\b|\bcanister\b|\brobot\b|\bbackpack\b|\bfloor[- ]standing\b"),
@@ -276,6 +281,8 @@ MAKERS: dict[str, tuple[tuple[tuple[str, ...], str], ...]] = {
     "silk": (((), r"(?<!non )(?<!non-)\bslip\b|blissy|lilysilk|fishers finery|mayfairsilk|zimasilk"),),
     "beeswax": (((), r"bee'?s wrap|abeego"),),
     "down": ((("sleeping bag",), r"feathered friends|western mountaineering"),),
+    # EGO makes battery products only (its pages say so), so its name says cordless (P-4).
+    "cordless": (((), r"\bego\b"),),
 }
 
 # A part the product comes with, after "with" ("with bamboo lids", "with a straw lid"): only one said to have another
