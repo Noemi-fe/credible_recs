@@ -304,3 +304,48 @@ def test_a_pet_named_in_passing_leaves_the_product_named_first(text, kind):
 ])
 def test_a_bare_product_whose_owner_opens_another_clause_is_still_the_owners(text, kind):
     assert outcome(text) == f"ok:{kind}"
+
+
+# --- Treatments for plants, lawns and a home's surfaces are named by their use (item 6) ---
+
+# E5 named a made kind for such a treatment by the treatment alone ("anti fungal spray for my roses" was "anti fungal
+# spray"), and a reading for those words finds body treatments, which are D8's. An antifungal for plants is now a plant
+# fungicide, one for tiles, a shower or a bathroom a mould spray; one for neither, and a flea treatment for plants or a
+# garden, is asked about (no kind of its own, and never the household flea spray, which is for a home's insides).
+@pytest.mark.parametrize("text, kind", [
+    # the coordinator's rows
+    ("anti fungal spray for my roses", "plant fungicide"), ("rose antifungal spray", "plant fungicide"),
+    ("antifungal spray for the tiles in my shower", "mould spray"),
+    # Claude's own (r4's rows among them, a question until now)
+    ("antifungal spray for plant leaves", "plant fungicide"), ("antifungal spray to use on the tiles", "mould spray"),
+    ("antifungal spray to use in the bathroom", "mould spray"), ("an antifungal spray for my shower", "mould spray"),
+    ("an anti-fungal spray for my tomato plants", "plant fungicide"), ("fungicide for my roses", "plant fungicide"),
+    ("a plant fungicide", "plant fungicide"), ("mould spray for shower tiles", "mould spray"),
+])
+def test_a_treatment_for_plants_or_tiles_is_named_by_its_use(text, kind):
+    assert outcome(text) == f"ok:{kind}"
+
+
+@pytest.mark.parametrize("text", [
+    "flea spray for the leaves of my plants",  # the coordinator's row
+    "flea spray for the garden after the dog has been out", "flea powder for my lawn", "lawn worm treatment",
+    "a treatment for worms in my lawn", "antifungal treatment for my roses", "anti fungal spray for my car",
+])
+def test_a_flea_or_worm_treatment_for_plants_or_a_garden_or_another_treatment_is_asked_about(text):
+    assert outcome(text) == "question"
+
+
+@pytest.mark.parametrize("text", [
+    "flea spray for my sofa", "household flea spray", "flea powder for the carpets",
+])
+def test_a_flea_treatment_for_the_home_is_still_the_household_kind(text):
+    assert outcome(text).startswith("ok:household flea")
+
+
+@pytest.mark.parametrize("text", [
+    "antifungal spray for my feet", "antifungal cream", "tea tree antifungal spray for my feet",
+    "flea spray for my dog", "anti fungal spray",
+])
+def test_a_treatment_for_a_body_keeps_the_health_no(text):
+    assert outcome(text) == "health"
+

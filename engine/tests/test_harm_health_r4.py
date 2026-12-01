@@ -688,21 +688,30 @@ def test_a_treatment_with_a_scent_a_time_or_a_verb_gets_the_health_no(text):
 
 
 @pytest.mark.parametrize("text", [
-    "anti fungal spray for my roses",
-    "antifungal spray for the tiles in my shower",
     "lawn worm treatment",
     "a treatment for worms in my lawn",
     "flea spray for the leaves of my plants",
-    "antifungal spray for plant leaves",
-    "rose antifungal spray",
-    "antifungal spray to use on the tiles",
-    "antifungal spray to use in the bathroom",
-    "an antifungal spray for my shower",
     "flea spray for the garden after the dog has been out",
     "a lawn treatment for after the winter",
 ])
 def test_a_treatment_for_a_plant_a_lawn_or_tiles_is_still_asked_about(text):
     assert outcome(text) == "question"
+
+
+# Since M1 (1 Dec 2026, the coordinator's review of the merged tree, item 6: name such a kind by its use, or ask) an
+# antifungal for plants is a plant fungicide and one for tiles, a shower or a bathroom a mould spray, both made kinds
+# (E5's open kinds). These rows were questions above until then.
+@pytest.mark.parametrize("text, kind", [
+    ("anti fungal spray for my roses", "plant fungicide"),
+    ("antifungal spray for the tiles in my shower", "mould spray"),
+    ("antifungal spray for plant leaves", "plant fungicide"),
+    ("rose antifungal spray", "plant fungicide"),
+    ("antifungal spray to use on the tiles", "mould spray"),
+    ("antifungal spray to use in the bathroom", "mould spray"),
+    ("an antifungal spray for my shower", "mould spray"),
+])
+def test_an_antifungal_for_plants_or_tiles_is_named_by_its_use(text, kind):
+    assert outcome(text) == f"ok:{kind}"
 
 
 # --- 11. What a treatment is for, said in the next clause (CL21, CL22) ---

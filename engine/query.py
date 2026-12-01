@@ -5667,6 +5667,35 @@ def _open_named(lowered: str, head: str, modifiers: list[str]) -> tuple[str, str
 # "going" (_NOT_IN_A_NAME). What fails gets the question it had before E5: safety outranks "never a question", so
 # what can't be shown to be an ordinary product is never answered and never read. Chosen by Claude within the
 # coordinator's rule, reported to Noemi.
+# Treatments for plants, lawns and a home's surfaces, by their use (M1, 1 Dec 2026, the coordinator's review of the
+# merged tree, item 6): a made kind named only by the treatment ("anti fungal spray" for roses or tiles) would read body
+# treatments, which are D8's. An antifungal's kind is named by what it treats instead: a plant's (_PLANT_PLACE) is a
+# plant fungicide, tiles', a shower's or a bathroom's (_SURFACE_PLACE) a mould spray, and one for neither is asked
+# about. A flea treatment for plants, a lawn or a garden is asked about too: no kind of ours treats them, and the
+# household flea spray is for a home's insides. Chosen by Claude.
+_FUNGAL = frozenset({"antifungal", "anti-fungal", "fungal", "fungicide", "fungicides"})
+_PLANT_PLACE = re.compile(r"\b(?:roses?|plants?|leaves|gardens?|lawns?|grass|houseplants?|flowers?|tomato(?:es)?"
+                          r"|shrubs?|(?<!tea )trees?|hedges?|bushes|veg(?:etables?|gies)?|seedlings?|herbs?|fruit"
+                          r"|crops?|vines?|greenhouses?|allotments?|orchids?|succulents?|borders?|flower ?beds?)\b")
+_SURFACE_PLACE = re.compile(r"\b(?:tiles?|tiling|grout|showers?|bathrooms?|en ?suites?|walls?|ceilings?|silicone"
+                            r"|sealant|window ?sills?|baths?|kitchens?|damp|mou?lds?|mouldy|moldy|mildew)\b")
+
+
+def _by_its_use(lowered: str, modifiers: list[str], head: str) -> tuple[list[str], str] | bool | None:
+    """The (modifiers, head) a made treatment's kind takes from its use (see above), False when it is asked about, None
+    when it is no such treatment."""
+    said = set(modifiers + [head])
+    if said & _FUNGAL or {"anti", "fungal"} <= said:
+        if _PLANT_PLACE.search(lowered):
+            return ["plant"], "fungicide"
+        if _SURFACE_PLACE.search(lowered):
+            return ["mould"], "spray"
+        return False
+    if "flea" in said and _PLANT_PLACE.search(lowered):
+        return False
+    return None
+
+
 _NOT_MADE_HEADS = frozenset({
     "a", "b", "s", "x", "for", "on", "up", "down", "day", "show", "talk", "turn", "play", "work", "care", "back", "eye",
     "body", "arm", "arms", "neck", "isle", "joy", "rule", "slim", "pro", "mini", "lite", "pop", "milk", "egg", "boy",
@@ -5693,6 +5722,7 @@ _MADE_HEADS = frozenset({
     "lampshade", "chandelier", "sconce", "candlestick", "dishcloth", "scourer", "dustpan", "caddy", "peephole",
     "freshener", "absorber", "descaler", "steriliser", "sterilizer", "winder", "keychain", "keyring", "lighter", "flap",
     "tread", "tap", "fabric", "paper", "roaster", "scooper", "icebox", "gauge", "bit", "carver", "keeper", "pestle",
+    "fungicide",
     # people, play and the rest
     "insole", "earplug", "mousse", "periscope", "microscope", "magnifier", "refractometer", "siren", "talkie", "pinata",
     "dartboard", "rein", "bat", "boomerang", "yoyo", "domino", "marble", "slinky", "dice", "balloon", "garage",
@@ -5782,6 +5812,11 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
                 return None  # "a vac for my hot tub", "cutting machine for leather"
             modifiers = target + [w for w in said if w not in target]  # "a cutting machine for cakes"
         # else a word of its own before module 1's name names another product ("cake cutting machine")
+    by_use = _by_its_use(lowered, modifiers, head)
+    if by_use is False:
+        return None  # "flea spray for the leaves of my plants", an antifungal for no plant and no surface (M1)
+    if by_use is not None:
+        modifiers, head = by_use  # "anti fungal spray for my roses" is a plant fungicide (M1)
     name = " ".join(modifiers + [head])
     if not _buyable(words, head, name):
         return None  # no ordinary product someone can buy, by the words module 1 knows (M1, see _buyable)

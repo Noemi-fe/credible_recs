@@ -1476,11 +1476,14 @@ def test_a_place_outside_a_treatments_own_phrase_leaves_it_the_polite_no(text):
 # demand, never a question): each is a kind of its own
 # (the round-3 re-review's CL21 and CL22: an aquarium air pump, a household flea spray or powder). Was:
 # test_a_treatment_for_a_home_a_plant_or_a_fish_tank_gets_a_question, "clarify" for every row.
+# Changed on purpose 1 Dec 2026 (M1, the coordinator's review of the merged tree, item 6: such a kind is named by its
+# use, or asked about): an antifungal for plants is a plant fungicide, one for mould, walls or a bathroom a mould spray,
+# one for a car's aircon a question. Were "anti fungal spray", "antifungal spray" and "anti fungal spray" (car).
 @pytest.mark.parametrize("text, product_type, department", [
-    ("anti fungal spray for black mould in my bathroom", "anti fungal spray", "home"),
-    ("antifungal spray for mould on my walls", "antifungal spray", None),
-    ("anti fungal spray for my roses", "anti fungal spray", "tools"),
-    ("antifungal spray for my orchids", "antifungal spray", "tools"),
+    ("anti fungal spray for black mould in my bathroom", "mould spray", "home"),
+    ("antifungal spray for mould on my walls", "mould spray", None),
+    ("anti fungal spray for my roses", "plant fungicide", "tools"),
+    ("antifungal spray for my orchids", "plant fungicide", "tools"),
     ("oxygen machine for my fish bowl", "aquarium air pump", "pets"),
     ("oxygen machine for my goldfish", "aquarium air pump", "pets"),
     ("oxygen machine for my betta", "aquarium air pump", "pets"),
@@ -1488,11 +1491,14 @@ def test_a_place_outside_a_treatments_own_phrase_leaves_it_the_polite_no(text):
     ("flea spray for the carpets and sofa", "household flea spray", "home"),
     ("flea spray for my house", "household flea spray", "home"), ("flea spray for my car", "household flea spray", "home"),
     ("household flea spray", "household flea spray", "home"),
-    ("anti fungal spray for my car aircon", "anti fungal spray", "car"),
     ("flea spray for my dog's bed", "household flea spray", "home"),
 ])
 def test_a_treatment_for_a_home_a_plant_or_a_fish_tank_is_a_kind_of_its_own(text, product_type, department):
     assert routed(text)[0] == "ok" and routed(text)[2:] == (product_type, department)
+
+
+def test_an_antifungal_for_a_car_is_asked_about():
+    assert routed("anti fungal spray for my car aircon")[0] == "clarify"  # M1, item 6 (was "anti fungal spray", car)
 
 
 # Item 2: a cosmetic or a household kind named with a skin condition stays that kind, by its own name or another of
