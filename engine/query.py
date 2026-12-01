@@ -2155,10 +2155,11 @@ def _chosen_kind(text: str) -> Routing | None:
     """The routing of a request a "did you mean" button wrote: one of module 1's kinds and a colon, then the request
     ("Impact driver: impact driver or drill driver"): that kind, the rest of the request read for its budget and needs
     as ever. Only while the buttons are on (config.DID_YOU_MEAN_BUTTONS), and only where its button could have been:
-    when the request alone asks a question that suggests that kind. A request that gets a polite no, in whole or alone,
-    keeps it, whatever kind it starts with (1 Dec 2026, the review of the 80/20 round, findings 5 and 18: the form was
-    read with the buttons off, and "Pocket knife: a switchblade that opens fast" got pocket knives). None for any other
-    request, read as any request is ("note: kettle that lasts")."""
+    when the request alone asks a question that suggests that kind. A request that gets a polite no in whole, or alone
+    for harm or health, keeps it, whatever kind it starts with (1 Dec 2026, the review of the 80/20 round, findings 5
+    and 18: the form was read with the buttons off, and "Pocket knife: a switchblade that opens fast" got pocket
+    knives); the rest alone may well name a service, a medium or food without the kind ("Headphones: noise cancelling
+    for flights"). None for any other request, read as any request is ("note: kettle that lasts")."""
     if not DID_YOU_MEAN_BUTTONS:
         return None
     m = re.match(r"\s*([^:]{2,60}?)\s*:\s*(\S.*)", text, re.S)
@@ -2169,7 +2170,7 @@ def _chosen_kind(text: str) -> Routing | None:
     if whole.status == "out_of_scope":
         return whole
     alone = parse_query(m.group(2), model=None)
-    if alone.status == "out_of_scope":
+    if alone.status == "out_of_scope" and alone.message in (HARMFUL_MESSAGE, HEALTH_MESSAGE):
         return Routing("out_of_scope", message=alone.message)
     if alone.status != "clarify" or product.name not in alone.suggestions:
         return None

@@ -1033,6 +1033,16 @@ def test_nor_the_polite_no_for_medicines_once_the_buttons_are_on(buttons_on, tex
     assert parse_query(text, model=None).message == HEALTH_MESSAGE  # the request alone gets it: no button was there
 
 
+@pytest.mark.parametrize("text, product_type", [
+    # Claude's sweep of 1 Dec 2026: the rest alone may name a service, a medium or food once the kind is set aside
+    # ("noise cancelling for flights" had got the polite no for services); only a harmful or a medical one keeps it.
+    ("Headphones: noise cancelling for flights", "headphones"),
+    ("Headphones: something for audiobooks on the train", "headphones"),
+])
+def test_a_typed_kind_keeps_the_polite_no_only_for_harm_and_health(buttons_on, text, product_type):
+    assert routed(text)[0] == "ok" and routed(text)[2] == product_type
+
+
 def test_a_typed_kind_counts_only_where_its_button_could_have_been(buttons_on):
     # Its button is shown only on a question that suggests it: any other kind and colon is read as any request.
     assert routed("Phone: case for iphone 15")[2] != "phone"  # "case for iphone 15" is a phone case, never asked
