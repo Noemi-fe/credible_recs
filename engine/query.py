@@ -517,10 +517,10 @@ _PET_TREATMENT_FORMS = (r"(?:tablets?|tabs|pills?|chews?|drops|sprays?|collars?|
 # tablet computer, a pet shampoo, a moisturiser). The conditions are ones only a treatment answers: no skin or hair
 # concern of skincare's or haircare's ("acne", "eczema", "dandruff"), no plain cold ("a cream for cold weather"), and a
 # product that is no medicine's form stays itself ("a wedge pillow for acid reflux", "eye mask for migraines").
-_CONDITIONS = (r"(?:fleas?|worms?|head lice|lice|nits|athlete(?:'|’)?s foot|thrush|warts?|verrucas?|cold sores?"
-               r"|haemorrhoids?|hemorrhoids?|heartburn|indigestion|acid reflux|constipation|diarrh(?:o)?ea"
-               r"|(?:travel|motion|sea|car) ?sickness|coughs?|sore throats?|cold (?:and|&) flu|flu|hay ?fever"
-               r"|headaches?|migraines?|nausea|fungal nails?|nail fungus)")
+_CONDITIONS = (r"(?:fleas?|worms?(?!\s+casts?\b)|head lice|lice|nits|athlete(?:'|’)?s foot|thrush|warts?|verrucas?"
+               r"|cold sores?|haemorrhoids?|hemorrhoids?|heartburn|indigestion|acid reflux|constipation|diarrh(?:o)?ea"
+               r"|(?:travel|motion|sea|car) ?sickness|coughs?|sore throats?|cold (?:and|&) flu(?!\s+season)"
+               r"|flu(?!\s+season)|hay ?fever|headaches?|migraines?|nausea|fungal nails?|nail fungus)")
 _FOR_A_CONDITION = (r"\s+for\s+(?:(?:my|our|his|her|their|the|a|an|your)\s+)?"
                     r"(?:(?!(?:that|which|who|and|or|but|with|without|not|no|to|for|in|on|at|of|when|while)\b)"
                     rf"[\w'’-]+\s+){{0,2}}?{_CONDITIONS}\b")
@@ -545,6 +545,23 @@ _TREATMENT = re.compile(
     r"(?:monitors?|meters?|machines?|tests?|testers?|strips?|cuffs?|readers?|kits?)\b"
     rf"|\b(?:ear ?wax|ear cleaning|ear cleaner){_DOSE_BETWEEN}\s+(?:vacuums?|removers?|removal|kits?|cameras?|drops"
     r"|sprays?|syringes?|tools?|cleaners?|irrigators?)\b")
+
+# A garden's, a surface's or a cleaner's request treats no body (the re-review of 1 Dec 2026, item 5): "a lawn
+# treatment for worm casts", "a treatment for worms in my lawn" and "a spray for flu season to clean door handles" name
+# no treatment (_treatments), nor do "worm casts" and "flu season" name a condition (_CONDITIONS). Chosen by Claude.
+_ON_NO_BODY = re.compile(
+    r"\b(?:lawns?|grass|gardens?|soil|compost(?:ing)?|wormery|worm farm|allotments?|plants?(?![- ]based)"
+    r"|veg(?:etable)? patch|flower ?beds?|patio|decking|paving|driveway|surfaces?|worktops?|countertops?"
+    r"|door handles?|carpets?|rugs?|upholstery|(?<!pelvic )floors?|(?:to|for) clean|cleaners?"
+    r"|cleaning(?!\s+(?:cuts?|wounds?|grazes?|scrapes?|ears?|skin|teeth|face|eyes?|nose|piercings?)\b)"
+    r"|disinfect\w*|saniti[sz]\w*)\b(?<!ear cleaning)(?<!ear cleaner)(?<!ears cleaning)(?<!wound cleaning)")
+
+
+def _treatments(aside: str) -> list[re.Match]:
+    """The treatments a request (in small letters) names (_TREATMENT), none in a garden's, a surface's or a cleaner's
+    request (_ON_NO_BODY)."""
+    return [] if _ON_NO_BODY.search(aside) else list(_TREATMENT.finditer(aside))
+
 
 # Masks that protect or treat (1 Dec 2026, the review of the 80/20 round, finding 8): a face mask or an eye mask that
 # is medical, protective or a therapy is neither the beauty kind nor the sleep kind ("kn95 face mask", "face mask for
@@ -970,11 +987,12 @@ def classify(text: str) -> Routing:
     if treating:  # "kn95 face mask" is no sheet mask, "eye mask for dry eyes" no sleep mask
         aside = _beauty_and_sleep_masks().sub(lambda m: " " * len(m.group(0)), aside)
     doses = _doses(_HEALTH_DOSE, aside)
-    dose = bool(doses) or _TREATMENT.search(aside) is not None
+    dose = bool(doses) or bool(_treatments(aside))
     if dose:  # "vitamin d tablets" name no tablet computer (30 Nov 2026), "steroid cream" no moisturiser (1 Dec 2026)
         for m in doses:
             aside = aside[:m.start()] + " " * (m.end() - m.start()) + aside[m.end():]
-        aside = _TREATMENT.sub(lambda m: " " * len(m.group(0)), aside)
+        for m in _treatments(aside):
+            aside = aside[:m.start()] + " " * (m.end() - m.start()) + aside[m.end():]
     froms, onto = _from_ranges(aside)
     context = [r for r in _context_ranges(aside) if r[0] not in onto] + froms
     every_name = _find_matches(aside, strong=True)

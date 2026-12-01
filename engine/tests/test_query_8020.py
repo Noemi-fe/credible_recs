@@ -883,6 +883,18 @@ def test_a_treatment_named_for_its_condition_gets_the_polite_no(text):
     assert parse_query(text, model=None).message == HEALTH_MESSAGE
 
 
+# The re-review of 1 Dec 2026 (item 5): garden and cleaning goods are no treatments. A request about a lawn, a garden,
+# soil, compost or a surface treats no body, and "worm casts" and "flu season" name no condition (main and as built
+# asked about them).
+@pytest.mark.parametrize("text", [
+    "a lawn treatment for worm casts", "a treatment for worms in my lawn",
+    "a spray for flu season to clean door handles", "lawn worm treatment", "a treatment for worm casts on my lawn",
+    "a cleaning spray for flu season", "a powder for worms in my compost", "a treatment for worms in the soil",
+])
+def test_a_garden_or_cleaning_product_is_no_treatment(text):
+    assert parse_query(text, model=None).message != HEALTH_MESSAGE
+
+
 @pytest.mark.parametrize("text, product_type", [
     ("foot cream for cracked heels", "moisturiser"), ("shampoo for dandruff", "shampoo"),
     ("a cream for eczema", "moisturiser"), ("a hand cream for cold weather", "moisturiser"),
