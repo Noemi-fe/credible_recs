@@ -1195,7 +1195,7 @@ def classify(text: str) -> Routing:
     if _body_thermometer(lowered):
         items += [(m.start(), m.end(), False) for m in _THERMOMETER.finditer(lowered)]
     froms, onto = _from_ranges(aside)
-    context = [r for r in _context_ranges(aside) if r[0] not in onto] + froms
+    context = [r for r in _context_ranges(aside) if r[0] not in onto] + froms + _worked_on(aside)  # (item 15)
     every_name = _find_matches(aside, strong=True)
     owners = [(s, e) for s, e, _ in every_name if _accessory_after(aside, e)]  # "ipad" in "ipad case"
     named = [m for m in every_name if (m[0], m[1]) not in owners]
@@ -1424,6 +1424,11 @@ _HOME = (r"\b(?:rooms?|bedrooms?|bathrooms?|kitchen|flat|house|home|apartment|ba
          r"windows?|ceilings?|wardrobes?|cupboards?|caravan|motorhome|boat|conservatory|utility|lounge|hallway|"
          r"property|rental|place|indoors)\b")
 _STAIRS = r"(?:the\s+|our\s+|my\s+)?(?:stairs?|staircase)\b"
+# What a dog chews and a cat scratches in the house (_WORKED_ON).
+_CHEWED = (r"(?:sofa|couch|furniture|skirting(?:\s+boards?)?|cables?|wires?|shoes|slippers|socks|legs|doors?|"
+           r"door frames?|carpets?|rugs?|walls?|cushions?|remote|toys)")
+_SCRATCHED = (r"(?:sofa|couch|settee|furniture|carpets?|rugs?|doors?|door frames?|walls?|wallpaper|stairs|banisters?|"
+              r"bed|mattress|chairs?|armchairs?|curtains?|legs)")
 NEEDS_TO_KINDS: tuple[Need, ...] = (
     Need("dehumidifier",
          (r"\b(?:condensation|damp|dampness)\b",
@@ -1436,8 +1441,7 @@ NEEDS_TO_KINDS: tuple[Need, ...] = (
     Need("dog toy",
          (_DOGS,
           r"\bchew(?:s|ing)?\s+(?:up\s+|on\s+|through\s+)?(?:everything|anything|all sorts|things|stuff|it all|"
-          r"the house|furniture|" + _THE + r"(?:\w+\s+)?(?:sofa|couch|furniture|skirting(?:\s+boards?)?|cables?|wires?|"
-          r"shoes|slippers|socks|legs|doors?|door frames?|carpets?|rugs?|walls?|cushions?|remote|toys))\b"
+          r"the house|furniture|" + _THE + r"(?:\w+\s+)?" + _CHEWED + r")\b"
           r"|\b(?:stop|stops|stopping|prevent|keep)\s+" + _THE + r"(?:\w+\s+)?(?:dog|puppy|pup|doggy)\s+(?:from\s+)?"
           r"chewing\b"
           r"|\b(?:something|anything|stuff|things?)\s+"
@@ -1464,8 +1468,7 @@ NEEDS_TO_KINDS: tuple[Need, ...] = (
          (_CATS,
           r"\bscratch(?:es|ing)?\s+(?:up\s+|at\s+|on\s+)?"
           r"(?:everything|anything|all sorts|things|stuff|it all|furniture|"
-          + _THE + r"(?:\w+\s+)?(?:sofa|couch|settee|furniture|carpets?|rugs?|doors?|door frames?|walls?|wallpaper|"
-          r"stairs|banisters?|bed|mattress|chairs?|armchairs?|curtains?|legs))\b"
+          + _THE + r"(?:\w+\s+)?" + _SCRATCHED + r")\b"
           r"|\bscratch(?:ing|y)?\s+(?:thing|post|pole|board|pad|mat|surface|toy|tower|tree|area|spot|station)s?\b"
           r"|\b(?:something|anything|somewhere|stuff|things?)\s+(?:for\s+(?:him|her|them|it|(?:my|our|the|a)\s+"
           r"(?:\w+\s+)?\w+)\s+)?to\s+(?:climb\s+(?:and|&)\s+)?scratch(?:\s+on)?\b"),
@@ -1518,6 +1521,35 @@ _ITS_OWN_PRODUCT = re.compile(
     r"purifiers?|films?|plants?|steamers?|pans?|pots?|saucepans?|woks?|microwaves?|creams?|lotions?|oils?|balms?|"
     r"masks?|peels?|sunscreens?|shampoos?|conditioners?|toners?|scrubs?|dumm(?:y|ies)|soothers?|drops|mats?|pads?|"
     r"covers?|cases?|bags?|boxes|tubs?|sticks?)\b")
+
+
+# What a pet chews or scratches, or what a chore gets creases, hair or stains out of, is never the product asked for
+# (the second re-review of 1 Dec 2026, item 15: "my cat keeps scratching the sofa" had been the sofa's, "my dog chews my
+# shoes" the shoes', "iron to get creases out of my shirts" the shirt's). classify reads its name as context, and the
+# request as the need it states (NEEDS_TO_KINDS: the cat tree, the dog toy, the steam iron), else a question. A pet's
+# only after a pet's word, and only the house's things the dog toy's and the cat tree's rows name: "a dog bed my puppy
+# can't chew" is still a dog bed. Chosen by Claude, reported to Noemi.
+def _things(things: str) -> str:
+    """One or more of `things`, each after "the", "my" or the like: "the sofa and the rug"."""
+    one = _THE + r"(?:\w+\s+)?" + things
+    return one + r"(?:\s*(?:,|and|&|or)\s+(?:" + one + "|" + things + r"))*\b"
+
+
+_WORKED_ON = re.compile(r"\bchew(?:s|ing)?\s+(?:up\s+|on\s+|through\s+)?" + _things(_CHEWED)
+                        + r"|\bscratch(?:es|ing)?\s+(?:up\s+|at\s+|on\s+)?" + _things(_SCRATCHED))
+_THINGS = re.compile(r"\b(?:" + _CHEWED + "|" + _SCRATCHED + r")\b")
+_OUT_OF = re.compile(r"\bout\s+of\s+(?:my|our|your|his|her|their|a|an|the)\s+")
+
+
+def _worked_on(lowered: str) -> list[tuple[int, int]]:
+    """The stretches of the text that say what a pet chews or scratches, or what a chore works on (see above)."""
+    ranges = [_stretch(lowered, m.end()) for m in _OUT_OF.finditer(lowered)]
+    if re.search(_PETS, lowered):
+        for m in _WORKED_ON.finditer(lowered):
+            rest = lowered[:m.start()] + " " + lowered[m.end():]
+            if not any(re.search(rf"\b{re.escape(thing)}\b", rest) for thing in _THINGS.findall(m.group(0))):
+                ranges.append(m.span())  # unless the request names it again: "which sofa fabric resists it"
+    return ranges
 
 
 @cache

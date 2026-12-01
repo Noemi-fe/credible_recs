@@ -721,9 +721,9 @@ def test_a_need_that_only_one_kind_of_product_meets_names_it(text, product_type)
     assert routed(text)[0] == "ok" and routed(text)[2] == product_type
 
 
-# Fresh phrasings of each need (1 Dec 2026). A request that names a product is that product's, as on main ("my kitten
-# keeps scratching the sofa" is the sofa's), and one the rules place elsewhere stays a question there ("running water
-# for my cat" holds running, the fitness department's word).
+# Fresh phrasings of each need (1 Dec 2026). A request that names a product is that product's, as on main (but not
+# what a pet scratches or chews, since item 15 below), and one the rules place elsewhere stays a question there
+# ("running water for my cat" holds running, the fitness department's word).
 @pytest.mark.parametrize("text, product_type", [
     ("a decent iron that doesnt leak", "steam iron"),  # the 300's
     ("something to get rid of the damp in my flat", "dehumidifier"),
@@ -799,6 +799,41 @@ def test_detangle_is_a_word_of_its_own(text):
     ("which bottles help with colic", "baby bottle"),
 ])
 def test_a_need_with_no_product_of_its_own_still_names_its_kind(text, product_type):
+    assert routed(text)[0] == "ok" and routed(text)[2] == product_type
+
+
+# Since the second re-review of 1 Dec 2026 (item 15, the coordinator's lower priority): what a pet chews or scratches,
+# or what a chore gets creases or hair out of, is never the product asked for. On 2d4e032 these were the sofa, the
+# shoes, the shirt and the trousers.
+@pytest.mark.parametrize("text, product_type", [
+    ("my cat keeps scratching the sofa", "cat tree"),
+    ("my cat scratches the sofa", "cat tree"),
+    ("my kitten keeps scratching the sofa", "cat tree"),
+    ("my cat is scratching the leather sofa", "cat tree"),
+    ("my cat scratches the sofa and the rug", "cat tree"),
+    ("a scratching post for my cat who scratches the sofa", "cat tree"),
+    ("my dog chews my shoes", "dog toy"),
+    ("my puppy keeps chewing the sofa", "dog toy"),
+    ("iron to get creases out of my shirts", "steam iron"),
+    ("an iron to get the creases out of my trousers", "steam iron"),
+    ("something to stop my cat scratching the sofa", "cat tree"),
+    ("a dog toy for my puppy who chews my shoes", "dog toy"),
+    ("get pet hair out of my sofa", None),
+    ("something to get the smell out of my trainers", None),
+])
+def test_what_a_pet_damages_or_a_chore_works_on_is_not_the_product_asked_for(text, product_type):
+    assert routed(text)[0] == ("ok" if product_type else "clarify") and routed(text)[2] == product_type
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("non iron shirts", "shirt"), ("shirts that don't need an iron", "shirt"),
+    ("a sofa that my cat won't scratch", "sofa"), ("scratch resistant sofa for cat owners", "sofa"),
+    ("a rug my cat won't scratch", "rug"), ("a dog bed my puppy can't chew", "dog bed"),
+    ("an indestructible dog bed for a puppy that chews everything", "dog bed"),
+    ("my cat scratches the sofa, which sofa fabric resists it", "sofa"),  # named again, of its own
+    ("a vacuum to get dog hair out of the car", "vacuum cleaner"),
+])
+def test_a_product_a_pet_or_a_chore_may_wear_is_still_itself(text, product_type):
     assert routed(text)[0] == "ok" and routed(text)[2] == product_type
 
 
