@@ -1233,7 +1233,8 @@ NOT_RECOMMENDED = ((HEALTH, HEALTH_MESSAGE), (FOOD_AND_DRINK, FOOD_MESSAGE), (ME
 # never a supplement ("vitamin e oil for my face"; its capsules are still a dose).
 NOT_RECOMMENDED_LOOKALIKES = ("photo album", "camera film", "35mm film", "instant film", "polaroid film",
                               "film for my camera", "film for a camera", "film for my polaroid", "spa pool",
-                              "lay z spa", "lay-z-spa", "inflatable spa", "hot tub", "vitamin e oil", "vitamin-e oil")
+                              "lay z spa", "lay-z-spa", "inflatable spa", "hot tub", "vitamin e oil", "vitamin-e oil",
+                              "birds in flight", "bird in flight")
 # Kept for code that imports it (the open model's answers in engine/query_model.py): nothing stays out by holding a
 # product's name any more (an air conditioner and an oven cleaner are products of the general category since 14 Oct).
 OUT_OF_SCOPE_LOOKALIKES = ()
@@ -2277,7 +2278,19 @@ _A_BODY = re.compile(r"\b(?:" + "|".join(sorted(map(re.escape, OWNER_NAMES), key
 # A photograph's words (the second re-review of 1 Dec 2026, item 14): an animal in a request about photographs is what
 # is photographed, never who the product is for ("a camera for photographing dogs" is no pet camera, "zoom lens camera
 # for birds" no pet's camera). Chosen by Claude, reported to Noemi.
-_PHOTOGRAPHY = re.compile(r"\b(?:photograph(?:y|ing|s|ed|ers?)?|zoom lens(?:es)?|telephoto)\b")
+_PHOTOGRAPHY = re.compile(r"\b(?:photograph(?:y|ing|s|ed|ers?)?|zoom lens(?:es)?|telephoto|birds? in flight)\b")
+# Since the third re-review of 1 Dec 2026 (item 11) shoot, shooting and shots are photography's words too, beside a
+# camera, a lens, a photo or a video ("lens for shooting birds in flight", "a camera for shooting birds"); never alone
+# ("a coat for my dog for shooting days" is the dog's). Chosen by Claude, reported to Noemi.
+_SHOOTING = re.compile(r"\b(?:shoot(?:s|ing)?|shots?)\b")
+_A_CAMERAS = re.compile(r"\b(?:cameras?|lens(?:es)?|photos?|pictures?|videos?|footage)\b")
+
+
+def _photographed(lowered: str) -> bool:
+    """Whether a request is about photographs (_PHOTOGRAPHY, or _SHOOTING beside _A_CAMERAS)."""
+    return bool(_PHOTOGRAPHY.search(lowered) or (_SHOOTING.search(lowered) and _A_CAMERAS.search(lowered)))
+
+
 # A garment people and dogs both wear, for walking the dog, is the walker's (item 14 the same day): "a jacket for
 # walking the dog" and "a coat for dog walks" are no dog coat; a lead or a harness for walking the dog is still the
 # dog's, and so is a coat "for my dog for walks".
@@ -2413,7 +2426,7 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
     pet's feeder. Since the second re-review of 1 Dec 2026 (item 14) an animal in a request about photographs is what
     is photographed, never who X is for (_PHOTOGRAPHY): "a camera for cat photography" is no cat camera. Since its
     item 17 also "X to practise Y" and "X to play Y" (_REVERSED): "small amp to practise guitar" is a guitar amp."""
-    photographed = _PHOTOGRAPHY.search(lowered) is not None
+    photographed = _photographed(lowered)
     for m in _REVERSED.finditer(lowered):
         thing, plural, others = m.group(1), m.group(2), m.group(3).split()
         head = []
@@ -2451,7 +2464,7 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
 def _animal_owner(lowered: str) -> bool:
     """Whether the request says what it asks for is for an animal, "X for my Y" (OWNER_NAMES); never one it photographs
     ("lens for photographing birds" is a camera lens: _PHOTOGRAPHY)."""
-    return not _PHOTOGRAPHY.search(lowered) and any(owner in _ANIMAL_OWNERS for m in _REVERSED.finditer(lowered)
+    return not _photographed(lowered) and any(owner in _ANIMAL_OWNERS for m in _REVERSED.finditer(lowered)
                                                     for owner in _whose(lowered, m))
 
 

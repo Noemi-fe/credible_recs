@@ -1743,6 +1743,16 @@ def test_a_cutting_machine_for_a_budget_a_person_or_a_craft_is_the_craft_kind(te
     assert routed(text)[0] == ("ok" if product_type else "clarify") and routed(text)[2] == product_type
 
 
+# Shoot, shooting and shots are photography's words beside a camera or a lens, and birds in flight are photographed,
+# never flights (item 11: main gave these)
+@pytest.mark.parametrize("text, product_type", [
+    ("lens for shooting birds in flight", "camera lens"), ("lens for shooting birds", "camera lens"),
+    ("a lens for birds in flight", "camera lens"), ("a camera for shooting birds", "camera"),
+    ("a coat for my dog for shooting days", "dog coat"),  # no camera: the dog's, as before
+])
+def test_shooting_with_a_camera_or_a_lens_is_photography(text, product_type):
+    assert routed(text)[2] == product_type
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [
