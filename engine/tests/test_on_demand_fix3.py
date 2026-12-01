@@ -5,6 +5,9 @@
    threads, never 30.
 2. A reading's own threads. A visitor's request queued again is closed by what this reading read: failed when its new
    threads were all let go (read again after a day), "no new threads" at once when it found none.
+3. Re-reads are paid from backfill's share (the coordinator's call, as DEPLOY.md says): a visitor's re-read starts only
+   when a backfill read could (backfill_stop, the guard with visitors' seconds kept), its seconds are backfill's, it
+   stops at backfill's 340-thread bundle line, and a no rests backfill, never visitors' reading.
 
 Every text is made up; every service is a stand-in (engine/tests/on_demand_fakes.py, fake_google.py): no test reaches
 the network.
@@ -14,15 +17,18 @@ import json
 import re
 from datetime import timedelta
 
+import pytest
+
 from engine import config, on_demand
 from engine.gemini_extract import GeminiError
-from engine.on_demand import Entry, Queue, QueueStore, entry_for
+from engine.on_demand import Entry, Item, Outcome, Queue, QueueStore, entry_for
 from engine.query import parse_query
 from engine.tests.fake_google import FakeGoogle
 from engine.tests.on_demand_fakes import NOW, FakeArchive, FakeGemini, Ticks
-from engine.tests.test_on_demand_8020 import many_teapots
-from engine.tests.test_on_demand_backfill import with_candidates
-from engine.tests.test_on_demand_job import bucket, run, the_queue
+from engine.tests.test_on_demand_8020 import many_teapots, runs_started
+from engine.tests.test_on_demand_backfill import PRODUCT_SECONDS, FakeGuard, with_candidates
+from engine.tests.test_on_demand_backfill import run as guarded
+from engine.tests.test_on_demand_job import NAME, THREADS, bucket, queued, run, the_queue
 from engine.tests.test_on_demand_thin import MORE, answered, later, queue_thin, site
 
 TEAPOT = "teapot for loose leaf tea"
@@ -144,3 +150,124 @@ def test_a_request_queued_again_that_finds_nothing_new_is_closed_at_once_and_wai
     assert (entry.status, entry.found, entry.added, entry.failed_reads) == ("done", 3, 0, 0)
     assert entry.note == "no new threads in the archive"
     assert entry.read_again_after == (at + timedelta(days=config.ON_DEMAND_READ_AGAIN_DAYS)).isoformat()
+
+
+# --- 3. Re-reads are paid from backfill's share ---
+
+def with_usage(google, seconds: float, backfill: float = 0.0, at=NOW) -> None:
+    def edit(queue: Queue):
+        queue.usage_now(at).update(seconds=seconds, backfill_seconds=backfill)
+
+    QueueStore(bucket(google)).change(edit)
+
+
+def test_a_visitors_re_read_starts_only_when_a_backfill_read_could_and_waits_for_its_visitor(tmp_path):
+    # The review's finding 5: backfill past its pace (70,000 s by 9 Oct), the guard never asked, a visitor's re-read
+    # read 8 threads all the same, its seconds counted as visitors'.
+    google, guard = FakeGoogle(), FakeGuard(yes=True)
+    with_usage(google, seconds=70_000, backfill=70_000)
+    queue_thin(google, had=10, more=True)
+    report = guarded(tmp_path, google, guard)
+    queue = the_queue(google)
+    assert report.threads_read == 0 and guard.asked == [] and queue.backfill_resting_why == "pace"
+    [entry] = queue.waiting()  # still waiting for its visitor, never taken off as backfill's would be
+    assert entry.more and not entry.backfill and queue.resting_until is None  # visitors' reading doesn't rest
+
+
+def test_a_visitors_re_read_asks_the_guard_with_visitors_seconds_kept_and_a_no_rests_backfill_only(tmp_path):
+    # The review's finding 5, repro 1b: visitors at 14,000 s, the guard near its line. The re-read took the month's last
+    # room unasked, and a visitor's kind not read yet asked 30 minutes later was refused and rested 6 hours.
+    google, guard = FakeGoogle(), FakeGuard(yes=False)
+    with_usage(google, seconds=14_000)
+    queue_thin(google, had=10, more=True)
+    assert guarded(tmp_path, google, guard).threads_read == 0
+    [asked] = guard.asked  # the read's seconds and the rest of visitors' first 15,000 kept for them
+    assert asked["reader_seconds"] + asked["extra_seconds"] == pytest.approx(
+        14_000 + PRODUCT_SECONDS + config.ON_DEMAND_GUARD_FREE_SECONDS - 14_000)
+    queue = the_queue(google)
+    assert queue.backfill_resting_why == "guard" and queue.resting_until is None and queue.waiting()[0].more
+    usage = queue.usage_now(NOW)
+    assert usage["backfill_seconds"] == pytest.approx(usage["seconds"] - 14_000, abs=0.1)  # the run is backfill's
+    queued(google, "electric kettle that lasts")
+    report = guarded(tmp_path, google, guard, now=NOW + timedelta(minutes=30))
+    assert report.requests_read == ["electric kettle"] and len(guard.asked) == 1  # under 15,000: never asked
+
+
+def test_past_visitors_first_15000_seconds_a_re_read_asks_as_backfill_does_and_never_rests_visitors_reading(
+        tmp_path):
+    google, guard = FakeGoogle(), FakeGuard(yes=False)
+    with_usage(google, seconds=20_000)
+    queue_thin(google, had=10, more=True)
+    guarded(tmp_path, google, guard)
+    assert [asked["extra_seconds"] for asked in guard.asked] == [PRODUCT_SECONDS]  # nothing left to keep for them
+    queue = the_queue(google)
+    assert queue.backfill_resting_why == "guard" and queue.resting_until is None
+
+
+def test_a_visitors_re_read_is_paid_from_backfills_seconds(tmp_path):
+    google, guard = FakeGoogle(), FakeGuard(yes=True)
+    queue_thin(google, had=10, more=True)
+    report = guarded(tmp_path, google, guard)
+    assert report.threads_read == 3 and len(guard.asked) == 1
+    assert [line["product_type"] for line in report.backfill] == ["teapot"]
+    usage = the_queue(google).usage_now(NOW)
+    assert usage["backfill_seconds"] == usage["seconds"]  # its read, its threads' extraction and the run's start
+
+
+def test_at_backfills_bundle_line_a_visitors_re_read_makes_way_and_a_kind_not_read_yet_is_read(tmp_path):
+    # The review's findings 3, 6 and 16: re-reads read on to the bundle's 500, and the next kind not read yet rested
+    # "full" a day at a time until a deploy.
+    google, guard = FakeGoogle(), FakeGuard(yes=True)
+    before = entry_for(parse_query(TEAPOT), had=6, thin=True)
+    before.finish(NOW - timedelta(days=8), found=3)
+    QueueStore(bucket(google)).change(lambda queue: queue.entries.append(before))
+    queue_thin(google, had=10, more=True)  # asked again: its record queued again as a re-read
+    queued(google, "electric kettle that lasts")
+    filler = {f"1x{n:03d}": Item(thread="{}", extraction="{}", entry="kitchen/made-up/", product_type="made-up",
+                                 added_at=NOW.isoformat()).as_json()
+              for n in range(config.ON_DEMAND_BACKFILL_BUNDLE_THREADS)}
+    google.put(NAME, THREADS, json.dumps({"version": 1, "threads": filler}).encode())
+    report = guarded(tmp_path, google, guard)
+    queue = the_queue(google)
+    assert report.requests_read == ["electric kettle"] and guard.asked == []
+    assert queue.waiting() == [] and queue.backfill_resting_why == "bundle"
+    teapot = queue.find(before.key)  # its record as it was, due again: asked about later, it is queued again
+    assert (teapot.status, teapot.done_at, teapot.found) == ("done", before.done_at, 3)
+    assert teapot.thin_due(NOW) and teapot.note == on_demand.MADE_WAY_NOTE
+
+
+def test_at_backfills_bundle_line_the_site_queues_no_re_read(tmp_path):
+    for threads, queued_ in ((config.ON_DEMAND_BACKFILL_BUNDLE_THREADS, False),
+                             (config.ON_DEMAND_BACKFILL_BUNDLE_THREADS - 1, True)):
+        google = FakeGoogle()
+        QueueStore(bucket(google)).change(lambda queue: setattr(queue, "bundle_threads", threads))
+        outcome = site(tmp_path / str(threads), google).after_answer(answered(TEAPOT, own=10, picks=1))
+        assert (outcome.state is not None) is queued_ and bool(the_queue(google).waiting()) is queued_
+        if not queued_:
+            assert outcome == Outcome(remember=False)  # what the library has, asked about again later
+
+
+def test_the_site_starts_no_run_only_for_a_re_read_backfill_cant_read_now(tmp_path):
+    def resting(queue: Queue):
+        queue.rest_backfill(NOW + timedelta(hours=24), "guard")
+
+    for name, edit, starts in (("pace", lambda q: q.usage_now(NOW).update(seconds=70_000, backfill_seconds=70_000),
+                                False),
+                               ("resting", resting, False), ("free", lambda q: None, True)):
+        google = FakeGoogle()
+        QueueStore(bucket(google)).change(lambda queue: edit(queue) and None)
+        site(tmp_path / name, google).after_answer(answered(TEAPOT, own=10, picks=1))
+        assert (runs_started(google) == 1) is starts, name
+    google = FakeGoogle()  # a kind not read yet starts one whatever backfill's limits say
+    QueueStore(bucket(google)).change(lambda q: q.usage_now(NOW).update(seconds=70_000, backfill_seconds=70_000)
+                                      and None)
+    site(tmp_path / "unread", google).after_answer(answered(TEAPOT, own=0, picks=0))
+    assert runs_started(google) == 1
+
+
+def test_a_re_read_its_kinds_other_readings_filled_is_closed_without_asking_the_guard(tmp_path):
+    google, guard = FakeGoogle(), FakeGuard(yes=False)
+    queue_thin(google, had=config.ON_DEMAND_THIN_MOST_THREADS, more=True)
+    assert guarded(tmp_path, google, guard).threads_read == 0 and guard.asked == []
+    [entry] = the_queue(google).entries
+    assert (entry.status, entry.note) == ("done", on_demand.ENOUGH_NOTE)
