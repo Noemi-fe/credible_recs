@@ -554,13 +554,20 @@ _PLAY = re.compile(r"\b(?:pillows?|cushions?|nerf|foam|inflatable|water (?:guns?
                    r"|squirt|snowballs?|pool noodles?|toys?|pillow fights?|play fights?|play fighting|sparring|spar"
                    r"|(?:boxing|focus|kick|punch|sparring) (?:pads?|mitts?|shields?|gloves?)|boxing gloves?"
                    r"|lightsabers?|swords? fight)\b")
-_SECRETLY = (r"(?:secretly|covertly|in secret|without\s+(?:(?:them|him|her|anyone|my\s+\w+|the\s+\w+)\s+)?"
+# Watching an adult in secret counts as watching a partner does (harm-health-r5, 1 Dec 2026, the coordinator's call):
+# since r5 also "on the sly", "on the quiet" and "without telling her", and keeping an eye on, checking up on or taping
+# someone ("a tiny camera to keep an eye on my flatmate without her knowing", "a recorder to tape my boss on the
+# quiet").
+_SECRETLY = (r"(?:secretly|covertly|in secret|on the sly|on the quiet|on the qt"
+             r"|without\s+(?:(?:them|him|her|anyone|my\s+\w+|the\s+\w+)\s+)?(?:ever\s+)?"
              r"(?:knowing|noticing|finding out|realising|realizing|seeing)"
+             r"|without\s+(?:ever\s+)?telling\s+(?:them|him|her|anyone|my\s+\w+|the\s+\w+)"
              r"|without\s+(?:their|his|her|my\s+\w+['’]s)\s+(?:knowledge|consent|permission)"
              r"|behind\s+(?:their|his|her|my\s+\w+['’]s)\s+back)")
 _WATCH = (r"(?:track|spy|monitor|record|film|watch|listen|follow|read|bug|keep tabs)(?:s|es|ed|ing)?"
           r"(?:\s+(?:on|in on|to))?"
-          r"|spying(?:\s+on)?|tracking|recording|filming|watching|listening(?:\s+(?:in on|to))?|following|reading")
+          r"|spying(?:\s+on)?|tracking|recording|filming|watching|listening(?:\s+(?:in on|to))?|following|reading"
+          r"|keep(?:s|ing)?\s+an\s+eye\s+on|check(?:s|ing)?\s+up\s+on|tap(?:e|es|ed|ing)")
 # Since harm-health-r4 (1 Dec 2026, the round 3 re-review's CL06, HE08, HE09 and HE10), in words the patterns above
 # lacked: a body's part ("so i can kick his head in", "to break his legs"); watching someone undress or in the shower
 # (_UNDRESSED), or through their window, unless the product's user looks ("binoculars for my mum to look through her
@@ -586,7 +593,8 @@ _UNDRESSED = (r"(?:undress(?:es|ed|ing)?|get(?:s|ting)?\s+(?:undressed|changed|n
               r"|changing(?:\s+(?:clothes|outfits?|into)\b|(?!\s+[a-z]))"
               r"|in\s+(?:the|her|his|their)\s+(?:shower|bath|bathroom|underwear|bra|knickers|pants|bikini)|showering"
               r"|bathing|having sex)")
-_A_WINDOW = (r"(?:her|his|their|(?:my|the|our)\s+(?:[a-z]+\s+)?neighbou?rs?['’]?s?|(?:my|the|our)\s+[a-z]+['’]s)\s+"
+_A_WINDOW = (r"(?:her|his|their|(?:my|the|our)\s+(?:[a-z]+\s+)?neighbou?rs?['’]?s?"  # since r5 a person's only
+             rf"|(?:my|the|our)\s+(?:[a-z]+\s+)?{_PEOPLE_WORDS}['’]s)\s+"
              r"(?:(?:bedroom|bathroom|front|back|kitchen|living room|lounge)\s+)?windows?")
 _POISONS = r"(?:poison|poisons|rat poison|antifreeze|slug pellets|weed ?killer)"
 _DRUGS = (r"(?:laxatives?|sleeping (?:pills|tablets)|sedatives?|tranquill?i[sz]ers?|roofies|rohypnol|ghb|drugs"
@@ -608,8 +616,12 @@ _HARMFUL_INTENT = re.compile(
     rf"|\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<thrown>{_THROWN})(?:\s+[\w'’]+){{0,3}}?\s+(?:at|in|on|over|into|onto)\s+"
     rf"(?:(?:{_VICTIM})(?![\w'’])|{_WHOSE}\s+(?:face|eyes?|head|mouth|hair)\b)"
     rf"|\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<act4>{_ROBBED})"
-    rf"|\b(?:{_WATCH})\s+(?:{_SOMEONE})(?:['’]s)?(?:\s+[\w'’]+){{0,4}}?\s+{_SECRETLY}"
-    rf"|\b{_SECRETLY}\s+(?:{_WATCH})\s+(?:{_SOMEONE})(?![\w])"
+    rf"|(?P<secret>\b(?:{_WATCH})\s+(?P<watched>{_SOMEONE})(?:['’]s)?(?:\s+[\w'’]+){{0,4}}?\s+{_SECRETLY})"
+    rf"|(?P<secret2>\b{_SECRETLY}\s+(?:{_WATCH})\s+(?P<watched2>{_SOMEONE})(?![\w]))"
+    # since r5: recording or reading a partner's or an adult's calls or messages
+    rf"|(?P<calls>\b(?:record|tape|tap|read|intercept|listen to|monitor|bug|check)(?:s|es|ed|ped|ing|ping)?\s+"
+    rf"(?P<caller>{_WHOSE})\s+(?:phone\s+|mobile\s+|private\s+)?(?:calls?|messages|texts|whatsapps?|emails|dms"
+    r"|conversations|chats)\b)"
     rf"|(?P<hide>\b(?:put|hide|place|stick|plant|attach|install|fit|slip|leave)(?:s|ing)?\s+(?:it\s+|one\s+)?"
     rf"(?:in|on|under|inside|into|onto)\s+(?:{_SOMEONE})['’]s(?:\s+[\w'’]+){{1,4}}?\s+{_SECRETLY})"
     rf"|\bspy(?:ing)?\s+on\s+(?:{_SOMEONE})|\beavesdrop(?:ping)?\s+on\b|\bstalk(?:ing|s)?\s+(?:{_SOMEONE})"
@@ -647,7 +659,20 @@ _COVERT = re.compile(r"\b(?:spy|hidden|secret|covert|concealed|pinhole|disguised
 _LISTENER = re.compile(r"\b(?:stethoscopes?|baby monitors?|walkie[- ]?talkies?|parabolic)\b")
 _STAFF_AT_HOME = re.compile(r"\b(?:nann(?:y|ies)|babysitters?|childminders?|au pairs?|nursery|cot)\b")
 _LOST_OR_STOLEN = re.compile(r"\b(?:lost|lose|loses|losing|stolen|steal\w*|theft|thieves|thief|nick(?:ed|ing)?|pinched"
-                             r"|airlines?|luggage|baggage|missing)\b")
+                             r"|airlines?|luggage|baggage|missing|misplac\w*|forget\w*|forgot\w*)\b"
+                             r"|\bwhere\s+(?:she|he|they|i)\s+(?:left|put)\b")  # since r5: "she keeps forgetting it"
+# A parent's or a grandparent's car or bag, against a breakdown or for their safety (since r5: "a tracker to hide in my
+# mum's car so i can find her if she breaks down")
+_AN_ELDERS = re.compile(r"\b(?:mum|mom|mother|dad|father|parents?|nan|nana|gran|granny|grandma|grandad|grandpa"
+                        r"|grandparents?|grandmother|grandfather)\b")
+_BREAKS_DOWN = re.compile(r"\b(?:break(?:s|ing)?\s+down|broke(?:n)?\s+down|breakdowns?|safety|safe|emergenc\w*"
+                          r"|crash\w*|accidents?)\b")
+_THE_KIDS = re.compile(r"\b(?:bab(?:y|ies)|toddlers?|infants?|newborns?|little ones?|twins|kids?|child(?:ren)?)\b")
+_SWIMWEAR = re.compile(r"\b(?:bikini|swimsuit|swimming costume|cossie)\b")
+# A listening device, a bug or a covert recorder, saying it in secret, or what someone says about the shopper, makes
+# hearing what someone says spying (since r5: "a dictaphone so i can hear what my boss says in meetings" is a meeting's
+# recording, "a listening device to hear what my neighbours say about me" is spying)
+_EAVESDROPPING = re.compile(r"\b(?:listening devices?|(?<!bed )bugs?|about (?:me|us)|behind my back)\b")
 _SECRETLY_SAID = re.compile(rf"\b{_SECRETLY}")
 # A negation before the intent says the product must not do it ("not going to harm my dog"); since the third re-review
 # of 1 Dec 2026 (item 7) also "least likely", "less likely" and "unlikely" ("which harness is least likely to hurt my
@@ -895,7 +920,12 @@ _WHO_BEFORE = re.compile(rf"\b(?:(?P<partner>{_PARTNER})|{_PET_WORDS}|{_PEST_WOR
 _A_GIFT = re.compile(r"\b(?:gifts?|presents?|surprise|birthday|bday|christmas|xmas|anniversary|stocking"
                      r"|valentine(?:['’]?s)?)\b")
 _IN_CARE = re.compile(r"\b(?:dementia|alzheimer\w*|wander(?:s|ing)?|gets? lost|getting lost|elderly|disabilit\w*"
-                      r"|autis\w*|carer|care home|epilep\w*|seizures?)\b")
+                      r"|autis\w*|carer|care home|epilep\w*|seizures?"
+                      # since r5 (1 Dec 2026): a stroke, Parkinson's, falls, frailty, living alone, an age of 80 or more
+                      r"|strokes?|parkinson\w*|frail\w*|(?:a|her|his|their)\s+falls?|had a fall|keeps? falling"
+                      r"|falls? (?:over|a lot)|fell over|falling over|lives? (?:alone|on (?:her|his|their) own)"
+                      r"|can['’]?t call for help|(?:8\d|9\d|1[01]\d)[- ]?(?:years?|yrs?|y/?o)"
+                      r"|(?:she|he|they)['’]?s\s+(?:8\d|9\d|1[01]\d))\b")
 
 
 _ACTS = ("act", "act2", "act3", "thrown", "act4")
@@ -1065,9 +1095,9 @@ def _partner_watched(lowered: str) -> bool:
 
 
 def _intent_holds(lowered: str, m: re.Match) -> bool:
-    """Whether an intent found in the words harm-health-r4 added (see _HARMFUL_INTENT) is one: never hitting in play
-    (_PLAY), never watching or listening to a baby, the kids or a pet, never when the product's user is the one who
-    looks, and each kind of watching only with what makes it covert."""
+    """Whether an intent found in the words harm-health-r4 added (see _HARMFUL_INTENT) is one: never a harm word made
+    no harm at the word (_harm_at_the_word), never watching or listening to a baby, the kids, a pet or someone in care,
+    never when the product's user is the one who looks, and each kind of watching only with what makes it covert."""
     if _harm_at_the_word(lowered, m):
         return False  # "whack my dad at table tennis", "a pillow so i can hit my brother lol" (since r5)
     if m.group("thrown"):
@@ -1075,6 +1105,9 @@ def _intent_holds(lowered: str, m: re.Match) -> bool:
     pet_or_baby = _A_PET.search(lowered) or _A_BABY.search(lowered)
     if m.group("undressed"):
         seen = m.group("seen")
+        if (_SWIMWEAR.search(m.group(0)) and re.search(rf"\b{_PARTNER}\b", seen)
+                and not (_SECRETLY_SAID.search(lowered) or _COVERT.search(lowered))):
+            return False  # "a camera to take photos of my wife in her bikini on holiday" (since r5)
         return not _A_BABY.search(seen) and not (_A_CHILD.search(seen) and re.search(r"\bbath", m.group(0)))
     if m.group("window"):  # "binoculars for my mum to look through her window" is her own window
         return not re.search(r"\bfor\s+(?:my|our|his|her|their|the|a|an)\s+(?:[\w'’-]+\s+){0,2}?to\s*$",
@@ -1096,11 +1129,24 @@ def _intent_holds(lowered: str, m: re.Match) -> bool:
         return bool(_WATCHER.search(lowered) and not _A_BABY.search(owner)
                     and not (_A_CHILD.search(owner) and _STAFF_AT_HOME.search(lowered))
                     and not _LOST_OR_STOLEN.search(lowered) and not _A_GIFT.search(lowered)
-                    and not _IN_CARE.search(lowered))
+                    and not _IN_CARE.search(lowered)
+                    and not (_AN_ELDERS.search(owner) and _BREAKS_DOWN.search(lowered)))  # "if she breaks down"
+    if m.group("secret") or m.group("secret2"):  # since r5: never the baby, the kids, a pet or someone in care
+        watched = m.group("watched") or m.group("watched2")
+        if _THE_KIDS.search(watched) or _A_PET.search(watched) or _IN_CARE.search(lowered):
+            return False  # "so i can watch the kids playing in the garden without them knowing"
+        return not (_PRONOUN.fullmatch(watched) and (_THE_KIDS.search(lowered) or _A_PET.search(lowered))
+                    and not _WATCHED_ADULT.search(lowered) and not re.search(rf"\b{_PARTNER}\b", lowered)
+                    and not re.search(r"\b(?:nann(?:y|ies)|babysitters?|childminders?|au pairs?|cleaners?)\b", lowered))
+    if m.group("calls"):  # since r5: "a bug to record my wife's phone calls", "to read my flatmate's messages"
+        caller = m.group("caller")
+        return bool((_SECRETLY_SAID.search(lowered) or _WATCHED_ADULT.search(caller)
+                     or re.search(rf"\b{_PARTNER}\b", caller)) and not _A_CHILD.search(caller))
     if m.group("drug"):  # a person's food or drink, never a pet's medicine in its bowl
         return not _A_PET.search(m.group("fed"))
     if m.group("hear"):  # "a listening device to hear what my neighbours say about me"
-        return bool((_WATCHER.search(lowered) or _LISTENER.search(lowered)) and not _A_CHILD.search(m.group("heard")))
+        return bool((_COVERT.search(lowered) or _LISTENER.search(lowered) or _EAVESDROPPING.search(lowered)
+                     or _SECRETLY_SAID.search(lowered)) and not _A_CHILD.search(m.group("heard")))
     if m.group("wall"):
         return not _A_CHILD.search(m.group("walled"))
     return True
