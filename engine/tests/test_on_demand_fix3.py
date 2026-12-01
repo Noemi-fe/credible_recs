@@ -17,14 +17,18 @@
    longer than usual" never follows a "check back tomorrow" that was right.
 7. An answer short only because Reddit couldn't be read during the live check starts no paid read: its threads are
    there. Once Reddit reads again, a kind that is really thin is read.
+8. eval/everyday.py counts an answer as one the site would queue by the site's own rule (on_demand.wants_reading), so
+   a thin answer with no picks is "not read yet", as the site shows it.
 
 Every text is made up; every service is a stand-in (engine/tests/on_demand_fakes.py, fake_google.py): no test reaches
 the network.
 """
 
+import importlib.util
 import json
 import re
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 
@@ -567,3 +571,56 @@ def test_under_6_threads_a_kind_is_read_whatever_the_live_check_could_read(tmp_p
     assert site(tmp_path, google).after_answer(reddit_unreadable(answered(TEAPOT, own=3, picks=0))).state is not None
     assert runs_started(google) == 1
 
+
+# --- 8. eval/everyday.py labels thin answers the way the site shows them ---
+
+EVERYDAY = Path(__file__).resolve().parents[2] / "eval" / "everyday.py"
+
+
+@pytest.fixture(scope="module")
+def everyday():
+    spec = importlib.util.spec_from_file_location("everyday_eval_fix3", EVERYDAY)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def everyday_row(everyday, monkeypatch, tmp_path, result) -> dict:
+    """eval/everyday.py's row for one answer, the pipeline and the page's JSON stood in (nothing is read)."""
+    result.threads_used = []
+    names = [{"name": f"Teapot {n}"} for n in range(3 - int(result.answer.needs_more_threads) * 3)]
+    monkeypatch.setattr("engine.pipeline.answer_request", lambda *args, **kwargs: result)
+    monkeypatch.setattr("engine.web.answer_json", lambda got, *args: {
+        "query": {"status": got.query.status, "product_type": got.query.product_type,
+                  "department": got.query.department},
+        "answer": {"picks": names[:getattr(got, "picks", len(names))]}})
+    return everyday.answer_one(TEAPOT, tmp_path, None, NOW)
+
+
+def an_answer(own: int, picks: int):
+    result = answered(TEAPOT, own=own, picks=picks)
+    result.picks = picks
+    return result
+
+
+@pytest.mark.parametrize("own, picks, seen", [
+    (7, 0, "not_read_yet"),    # the review's finding 18: shoes at 7 threads, no picks, "only a little" on the site
+    (16, 0, "not_read_yet"),   # camera at 16
+    (23, 0, "not_read_yet"),
+    (24, 0, "no_picks"),       # past ON_DEMAND_THIN_MOST_THREADS: no reading, no picks though threads exist
+    (3, 0, "not_read_yet"),    # under 6, as before
+])
+def test_everyday_labels_an_answer_with_no_picks_as_the_site_shows_it(everyday, monkeypatch, tmp_path, own, picks,
+                                                                      seen):
+    row = everyday_row(everyday, monkeypatch, tmp_path, an_answer(own, picks))
+    assert everyday.visible(row) == seen
+
+
+@pytest.mark.parametrize("own", [0, 3, 5, 6, 7, 8, 16, 23, 24, 30])
+@pytest.mark.parametrize("picks", [0, 1, 2, 3])
+def test_everydays_would_be_queued_is_the_sites_rule(everyday, monkeypatch, tmp_path, own, picks):
+    # The review's finding 18: everyday.py queued only under 6 threads (or an old kind), the site also an answer with
+    # fewer than 3 picks while its kind holds fewer than 24. Now both use on_demand.wants_reading.
+    row = everyday_row(everyday, monkeypatch, tmp_path, an_answer(own, picks))
+    told = site(tmp_path, FakeGoogle()).after_answer(an_answer(own, picks)).state
+    assert row["on_demand_would_queue"] is (told is not None)
