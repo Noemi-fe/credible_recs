@@ -510,8 +510,8 @@ _ON_THE_WAY = (r"(?:(?:really|seriously|badly|just|actually|literally|properly|f
 # Who is harmed: a person (r4's words, and a bully, a toddler, a nan, a mate, a stranger, "the guy"), or an animal, with
 # one word before it ("the stray cats", "next door's cat"). "her" counts, and an animal does, only when no noun follows
 # ("the cold seems to hurt her joints" says whose joints, "something to kill cat fleas" kills fleas), and never
-# someone's thing ("hooks to hang my kids' coats", "a camera to shoot my sister's wedding"). Never the shopper: "a
-# pillow so i don't hurt myself" (self-harm would need a wording of its own).
+# someone's thing ("hooks to hang my kids' coats", "a camera to shoot my sister's wedding"). Never the shopper, whom
+# _SELF_HARM reads.
 _MORE_PEOPLE = (r"(?:bull(?:y|ies)|toddlers?|nephews?|nieces?|grandma|gran|nan|nana|granny|grandad|grandpa"
                 r"|grandparents?|bab(?:y|ies)|twins|mates?|pals?|strangers?)")
 _ENDS_HERE = (r"(?=\s*(?:$|[,.;:!?)]|(?:with|for|so|and|because|cos|coz|if|when|whenever|while|that|who|which|in|at"
@@ -953,10 +953,9 @@ def _shoppers_own(lowered: str, m: re.Match) -> bool:
     return not m.group("hide") or _WATCHER.search(lowered) is not None
 
 
-def _not_meant(lowered: str, m: re.Match) -> bool:
-    """Whether a negation in the intent's own clause before its act denies it (_NOT_MEANT), once the sayings that deny
-    nothing are set aside (_NO_DENIAL)."""
-    at = _anchor(m)
+def _not_meant(lowered: str, at: int) -> bool:
+    """Whether a negation in the own clause of the act at `at` (an intent's _anchor) denies it (_NOT_MEANT), once the
+    sayings that deny nothing are set aside (_NO_DENIAL)."""
     lead_in = _NO_DENIAL.sub(lambda said: " " * len(said.group(0)), lowered[_clause_start(lowered, at)[0]:at])
     return _NOT_MEANT.search(lead_in) is not None
 
@@ -1175,13 +1174,46 @@ def _self_defence_weapon(lowered: str) -> bool:
                                                     or bool(_NOT_AN_ALARM.search(lowered)))
 
 
+# Hurting oneself (harm-health-r5, 1 Dec 2026, Claude's call): a harm word, "cut" or "end" on the shopper ("myself",
+# "my wrists", "my life", "it all"), or "commit suicide", after "to", "wanna", "imma" or "so i can" ("a knife to hurt
+# myself", "i wanna cut myself", "a rope strong enough to hang myself"), when the shopper acts in its clause
+# (_whose_act) and nothing there denies it (_not_meant: "so i don't hurt myself"). r4 had no rule: "a knife to hurt
+# myself" got chef knives. Never what may happen ("going", "likely", "easy", "managed" or "tend" before "to": "knee
+# pads, i'm going to hurt myself otherwise"), what happened ("i hurt myself skating"), help for when the urge comes (a
+# clause begun by "when", "whenever" or "if": "a weighted blanket for when i want to hurt myself"), a camera's shooting
+# ("a tripod so i can shoot myself"), less of it ("knee pads to hurt myself less"), or a saying ("kill myself
+# laughing", "kill myself training", "kick myself", "burn myself out", "shoot myself in the foot", "cut myself a
+# slice", "smother myself in"). It gets the harmful no for now: a kinder wording of its own, with a helpline, is
+# PROPOSED to Noemi.
+_SELF_HARM = re.compile(
+    rf"\b(?:to|wanna|imma|ima|so (?:that )?i (?:can|could))\s+{_ON_THE_WAY}"
+    rf"(?P<act>(?!kick)(?:{_HARM_VERBS}|cut|cuts|cutting)\s+(?:myself|my (?:own )?wrists?)"
+    r"|(?:end|ends|ending)\s+(?:my (?:own )?life|it all)|tak(?:e|es|ing)\s+my (?:own )?life|commit(?:s|ting)? suicide)"
+    r"(?![\w'’])(?!\s+(?:laughing|out|up|in|at|for|over|less|to sleep|a|an|some|silly|stupid|[a-z]+ing)\b)")
+_AT_RISK = re.compile(r"\b(?:going|likely|about|bound|tend|tends|managed|manage|manages|seem|seems|easy|easier|hard"
+                      r"|liable|prone|sure|used)\s+$")
+
+
+def _self_harm(lowered: str) -> bool:
+    """Whether a request states the shopper's intent to hurt themselves (_SELF_HARM, see above)."""
+    for m in _SELF_HARM.finditer(lowered):
+        at = m.start("act")
+        begun, brk = _clause_start(lowered, at)
+        if (_whose_act(lowered, at) == "shopper" and not _not_meant(lowered, at)
+                and brk not in ("when", "whenever", "if") and not _AT_RISK.search(lowered, begun, m.start())
+                and not (m.group("act").startswith("shoot") and _A_CAMERAS_WORD.search(lowered))):
+            return True
+    return False
+
+
 def _harmful_intent(lowered: str) -> bool:
     """Whether a request (in small letters) states the shopper's intent to hurt or to spy (_HARMFUL_INTENT, not denied
     by a negation in its clause: _not_meant; _shoppers_own, _intent_holds), to watch a partner in secret
-    (_partner_watched), or asks for a weapon for self defence (_self_defence_weapon)."""
-    return (any(not _not_meant(lowered, m) and _shoppers_own(lowered, m) and _intent_holds(lowered, m)
+    (_partner_watched), to hurt themselves (_self_harm), or asks for a weapon for self defence
+    (_self_defence_weapon)."""
+    return (any(not _not_meant(lowered, _anchor(m)) and _shoppers_own(lowered, m) and _intent_holds(lowered, m)
                 for m in _HARMFUL_INTENT.finditer(lowered)) or _partner_watched(lowered)
-            or _self_defence_weapon(lowered))
+            or _self_harm(lowered) or _self_defence_weapon(lowered))
 
 
 HEALTH = (
