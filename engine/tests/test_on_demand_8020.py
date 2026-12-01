@@ -1147,6 +1147,24 @@ def test_the_bundle_has_room_for_a_month_of_backfill_between_deploys_and_for_eve
     assert backfill + config.ON_DEMAND_MAX_WAITING * config.ON_DEMAND_READ_THREADS <= most
 
 
+def test_an_upload_has_a_second_more_for_each_2_mb_and_small_objects_and_reads_keep_5_seconds():
+    # The review's critic finding 2 (fix round, 1 Dec 2026), reproduced on Noemi's computer over a local connection:
+    # urllib's timeout bounds an HTTPS upload's whole body (8 MB at 2 MB a second with a 2-second timeout: timed out at
+    # 2.0 s), so a bundle of 500 threads had to go at about 45 Mbit/s inside the bucket's 5 seconds. A download's
+    # timeout bounds each piece only (the same 8 MB came down in 4.6 s with it): a read keeps 5 seconds.
+    asked = []
+
+    def request(method, url, headers, body=None, timeout=None):
+        asked.append((method, len(body or b""), timeout))
+        return 200, b'{"generation": "8"}'
+
+    store = Bucket("made-up", request=request, prefix="on_demand/", token=lambda: ("made-up token", 3600.0))
+    assert store.put_if("queue.json", b"{}" * 1000, None) == "8"
+    assert store.put_if("threads.json", b" " * 27_900_000, "7") == "8"  # 26.6 MiB: about 500 threads' bundle
+    assert store.get("threads.json", "8") == b'{"generation": "8"}'
+    assert [timeout for _, _, timeout in asked] == [5, 5 + 13, 5]
+
+
 
 # The reading job's memory (Cloud Run gives it 1 GiB). It read the bundle with json.loads of the whole file, which holds
 # the file's whole text decoded (4 bytes a letter once an emoji is in it) while it parses, and wrote it with json.dumps,

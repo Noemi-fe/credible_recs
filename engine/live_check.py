@@ -100,6 +100,12 @@ BUNDLE_NAME = "bundle.json"  # the one object: every check the pre-check holds t
 BUNDLE_RELOAD_SECONDS = 3600  # the site reads the bundle again at most this often (only when it has changed)
 _ENTRY_NAME = re.compile(r"^[0-9a-f]{32}\.json$")  # a check's name in the folder and the bundle (_entry_name)
 BUCKET_TIMEOUT = 5  # seconds a call to the bucket may take: never long enough to hold up an answer for long
+# An upload has a second more for each whole BUCKET_UPLOAD_BYTES_A_SECOND it sends (fix round of 1 Dec 2026, from the
+# review): urllib's timeout bounds an HTTPS upload's whole body, so the reading job's bundle of 500 threads (26.6 MiB
+# for a typical one, 73.9 MB for the library's 500 largest) had to go at 45 to 118 Mbit/s inside the 5 seconds; now
+# 18 and 41 seconds, about 12 to 14 Mbit/s. A read's timeout bounds each piece of it only (both measured over a local
+# connection): a read, and any small object, keeps BUCKET_TIMEOUT.
+BUCKET_UPLOAD_BYTES_A_SECOND = 2_000_000
 BUCKET_REST_SECONDS = 60  # after a failed call the bucket is left alone this long, so answers don't keep waiting on it
 STORAGE_API = "https://storage.googleapis.com/storage/v1"
 UPLOAD_API = "https://storage.googleapis.com/upload/storage/v1"
@@ -164,6 +170,12 @@ class _Window:
 
     left: float
     ends: datetime
+
+
+def bucket_timeout(body: bytes | None) -> float:
+    """The seconds a call to the bucket may take: BUCKET_TIMEOUT, and for an upload a second more for each whole
+    BUCKET_UPLOAD_BYTES_A_SECOND of its body."""
+    return BUCKET_TIMEOUT + len(body or b"") // BUCKET_UPLOAD_BYTES_A_SECOND
 
 
 def _http_request(method: str, url: str, headers: dict, body: bytes | None = None,
@@ -264,7 +276,7 @@ class Bucket:
             return None, b""
         try:
             status, data = self._request(method, url, {"Authorization": f"Bearer {token}", **(headers or {})}, body,
-                                         timeout=BUCKET_TIMEOUT)
+                                         timeout=bucket_timeout(body))
         except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as error:
             self._failed(f"{type(error).__name__}")
             return None, b""

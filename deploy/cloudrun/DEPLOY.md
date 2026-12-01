@@ -110,7 +110,9 @@ site a plan: a job is billed for its whole run, and two thirds of the old daily 
   live checks' bucket (uniform access, public access prevention, soft delete off, europe-west1), readable and writable
   by the project's compute service account only. A separate bucket because its objects must outlive the live checks'
   2 days: every object is deleted once 37 days old (deploy/cloudrun/on_demand_lifecycle.json, the archive's keeping
-  time), and every deploy empties the bundle of what the new image holds.
+  time), and every deploy empties the bundle of what the new image holds. A call to the bucket may take 5 seconds, and
+  an upload a second more for each 2 MB it sends (fix round of 1 Dec 2026: the timeout bounds an upload's whole body, so
+  a bundle of 500 threads had needed 45 to 118 Mbit/s).
 - **The reading job** (Cloud Run job `credible-recs-reader`): the site's own image, running `python -m engine.on_demand
   run`. No schedule of its own: the site starts it (Cloud Run's jobs:run) as soon as it queues a request, and the
   keep-warm ping starts it again when a start failed. Since 1 Dec 2026 the ping starts it only when a run has something
