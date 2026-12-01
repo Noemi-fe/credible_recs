@@ -1868,6 +1868,12 @@ _ANIMAL_OWNERS = frozenset(word for word, names in OWNER_NAMES.items() if "pet" 
 # is photographed, never who the product is for ("a camera for photographing dogs" is no pet camera, "zoom lens camera
 # for birds" no pet's camera). Chosen by Claude, reported to Noemi.
 _PHOTOGRAPHY = re.compile(r"\b(?:photograph(?:y|ing|s|ed|ers?)?|zoom lens(?:es)?|telephoto)\b")
+# A garment people and dogs both wear, for walking the dog, is the walker's (item 14 the same day): "a jacket for
+# walking the dog" and "a coat for dog walks" are no dog coat; a lead or a harness for walking the dog is still the
+# dog's, and so is a coat "for my dog for walks".
+_WORN_BY_BOTH = re.compile(r"(?:coats?|jackets?|raincoats?|boots|shoes|jumpers?|fleeces?|gilets?|hats?|ponchos?"
+                           r"|waterproofs?|hoodies?|vests?|socks)")
+_WALKED = re.compile(r"walk(?:s|ing|ies)?")
 _AGES = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
          "eleven": 11, "twelve": 12, "eighteen": 18}
 # Since the second re-review of 1 Dec 2026 (item 14) also written short: "3yo", "3 yo", "2yr old", "2 y/o", "18mo",
@@ -1970,6 +1976,12 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
     photographed = _PHOTOGRAPHY.search(lowered) is not None
     for m in _REVERSED.finditer(lowered):
         thing, plural, others = m.group(1), m.group(2), m.group(3).split()
+        head = []
+        for word in others:  # Y's words before any that ends it ("dog" in "for my dog for walks")
+            if word in _ENDS_AN_OWNER:
+                break
+            head.append(word)
+        walker = bool(_WORN_BY_BOTH.fullmatch(thing + plural)) and any(_WALKED.fullmatch(word) for word in head)
         before = re.search(r"\b([a-z][a-z'-]*)\s+$", lowered[:m.start(1)])
         things = ([(before.start(1), f"{before.group(1)} {thing}")] if before else []) + [(m.start(1), thing)]
         runs = [others[i:] for i in range(len(others) - 1)]
@@ -1977,14 +1989,14 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
         runs += [[w] for w in reversed(others)]
         for start, x in things:
             for words in runs:
-                if photographed and any(word in _ANIMAL_OWNERS for word in words):
+                if (photographed or walker) and any(word in _ANIMAL_OWNERS for word in words):
                     continue
                 one = words[:-1] + [words[-1][:-1]] if re.search(r"[^s']s$", words[-1]) else words
                 for name in dict.fromkeys(f"{' '.join(w)} {x}{p}" for w in (words, one) for p in ("", plural)):
                     product = None if _loose(name) else _name_of(name)
                     if product is not None and not (_toddlers_only(product) and _UNAGED_CHILDREN.intersection(words)):
                         return start, m.end(2), product  # "bike for my kids" is no kids bike (item 14)
-        for owner in [] if photographed else _whose(lowered, m):
+        for owner in [] if photographed or walker else _whose(lowered, m):
             for start, x in things:
                 for word in OWNER_NAMES[owner]:
                     product = _name_of(f"{word} {x}") or _name_of(f"{word} {x}{plural}")

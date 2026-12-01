@@ -473,6 +473,19 @@ def test_a_photographs_words_make_the_animal_what_is_photographed(text, product_
     assert routed(text)[0] == "ok" and routed(text)[2] == product_type
 
 
+# The second re-review of 1 Dec 2026 (item 14): a coat or a jacket for walking the dog is the walker's, never a dog
+# coat (on main and 2d4e032 it was); a dog's own coat, lead or harness still is the dog's.
+@pytest.mark.parametrize("text, product_type", [
+    ("a jacket for walking the dog", "jacket"), ("a coat for dog walks", "winter coat"),
+    ("a coat for walking my dog", "winter coat"), ("a waterproof jacket for dog walking", "rain jacket"),
+    # and the dog's own
+    ("a coat for my dog", "dog coat"), ("a jacket for my dog", "dog coat"),
+    ("a harness for walking my dog", "dog harness"), ("a lead for walking my dog", "dog lead"),
+])
+def test_a_coat_for_walking_the_dog_is_the_walkers(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
+
 # The second re-review of 1 Dec 2026 (item 14): kids and children with no age never get a toddler's kind (on 2d4e032
 # "bike for my kids" was a balance bike); an age before an animal is the animal's ("a coat for my 10 year old
 # labrador" had been a winter coat, "a bed for my 13 year old cat" a bed frame); and an age written short is read
