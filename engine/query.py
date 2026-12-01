@@ -2642,6 +2642,13 @@ _AN_AGE = re.compile(r"(?<![\d.])(?P<age>\d{1,2}(?:\.\d)?)\s*-?\s*(?:years?|yrs?
                      r"|(?<![\d.])(?P<short>\d{1,2}(?:\.\d)?)\s*y/?o\b")
 _COMPUTER_KEYS = re.compile(r"\b(?:code|coding|coder|programming|programmer|typing|gaming|gamer|pc|computer|laptop"
                             r"|mac|macbook|streaming|streamer)\b")
+# A child's bike with pedals, stabilisers or gears is a pedal bike, unless the request says balance (E5, 1 Dec 2026, the
+# re-review's KINDS rows OW10 and OW11): "14 inch bike with stabilisers for my son" is a bicycle; "no pedals" isn't.
+_A_PEDAL_BIKES = re.compile(r"(?<!no )(?<!without )(?<!free of )\b(?:pedals?|stabili[sz]ers?|training\s+wheels"
+                            r"|trainer\s+wheels|side\s+wheels|gears?|chain)\b(?![- ]?(?:less|free))")
+# A keyboard to learn or play music on is a digital piano (E5, 1 Dec 2026, the re-review's KINDS row OW21).
+_PIANO_WORDS = re.compile(r"\b(?:pianos?|pianists?|music\s+lessons?|musical|chords|learn(?:ing)?\s+(?:music|to\s+play)"
+                          r"|play(?:ing)?\s+(?:music|songs|tunes))\b")
 _KITCHEN_GRINDING = re.compile(r"\b(?:herbs?|spices?|coffee|beans|salt|pepper|peppercorns?|nuts|seeds|grains?)\b")
 
 
@@ -2653,6 +2660,10 @@ def _named_otherwise(aside: str, own_named: list, names: list[str]) -> list[str]
             return ["trousers"]
     if names == ["digital piano"] and "piano" not in aside and _COMPUTER_KEYS.search(aside):
         return ["keyboard"]
+    if names == ["keyboard"] and _PIANO_WORDS.search(aside) and not _COMPUTER_KEYS.search(aside):
+        return ["digital piano"]  # "a keyboard for my 7 year old to learn piano" (E5, OW21)
+    if names == ["balance bike"] and _A_PEDAL_BIKES.search(aside) and not re.search(r"\bbalance\b", aside):
+        return ["bicycle"]  # "a 12 inch bike with pedals for my 3 year old" (E5, OW10 and OW11)
     if (names == ["angle grinder"] and _KITCHEN_GRINDING.search(aside)
             and any(_loose(aside[s:e]) for s, e, _ in own_named)):
         return []

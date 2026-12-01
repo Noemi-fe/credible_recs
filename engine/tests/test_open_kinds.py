@@ -774,3 +774,25 @@ def test_the_step_up_from_a_balance_bike_is_a_bicycle(text):
 ])
 def test_a_step_up_from_anything_else_is_the_same_kind(text, product_type):
     assert kind_of(text) == product_type
+
+
+# Named otherwise: a child's bike with pedals or stabilisers is a bicycle, a keyboard to learn or play music a digital
+# piano.
+@pytest.mark.parametrize("text, product_type", [
+    ("a 12 inch bike with pedals for my 3 year old", "bicycle"),  # OW10
+    ("14 inch bike with stabilisers for my son", "bicycle"),  # OW11
+    ("a keyboard for my 7 year old to learn piano", "digital piano"),  # OW21
+    ("a bike with training wheels for my 3 year old", "bicycle"),
+    ("a keyboard for my son to learn music", "digital piano"), ("a keyboard to play songs on", "digital piano"),
+])
+def test_what_a_child_does_with_it_names_the_kind(text, product_type):
+    assert kind_of(text) == product_type
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("a balance bike with no pedals", "balance bike"), ("a balance bike with pedals", "balance bike"),
+    ("a keyboard for coding", "keyboard"), ("a keyboard for my laptop", "keyboard"),
+    ("a mechanical keyboard for gaming", "keyboard"),
+])
+def test_a_balance_bike_or_a_computers_keyboard_said_stays_one(text, product_type):
+    assert kind_of(text) == product_type
