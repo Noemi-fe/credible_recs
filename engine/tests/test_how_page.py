@@ -261,7 +261,9 @@ def test_the_decided_values_on_the_page_equal_configs(tmp_path, monkeypatch):
                  "VOICE_VALUE.low", "EVIDENCE_VALUE.long-term use", "EVIDENCE_VALUE.short-term use",
                  "EVIDENCE_VALUE.no first-hand use", "EVIDENCE_HONESTY_BONUS", "VOICE_HIGH_MIN_GOOD_SIGNS",
                  "VOICE_LOW_MIN_RED_FLAGS", "PAID_PROMOTION_RED_FLAGS", "SKIP_MIN_CREDIBLE_WARNINGS",
-                 "DISAGREEMENT_MIN_CREDIBLE_WARNINGS", "KIND_LEAD_RATIO", "KIND_BONUS", "LIVE_CHECK_SHOWN_DAYS",
+                 "DISAGREEMENT_MIN_CREDIBLE_WARNINGS", "KIND_LEAD_RATIO", "KIND_BONUS",
+                 # Changed on purpose 1 Dec 2026 (Noemi): the offline-tests line, the only place LIVE_CHECK_SHOWN_DAYS
+                 # was shown as a value, is off the page; the test results' waiting line still gives its days.
                  # Changed on purpose 16 Oct 2026 (the website review): each kept comment is read again within
                  # LIBRARY_VERIFY_DAYS (was: whole threads every LIBRARY_REFRESH_DAYS), and a shown quote's check is
                  # from the last CACHE_MAX_AGE_HOURS. Changed again 30 Nov 2026 (Noemi's decision 1, the 80/20 round):
@@ -428,10 +430,11 @@ def test_quotes_are_said_to_be_checked_ahead_within_the_48_hours_not_just_before
 def test_each_kept_comment_is_said_to_be_checked_again_whenever_an_answer_is_about_to_show_it(tmp_path, monkeypatch):
     # Until 30 Nov 2026 the page said each kept comment is read again at least every LIBRARY_VERIFY_DAYS days; since
     # then (Noemi's decision 1, the 80/20 round) none is read again on a schedule, and none goes for age.
+    # Changed on purpose 1 Dec 2026 (Noemi: the 30 Nov sentence was too technical): the same promise in plain words.
     html = get_how(tmp_path, monkeypatch)
     words = text_of(html)
     assert 'data-config="LIBRARY_VERIFY_DAYS"' not in html and 'data-config="LIBRARY_REFRESH_DAYS"' not in html
-    assert "each one is checked on Reddit again whenever an answer is about to show it" in words
+    assert "check each one on Reddit again before showing it" in words
     assert "at least every" not in words and "saved threads are read again" not in words
 
 

@@ -434,24 +434,33 @@ VOICES = re.compile(r'<section class="step" aria-labelledby="voices">(.*?)</sect
 
 
 def test_the_how_page_says_a_kept_comment_is_checked_whenever_an_answer_is_about_to_show_it(tmp_path, monkeypatch):
-    # Changed on purpose 30 Nov 2026 (the branch's review): the sentence names the third way a kept comment loses its
-    # words, a page Reddit shows no comment on twice at least LIBRARY_UNREADABLE_LAPSE_DAYS apart, which the first
-    # wording had left out (the old page's "one we couldn't check in that time" had covered it).
+    # Changed on purpose 1 Dec 2026 (Noemi: the 30 Nov sentence was "way too detailed", too technical to share, so it
+    # says what a visitor can trust in one plain sentence; her yes to this wording the same day). The rules it no
+    # longer spells out (a page unreadable twice, an edited comment keeping only what it still says) are unchanged in
+    # the code and in DECISIONS.md.
     html = get_how(tmp_path, monkeypatch)
     words = text_of(THREADS.search(html).group(1))
-    assert ("We keep only the comments answers use, and each one is checked on Reddit again whenever an answer is about "
-            "to show it, as described above. One we find deleted or removed, or can’t read on Reddit twice at least 7 "
-            "days apart, loses its words and no longer counts, and one edited keeps only what it still says.") in words
+    assert ("We keep only the comments our answers use and check each one on Reddit again before showing it, so we "
+            "never quote words that have since been deleted, removed or edited away.") in words
+    assert "whenever an answer is about to show it" not in words and "twice at least" not in words
     assert "at least every" not in words and "couldn't check in that time" not in words
     assert 'data-config="LIBRARY_VERIFY_DAYS"' not in html
 
 
-def test_the_how_page_tells_a_writer_how_to_have_a_comment_taken_out_in_plain_text(tmp_path, monkeypatch):
+def test_the_how_page_no_longer_explains_offline_test_answers_in_the_threads_section(tmp_path, monkeypatch):
+    # Noemi, 1 Dec 2026: the line on answers made without the live check "in our offline tests" comes off the page.
+    words = text_of(THREADS.search(get_how(tmp_path, monkeypatch)).group(1))
+    assert "offline tests" not in words and "re-read on Reddit in the last" not in words
+
+
+def test_the_how_page_tells_a_writer_to_ask_in_the_feedback_box_to_have_a_comment_taken_out(tmp_path, monkeypatch):
+    # Changed on purpose 1 Dec 2026 (Noemi: "no, ask them to put their request in the feedback section"): the request
+    # goes through the feedback box under each answer, and no email address is on the page any more.
     html = get_how(tmp_path, monkeypatch)
-    assert ("If you wrote a comment we quote and would like it taken out, write to n.ferrarese20 [at] gmail.com and it "
-            "will be removed.") in text_of(THREADS.search(html).group(1))  # where the page says where threads come from
-    assert "mailto" not in html and "@gmail" not in html  # plain text: no link
-    assert how_page.REMOVAL_CONTACT == "n.ferrarese20 [at] gmail.com"
+    assert ("If you wrote a comment we quote and would like it taken out, tell us in the feedback box under the answer "
+            "and we’ll remove it.") in text_of(THREADS.search(html).group(1))  # where the page says where threads come from
+    assert "n.ferrarese20" not in html and "[at]" not in html and "mailto" not in html and "@gmail" not in html
+    assert not hasattr(how_page, "REMOVAL_CONTACT")
 
 
 def test_the_how_page_says_where_a_writers_account_age_and_karma_come_from(tmp_path, monkeypatch):

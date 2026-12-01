@@ -170,13 +170,17 @@ def test_the_test_questions_line_says_what_offline_answers_check_not_a_regular_r
     assert "re-check" not in words and "waiting for their" not in words
 
 
-def test_the_how_page_names_the_page_unreadable_twice_with_its_days_from_config(tmp_path, monkeypatch):
+def test_the_how_page_keeps_the_unreadable_twice_rule_out_of_its_plain_sentence(tmp_path, monkeypatch):
+    # Changed on purpose 1 Dec 2026 (Noemi: the kept-comments sentence was "way too detailed"): the page no longer
+    # names a page unreadable twice or its days; the rule itself is unchanged (engine/library.py, DECISIONS.md), and a
+    # changed LIBRARY_UNREADABLE_LAPSE_DAYS must not bring a number back into the sentence.
     html = get_how(tmp_path, monkeypatch)
     threads = THREADS.search(html).group(1)
-    assert 'data-config="LIBRARY_UNREADABLE_LAPSE_DAYS"' in threads
+    assert 'data-config="LIBRARY_UNREADABLE_LAPSE_DAYS"' not in threads
     monkeypatch.setattr(config, "LIBRARY_UNREADABLE_LAPSE_DAYS", 9)
     words = text_of(THREADS.search(get_how(tmp_path, monkeypatch)).group(1))
-    assert "or can’t read on Reddit twice at least 9 days apart, loses its words" in words
+    assert "9 days" not in words and "twice" not in words
+    assert "so we never quote words that have since been deleted, removed or edited away." in words
 
 
 def test_the_readme_counts_bright_datas_checks_and_claims_no_more_than_the_checks_do():

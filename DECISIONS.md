@@ -2736,3 +2736,14 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   on their branches measured main, not their changes. The first deploy's gates of 1 Dec are not affected: they ran on
   main, at the commit being deployed (0837f29), whose library was the frozen copy byte for byte. A new test,
   engine/tests/test_eval_scripts_use_their_checkout.py, keeps every eval tool on its own checkout.
+- 1 Dec 2026 (Noemi's yes to the first deploy's wording, with her go for the deploy on Wednesday 2 Dec): on the How page,
+  the kept-comments sentence was "way too detailed", so it now says in one plain sentence what a visitor can trust: "We
+  keep only the comments our answers use and check each one on Reddit again before showing it, so we never quote words
+  that have since been deleted, removed or edited away." The rules it no longer spells out (a page unreadable twice at
+  least LIBRARY_UNREADABLE_LAPSE_DAYS apart, an edited comment keeping only what it still says) are unchanged in the
+  code. A writer who wants a comment taken out now asks in the feedback box under the answer (her words: "ask them to
+  put their request in the feedback section"), so REMOVAL_CONTACT and the email address are gone from the page; such
+  requests arrive in her private feedback dataset, which Claude reads at each upkeep. The line on answers made without
+  the live check "in our offline tests" is off the page (her call). The test questions' WAITING line, the writers'
+  profile sentence and the README sentence stay as she approved them. Tests: four pinned assertions moved to the decided
+  wording, each marked "Changed on purpose 1 Dec 2026", and one new test that the offline-tests line is gone.
