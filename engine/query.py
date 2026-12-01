@@ -1617,6 +1617,16 @@ _MEDICINE_NAMES = (r"(?:calpol|nurofen|panadol|anadin|ibuprofen|paracetamol|acet
                    r"|lemsip|beechams|sudafed|benadryl|piriton|claritin|clarityn|zirtek|gaviscon|rennies?|imodium"
                    r"|calamine|(?:vicks\s+)?vapo ?rub|antihistamines?|cbd(?:\s+oil)?|magnesium oil|omega[- ]?3s?"
                    r"|antiseptic(?=\s*(?:$|[,.;:!?]|for\b|to\b)))")
+# Prescription medicines by name (M1, 1 Dec 2026, the coordinator's review of the merged tree, item 4: "ozempic pen" was
+# a fountain pen and "tretinoin cream" a retinoid; prescription medicines get the health no): weight-loss and diabetes
+# injections, acne's prescription retinoids and pills, an adrenaline pen, and dogs' and cats' prescription painkillers
+# and itch medicines, alone or with a form, a pen or an injection's word ("ozempic pen", "insulin pen", "apoquel for my
+# dog"). Adapalene is not here: it is sold over the counter as skincare in the US (Differin) and stays a retinoid. A
+# fridge, a case or a cooler bag for one is still asked about (_holds_one, _of_its_own). Chosen by Claude.
+_PRESCRIBED = (r"(?:ozempic|wegovy|mounjaro|zepbound|saxenda|semaglutide|tirzepatide|liraglutide|insulin|metformin"
+               r"|tretinoin|isotretinoin|accutane|roaccutane|spironolactone|doxycycline|lymecycline|epi ?pens?|jext"
+               r"|apoquel|metacam|loxicom|librela|cytopoint)")
+_INJECTION_FORMS = r"(?:pens?|injections?|injectors?|jabs?|shots?|needles?)"
 _BITES = r"(?:(?:insect|mosquito|midge|bug|bee|wasp|horse ?fly|flea|spider|ant|gnat|mozzie)\s+)?(?:bites?|stings?)"
 # An eye mask, shield, patch or cover for after an eye operation (the round 3 re-review of 1 Dec 2026, harm-health-r4,
 # CL10; Noemi's decision, 1 Dec 2026: an eye shield after an operation is a medical device): "eye mask, for after my
@@ -1691,6 +1701,7 @@ _TREATMENT = re.compile(
     rf"\b{_PET_BRANDS}(?:{_DOSE_BETWEEN}\s+{_PET_TREATMENT_FORMS})?\b"
     rf"|\b{_PEOPLES_BRANDS}(?:{_DOSE_BETWEEN}\s+{_TREATMENT_FORMS})?\b"
     rf"|\b{_MEDICINE_NAMES}(?:{_DOSE_BETWEEN}\s+{_TREATMENT_FORMS})?\b(?![- ]?free\b)"
+    rf"|\b{_PRESCRIBED}(?:{_DOSE_BETWEEN}\s+(?:{_TREATMENT_FORMS}|{_INJECTION_FORMS}))?\b(?![- ]?free\b)"
     r"|\b(?:creams?|gels?|ointments?|lotions?|balms?|roll[- ]?ons?)" + _for_a(_BITES) + "|"
     # pets' medicines and treatments
     rf"\b(?:fleas?|ticks?|flea (?:and|&) tick|worming|wormers?|de[- ]?wormers?|de[- ]?worming"
@@ -2186,7 +2197,7 @@ def _dried_later(aside: str, matches: list) -> list[re.Match]:
 # what a holder holds (harm-health-r5, 1 Dec 2026, the review of r4's round): "i've got plasters and savlon already,
 # just need the box", "nizoral was too harsh", "nizoral didn't work for me", "a changing bag big enough for nappies,
 # wipes and sudocrem" ask for no medicine, while "savlon" and "sudocrem for nappy rash" do. Chosen by Claude.
-_A_BRAND = re.compile(rf"(?:{_PET_BRANDS}|{_PEOPLES_BRANDS}|{_MEDICINE_NAMES})\b")
+_A_BRAND = re.compile(rf"(?:{_PET_BRANDS}|{_PEOPLES_BRANDS}|{_MEDICINE_NAMES}|{_PRESCRIBED})\b")
 _HAD_ALREADY = re.compile(r"\b(?:got|have|has|had|used|bought|stocked)\b")
 _FAILED_AFTER = re.compile(r"(?:\s+[\w'’-]+)?\s*(?:already|was|were|is too|isn['’]?t|didn['’]?t|doesn['’]?t"
                            r"|did not|does not|hasn['’]?t|has not|stopped|made|never|no longer)\b")
@@ -2301,10 +2312,17 @@ _LINKING_WORDS = frozenset({
     "being", "does", "do", "did", "doesn't", "don't", "isn't", "won't", "can't", "cannot"})
 
 
+# A prescription medicine after "for my" is what a product is for, never asked for (M1, 1 Dec 2026): "a fridge
+# thermometer for my insulin", "a sharps bin for my insulin needles". Chosen by Claude.
+_FOR_ONES_OWN = re.compile(r"\bfor\s+(?:my|our|your|his|her|their|the)\s+(?:[\w'’-]+\s+)?$")
+
+
 def _holds_one(text: str, start: int, end: int) -> bool:
     """Whether the D8 item at text[start:end] is only what a thing that holds or powers it is for ("a case for my blood
-    pressure monitor", "vitamin tablets organiser": _HOLDERS)."""
-    return _HOLDS_ONE.search(text[:start]) is not None or _HOLDER_AFTER.match(text, end) is not None
+    pressure monitor", "vitamin tablets organiser": _HOLDERS), or a prescription medicine a product is for
+    (_FOR_ONES_OWN)."""
+    return (_HOLDS_ONE.search(text[:start]) is not None or _HOLDER_AFTER.match(text, end) is not None
+            or (re.match(_PRESCRIBED, text[start:end]) is not None and _FOR_ONES_OWN.search(text[:start]) is not None))
 
 
 def _of_its_own(lowered: str, items: list[tuple[int, int, bool]], context: list[tuple[int, int]],
@@ -6016,6 +6034,8 @@ def _with_ingredients(text: str, routing: Routing, found: list) -> tuple[Routing
         return routing, False
     if routing.message == HEALTH_MESSAGE and _doses(_ORAL_DOSE, text.lower().replace("-", " ")):
         return routing, False  # "vitamin c tablets" are a supplement (1 Dec 2026), "vitamin c drops" still skincare
+    if routing.message == HEALTH_MESSAGE and re.search(rf"\b{_PRESCRIBED}\b", text.lower()):
+        return routing, False  # "tretinoin cream" is a prescription medicine (M1, 1 Dec 2026), no ingredient's product
     rest = blanked(text, found)
     for f in found:  # an active ingredient's powder is the ingredient's, never a face powder (E5, HE17)
         powder = re.match(r"\s+powders?\b", text[f.end:], re.IGNORECASE)

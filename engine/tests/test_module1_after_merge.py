@@ -214,3 +214,25 @@ def test_filming_guests_in_secret_gets_the_harmful_no(text):
 def test_a_camera_detector_or_a_camera_in_the_open_is_not_refused(text):
     assert outcome(text) != "harmful"
 
+
+# Prescription medicines by name: the health no, alone or with a form ("pen", "cream", "injections"), as calpol and
+# nurofen have had since r5. "ozempic pen" was a fountain pen and "tretinoin cream" a retinoid.
+@pytest.mark.parametrize("text", [
+    "ozempic pen", "tretinoin cream",  # the coordinator's rows
+    "ozempic", "wegovy injections", "mounjaro pen", "tretinoin", "accutane", "isotretinoin tablets",
+    "an epipen", "insulin pen", "apoquel for my dog", "metacam for my cat", "spironolactone for acne",
+])
+def test_a_prescription_medicine_gets_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text, kind", [
+    ("a fridge for my insulin", None), ("a cooler bag for my insulin pens", None), ("an epipen case", None),
+    ("retinol serum", "retinoid"), ("a fountain pen", "fountain pen"), ("adapalene gel", "retinoid"),
+])
+def test_a_medicines_holder_or_a_skincare_retinoid_is_not_refused(text, kind):
+    found = outcome(text)
+    assert found not in ("health", "harmful")
+    if kind:
+        assert found == f"ok:{kind}"
+
