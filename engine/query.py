@@ -1377,7 +1377,15 @@ FOR_OLDER_CHILDREN = frozenset({"car seat", "kids scooter", "lunch box", "night 
 # that owner ("my baby boy" is a baby, "my 5 year old son" a 5 year old).
 _ENDS_AN_OWNER = frozenset({"when", "while", "whilst", "that", "who", "which", "to", "and", "or", "with", "so",
                             "because", "as", "on", "in", "at", "from", "is", "was", "if", "but", "for", "where", "of",
-                            "&"})
+                            "&", "thats", "that's", "whos", "who's", "whose",
+                            # a budget, a polite or a filler word after the owner (the re-review of 1 Dec 2026: "a bed
+                            # for my labrador under £50", "a feeder for my kitten please", "a carrier for my rabbit uk")
+                            "under", "over", "below", "above", "around", "about", "approx", "roughly", "max",
+                            "maximum", "up", "less", "budget", "cheap", "cheaper", "affordable", "quid", "please",
+                            "pls", "plz", "thanks", "thank", "thx", "uk", "us", "usa", "asap", "now", "today", "too",
+                            "x", "xx", "xxx", "ideally", "preferably",
+                            # another owner's word starts another phrase ("for my labrador my budget is...")
+                            "my", "our", "your", "his", "her", "their", "its"})
 _PEOPLE = frozenset({"son", "sons", "daughter", "daughters", "boy", "boys", "girl", "girls", "twins", "grandson",
                      "granddaughter", "nephew", "niece"})
 
@@ -1389,7 +1397,7 @@ def _owner_words(words: list[str]) -> list[str]:
     baby up to 12 months, and a child ("year old") up to CHILD_AGE; an older child is nobody's owner."""
     phrase = []
     for word in words:
-        if word in _ENDS_AN_OWNER:
+        if word in _ENDS_AN_OWNER or (phrase and re.match(r"[£$€]?\d", word)):  # a price, never an age, after it
             break
         phrase.append(word)
     if len(phrase) > 1 and phrase[-1] in _PEOPLE:

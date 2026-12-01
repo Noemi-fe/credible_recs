@@ -441,6 +441,24 @@ def test_a_word_that_only_says_who_a_thing_suits_names_no_owner(text):
     assert not [o for m in _REVERSED.finditer(text.lower()) for o in _owner_words(m.group(3).split())]
 
 
+# The re-review of 1 Dec 2026 (its blocker): an owner followed by a budget, a polite or a filler word had been lost, so
+# a dog's bed became a person's ("a bed for my labrador under £50" a bed frame).
+@pytest.mark.parametrize("text, product_type", [
+    ("a bed for my labrador under £50", "dog bed"), ("a coat for my greyhound under £30", "dog coat"),
+    ("a bed for my cocker spaniel under £60", "dog bed"), ("a bed for my labrador pls", "dog bed"),
+    ("a feeder for my kitten under £20", "automatic pet feeder"), ("a feeder for my kitten please", "automatic pet feeder"),
+    ("a feeder for my kitten asap", "automatic pet feeder"), ("a carrier for my rabbit uk", "pet carrier"),
+    ("a bed for my golden retriever under £50", "dog bed"), ("a feeder for my dog under £20", "automatic pet feeder"),
+    ("a bed for my labrador thats washable", "dog bed"), ("a bed for my labrador max 50 quid", "dog bed"),
+    ("a bed for my labrador thanks", "dog bed"), ("a coat for my whippet around £40", "dog coat"),
+    ("a bed for my labrador now", "dog bed"), ("a bed for my labrador too", "dog bed"),
+    ("a bed for my labrador my budget is £50", "dog bed"), ("a bed for my spaniel 50 quid max", "dog bed"),
+    ("a sleeping bag for my 2 year old please", "baby sleeping bag"),
+])
+def test_an_owner_is_still_the_owner_before_a_budget_a_polite_or_a_filler_word(text, product_type):
+    assert routed(text)[0] == "ok" and routed(text)[2] == product_type
+
+
 def test_a_clue_word_gives_way_to_an_animal_owner():
     # "bed" alone is only a clue to a bed frame: for a rabbit, it is asked about.
     assert routed("a bed for my rabbit")[0] == "clarify"
