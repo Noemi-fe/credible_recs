@@ -62,6 +62,7 @@ const LABELS = {
   ],
   loading: "Reading saved Reddit threads and checking every quote word for word…",
   loadingSlow: "Still working: a quote not checked lately is read again on Reddit before it's shown, which can take a few more seconds.",
+  checking: "Checking the quotes on Reddit…",  // 1 Dec 2026 (F1), PROPOSED: an answer still being worked out
   done: "Done.",  // read out by screen readers only, when an answer has been drawn
   clarifyHeading: "One question first",
   clarifyHint: "Add the answer to your request and search again.",
@@ -821,6 +822,7 @@ details[open] > summary .icon { transform: rotate(180deg); }
   const QUOTES_SHOWN_FIRST = window.matchMedia("(max-width: 600px)").matches ? 1 : 2;
   const SKELETON_AFTER_MS = 150;  // a remembered answer comes back sooner than this, so its grey blocks never flash
   const SLOW_AFTER_MS = 4000;  // when the loading line says why a fresh answer can take longer
+  const CHECK_FOR_MS = 180000;  // how long the page asks again for an answer still being checked
   const RECENT_MAX = 5;  // recent searches kept
   const LIST_SHOWN_FIRST = 5;  // "Skip these" items in view at once, strongest first (the API's order); the rest a click away
   const WORTH_SHOWN_FIRST = 6;  // "Also worth a look" has 3 items at most today; a longer one would fold the same way
@@ -1821,20 +1823,31 @@ details[open] > summary .icon { transform: rotate(180deg); }
   /** What to show for one request: the answer drawn, or an error in the page's own words; null when a newer search
       cancelled it (`signal`). */
   async function fetchAnswer(request, signal) {
-    let response;
-    try {
-      const region = regionBox.value;
-      response = await fetch("/api/answer", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ request, region }),
-        signal,
-      });
-    } catch (error) {
-      if (signal.aborted) return null;  // a newer search cancelled this one: nothing to show
-      return [errorNotice("offline", request)];  // no reply at all: the server isn't running
+    let response, data, since = 0;
+    for (;;) {  // F1 (1 Dec 2026): asked again while the answer is still being checked
+      try {
+        const region = regionBox.value;
+        response = await fetch("/api/answer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ request, region }),
+          signal,
+        });
+      } catch (error) {
+        if (signal.aborted) return null;  // a newer search cancelled this one: nothing to show
+        return [errorNotice("offline", request)];  // no reply at all: the server isn't running
+      }
+      data = await response.json().catch(() => ({}));
+      // still being checked, Hosting's or Cloud Run's own error (too busy), or busy after one of those
+      if (!(data.code === "checking" || !data.code && response.status >= 429 || since && data.code === "busy")) break;
+      since = since || Date.now();
+      const wait = 1000 * (Number(response.headers.get("Retry-After")) || 5);
+      if (Date.now() - since + wait >= CHECK_FOR_MS) { data.code = data.code && "busy"; break; }
+      if (signal.aborted) return null;
+      clearTimeout(slowTimer);
+      status.textContent = LABELS.checking;
+      await new Promise((done) => setTimeout(done, wait));  // a newer search by then: its fetch is cancelled, null
     }
-    const data = await response.json().catch(() => ({}));
     drawStarted = performance.now();
     if (!response.ok || !data.query) return [errorNotice(data.code, request)];
     track(STATUS_EVENTS[data.query.status]);

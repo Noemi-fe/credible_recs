@@ -8,7 +8,9 @@ request at 60 s, and the per-visitor rate limit does nothing against many visito
   a remembered answer is never refused, and warming (which also takes turns) is never refused either;
 - no answer is waited on past ANSWER_DEADLINE_SECONDS after the request arrived, queue time included: once it is up, no
   Reddit read is waited for. A quote that needed a read not made is never shown unchecked. "Also worth a look" and the
-  summaries are left out (the answer isn't remembered); an answer whose picks can't be checked in time is "busy".
+  summaries are left out (the answer isn't remembered); an answer whose picks can't be checked in time was "busy" until
+  1 Dec 2026 (F1, engine/tests/test_first_answer_fast.py): its picks' checks now go on after the deadline while nobody
+  else waits for a turn, and its visitor is told "checking" (202) when it isn't ready by their reply time.
 
 Local mode is exactly as before. Every library, page and clock here is made up: no test reaches the network.
 """
@@ -366,29 +368,54 @@ def test_an_answer_cut_short_of_its_extras_is_not_remembered(tmp_path, monkeypat
     assert scene.answered == [REQUEST, REQUEST]  # worked out again the second time: not remembered
 
 
-def test_past_the_deadline_an_answer_whose_picks_were_not_checked_is_busy_and_reads_nothing(tmp_path, monkeypatch):
+def test_past_the_deadline_the_picks_are_still_checked_and_none_is_shown_unchecked(tmp_path, monkeypatch):
+    # Until 1 Dec 2026 "busy", with no read: now (F1) the picks' checks go on after the deadline while nobody else waits
+    # for a turn, so the visitor gets the answer, every quote checked.
     scene = Scene(tmp_path, monkeypatch)
     scene.engine_takes = 46.0  # nothing checked ahead, and the engine alone used up the time
     response = scene.ask(PUBLIC)
-    assert response[:2] == (503, web.JSON) and code_of(response) == "busy"
-    assert scene.read == []  # no read was started after the deadline
-    assert not web._answers and not web._answers_lock.locked() and web._visitors_waiting == 0
+    data = json.loads(response[2])
+    assert response[0] == 200 and len(data["answer"]["picks"]) == 3
+    assert scene.read  # read after the deadline
+    links = shown_links(data)
+    assert links and all(scene.live.checked_at(link) is not None for link in links)
+    assert not web._answers_lock.locked() and web._visitors_waiting == 0
 
 
-def test_picks_checks_cut_short_while_several_are_read_at_once_are_busy_too(tmp_path, monkeypatch):
-    # The live site reads LIVE_CHECK_PARALLEL comments at once: the refusal crosses its threads, and none is left behind.
+def test_past_the_deadline_with_a_visitor_waiting_the_picks_are_put_off_and_the_visitor_told_checking(tmp_path,
+                                                                                                      monkeypatch):
+    # The live site reads LIVE_CHECK_PARALLEL comments at once: the cut crosses its threads, and none is left behind.
+    # With another visitor waiting for a turn the answer doesn't go on past its deadline: no read after it, as before,
+    # and its visitor is told "checking" with a 503 (until 1 Dec 2026, "busy"), the page asking again by itself in 20 s.
     scene = Scene(tmp_path, monkeypatch, parallel=8, engine_takes=46.0)
+    monkeypatch.setattr(web, "_visitors_waiting", 1)
     response = scene.ask(PUBLIC)
-    assert response[0] == 503 and code_of(response) == "busy" and scene.read == []
-    assert not web._answers and not web._answers_lock.locked() and web._visitors_waiting == 0
+    assert response[0] == 503 and code_of(response) == "checking" and scene.read == []
+    assert not web._answers and not web._answers_lock.locked()
 
 
-def test_the_deadline_falling_in_the_middle_of_the_checks_stops_them_there(tmp_path, monkeypatch):
+def test_the_deadline_falling_in_the_middle_of_the_checks_the_rest_go_on_after_the_reply(tmp_path, monkeypatch):
     # Reddit lets one read through every 10 s (burst 1, refill 10): reads at 0, 10, 20, 30 and 40 s fit in the 45 s
-    # deadline, the one at 50 s does not. The answer needs more than five (nine quotes, nine comments).
+    # deadline, the one at 50 s does not. The answer needs more than five (its picks' nine comments and the two its
+    # "Skip these" quotes). Until 1 Dec 2026 it was "busy" after five reads; now its visitor is told "checking" at 50 s
+    # and the rest are read after the reply, so the answer is whole and remembered for their next try.
     scene = Scene(tmp_path, monkeypatch, burst=1, refill=10)
+    needed = {quote.url for quote in needed_quotes(answer_request(REQUEST, scene.library).answer)}
     response = scene.ask(PUBLIC)
-    assert response[0] == 503 and code_of(response) == "busy"
+    assert response[0] == 202 and code_of(response) == "checking"
+    wait_until(lambda: not web._answers_lock.locked())
+    assert len(scene.read) == len(set(scene.read)) == len(needed) > 5  # each of its comments read once, after the
+    assert scene.saved_checks() == len(needed)  # deadline too, and every read kept
+    again = scene.ask(PUBLIC)
+    assert again[0] == 200 and scene.answered == [REQUEST]  # remembered: worked out once
+
+
+def test_the_deadline_falling_in_the_middle_of_the_checks_stops_them_there_while_someone_waits(tmp_path, monkeypatch):
+    # The same, with another visitor waiting for a turn: the reads stop at the deadline, after five, as before 1 Dec 2026.
+    scene = Scene(tmp_path, monkeypatch, burst=1, refill=10)
+    monkeypatch.setattr(web, "_visitors_waiting", 1)
+    response = scene.ask(PUBLIC)
+    assert response[0] == 503 and code_of(response) == "checking"  # until 1 Dec 2026, "busy"
     assert len(scene.read) == 5
     assert scene.saved_checks() == 5  # what was read is kept: the visitor's next try finds it checked
     assert not web._answers
@@ -403,9 +430,11 @@ def test_without_a_deadline_the_same_slow_reddit_gives_the_whole_answer(tmp_path
 
 def test_time_queued_counts_toward_the_deadline(tmp_path, monkeypatch):
     # Arrived 40 s ago (it waited for its turn): 5 s are left, enough for the first read, not for the 10 s wait for the next.
+    # Another visitor waits for a turn, so nothing goes on past the deadline; "checking" since 1 Dec 2026 (was "busy").
     scene = Scene(tmp_path, monkeypatch, burst=1, refill=10)
+    monkeypatch.setattr(web, "_visitors_waiting", 1)
     response = web.answer_response(REQUEST, scene.library, quiet=True, guarded=True, arrived=web._clock() - 40)
-    assert response[0] == 503 and code_of(response) == "busy"
+    assert response[0] == 503 and code_of(response) == "checking"
     assert len(scene.read) == 1
 
 

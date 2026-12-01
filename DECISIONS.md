@@ -2747,6 +2747,47 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   the live check "in our offline tests" is off the page (her call). The test questions' WAITING line, the writers'
   profile sentence and the README sentence stay as she approved them. Tests: four pinned assertions moved to the decided
   wording, each marked "Changed on purpose 1 Dec 2026", and one new test that the offline-tests line is gone.
+- 1 Dec 2026 (Claude, the F1 builder, branch first-answer-fast from main 991fc4b; Claude's technical calls, the visible
+  ones PROPOSED for Noemi; not pushed, not merged, not deployed): no visitor of the public site waits past the deadline
+  or sees an error page (before the Show HN of 8 Dec). What took the 122 s of 1 Dec (a visitor's "leather wallet" on the
+  live site, Firebase Hosting's error page at 60 s): the engine's own work on the site's one processor. It was the first
+  answer after the live library changed, and such an answer rebuilds, for its category, module 4's index of every product
+  name in the library and the pairs of them that could be one product (engine.group_products.LibraryNameIndex, kept with
+  the library and lost whenever the library cache reads the library again: threads read on demand coming in or going).
+  A wallet is in the general category, the biggest part of it. Replayed on Noemi's Mac (frozen library, no network, no
+  profiler), the same first answer took 47.3 s, 36.2 s of it the general category's index (the bases of 8,673 names,
+  then the pairs among 35,465 names), the chef knife after it 10.1 s (the kitchen category's, 4.3 s), and the wallet
+  asked again 0.7 s. Reddit's part was small: its 58 reads were all made and kept (asked again, 58 checks, none put off,
+  1.9 s), and Reddit had room for them (the pings either side read their 48 without stopping to keep reads for
+  visitors). Not reading ahead (no ping ran during it) and not a lock: Cloud Run held the next ping 56 s and a chef
+  knife answer 26 s while it ran, as it does when the processor is busy. The instance had run since before 29 Nov (no
+  restart), and the answers' memory forgetting a product type (the 65th) leaves the index alone. ANSWER_DEADLINE_SECONDS only stopped new Reddit reads, so nothing cut the work and the
+  reply waited for it. Five mechanisms, each with tests written first: (1) every visitor's read is bounded by the time the
+  answer has left (engine/live_check.py back_within and give_up; a read not back goes on by itself and keeps its check);
+  (2) the public site replies within ANSWER_DEADLINE_SECONDS + ANSWER_REPLY_SLACK_SECONDS (45 + 5 s) of the request
+  whatever the engine takes: the fresh answer is worked out on a thread of its own that holds the answers' turn, and the
+  visitor gets it if it is ready by then, else 202 "checking" with Retry-After CHECKING_RETRY_SECONDS (5); the same
+  request asked meanwhile waits for that answer; (3) an answer whose picks couldn't all be checked by the deadline goes
+  on checking them, up to ANSWER_FINISH_SECONDS (120) from the request, only while no other visitor waits for a turn,
+  and is remembered for the next try; one that ended without them is 503 "checking" with Retry-After 20, never "busy";
+  (4) the search page asks again by itself after the Retry-After, for up to 3 minutes, also after Hosting's or Cloud
+  Run's own error page, with a quiet "Checking the quotes on Reddit…" line (PROPOSED), then the notices it showed
+  before; (5) reading ahead starts no read while a visitor's answer is worked out (LiveChecker.answering); the share
+  PROPOSED: visitors keep 100 of Reddit's 200 reads at all times (READ_AHEAD_KEEP unchanged) and all of them during
+  their answers. A quote still needs a passing check from the last 48 hours; no scoring, module 1 or live check pace
+  changed. New values, PROPOSED: ANSWER_REPLY_SLACK_SECONDS 5, CHECKING_RETRY_SECONDS 5, ANSWER_FINISH_SECONDS 120.
+  Visible wording old and new: the builder's visible-changes list (the quiet line; the API's two "checking" sentences).
+  Tests: 36 new in engine/tests/test_first_answer_fast.py, including the acceptance test (the slowest fakes, three
+  visitors at once over HTTP, every reply by the deadline and its slack); four in engine/tests/test_web_busy.py moved to
+  the new behaviour ("busy" became "checking", and the picks are checked after the deadline while nobody waits), each
+  saying so. Whole suite under the heavy lock at 7b8ca1e: 7,624 passed, 3 skipped, 3 failed (the known failures of
+  test_on_demand_end_to_end and test_on_demand_precheck, and test_end_state_eval's default results path, which fails only
+  in a worktree whose data/eval is a link). Everyday 300 and the 99 demo requests on the frozen library identical to the
+  gate run of 0837f29. One
+  diagnostic request to the live site (of the three allowed): a warm kitchen scale, 0.84 s. Not done, outside this
+  branch's files: the first answer after a library change still takes about two minutes on the live site, and every other
+  fresh answer waits for it meanwhile (others are told "busy" after 20 s in the queue); suggested: build the name index
+  at the ping that takes threads in, or keep it across a reload, and log a line when threads come in or go.
 
 ## 30 Nov 2026, WS-1 understand-8020: module 1 understands loose requests (Claude; not pushed, merged or deployed)
 - Noemi's answers of 30 Nov carried out (D4: the open model stays off on the site; D8: "we are not a pharmacist"); the
