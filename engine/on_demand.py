@@ -1652,12 +1652,11 @@ def run_job(bucket: Bucket, library_dir: Path, archive, gemini, now=_now, clock=
         def release(queue: Queue):
             queue.release_lease()
             usage = queue.usage_now(now())
-            ran = report.seconds + ON_DEMAND_START_SECONDS
-            # A run that asked the free-tier guard, or did anything for backfill, counts at least the minute Google
-            # bills a job's run (fix round, 6 Nov 2026: a start only to be refused is spent too, and Cloud Monitoring
-            # hardly shows a run that short). A visitor's run within their first seconds of the month counts as before.
-            if report.guard_asked or report.backfill_work:
-                ran = max(ran, ON_DEMAND_RUN_BILLED_SECONDS)
+            # Every run counts at least the minute Google bills a job's run (second fix round, 1 Dec 2026: a visitor's
+            # run under a minute counted its own seconds, so a busy Gemini's short runs counted below what Google
+            # bills; since the fix round of 6 Nov 2026 a run that asked the free-tier guard or did anything for
+            # backfill did, as a start only to be refused is spent too).
+            ran = max(report.seconds + ON_DEMAND_START_SECONDS, ON_DEMAND_RUN_BILLED_SECONDS)
             usage["seconds"] = round(float(usage.get("seconds", 0.0)) + ran, 1)
             # Backfill's share (6 Nov 2026): its own steps' seconds, or the whole run when it did nothing for a visitor.
             backfill = ran if report.backfill_work and not report.visitor_work else report.backfill_seconds

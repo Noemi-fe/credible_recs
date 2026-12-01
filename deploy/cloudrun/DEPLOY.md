@@ -487,8 +487,9 @@ below), so the month's 92,000 seconds were chosen to keep 10% of each part in ha
   read or can't trust (no token, an HTTP error, a missing series or one without points, a service in some of the three
   metrics only, an unknown unit, a value that isn't a number of 0 or more) is a no. A no, or a reading that failed,
   rests reading past visitors' first 15,000 seconds for 6 hours (never past the month's end at 08:00 UTC on the 1st) and
-  backfill for a day: each try starts the paid job, and a run that asks the guard or does backfill counts at least the
-  minute Google bills a job's run. It keeps a reading 10 minutes: twelve small calls, well inside Cloud Monitoring's
+  backfill for a day: each try starts the paid job, and every run counts at least the minute Google bills a job's run
+  (until the second fix round of 1 Dec 2026 only one that asked the guard or did backfill did: a visitor's run under a
+  minute counted its own seconds). It keeps a reading 10 minutes: twelve small calls, well inside Cloud Monitoring's
   free million time series a month. The site's month series is required once the month is 6 hours old, the pre-check's
   once it is 22 hours old (it runs at 4 am UK time, before the cut, so its first run in a month is on the 2nd).
 - Backfill: when no visitor's request waits, the job reads a product nobody asked for. Since 1 Dec 2026 (WS-3 of the

@@ -2328,9 +2328,10 @@ ON_DEMAND_EXTRACT_TRIES = 3
 # margin, so a busier month is the free-tier guard's to catch (engine/free_tier.py): visitors' first seconds a month
 # (ON_DEMAND_GUARD_FREE_SECONDS: see "Backfill" below) read as before, and any reading past them, and every backfill
 # read, starts only while the guard projects the month under FREE_TIER_SHARE of each part.
-# A run that asks the guard, or does anything for backfill, counts at least ON_DEMAND_RUN_BILLED_SECONDS: Cloud Run
-# bills a job's instance "for the entire lifetime of any instance started, with a minimum of 1 minute"
-# (https://cloud.google.com/run/pricing, read 6 Nov 2026). A visitor's run within their first seconds counts as before.
+# Every run counts at least ON_DEMAND_RUN_BILLED_SECONDS: Cloud Run bills a job's instance "for the entire lifetime of
+# any instance started, with a minimum of 1 minute" (https://cloud.google.com/run/pricing, read 6 Nov 2026). Until the
+# second fix round of 1 Dec 2026 only a run that asked the guard or did anything for backfill did, and a visitor's run
+# counted its own seconds.
 ON_DEMAND_NEW_READING_SECONDS = 15 * 60
 ON_DEMAND_MONTH_SECONDS = 92_000
 ON_DEMAND_START_SECONDS = 30

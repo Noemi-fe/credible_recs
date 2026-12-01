@@ -275,7 +275,7 @@ def test_a_month_with_room_for_one_read_but_not_for_visitors_rest_gets_no_backfi
     assert any("14,970 of visitors' seconds kept" in note and "CPU $4.03 (93%" in note for note in report.notes)
 
 
-def test_a_run_that_asks_the_guard_or_does_backfill_counts_at_least_the_minute_google_bills(tmp_path):
+def test_every_run_counts_at_least_the_minute_google_bills_a_visitors_short_one_too(tmp_path):
     # Cloud Run bills a job's run for at least a minute (https://cloud.google.com/run/pricing, read 6 Nov 2026).
     assert config.ON_DEMAND_RUN_BILLED_SECONDS == 60
     refused = FakeGoogle()
@@ -287,11 +287,12 @@ def test_a_run_that_asks_the_guard_or_does_backfill_counts_at_least_the_minute_g
     change(past, lambda queue: queue.usage_now(NOW).update(seconds=ON_DEMAND_GUARD_FREE_SECONDS))
     run(tmp_path, past, FakeGuard(yes=False))
     assert the_queue(past).usage["seconds"] == ON_DEMAND_GUARD_FREE_SECONDS + 60
-    # A visitor's run within their first 15,000 seconds counts as it always has.
+    # A visitor's run within their first 15,000 seconds counts the minute too since the second fix round of 1 Dec 2026
+    # (it counted its own seconds, here its 30 of starting: the stand-in clock never moves).
     visitor = FakeGoogle()
     change(visitor, lambda queue: queue.add(entry_for(parse_query(TEAPOT), had=0)))
     run(tmp_path, visitor, FakeGuard(yes=False))
-    assert the_queue(visitor).usage["seconds"] == config.ON_DEMAND_START_SECONDS  # the stand-in clock never moved
+    assert the_queue(visitor).usage["seconds"] == config.ON_DEMAND_RUN_BILLED_SECONDS
 
 
 # Changed on purpose 6 Nov 2026 (the second cost review): the month's end was midnight UTC, so a rest woke while Google

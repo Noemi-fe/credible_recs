@@ -1302,6 +1302,23 @@ def test_a_ten_minute_gemini_failure_still_loses_no_thread_on_the_sites_timeline
     assert all(item.extraction is not None for item in bundle.threads.values())
 
 
+def test_a_visitors_run_under_a_minute_counts_the_minute_google_bills(tmp_path):
+    # Read already, its threads waiting for Gemini, which rests: the run does nothing and ends at once. It counted its
+    # own 30 seconds of starting until the second fix round of 1 Dec 2026, though Google bills a minute at least.
+    google = FakeGoogle()
+    queued(google, TEAPOT)
+
+    def read_and_resting(queue: Queue):
+        queue.entries[0].read_at = NOW.isoformat()
+        queue.gemini_busy_until = (NOW + timedelta(minutes=15)).isoformat()
+
+    QueueStore(bucket(google)).change(read_and_resting)
+    report = run_job(bucket(google), the_library(tmp_path), archive(tmp_path, FakeArchive()), gemini(FakeGemini()),
+                     now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "work")
+    usage = the_queue(google).usage
+    assert report.ran and not report.guard_asked and not report.backfill_work and report.seconds == 0
+    assert usage["seconds"] == config.ON_DEMAND_RUN_BILLED_SECONDS == 60 and usage["backfill_seconds"] == 0
+
 
 def test_the_worst_a_call_can_take_lets_any_thread_start_a_run_and_the_run_end_inside_its_45_minutes():
     timeout, pauses = config.ON_DEMAND_GEMINI_TIMEOUT_SECONDS, config.ON_DEMAND_GEMINI_BUSY_PAUSES
