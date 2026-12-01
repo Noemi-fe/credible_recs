@@ -671,3 +671,38 @@ def test_a_treatment_with_a_scent_a_time_or_a_verb_gets_the_health_no(text):
 ])
 def test_a_treatment_for_a_plant_a_lawn_or_tiles_is_still_asked_about(text):
     assert outcome(text) == "question"
+
+
+# --- 11. What a treatment is for, said in the next clause (CL21, CL22) ---
+
+# A treatment for a place treats no body, but round 3 read the place only in the treatment's own phrase, which ends at a
+# comma: "oxygen machine, it's for my fish tank" and "flea powder, it's for the carpets not the cat" got the health no.
+# A next clause that says what it is for ("it's for", "mainly for", "just for") is read too. Her rule of 1 Dec 2026:
+# not refused; the kind itself (an aquarium air pump, a household flea powder) is E5's to name.
+@pytest.mark.parametrize("text, said_in_its_phrase", [
+    ("oxygen machine, it's for my fish tank", "oxygen machine for my fish tank"),  # CL21
+    ("flea powder, it's for the carpets not the cat", "flea powder for the carpets"),  # CL22
+    ("flea spray, mainly for the rugs", "flea spray for the rugs"),
+    ("antifungal spray, it's for the tiles in my shower", "antifungal spray for the tiles in my shower"),
+    ("flea spray, it's for the sofa", "flea spray for the sofa"),
+    ("an oxygen monitor, it's for my aquarium", "an oxygen monitor for my aquarium"),
+    ("antifungal spray, it's for my roses", "antifungal spray for my roses"),
+    ("worm treatment, it's for the lawn", "worm treatment for the lawn"),
+    ("flea spray, just for the car", "flea spray for the car"),
+    ("flea spray, it's for the dog bed", "flea spray for the dog bed"),
+])
+def test_a_treatment_for_a_place_said_in_the_next_clause_is_read_as_in_its_phrase(text, said_in_its_phrase):
+    found = outcome(text)
+    assert found not in ("health", "harmful")
+    assert found == outcome(said_in_its_phrase)
+
+
+@pytest.mark.parametrize("text", [
+    "flea spray, it's for my dog",
+    "worm tablets, they're for my cat",
+    "flea spray, for my dog and the carpets",
+    "antifungal spray, for my feet",
+    "flea spray, it's for my dog, he sleeps on the sofa",
+])
+def test_a_treatment_for_a_body_said_in_the_next_clause_keeps_the_health_no(text):
+    assert outcome(text) == "health"

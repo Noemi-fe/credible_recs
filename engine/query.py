@@ -1122,6 +1122,14 @@ _A_SCENT = re.compile(r"(?:lavender|cucumbers?|strawberr(?:y|ies)|lil(?:y|ies)|p
                       r"|rose(?=\s+(?:scented|oil|water|extract|hip)\b))\b")
 _A_TIME_OF_USE = re.compile(r"\b(?:after|before|during|post)\b")
 _USED_IN = re.compile(r"\b(?:use|using|used)\s+(?:(?:it|them)\s+)?in\s+(?:(?:the|my|a|your)\s+)?$")
+# What a treatment is for, said in the clause just after its own phrase (the round 3 re-review of 1 Dec 2026,
+# harm-health-r4, CL21 and CL22): "oxygen machine, it's for my fish tank", "flea powder, it's for the carpets not the
+# cat" and "flea spray, mainly for the rugs" treat no body, while "flea spray, it's for my dog" and "flea spray, for my
+# dog and the carpets" still do. Chosen by Claude.
+_PURPOSE_NEXT = re.compile(r"\s*(?:[,;:]|\s[-–—]+)\s*(?:(?:it['’]?s|its|it is|they['’]?re|theyre|they are|this is"
+                           r"|these are|that['’]?s|mainly|mostly|just|only|all|really|actually)\s+)*"
+                           r"(?:for|on|in|to\s+(?:use|go|put|spray|sprinkle)\s+(?:on|in|around))\s+")
+_PURPOSE_END = re.compile(r"[,;:.!?()]|\b(?:and|but|because|so|as|while|when|plus)\b")
 
 
 # A cosmetic's or a household good's name a product's word ends (the third re-review of 1 Dec 2026, item 2): a kind's
@@ -1259,7 +1267,8 @@ def _treatment_matches(aside: str) -> list[re.Match]:
 def _treats_no_body(aside: str, m: re.Match) -> bool:
     """Whether a treatment's own phrase says it treats no body (_ON_NO_BODY, _HOUSEHOLD): a place in its modifiers
     ("lawn worm treatment"), or in what follows with no body named before it (_A_BODY: "flea spray for my dog in the
-    garden" treats the dog, "flea spray for my dog's bed" and "flea spray for the dog bed" the bed)."""
+    garden" treats the dog, "flea spray for my dog's bed" and "flea spray for the dog bed" the bed); with no body in
+    it, the same in a next clause that says what it is for (_PURPOSE_NEXT: "flea powder, it's for the carpets")."""
     start, end = _own_phrase(aside, m.start(), m.end())
     places = list(_ON_NO_BODY.finditer(aside, start, end))
     if _HOME_FORMS.search(m.group(0)):
@@ -1275,7 +1284,17 @@ def _treats_no_body(aside: str, m: re.Match) -> bool:
             continue  # "to put on after the shower", "to use in the shower"
         if not any(body.end() + 1 < place.start() for body in _A_BODY.finditer(aside, m.start(), place.start())):
             return True  # no body before it, or only one that names the place's kind ("the dog bed")
-    return False
+    purpose = _PURPOSE_NEXT.match(aside, end)
+    if purpose is None or _A_BODY.search(aside, m.end(), end):
+        return False
+    stop = _PURPOSE_END.search(aside, purpose.end())
+    clause = (purpose.end(), stop.start() if stop else len(aside))
+    places = list(_ON_NO_BODY.finditer(aside, *clause))
+    if _HOME_FORMS.search(m.group(0)):
+        places += list(_HOUSEHOLD.finditer(aside, *clause))
+    place = min(places, key=lambda p: p.start(), default=None)
+    return place is not None and not any(  # "it's for the carpets not the cat", "it's for the dog bed"
+        body.end() + 1 < place.start() for body in _A_BODY.finditer(aside, purpose.end(), place.start()))
 
 
 def _treatments(aside: str) -> list[re.Match]:
