@@ -1899,6 +1899,28 @@ def test_a_pets_hair_off_a_thing_or_a_steamer_for_clothes_is_its_kind(text, prod
 def test_a_steamer_for_food_or_a_face_or_a_bare_lint_roller_is_asked_about(text):
     assert routed(text)[0] == "clarify"
 
+# A garment or a rug for an animal, with no pet's kind found, is asked about: people's boots are no dog's, a home's rug
+# no horse's, and a horse is an owner (the third re-review of 1 Dec 2026, item 14)
+@pytest.mark.parametrize("text", [
+    "boots for my dog for winter walks", "boots for my dog", "socks for my dog", "a hat for my dog",
+    "a rug for my horse under £100", "a horse rug", "a coat for my horse", "a blanket for my horse",
+    "a rug for my dog to lie on",
+])
+def test_a_garment_or_a_rug_for_an_animal_is_asked_about(text):
+    assert routed(text)[0] == "clarify"
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("a coat for my dog", "dog coat"), ("a jumper for my dog", "dog coat"), ("boots for dog walks", "boots"),
+    ("boots for walking my dog", "hiking boots"), ("wellies for my horse riding daughter", "wellies"),
+    ("a rug for my living room", "rug"), ("a coat for my dog for winter walks", "dog coat"),
+    ("a jacket for walking the dog", "jacket"),
+    # a pet's kind wins over a longer people's name (Noemi's own request: was a rain jacket on every version)
+    ("waterproof coat for a whippet", "dog coat"), ("a fleece jacket for my dog", "dog coat"),
+])
+def test_a_pets_garment_or_a_persons_for_walks_or_riding_is_as_before(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [

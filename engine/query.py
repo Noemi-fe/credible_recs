@@ -1493,7 +1493,9 @@ def classify(text: str) -> Routing:
     turned = _reversed_name(_with_watching(aside, lowered))
     if turned is not None and not any(s <= turned[0] and turned[1] <= e and e - s > turned[1] - turned[0]
                                        and not _loose(aside[s:e])  # "a cordless grinder for coffee": _LOOSE_NAMES
-                                       for s, e, _ in named):  # "robot vacuum for pet hair" is a robot vacuum
+                                       # a pet's kind, never a longer people's name ("waterproof coat for a whippet")
+                                       and not (turned[2].department == "pets" and p.department != "pets")
+                                       for s, e, p in named):  # "robot vacuum for pet hair" is a robot vacuum
         named = sorted([m for m in named if not (m[0] < turned[1] and turned[0] < m[1])] + [turned],
                        key=lambda match: match[0])
     # A clue word followed by a thing made for it, or inside a name that is ("sun" in "sun lounger cushions"), counts
@@ -1523,6 +1525,8 @@ def classify(text: str) -> Routing:
     otherwise = _named_otherwise(aside, own_named, names)  # "slim fit training pants with zip pockets" (item 9)
     if otherwise != names:
         names, found = otherwise, [_name_of(name) for name in otherwise]
+    if found and all(p.department != "pets" for p in found) and _an_animals_thing(aside):
+        names, found = [], []  # "boots for my dog", "a horse rug" (the third re-review of 1 Dec 2026, item 14)
     asked = [(s, e) for s, e, _ in own_named] + [(s, e) for s, e, _ in _find_matches(aside, strong=False)
                                                  if not _in_context((s, e, None), context)]
     if names and _of_its_own(lowered, items, items_context, every_name, asked):  # "Laptop: paracetamol" (item 11)
@@ -2310,10 +2314,13 @@ OWNER_NAMES: dict[str, tuple[str, ...]] = {
     # Since 1 Dec 2026 (the review's finding 4) kids and children are no toddlers ("a sleeping bag for my kids" is a
     # sleeping bag), and a child's age is read (_owner_words): up to 3 a toddler's, then to 12 a child's ("year old").
     **{word: ("kids", "child", "children's") for word in ("kid", "kids", "child", "children", "year old")},
+    # Since the third re-review of 1 Dec 2026 (item 14) a horse is an owner with no kinds of its own (_HORSES)
+    **{word: ("horse",) for word in ("horse", "horses", "pony", "ponies")},
 }
+_HORSES = frozenset({"horse", "horses", "pony", "ponies"})
 _ANIMAL_OWNERS = frozenset(word for word, names in OWNER_NAMES.items() if "pet" in names)
 _ANIMAL_WORDS = _ANIMAL_OWNERS - _OWNED_ONLY  # an animal's words anywhere in a request, not only in an owner's phrase
-_AN_ANIMAL = re.compile(r"\b(?:" + "|".join(sorted(_ANIMAL_OWNERS, key=len, reverse=True)) + r")\b")
+_AN_ANIMAL = re.compile(r"\b(?:" + "|".join(sorted(_ANIMAL_OWNERS | _HORSES, key=len, reverse=True)) + r")\b")
 # A body a treatment treats (the third re-review of 1 Dec 2026, item 1: _treats_no_body): an owner's word, a person or a
 # part of a body; never a possessive ("my dog's bed" is the bed's).
 _A_BODY = re.compile(r"\b(?:" + "|".join(sorted(map(re.escape, OWNER_NAMES.keys() - _OWNED_ONLY), key=len,
@@ -2626,6 +2633,30 @@ def _phrases_after(lowered: str, m: re.Match) -> list[list[str]]:
             break
         start, end = more.start(1), more.end(1)
     return phrases
+
+
+# A thing both people and animals have, for an animal, with no pet's kind found, is asked about (the third re-review
+# of 1 Dec 2026, item 14): people's boots are no dog's ("boots for my dog for winter walks"), nor a home's rug a
+# horse's ("a rug for my horse", "a horse rug"); a blanket only for a horse, as dogs sleep on people's. Chosen by
+# Claude, reported to Noemi.
+_WORN_OR_LAID = re.compile(rf"(?:{_WORN_BY_BOTH.pattern}|rugs?)")
+_A_HORSES = re.compile(r"\b(?:horse|pony)(?:'s|s'|’s|s)?\s+(?:rugs?|blankets?)\b")
+
+
+def _an_animals_thing(aside: str) -> bool:
+    """Whether a request asks for a garment or a rug for an animal, or a blanket for a horse (see above)."""
+    if _A_HORSES.search(aside):
+        return True
+    text = _past_shops(aside)
+    for m in _REVERSED.finditer(text):
+        thing = m.group(1) + m.group(2)
+        if any(_WALKED.fullmatch(word) for word in m.group(3).split()):
+            continue  # "a jacket for walking the dog" is the walker's
+        for owner in _whose(text, m):
+            if ((owner in _ANIMAL_OWNERS and _WORN_OR_LAID.fullmatch(thing))
+                    or (owner in _HORSES and (_WORN_OR_LAID.fullmatch(thing) or re.fullmatch(r"blankets?", thing)))):
+                return True
+    return False
 
 
 def _animal_owner(lowered: str) -> bool:
