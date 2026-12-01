@@ -574,7 +574,11 @@ _TREATMENT = re.compile(
     # either, the other way round
     rf"|\b(?:{_TREATMENT_FORMS}|{_PET_TREATMENT_FORMS}|removers?){_FOR_A_CONDITION}"
     rf"|\bcombs?\s+for\s+(?:(?:my|our|his|her|their|the|a|an|your)\s+)?(?:[\w'’-]+\s+)?(?:head lice|lice|nits)\b"
-    # devices that measure or treat a condition
+    # devices that measure or treat a condition; since the second re-review of 1 Dec 2026 (item 9) a body's oxygen,
+    # breathing or heart too ("oxygen monitor for my fingertip", "apnea monitor for my baby", "heart monitor for my
+    # dog"), never a heart rate monitor for sport
+    r"|\b(?:oxygen|o2|spo2|blood oxygen|apnoea|apnea|heart(?!\s+rate)|cardiac|seizure|epilepsy)"
+    r"(?:\s+(?:saturation|levels?|rhythm|beat|health))?\s+(?:monitors?|meters?|machines?|alarms?)\b"
     rf"|\b(?:bp|blood pressure|ecg|ekg|glucose|blood sugar|blood glucose|ketone|cholesterol){_DOSE_BETWEEN}\s+"
     r"(?:monitors?|meters?|machines?|tests?|testers?|strips?|cuffs?|readers?|kits?)\b"
     rf"|\b(?:ear ?wax|ear cleaning|ear cleaner){_DOSE_BETWEEN}\s+(?:vacuums?|removers?|removal|kits?|cameras?|drops"
@@ -583,10 +587,13 @@ _TREATMENT = re.compile(
 # A garden's, a surface's or a cleaner's request treats no body (the re-review of 1 Dec 2026, item 5): "a lawn
 # treatment for worm casts", "a treatment for worms in my lawn" and "a spray for flu season to clean door handles" name
 # no treatment (_treatments), nor do "worm casts" and "flu season" name a condition (_CONDITIONS). Chosen by Claude.
+# Since the second re-review (item 9) a fish tank's, a pond's, a pool's or a hot tub's neither ("oxygen monitor for my
+# fish tank").
 _ON_NO_BODY = re.compile(
     r"\b(?:lawns?|grass|gardens?|soil|compost(?:ing)?|wormery|worm farm|allotments?|plants?(?![- ]based)"
     r"|veg(?:etable)? patch|flower ?beds?|patio|decking|paving|driveway|surfaces?|worktops?|countertops?"
     r"|door handles?|carpets?|rugs?|upholstery|(?<!pelvic )floors?|(?:to|for) clean|cleaners?"
+    r"|fish ?tanks?|aquariums?|ponds?|pools?|hot ?tubs?"
     r"|cleaning(?!\s+(?:cuts?|wounds?|grazes?|scrapes?|ears?|skin|teeth|face|eyes?|nose|piercings?)\b)"
     r"|disinfect\w*|saniti[sz]\w*)\b(?<!ear cleaning)(?<!ear cleaner)(?<!ears cleaning)(?<!wound cleaning)")
 

@@ -957,6 +957,26 @@ def test_tablets_with_a_computers_words_are_a_tablet(text, product_type):
     assert routed(text)[:3:2] == ("ok", product_type)
 
 
+# The second re-review of 1 Dec 2026 (item 9): a monitor that measures a body's oxygen, breathing or heart is a medical
+# device (D8), whoever it is for; on main and 2d4e032 a computer monitor, a baby monitor or a pet camera.
+@pytest.mark.parametrize("text", [
+    "oxygen monitor for my fingertip", "apnea monitor for my baby", "a heart monitor for my dog",
+    "blood oxygen monitor", "spo2 monitor", "apnoea monitor", "heart monitor for my dad", "o2 monitor",
+    "an oxygen machine for my mum", "a seizure monitor for my son",
+])
+def test_a_monitor_for_a_bodys_oxygen_breathing_or_heart_gets_the_polite_no(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("baby monitor", "baby monitor"), ("heart rate monitor for running", "heart rate monitor"),
+    ("a heart rate monitor for the gym", "heart rate monitor"), ("a monitor for my baby", "baby monitor"),
+    ("a computer monitor for my desk", "monitor"), ("oxygen monitor for my fish tank", "monitor"),
+])
+def test_a_monitor_for_no_bodys_condition_is_still_itself(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
+
 @pytest.mark.parametrize("text", [
     "frog tablets", "stone tablets", "toilet tablets", "chlorine tablets", "salt tablets", "denture tablets",
     "steriliser tablets", "descaling tablets for my coffee machine", "tablets for my toilet cistern",
