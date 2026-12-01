@@ -117,8 +117,10 @@ site a plan: a job is billed for its whole run, and two thirds of the old daily 
   run`. No schedule of its own: the site starts it (Cloud Run's jobs:run) as soon as it queues a request, and the
   keep-warm ping starts it again when a start failed. Since 1 Dec 2026 the ping starts it only when a run has something
   to do now: a request whose try is due, or threads waiting for Gemini at the job's last look (a try cut short by a
-  busy archive can leave some, fix round of 1 Dec 2026), never while Gemini rests after a busy spell, and never only for
-  a request waiting an hour for its next try. For each waiting request it finds threads with Arctic Shift's
+  busy archive can leave some, fix round of 1 Dec 2026), and never only for a request waiting an hour for its next try.
+  While Gemini rests after a busy spell it starts none for threads waiting for Gemini, nor for a request already read
+  that waits only for them; a request whose try is due still starts one, which reads the archive meanwhile, and its
+  threads then wait for Gemini too. For each waiting request it finds threads with Arctic Shift's
   free title search and reads them from its archive (the library's own archive reader, at its 10 s pace; no Bright
   Data, no Parse), has Gemini extract each within the free allowance, checks every quote word for word, slims them when
   the lean library is there, and adds them to the bundle; the site takes them in within 5 minutes. Its one secret is
@@ -421,9 +423,19 @@ command line and Noemi's quality tests keep engine.gemini_extract's own 600 seco
 Gemini is still busy at after those pauses, or one that times out (a slow but healthy call too: November's took about
 10 seconds on average) or can't reach it, uses none of the thread's 3 extraction tries (the fix round of 1 Dec 2026:
 with the short pauses, a 10-minute spell of 503s had let threads go): the
-run's Gemini step ends, the thread waits for a later run, and Gemini rests 15 minutes, in which the site starts no run
-only for threads waiting for it (config ON_DEMAND_GEMINI_BUSY_REST_MINUTES); a thread Gemini has been busy at in 3 runs
-is let go (ON_DEMAND_GEMINI_BUSY_RUNS).
+run's Gemini step ends, the thread waits for a later run, and Gemini rests, in which the site starts no run only for
+threads waiting for it: 15 minutes after a run it was busy in, twice as long after each such run in a row, at most 4
+hours (15, 30, 60, 120, then 240 minutes; config ON_DEMAND_GEMINI_BUSY_REST_MINUTES and
+ON_DEMAND_GEMINI_BUSY_MAX_REST_MINUTES, the doubling since the second fix round of 1 Dec 2026), and a run it answers in
+ends the spell. A thread Gemini has been busy at in 3 runs is let go (ON_DEMAND_GEMINI_BUSY_RUNS), and once Gemini has
+been busy for 2 hours from the spell's first busy run (ON_DEMAND_GEMINI_BUSY_SPELL_HOURS; the fifth busy run in a row,
+3 hours 45 minutes in, is the first that late) every thread waiting for it is let go and each waiting request it was
+read for is closed as failed, read again after a day when a visitor asks. A request whose threads were all let go closes
+as failed too (since the second fix round; it was held 30 days). Until then a Gemini failure that didn't end started a
+paid run every 20 minutes or so, each trying one thread: about 72 a day with a visitor every 3 hours. On the re-review's
+timeline (the site's ping and the job, a 500 spell, a visitor at the start) a day of failure now starts 5 runs where
+814ed08 started 2 and the first fix round 24, and with a visitor every 3 hours 17 where 814ed08 started 16 and the first
+fix round 75.
 Its runs read for at most 92,000 seconds a month since 6 Nov 2026 (50,000 before; then the queue rests until
 08:00 UTC on the 1st, Google's billing month, below), which at 21 minutes a request is 73 requests a month (39 before;
 about twice that at the 11 minutes a request actually took on 25 Oct 2026) and is what limits the reading, within the free-tier guard (below); it makes at most 450 Gemini calls a day, at most 10 a minute (18 a day with Gemini 3.8 Flash, whose
