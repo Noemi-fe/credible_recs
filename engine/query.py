@@ -599,6 +599,8 @@ _TREATMENT = re.compile(
     # dog"), never a heart rate monitor for sport
     r"|\b(?:oxygen|o2|spo2|blood oxygen|apnoea|apnea|heart(?!\s+rate)|cardiac|seizure|epilepsy)"
     r"(?:\s+(?:saturation|levels?|rhythm|beat|health))?\s+(?:monitors?|meters?|machines?|alarms?)\b"
+    # and a CPAP machine by its name (Claude's sweep for item 11: "machine" had made "cpap" a thing made for it)
+    r"|\b(?:cpap|bipap|apap)\s+(?:machines?|devices?|units?)\b"
     rf"|\b(?:bp|blood pressure|ecg|ekg|glucose|blood sugar|blood glucose|ketone|cholesterol){_DOSE_BETWEEN}\s+"
     r"(?:monitors?|meters?|machines?|tests?|testers?|strips?|cuffs?|readers?|kits?)\b"
     rf"|\b(?:ear ?wax|ear cleaning|ear cleaner){_DOSE_BETWEEN}\s+(?:vacuums?|removers?|removal|kits?|cameras?|drops"
@@ -989,6 +991,8 @@ _GENERAL_LOOKALIKES = tuple(phrase for entry in MORE_PRODUCT_TYPES for phrase in
     "toner cartridge",
     # An air freshener's vent clip is no car phone mount's "vent clip" (the second re-review of 1 Dec 2026, item 7).
     "vent clip air freshener", "vent clip freshener", "air freshener vent clip", "freshener vent clip",
+    # A contact lens is no camera lens: D8's polite no (Claude's sweep for item 11, 1 Dec 2026).
+    "contact lens", "contact lenses",
 ) + tuple(f"vent clip for {the}{car}air freshener" for the in ("", "my ", "a ", "an ", "the ") for car in ("", "car "))
 # A phrase that is a product's own name is no look-alike (14 Oct 2026: "pizza oven", "vacuum sealer" and "beauty blender"
 # are names of the general category's types, or of the kitchen's); the longer name wins as it always has. Every phrase

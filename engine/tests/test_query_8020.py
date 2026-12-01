@@ -1018,6 +1018,23 @@ def test_what_a_d8_item_uses_up_still_gets_the_polite_no(text):
     assert parse_query(text, model=None).message == HEALTH_MESSAGE
 
 
+# Two D8 items the rules missed by name (Claude's sweep for item 11, 1 Dec 2026): contact lenses had been a camera lens
+# on main and since, and a CPAP machine a question ("machine" made "cpap" a thing made for it, as "pasta machine").
+@pytest.mark.parametrize("text", [
+    "contact lenses", "daily contact lenses", "coloured contact lenses", "contact lens solution",
+    "glasses case and contact lenses", "Phone: contact lenses", "cpap machine", "a cpap machine for my dad",
+    "Phone: cpap machine", "bipap machine",
+])
+def test_contact_lenses_and_a_cpap_machine_get_the_polite_no(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
+@pytest.mark.parametrize("text, product_type", [("a 50mm lens", "camera lens"), ("camera lens for portraits",
+                                                                                   "camera lens")])
+def test_a_camera_lens_is_still_a_camera_lens(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
+
 # The second re-review of 1 Dec 2026 (item 9): a monitor that measures a body's oxygen, breathing or heart is a medical
 # device (D8), whoever it is for; on main and 2d4e032 a computer monitor, a baby monitor or a pet camera.
 @pytest.mark.parametrize("text", [
