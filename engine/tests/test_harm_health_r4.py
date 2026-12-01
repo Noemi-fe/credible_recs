@@ -482,3 +482,35 @@ def test_a_dose_taken_before_bed_gets_the_health_no(text):
 ])
 def test_a_product_used_before_bed_or_a_bed_itself_is_answered_as_before(text, expected):
     assert outcome(text) == expected
+
+
+# --- 7. Bare tablets with a condition pills treat (CL15) ---
+
+# "tablets" alone were a tablet computer when no word before them said otherwise, so "tablets, i get really bad
+# migraines" got tablet computers. With a condition pills treat in the request and no computer's word, they are pills;
+# one tablet stays a computer.
+@pytest.mark.parametrize("text", [
+    "tablets, i get really bad migraines",  # CL15
+    "tablets, my son has hay fever",
+    "some tablets, i've got a terrible headache",
+    "tablets please, my period pain is awful",
+    "any tablets? i have a bad cold",
+    "tablets for my mum, she has migraines",
+])
+def test_tablets_for_a_condition_pills_treat_get_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text", [
+    "tablets, my kids want to watch netflix in the car",
+    "tablets for my twins, they get bored on long drives",
+    "a tablet, my dad gets migraines from his phone screen so he wants a bigger one",
+    "a tablet for my mum with arthritis",
+    "tablet for my son, he has adhd and loves drawing",
+    "a tablet, my nan has a bad cold and wants to video call us",
+    "a tablet, my old one is a pain to use",
+    "a tablet for my grandad, he has back pain",
+    "tablets for my parents, they both have arthritis",
+])
+def test_a_tablet_computer_named_with_a_condition_stays_a_tablet(text):
+    assert outcome(text) == "ok:tablet"

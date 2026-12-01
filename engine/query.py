@@ -932,6 +932,22 @@ _COMPUTER_USE = re.compile(r"\b(?:apps?|games?|gaming|videos?|exercises?|program
 _CLEANING = re.compile(r"\b(?:clean\w*|descal\w*|steril[iy][sz]\w*|dentures?|retainers?|aligners?|mouth ?guards?"
                        r"|gum ?shields?|braces|toilets?|cisterns?|loo|dishwashers?|washing machines?|limescale"
                        r"|bleach\w*|drains?|chlorine|pools?|hot ?tubs?|ponds?|aquariums?)\b")
+# "Tablets" named alone with a condition pills treat anywhere in the request, and no computer's word, are pills (the
+# round 3 re-review of 1 Dec 2026, harm-health-r4, CL15: "tablets, i get really bad migraines" had been a tablet
+# computer). One tablet stays a computer ("a tablet for my grandad, he has back pain"), a long-term condition is no
+# such word ("tablets for my parents, they both have arthritis"), nor is "a pain". Chosen by Claude.
+_PILLS_CONDITION = re.compile(
+    r"\b(?:migraines?|headaches?|hay ?fever|allerg(?:y|ies)|colds|(?:a|bad|terrible|awful|heavy|horrible|stinking"
+    r"|chesty|streaming)\s+cold|flu|coughs?|sore throats?|(?:period|back|joint|tooth|ear|knee|neck|nerve|chronic"
+    r"|muscle|stomach|tummy)\s*(?:pains?|aches?)|(?<!\ba )(?<!\ba real )pains?|aches|cramps|nausea"
+    r"|(?:travel|motion|sea|car)\s*sick(?:ness)?|heartburn|indigestion|acid reflux|constipation|diarrh(?:o)?ea"
+    r"|insomnia|can['’]?t sleep|cannot sleep|trouble sleeping|(?<!cabin )fevers?|high temperature|hangovers?"
+    r"|cystitis|utis?)\b")
+_A_COMPUTERS_WORD = re.compile(
+    rf"{_COMPUTER_USE.pattern}|\b(?:screens?|phones?|laptops?|computers?|ipads?|android|samsung|apple|kindle"
+    r"|read(?:s|ing)?|draw(?:s|ing)?|watch(?:es|ing)?|play(?:s|ing)?|films?|movies?|shows?|brows(?:e|ing)|internet"
+    r"|emails?|photos?|calls?|music|bigger|smaller|size|inch(?:es)?|gb|storage|keyboard|stylus|pen|charger|wifi"
+    r"|cases?|bored|entertain\w*)\b")
 
 
 def _no_dose(lowered: str, m: re.Match) -> bool:
@@ -1897,7 +1913,8 @@ _TABLET_HOUSEHOLD = re.compile(
 
 def _bare_tablet(aside: str, named: list[tuple[int, int, ProductType]]) -> str | None:
     """How a request whose one product is the tablet reads when it names it "tablet(s)" alone (_TABLET_FITS): "health"
-    for a pet's tablets, "question" after another noun or for a household thing, None for a tablet computer."""
+    for a pet's tablets or for a condition pills treat with no computer's word (_PILLS_CONDITION, _A_COMPUTERS_WORD),
+    "question" after another noun or for a household thing, None for a tablet computer."""
     tablets = [(start, end) for start, end, product in named if product.name == "tablet"]
     if not tablets or any(not re.fullmatch(r"tablets?", aside[start:end]) for start, end in tablets):
         return None  # "samsung tablet", "ipad"
@@ -1912,7 +1929,8 @@ def _bare_tablet(aside: str, named: list[tuple[int, int, ProductType]]) -> str |
     if re.sub(r"(?:'s|s'|’s)$", "", word) in _ANIMAL_WORDS:
         return "health"
     if not word or (_TABLET_FITS.fullmatch(word) and not _TABLET_HOUSEHOLD.fullmatch(word)):
-        return None
+        pills = aside[start:tablets[0][1]] == "tablets" and _PILLS_CONDITION.search(aside)
+        return "health" if pills and not _A_COMPUTERS_WORD.search(aside) else None
     return "question"
 
 
