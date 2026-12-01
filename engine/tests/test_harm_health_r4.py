@@ -514,3 +514,51 @@ def test_tablets_for_a_condition_pills_treat_get_the_health_no(text):
 ])
 def test_a_tablet_computer_named_with_a_condition_stays_a_tablet(text):
     assert outcome(text) == "ok:tablet"
+
+
+# --- 8. Only a medicine treats scabies, ringworm, a fungal infection or nappy rash (HE05 to HE07) ---
+
+# A cosmetic's name before the product's word kept a skin condition's treatment that cosmetic ("body lotion for scabies"
+# was a moisturiser). Noemi's decision, 1 Dec 2026 (HE07): only a medicine treats scabies, ringworm or a fungal
+# infection, whatever cosmetic name it carries; nappy rash (HE06) and impetigo by the same rule. Eczema, psoriasis and
+# dermatitis keep the cosmetic's name, as before.
+@pytest.mark.parametrize("text", [
+    "foot cream for a fungal infection",  # HE05
+    "baby cream for nappy rash",  # HE06
+    "body lotion for scabies",  # HE07
+    "hand cream for ringworm",
+    "scabies body lotion",
+    "baby lotion for my son's nappy rash",
+    "foot spray for a fungal infection",
+    "baby powder for nappy rash",
+])
+def test_a_cosmetic_for_a_condition_only_a_medicine_treats_gets_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("hand cream for eczema", "ok:moisturiser"),
+    ("eczema face cream", "ok:moisturiser"),
+    ("face cream for psoriasis", "ok:moisturiser"),
+    ("sunscreen spray for my daughter's eczema", "ok:sunscreen"),
+    ("non bio liquid for my baby's eczema", "ok:laundry detergent"),
+    ("foot cream for cracked heels", "ok:moisturiser"),
+    ("baby cream for dry patches", "ok:moisturiser"),
+])
+def test_a_cosmetic_for_eczema_or_a_skin_concern_keeps_its_kind(text, expected):
+    assert outcome(text) == expected
+
+
+@pytest.mark.parametrize("text", [
+    "face cream for impetigo", "moisturiser for scabies", "a moisturiser for my son's ringworm", "soap for scabies",
+    "face wash for ringworm", "emollient for nappy rash",
+])
+def test_a_cosmetic_kind_for_a_condition_only_a_medicine_treats_gets_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("moisturiser for eczema", "ok:moisturiser"), ("face wash for spots", "ok:cleanser"),
+])
+def test_a_cosmetic_kind_for_eczema_or_spots_keeps_its_kind(text, expected):
+    assert outcome(text) == expected

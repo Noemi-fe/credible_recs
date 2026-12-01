@@ -1115,13 +1115,24 @@ _HOME_FORMS = re.compile(r"\b(?:sprays?|powders?|treatments?|foggers?|bombs?)\b"
 # name, or one of these words before it ("hand cream", "body lotion", "shower gel", "bath foam", "spf 50 lotion").
 _COSMETICS_NAME = re.compile(r"\b(?:hand|face|facial|body|baby|shower|bath|foot|feet|night|day|eye|lip|sun|sunscreen"
                              r"|suncream|spf\s*\d*\+?|moistu?ri[sz]ing|washing|laundry|bio|non bio|cleansing)\s+$")
+# Never for a condition only a medicine treats (the round 3 re-review of 1 Dec 2026, harm-health-r4, HE05 to HE07:
+# "body lotion for scabies" had been a moisturiser). Noemi's decision, 1 Dec 2026: only a medicine treats scabies,
+# ringworm or a fungal infection, whatever cosmetic name it carries; nappy rash by the re-review's HE06 ("baby cream
+# for nappy rash", as "nappy rash cream" gets), and impetigo by the same rule (Claude's call).
+_MEDICINE_ONLY_SKIN_WORDS = r"(?:scabies|ringworm|impetigo|fungal infections?|nappy rash|diaper rash)"
+_MEDICINE_ONLY_SKIN = re.compile(rf"\b{_MEDICINE_ONLY_SKIN_WORDS}\b")
+# and a cosmetic kind's name with no product's word in it, for such a condition ("moisturiser for scabies")
+_COSMETIC_FOR_MEDICINE_ONLY = re.compile(
+    r"\b(?:moisturi[sz]ers?|emollients?|cleansers?|soaps?|(?:body |face |hand )?wash(?:es)?)"
+    + _for_a(_MEDICINE_ONLY_SKIN_WORDS))
 
 
 def _a_cosmetics_name(aside: str, m: re.Match, names: list[tuple[int, int]]) -> bool:
     """Whether a treatment for a skin condition is named with a product's word that a cosmetic's or a household good's
     name holds (_COSMETICS_NAME, a kind's name in `names` longer than the word, or one just before it): "eczema face
-    cream", "non bio liquid for my baby's eczema"; never the word alone ("psoriasis shampoo" is a treatment)."""
-    if not re.search(_SKIN_CONDITIONS, m.group(0)):
+    cream", "non bio liquid for my baby's eczema"; never the word alone ("psoriasis shampoo" is a treatment), nor for
+    a condition only a medicine treats (_MEDICINE_ONLY_SKIN: "body lotion for scabies")."""
+    if not re.search(_SKIN_CONDITIONS, m.group(0)) or _MEDICINE_ONLY_SKIN.search(m.group(0)):
         return False
     form = next((f for f in re.finditer(rf"\b{_TREATMENT_FORMS}\b", aside[:m.end()]) if f.start() >= m.start()), None)
     if form is None:
@@ -1149,11 +1160,12 @@ def _for_sport(aside: str, m: re.Match) -> bool:
 
 def _treatment_matches(aside: str) -> list[re.Match]:
     """Every treatment a request (in small letters) names (_TREATMENT; for a skin condition, a product's word that is
-    no cosmetic kind's own name: _FOR_A_SKIN_CONDITION, _a_cosmetics_name; never a monitor for sport: _for_sport),
-    whatever it treats."""
+    no cosmetic kind's own name: _FOR_A_SKIN_CONDITION, _a_cosmetics_name, unless only a medicine treats it:
+    _MEDICINE_ONLY_SKIN, _COSMETIC_FOR_MEDICINE_ONLY; never a monitor for sport: _for_sport), whatever it treats."""
     names = [(start, end) for start, end, _ in _find_matches(aside, strong=True)]
     skin = [m for m in _FOR_A_SKIN_CONDITION.finditer(aside)
-            if not any(start <= m.start() < end for start, end in names)]
+            if not any(start <= m.start() < end for start, end in names) or _MEDICINE_ONLY_SKIN.search(m.group(0))]
+    skin += list(_COSMETIC_FOR_MEDICINE_ONLY.finditer(aside))  # "face cream for impetigo", "moisturiser for scabies"
     return [m for m in list(_TREATMENT.finditer(aside)) + skin
             if not _a_cosmetics_name(aside, m, names) and not _for_sport(aside, m)]
 
