@@ -1364,6 +1364,10 @@ _GENERAL_LOOKALIKES = tuple(phrase for entry in MORE_PRODUCT_TYPES for phrase in
     "contact lens", "contact lenses",
     # A vacuum for a hot tub, a spa or a pool is no shop vac (the second re-review of 1 Dec 2026, item 13).
     "hot tub vac", "hot tub vacuum", "spa vac", "spa vacuum", "pool vac", "pool vacuum",
+    # A hay feeder is no automatic pet feeder: the open kinds make it a hay rack (E5, 1 Dec 2026, the re-review's
+    # KINDS row OW08).
+    "hay feeder", "hay feeders", "hay rack", "hay racks", "hay manger", "hay net", "hay nets", "haynet", "haynets",
+    "hay bag", "hay box",
 ) + tuple(f"vent clip for {the}{car}air freshener" for the in ("", "my ", "a ", "an ", "the ") for car in ("", "car "))
 # A phrase that is a product's own name is no look-alike (14 Oct 2026: "pizza oven", "vacuum sealer" and "beauty blender"
 # are names of the general category's types, or of the kitchen's); the longer name wins as it always has. Every phrase
@@ -2674,6 +2678,19 @@ def _named_otherwise(aside: str, own_named: list, names: list[str]) -> list[str]
     return names
 
 
+# A child's bed named from its owner's word counts only when the request says it (E5, 1 Dec 2026, the coordinator's
+# call): "a bed for my 2 year old" and "a bed for my toddler" stay a cot, as they always were, while "a toddler bed for
+# my 2 year old" and "a single bed for my 3 year old" are bed frames ("toddler bed" and "kids bed" are bed frame names
+# since the re-review's KINDS rows OW03 and OW12).
+_SAID_ONLY = frozenset({"toddler bed", "toddler beds", "kids bed", "kids beds", "kid bed", "child bed", "childs bed",
+                        "child's bed", "children's bed", "childrens bed"})
+
+
+def _said_only(name: str, lowered: str) -> bool:
+    """Whether a name built from Y's or its owner's words is one only the request's own words may name (_SAID_ONLY)."""
+    return name in _SAID_ONLY and re.search(rf"\b{re.escape(name)}\b", lowered) is None
+
+
 def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
     """A product named in the other order, "X for my Y" for "Y X" (14 Oct 2026): "a bed for my dog" is a dog bed,
     "toys for my cat" cat toys, "a case for my iphone" an iPhone case, "shoes for running" running shoes; only when "Y X"
@@ -2729,13 +2746,15 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
                              and words == others[:1] and not (others[1:2] and others[1] in OWNER_NAMES) else words)
                     for name in dict.fromkeys(f"{' '.join(w)} {x}{p}" for w in (words, one, named)
                                               for p in ("", plural)):
-                        product = None if _loose(name) else _name_of(name)
+                        product = None if _loose(name) or _said_only(name, lowered) else _name_of(name)
                         if product is not None and not (_toddlers_only(product)
                                                         and _UNAGED_CHILDREN.intersection(words)):
                             return start, m.end(2), product  # "bike for my kids" is no kids bike (item 14)
             for owner in [] if n or photographed or walker else _whose(lowered, m):
                 for start, x in things:
                     for word in OWNER_NAMES[owner]:
+                        if _said_only(f"{word} {x}", lowered):
+                            continue  # "a bed for my 2 year old" is no toddler bed: a cot, as before (E5)
                         product = _name_of(f"{word} {x}") or _name_of(f"{word} {x}{plural}")
                         if product is None or (word == "pet" and product.name.split()[0] in ("dog", "cat")):
                             continue
@@ -4094,6 +4113,9 @@ _OPEN_NAMED = (  # (main words, the words before them it may hold, the words bes
                   "panic"},
      re.compile(r"\b(?:self[- ]?defen[cs]e|personal|attack(?:s|ed)?|attacker|rape|panic|safety|walking home|walk home"
                 r"|night out|mugged|mugging)\b"), "personal alarm", "home"),
+    # A hay feeder is a hay rack, never an automatic pet feeder (E5, 1 Dec 2026, the re-review's KINDS row OW08, the
+    # coordinator's call): "a hay feeder for my rabbits".
+    (("feeder", "rack", "manger", "box"), {"hay", "wall", "hanging"}, re.compile(r"\bhay\b"), "hay rack", "pets"),
 )
 
 

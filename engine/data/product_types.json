@@ -2362,7 +2362,17 @@
     "high sleeper",
     "upholstered bed",
     "metal bed",
-    "wooden bed"
+    "wooden bed",
+    "single bed",
+    "toddler bed",
+    "junior bed",
+    "big boy bed",
+    "big girl bed",
+    "kids bed",
+    "children's bed",
+    "childrens bed",
+    "single bed frame",
+    "toddler bed frame"
    ],
    "hints": [
     "bed"
@@ -9963,8 +9973,7 @@
     "no pedal bike",
     "glide bike",
     "runbike",
-    "12 inch bike",
-    "14 inch bike"
+    "12 inch bike"
    ],
    "title_words": [
     "balance bike"
@@ -10508,7 +10517,17 @@
     "pet feeding bowl",
     "dog food dish",
     "puppy bowl",
-    "puppy dish"
+    "puppy dish",
+    "elevated feeder",
+    "raised feeder",
+    "elevated dog feeder",
+    "raised dog feeder",
+    "elevated pet feeder",
+    "raised pet feeder",
+    "elevated bowl",
+    "raised bowl",
+    "elevated dog bowls",
+    "raised dog bowls"
    ],
    "title_words": [
     "bowl"
@@ -10969,7 +10988,11 @@
     "dog gilet",
     "dog clothes",
     "dog clothing",
-    "dog pajamas"
+    "dog pajamas",
+    "dog pyjamas",
+    "dog pyjama",
+    "dog pjs",
+    "puppy pyjamas"
    ],
    "title_words": [
     "dog coat"

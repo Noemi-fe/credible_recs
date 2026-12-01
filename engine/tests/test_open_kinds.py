@@ -829,3 +829,55 @@ def test_an_ingredients_powder_is_the_ingredients_product(text, product_type):
 @pytest.mark.parametrize("text", ["powder for my face", "a face powder for my mum", "setting powder for oily skin"])
 def test_a_powder_with_no_ingredient_is_still_a_face_powder(text):
     assert kind_of(text) == "setting powder"
+
+
+# Names: a hay feeder is a hay rack (its own kind, the coordinator's call for OW08), raised feeders are pet bowls, dog
+# pyjamas dog coats, single and toddler beds bed frames, and a 14 inch bike is no balance bike's name.
+@pytest.mark.parametrize("text, product_type", [
+    ("an elevated feeder for my lab", "pet bowl"),  # OW06
+    ("pyjamas for my frenchie", "dog coat"),  # OW18
+    ("raised dog bowls", "pet bowl"), ("dog pyjamas", "dog coat"), ("14 inch bike", "bicycle"),
+])
+def test_their_other_names_find_our_kinds(text, product_type):
+    assert kind_of(text) == product_type
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("an automatic feeder for my cat", "automatic pet feeder"), ("a feeder for the garden birds", "bird feeder"),
+    ("pyjamas for my son", "pyjamas"), ("12 inch bike", "balance bike"),
+])
+def test_the_names_beside_them_keep_their_kinds(text, product_type):
+    assert kind_of(text) == product_type
+
+
+@pytest.mark.parametrize("text", [
+    "a hay feeder for my rabbits",  # OW08
+    "a hay rack for my guinea pigs",
+])
+def test_a_hay_feeder_is_a_hay_rack_of_its_own(text):
+    query = parse_query(text, model=None)
+    assert (query.status, query.product_type, query.department) == ("ok", "hay rack", "pets")
+    assert query.open_kind
+
+
+# A child's bed named from its owner's word counts only when the request says it (the coordinator's call of 1 Dec
+# 2026): a bare bed for a toddler stays a cot, as on the base; a toddler bed or a single bed named is a bed frame.
+@pytest.mark.parametrize("text", [
+    "a single bed for my 3 year old",  # OW12
+    "moving my 2 year old from a cot to a toddler bed",  # OW03
+    "a toddler bed for my 2 year old", "junior bed for my toddler", "a kids bed for my 4 year old", "toddler bed",
+    "kids bed",
+])
+def test_a_childs_bed_named_is_a_bed_frame(text):
+    assert kind_of(text) == "bed frame"
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("a bed for my 2 year old", "cot"), ("a bed for my toddler", "cot"), ("a bed for my 18 month old", "cot"),
+    ("a bed for my 3 year old", "cot"), ("a bed for my 2.5 year old", "cot"), ("a bed for my 2yo", "cot"),
+    ("a bed for my 2 year old from ikea", "cot"), ("a bed for my 2 and a half year old", "cot"),
+    ("a bed for my baby", "cot"), ("a cot bed for my 2 year old", "cot"),
+    ("a bed for my 4 year old", "bed frame"), ("a bed for my kids", "bed frame"), ("a bed for my son", "bed frame"),
+])
+def test_a_bare_bed_for_a_child_is_read_from_the_childs_age_as_before(text, product_type):
+    assert kind_of(text) == product_type
