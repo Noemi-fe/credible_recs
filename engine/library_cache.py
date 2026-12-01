@@ -29,7 +29,10 @@ removes files is applied to the kept library: each thread file and extraction fi
 that went is let go, and the result is the library a full read of the folder gives, thread for thread (the same objects
 for the threads that stayed, the threads in the same order, the same problems in the same order). What the library
 worked out of itself is brought along by the one that worked it out (`on_change`: the name index and what the library
-names of each brand's products, engine.pipeline) or here (the category's readable threads, each thread's comments read).
+names of each brand's products, engine.pipeline) or here (the category's readable threads, each thread's comments read),
+into the updated library's own `remembered`, a copy of the kept one's (FX1, 1 Dec 2026: an answer still running on the
+kept library had stored what it worked out from the old threads into the one dict both shared, after the change was
+brought along). The name index itself is still the two libraries' (it is changed in place, under its own lock).
 
 What can't be classified is read in full, as before: a file edited under its own name (its size, date or identity
 changed), a folder that can't be listed, a library holding a thread file with a problem (a comment pasted into two
@@ -93,7 +96,8 @@ class KeptLibrary:
     checked: dict[str, CheckResult]  # {thread id: its extraction, checked against it}
     problems: list[str]  # the problems of the files left out, for the answer to report
     # What retrieval works out from these threads that doesn't depend on the request (engine.sources.LocalSource): kept
-    # with them, and gone with them when the library is read again.
+    # with them, and gone with them when the library is read again. A library updated in place has its own (FX1, 1 Dec
+    # 2026), made from the kept one's, so an answer still running on the kept one never writes into it.
     remembered: dict = field(default_factory=dict)
 
 
@@ -424,8 +428,16 @@ def _update(key: str, threads_dir: Path, then: tuple, library: KeptLibrary, now:
         follow.serial + 1, tuple(sorted(thread_files_came & new_by_id.keys())), tuple(sorted(gone_threads)),
         frozenset(stems), changed_threads, {stem: results[stem] for stem in stems if stem in results},
         {stem: library.checked[stem] for stem in stems if stem in library.checked}, time.perf_counter() - began)
-    updated = KeptLibrary(threads, checked, problems, library.remembered)
-    _bring_along(library.remembered, change, thread_files_went, thread_files_came, read_threads)
+    # The updated library's own `remembered` (FX1, 1 Dec 2026): answers still running on the kept library store what they
+    # work out from its threads into its own, never into the updated one's, where it would stand, stale, after the
+    # change was brought along (a category's readable threads without the threads that came, a name index or ranges
+    # without their names, a thread's relevance from the thread an id held before). Copies of the dicts only, each
+    # taken at once (in C, with no switch of threads): what they hold is shared, as before.
+    remembered = dict(library.remembered)
+    if isinstance(remembered.get(REQUEST_WORK), dict):
+        remembered[REQUEST_WORK] = dict(remembered[REQUEST_WORK])
+    updated = KeptLibrary(threads, checked, problems, remembered)
+    _bring_along(remembered, change, thread_files_went, thread_files_came, read_threads)
     index_seconds = 0.0
     try:
         for listener in _listeners:
@@ -433,7 +445,7 @@ def _update(key: str, threads_dir: Path, then: tuple, library: KeptLibrary, now:
     except Exception as error:  # what the listener keeps isn't in step: nothing is trusted, the library is read in full
         print(f"Library update in place: a listener failed ({type(error).__name__}); the library is read in full instead.",
               flush=True)
-        library.remembered.clear()  # what it kept may be half brought along
+        library.remembered.clear()  # what it kept may be half brought along (the name index is the two libraries')
         return None
     follow.serial = change.serial
     if len(follow.changes) == follow.changes.maxlen:

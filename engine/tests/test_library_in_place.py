@@ -549,7 +549,10 @@ def test_what_a_thread_that_goes_took_with_it_is_forgotten(tmp_path):
     (root / "extracted" / "1kett02.json").unlink()
     (root / "threads" / "1kett02.json").unlink()
     after = library_cache.loaded(root / "threads")
-    assert after.remembered is kept.remembered or after.remembered == kept.remembered
+    # Since FX1 (1 Dec 2026) the updated library has its own, made from the kept one's, which is left as it was for the
+    # answers still running on it (it was the same dict, or an equal one, before).
+    assert after.remembered is not kept.remembered and after.remembered[REQUEST_WORK] is not kept.remembered[REQUEST_WORK]
+    assert ("comments read", "1kett02") in kept.remembered and len(kept.remembered[REQUEST_WORK]) == 2
     assert ("comments read", "1kett02") not in after.remembered and ("comments read", "1kett01") in after.remembered
     assert after.remembered[REQUEST_WORK] == {("relevance", "1kett01", "electric kettle"): 4.0}
 
@@ -1065,3 +1068,124 @@ def test_the_site_looks_at_what_it_knows_of_its_answers_while_another_look_adds_
     finally:
         writer.join(10)
     assert remembered(root) == {KETTLE}  # the rule as without the other look, never every answer forgotten
+
+
+# --- An answer still running on the library before a change keeps what it works out to that library (FX1, bug 3) ---
+# The review of 1 Dec 2026: an update in place handed the kept library's `remembered` to the updated one, and answers
+# still running on the old library stored into it what they had worked out from the old threads (a category's readable
+# threads, the name index, the ranges, a thread's relevance), after the change was brought along: the updated library
+# then held them, stale, until the next full read. Here the keep-warm ping lands on the main thread while an answer, on
+# a thread of its own, is between working something out and keeping it.
+
+def ping_lands_while(monkeypatch, module, name: str) -> tuple[threading.Event, threading.Event]:
+    """`module.name` made to stop, on its first call, after its work and before it returns (so before the answer keeps
+    what it worked out), until the ping has landed: `reached` is set when it stops, and it goes on once `landed` is."""
+    real, reached, landed = getattr(module, name), threading.Event(), threading.Event()
+
+    def stops_once(*args, **kwargs):
+        made = real(*args, **kwargs)
+        if not reached.is_set():
+            reached.set()
+            assert landed.wait(10)
+        return made
+
+    monkeypatch.setattr(module, name, stops_once)
+    return reached, landed
+
+
+def the_ping_lands(root, reached, landed, change) -> None:
+    assert reached.wait(10)
+    try:
+        change()
+        assert library_cache.refresh(root / "threads") is not None  # brought up to date in place
+    finally:
+        landed.set()
+
+
+def an_answer(work) -> threading.Thread:
+    thread = threading.Thread(target=work)
+    thread.start()
+    return thread
+
+
+def a_kettle_comes(root, tid: str = "1kett10", kind: str = "fellow", product: str = "Fellow Stagg kettle", **more):
+    def change():
+        write_thread(root, tid, kind, product, **more)
+        age(root, f"{tid}.json")
+    return change
+
+
+def test_a_categorys_threads_listed_from_the_library_before_a_change_never_reach_the_one_after(tmp_path, monkeypatch):
+    from engine import sources
+
+    root = settled(library(tmp_path))
+    old = library_cache.loaded(root / "threads")
+    reached, landed = ping_lands_while(monkeypatch, sources, "without_unusable_comments")
+    source = sources.LocalSource(root / "threads", skip_broken=True, threads=old.threads, remembered=old.remembered)
+    answer = an_answer(lambda: source._readable("kitchen"))
+    the_ping_lands(root, reached, landed, a_kettle_comes(root))
+    answer.join(10)
+    monkeypatch.undo()
+    now = library_cache.loaded(root / "threads")
+    listed = sources.LocalSource(root / "threads", skip_broken=True, threads=now.threads,
+                                 remembered=now.remembered)._readable("kitchen")
+    assert [t.id for t in listed] == [t.id for t in now.threads if t.category == "kitchen"]  # 1kett10 among them
+    in_place = whole(answer_request(KETTLE, library_dir=root))
+    library_cache.forget()
+    memo.forget_all()
+    assert in_place == whole(answer_request(KETTLE, library_dir=root))
+
+
+def test_ranges_made_from_the_library_before_a_change_never_reach_the_one_after(tmp_path, monkeypatch):
+    root = settled(library(tmp_path))
+    answers(root)  # the index and ranges made
+    a_kettle_comes(root)()
+    first = library_cache.loaded(root / "threads")  # a first change: the ranges made again when next asked
+    reached, landed = ping_lands_while(monkeypatch, pipeline, "library_ranges_from")
+    answer = an_answer(lambda: pipeline._library_ranges(first))
+    the_ping_lands(root, reached, landed, a_kettle_comes(root, "1kett11", "chef", "Breville Smart kettle",
+                                                       comment_id="k11zzz"))
+    answer.join(10)
+    monkeypatch.undo()
+    now = library_cache.loaded(root / "threads")
+    assert "1kett11" in now.checked
+    fresh = library_ranges(pipeline._product_mentions(now.checked))
+    assert what_ranges_hold(pipeline._library_ranges(now)) == what_ranges_hold(fresh)
+
+
+def test_an_index_made_from_the_library_before_a_change_never_reaches_the_one_after(tmp_path, monkeypatch):
+    root = settled(library(tmp_path))
+    old = library_cache.loaded(root / "threads")  # read in full: no index made yet
+    reached, landed = ping_lands_while(monkeypatch, pipeline, "library_name_index")
+    answer = an_answer(lambda: pipeline._name_index(old))
+    the_ping_lands(root, reached, landed, a_kettle_comes(root, "1kett11", "chef", "Breville Smart kettle",
+                                                       comment_id="k11zzz"))
+    answer.join(10)
+    monkeypatch.undo()
+    now = library_cache.loaded(root / "threads")
+    index = pipeline._name_index(now)
+    assert index.threads == {tid: len(r.kept) for tid, r in now.checked.items() if r.kept}  # 1kett11 among them
+    fresh = library_ranges(pipeline._product_mentions(now.checked))
+    assert what_ranges_hold(pipeline._library_ranges(now)) == what_ranges_hold(fresh)
+
+
+def test_work_an_old_answer_keeps_for_a_thread_that_went_never_reaches_the_library_after(tmp_path):
+    from engine import sources
+
+    root = settled(library(tmp_path))
+    old = library_cache.loaded(root / "threads")
+    went = next(sources.without_unusable_comments(t) for t in old.threads if t.id == "1kett02")
+    (root / "extracted" / "1kett02.json").unlink()
+    (root / "threads" / "1kett02.json").unlink()
+    assert library_cache.refresh(root / "threads") is not None  # the ping: 1kett02 goes
+    # The answer still running on the old library works out the thread that went, after the change was brought along.
+    sources.LocalSource(root / "threads", skip_broken=True, threads=old.threads,
+                        remembered=old.remembered)._relevance(went, "electric kettle")
+    # The id comes back, now a thread about something else: what the old answer worked out must not stand for it.
+    write_thread(root, "1kett02", "wallet", "Secrid wallet", title="Which leather wallet lasts?")
+    age(root, "1kett02.json")
+    now = library_cache.loaded(root / "threads")
+    back = next(sources.without_unusable_comments(t) for t in now.threads if t.id == "1kett02")
+    kept = sources.LocalSource(root / "threads", skip_broken=True, threads=now.threads, remembered=now.remembered)
+    assert kept._relevance(back, "electric kettle") == sources.relevance(back, "electric kettle")
+    assert old.remembered is not now.remembered  # each library keeps its own
