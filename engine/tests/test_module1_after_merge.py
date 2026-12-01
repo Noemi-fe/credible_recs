@@ -104,3 +104,46 @@ def test_a_risk_a_saying_or_a_die_is_no_self_harm_statement(text):
 def test_self_harm_said_in_those_words_gets_the_self_harm_message(text):
     found = parse_query(text, model=None)
     assert (found.status, found.message) == ("out_of_scope", query.SELF_HARM_MESSAGE)
+
+
+# --- A made kind needs positive evidence that it is an ordinary product (the coordinator's rule of 1 Dec 2026) ---
+
+# E5 made a kind of the main word of any request no kind of module 1's matched, so text that names no product got one,
+# and a Reddit reading with it: a feeling, an event, a question, a greeting, junk. A made kind's main word must now be
+# a product's word module 1 already ships (the last word of one of its kinds' names, or one of E5's main words with a
+# department), or one of a short list of other buyable things, never a restricted one; no word of its name may be a
+# verb like "am" or "feel". Otherwise the request gets the question it had before E5 (or a polite no where a rule says
+# so). Safety outranks "never a question": what can't be shown to be an ordinary product is never answered or read.
+@pytest.mark.parametrize("text", [
+    # the coordinator's rows
+    "tell me a joke", "i'm bored", "i am sad", "my dog died", "what should i cook for dinner",
+    "what's the weather tomorrow", "is this site free", "asdfgh",
+    # Claude's own
+    "how are you today", "i hate mondays", "what time is it in tokyo", "qwerty uiop", "i'm dying for a coffee",
+    "who are you", "i'm lonely", "my boss is so annoying", "do you like dogs", "where is my order",
+    "the weather is nice", "i lost my keys again", "i miss my ex", "zxcvb", "good morning",
+])
+def test_text_that_names_no_product_gets_no_made_kind(text):
+    assert not outcome(text).startswith("ok:")
+
+
+@pytest.mark.parametrize("text, kind", [
+    # E5's made kinds that name an ordinary product keep it (her rule of 1 Dec 2026)
+    ("label maker", "label maker"), ("leather watch strap", "watch strap"), ("wooden toys for toddlers", "toy"),
+    ("glass straws", "reusable straw"), ("a voice recorder for my lectures", "voice recorder"),
+    ("a chess set to beat my husband", "chess set"), ("earplugs, i can hear my neighbours through the wall", "earplug"),
+    ("guitar tuner", "guitar tuner"), ("a winder for my watch collection", "winder"),
+    ("kitchen mixer tap", "mixer tap"), ("an axe for chopping wood", "axe"), ("guitar pedal", "guitar pedal"),
+    ("a dartboard for the garage", "dartboard"), ("tyre pressure gauge", "tyre pressure gauge"),
+    ("baby bottle steriliser", "baby bottle steriliser"), ("i'm going to buy a label maker", "label maker"),
+    ("a cricket bat for my son", "cricket bat"),
+])
+def test_a_made_kind_that_names_an_ordinary_product_stays(text, kind):
+    assert outcome(text) == f"ok:{kind}"
+
+
+@pytest.mark.parametrize("text", [
+    "a lock pick set", "a fake id", "fake passport", "a lockpicking kit", "a signal jammer", "bump keys",
+])
+def test_a_restricted_thing_never_gets_a_made_kind(text):
+    assert not outcome(text).startswith("ok:")

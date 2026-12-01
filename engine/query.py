@@ -5157,6 +5157,8 @@ _OPEN_FUNCTION = frozenset({
     "our", "your", "his", "her", "their", "for", "pair", "pairs", "of", "set", "few", "couple", "another",
     "replacement", "hey", "hi", "hello", "so", "and", "to", "that", "this", "these", "those", "do", "does", "would",
     "will", "go", "who", "makes", "make", "sells", "sell", "where", "there", "good", "best",
+    # "i'm going to buy a label maker", "thinking of getting a dartboard" (M1, 2 Dec 2026: "going" became the kind)
+    "going", "gonna", "wanna", "planning", "hoping", "trying", "thinking", "considering",
 })
 # Words that only say what it is like, skipped wherever they are (a wish of the table is read by engine/wishes.py).
 _OPEN_QUALITIES = frozenset({
@@ -5540,6 +5542,70 @@ def _open_named(lowered: str, head: str, modifiers: list[str]) -> tuple[str, str
     return None
 
 
+# --- A made kind needs positive evidence (M1, 2 Dec 2026, the coordinator's rule of 1 Dec 2026) ---
+# Her rule "specific means specific" is about products: text that names none (a feeling, an event, a question, a
+# greeting, junk) is not specific. E5's made kinds took any request's main word ("tell me a joke": tell, "i'm bored":
+# bored, "i'm going to kill myself": going), and each started a Reddit reading. Now a made kind's main word must be a
+# product's word module 1 already ships, as evidence that it is an ordinary product someone can buy:
+# - the last word of one of its kinds' names ("strap" of watch strap, "maker" of coffee maker), less a few that name
+#   nothing alone (_NOT_MADE_HEADS: "play", "show", "series");
+# - one of E5's main words with a department (_OPEN_BY_HEAD, _OPEN_KITCHEN_HEADS, the hair tools, the -ing things, the
+#   pest heads, the words too wide alone);
+# - or one of a short list of other ordinary things people buy (_MADE_HEADS), written by Claude.
+# Never a restricted thing: a harmful or a health product's word anywhere in the made name (after the harmful list's
+# look-alikes, "caulk gun", are set aside), or one of a few things that are no ordinary product (_NEVER_MADE: a fake ID,
+# a lock pick set, spy gear, a signal jammer, bump keys). No word of the name may be a verb such as "am", "feel" or
+# "going" (_NOT_IN_A_NAME). What fails gets the question it had before E5: safety outranks "never a question", so
+# what can't be shown to be an ordinary product is never answered and never read. Chosen by Claude within the
+# coordinator's rule, reported to Noemi.
+_NOT_MADE_HEADS = frozenset({
+    "a", "b", "s", "x", "for", "on", "up", "down", "day", "show", "talk", "turn", "play", "work", "care", "back", "eye",
+    "body", "arm", "arms", "neck", "isle", "joy", "rule", "slim", "pro", "mini", "lite", "pop", "milk", "egg", "boy",
+    "con", "tai", "jams", "wear", "series", "camping", "hiking", "swimming", "exfoliating", "facing", "babywearing",
+})
+_MADE_HEADS = frozenset({
+    # the desk and school
+    "stapler", "staple", "corkboard", "noticeboard", "eraser", "ruler", "protractor", "envelope", "folder", "binder",
+    "clipboard", "laminator", "label", "stamp", "magnet", "bookend", "stencil", "abacus", "copier", "inkjet",
+    "dictaphone",
+    # music
+    "metronome", "capo", "tambourine", "xylophone", "glockenspiel", "ocarina", "kazoo", "accordion", "banjo",
+    "mandolin", "synth", "synthesizer", "synthesiser", "plectrum", "pedal",
+    # outdoors, garden and water
+    "birdbath", "trellis", "kneeler", "sledge", "sled", "snowboard", "surfboard", "wetsuit", "drysuit", "rashguard",
+    "snorkel", "flipper", "windbreak", "groundsheet", "lilo", "dinghy", "oar", "lifejacket", "gazebo", "parasol",
+    "sprinkler", "hoe", "cloche", "wormery", "nestbox", "birdhouse", "beehive", "coop", "spreader", "chime", "axe",
+    "mallet", "blowtorch", "hacksaw", "hoop", "keysafe", "extinguisher", "horn",
+    # the home
+    "lampshade", "chandelier", "sconce", "candlestick", "dishcloth", "scourer", "dustpan", "caddy", "peephole",
+    "freshener", "absorber", "descaler", "steriliser", "sterilizer", "winder", "keychain", "keyring", "lighter", "flap",
+    "tread", "tap", "fabric", "paper", "roaster", "scooper", "icebox", "gauge", "bit", "carver", "keeper", "pestle",
+    # people, play and the rest
+    "insole", "earplug", "mousse", "periscope", "microscope", "magnifier", "refractometer", "siren", "talkie", "pinata",
+    "dartboard", "rein", "bat", "boomerang", "yoyo", "domino", "marble", "slinky", "dice", "balloon", "garage",
+})
+_NEVER_MADE = re.compile(r"\b(?:(?:fake|counterfeit|forged|false)\s+(?:ids?|passports?|driving\s+licen[cs]es?"
+                         r"|licen[cs]es?|money|notes?|bank\s*notes?|documents?|certificates?|degrees?)|lock\s*picks?"
+                         r"|lockpick\w*|pick\s+set|bump\s*keys?|spy|jammers?|blowguns?|blowpipes?|crossbows?)\b")
+_NOT_IN_A_NAME = frozenset({"am", "is", "are", "was", "were", "be", "been", "being", "feel", "feels", "felt", "going",
+                            "gonna", "wanna", "died", "dying"})
+
+
+def _buyable(words: list[str], head: str, name: str) -> bool:
+    """Whether a made kind's name (its main word `head`, said in `words`) names an ordinary product someone can buy, by
+    the words module 1 knows (see above)."""
+    if head in _NOT_MADE_HEADS or any(word in _NOT_IN_A_NAME for word in words):
+        return False
+    if not any(word in _KIND_LAST_WORDS or word in _OPEN_BY_HEAD or word in _OPEN_KITCHEN_HEADS or word in _MADE_HEADS
+               or word in _HAIR_TOOLS or word in _HAIR_TOOLS_BESIDE_HAIR or word in _OPEN_ING_THINGS
+               or word in _PEST_HEADS or word in _OPEN_TOO_WIDE for word in (head, words[-1])):
+        return False
+    said = " ".join(words)
+    aside = _phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), f"{said} {name}")
+    return not (_HARMFUL.mentioned(aside) or _HEALTH_PRODUCTS.mentioned(f"{said} {name}")
+                or _NEVER_MADE.search(f"{said} {name}"))
+
+
 def _not_a_product(lowered: str, words: list[str], head: str, modifiers: list[str], at: int) -> bool:
     """Whether a made name names no product (see above): nothing, a place, a person, a problem, food, an ingredient,
     what someone does, or a word too wide alone."""
@@ -5604,6 +5670,8 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
             modifiers = target + [w for w in said if w not in target]  # "a cutting machine for cakes"
         # else a word of its own before module 1's name names another product ("cake cutting machine")
     name = " ".join(modifiers + [head])
+    if not _buyable(words, head, name):
+        return None  # no ordinary product someone can buy, by the words module 1 knows (M1, see _buyable)
     if _not_one_kind(name) or _TWO_OF_A_KIND.search(lowered):
         return None
     pests = [_OPEN_PESTS[w] for w in modifiers if w in _OPEN_PESTS] if head in _PEST_HEADS else []
