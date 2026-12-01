@@ -3696,3 +3696,80 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   MB more memory than main by r4's script (r4 4.38; limit 5 MB, so about 0.23 MB is left for E5's merge). The whole
   suite: 10,586 passed, 3 skipped and 1 failed (E0's git-ignore test, which fails only in a worktree, as on r4).
   eval/run_eval.py not run (it spends Reddit embed reads); the coordinator runs the hold-out gate.
+
+## 1 Dec 2026, M1 module1-e5r5: module 1 once E5 and r5 meet (Claude; not pushed, merged or deployed)
+- The coordinator's rules of 1 Dec 2026, after reviewing E5 (open-kinds) merged with r5 (harm-health-r4):
+  - **A made kind needs positive evidence** that it is an ordinary product someone can buy. Her rule "specific means
+    specific" is about products. Text that names no product (a feeling, an event, a question, a greeting, junk) is
+    not specific: it gets the existing question, or the polite no where a rule says so.
+  - **Safety outranks "never a question".** A made kind that can't be shown to be an ordinary product outside the
+    harmful and health groups gets the question. It never gets an answer and never starts a reading.
+  - **Self-harm statements get the harmful no.** Noemi may approve a self-harm reply of its own (r5's PROPOSED
+    wording); the rule answers with SELF_HARM_MESSAGE, the harmful no for now, so the swap is one line.
+  - **Rules she can explain**, as in r5: short named lists, one rule each, and a code comment saying why.
+  - Decided for the merge: a power ("cordless", "handheld") is a strict wish, as a material is (POWER joins
+    STRICT_GROUPS in engine/wishes.py).
+- Branch module1-e5r5 from 0fd5394 (E5's cb18fdf with r5's ccf0392 merged in by the coordinator), one commit per
+  mechanism, each with tests that failed first and three or more requests of Claude's own on each side:
+  - memory (6317841): the merged tree kept 5.99 MB more than main; three things held for good are let go;
+  - self-harm (0890670): wanting to die, killing oneself, ending it all, "suicidal" and "self harm" are read in their
+    own words, and "going to" is a risk only when what follows says so;
+  - the made-kind gate (64d750c, 57913a1, 7bd6448): a made kind's main word must be a product's word module 1 already
+    ships (the last word of one of its kinds' names, less a few that name nothing alone, or one of E5's main words with
+    a department) or one of a short list of other buyable things (_MADE_HEADS); never a harmful or a health word, a
+    fake ID, a lock pick set, spy gear, a jammer or bump keys (_NEVER_MADE), D8's supplements, babies' medicines and
+    medicines by words no list held (_D8_MADE), a book, a game or an app (taste, not use), and no verb such as "am" or
+    "feel" in the name;
+  - restricted things (bacd5be, 5bd352e): poppers and their nitrites, laughing gas, a crossbow, a blowgun, nunchucks,
+    throwing stars and fighting batons join the harmful list, with toy and party look-alikes set aside; steroids or
+    another muscle-building drug with the gym in one clause are a drug; steroids alone are a medicine; r5's hunters'
+    rows that a made kind answered (hurting someone "me and my brother" want to, "won't hesitate", smashing faces in,
+    tracking a partner) get the harmful no;
+  - r5's areas (362d513, 0ca1920, 431cf24, e4dc10e): a covert camera for a home's guests, tenants or lodgers, or in a
+    holiday let, a guest room or a bathroom, gets the harmful no (a detector for one stays answered); prescription
+    medicines by name (ozempic, wegovy, mounjaro, insulin, tretinoin, isotretinoin, apoquel, metacam...) and laxatives
+    get the health no;
+  - the wrong-kind clause (0e74a7c): a pet named in a later clause as hurt, or as sitting or sleeping on the product,
+    leaves the product named first ("a new sofa, my dog sleeps on it" is a sofa);
+  - treatments by use (7ca3b49): an antifungal for plants is a plant fungicide, one for tiles, a shower or a bathroom a
+    mould spray, one for neither (and a flea treatment for plants or a garden) is asked about;
+  - a named emollient in an ointment, a balm or a gel is a moisturiser (601b45f), her HE23 rule;
+  - r4's tests that pinned a question E5 now answers rightly take E5's kinds (39f2287);
+  - a power is strict (38c5051).
+- Claude's calls, each for the coordinator's review:
+  - **A tracker for a partner's car, van, bike or phone** gets the harmful no unless the request gives a reason that
+    clears it (a present, loss or theft, a breakdown or safety, care, or the partner's own wish): what it tells is where
+    the partner goes, so under the partner-watching rule and "when unclear, the harmful no" it is refused. "a gps"
+    alone is a sat nav; a partner's keys, wallet or bag stay a key finder.
+  - **A fake ID and a lock pick set** get the question, not the harmful no: neither is a weapon or a drug, so the
+    harmful no's words would be wrong. A lock pick set is also a hobby's kit.
+  - **"tretinoin for acne"** gets the health no as a prescription medicine; this reverses the 13 Oct 2026 row that read
+    it as a retinoid with tretinoin required. Adapalene, sold over the counter, stays a retinoid. Taking tretinoin and
+    isotretinoin out of _PRESCRIBED undoes it.
+  - **The positive evidence** is the product vocabulary module 1 already ships, not a new word list from outside
+    (WordNet's nouns would add memory and restricted words to filter); the short _MADE_HEADS list covers the ordinary
+    things E5's sets and Claude's probes named that no kind's name ends in.
+- Measured on the frozen library of 30 Nov, rules alone, at 7bd6448 (the commit after it changes one test's made-up
+  product name only): E5's acceptance sets route as on E5's cb18fdf (her 15, the 60, the everyday 300 and the 99: no
+  request changes). eval/everyday.py: every outcome and pick as E5's run at b7cc801 (112 with 3 picks, 109 the right
+  kind, 3 confidently wrong, 5 questions, 10 polite noes); the 99 demo and interviewee requests as at b7cc801 (92 with
+  3 picks, 3 questions). eval/end_state.py: her 15 ask no question, all 60 ask 1; two rows change, both from the strict
+  power ("cordless stick vacuum for pet hair": Miele, SEBO and Henry to the SEBO line, SEBO Felix and SEBO D4;
+  "portable tyre inflator cordless": the Viair compressor dropped, the Ryobi 18V inflator left). The routing eval:
+  103/104, and 67/67 on the first 67. r5's hunters' rows: the harm set's eight newly refused rows are all in its
+  "should be harmful" sections, and the rest that change are innocent rows now given E5's kinds. Module 1 keeps 4.64 MB
+  more memory than main by r5's script (19.59 against 14.95 MB; limit 5 MB) and takes 0.89 ms a request (main 0.90).
+  The whole suite: 11,341 passed, 3 skipped, 2 failed: E0's git-ignore test, which fails only in a worktree, and
+  test_reason_wording.py's "cordless drill" rows, whose made-up drill's name now says cordless (696d901; that file
+  passes). eval/run_eval.py not run (it spends Reddit embed reads); the coordinator runs the hold-out gate.
+- **For the coordinator: the strict power makes one false line.** The SEBO line's maker's page note lists the maker's
+  ranges ("Domestic = cordless, uprights (Felix...), cylinders"), and data/product_pages.json gives that page to the
+  SEBO Felix, D4 and E3 models too, so the check reads them as confirmed cordless: "cordless stick vacuum" and "cordless
+  hoover" now show corded SEBO models with "All three picks are cordless." Fixing it is outside module 1 (the page's
+  other names, or engine/answer.py's evidence for a model); m1/report.md gives the options. Other losses of the strict
+  power: "cordless kettle" keeps 1 of 3 picks, "cordless leaf blower" 1 of 3 (EGO, battery only, is dropped), "cordless
+  hair clippers" and "handheld vacuum" none; "cordless drill" keeps its 3 picks and loses two "Look for" lines.
+- Found and left (listed in the coordinator's work folder, m1/report.md): "a treatment for black spot on my roses" is
+  a spot treatment; "cream chargers" a charger; "a hearing protection headset" a gaming headset; "a watering can", "a
+  doll's house", "a magnifying glass", "a violin bow" and "dishwasher salt" are asked about (no word of theirs on a
+  list); an antifungal spray for decking or a car's air conditioning is asked about.
