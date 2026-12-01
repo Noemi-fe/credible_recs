@@ -2086,10 +2086,17 @@ def _phrases_pattern(phrases: tuple[str, ...]) -> re.Pattern:
 def _clues_that_fit(found: list[ProductType], lowered: str) -> list[ProductType]:
     """Products found by a clue word alone, less the skincare ones in a request about hair (11 Oct 2026): "cream" in
     "curl cream for curly hair" is a styling product, not a moisturiser. The request is then asked about, or placed by
-    the open model."""
+    the open model. Since the second re-review of 1 Dec 2026 (item 13) a harness is a dog harness only with a pet's
+    word ("a harness for my puppy", "dog chest harness"): a chest harness for climbing, running or a camera, or a safety
+    harness, is asked about. Chosen by Claude, reported to Noemi."""
+    if not _PET_WORD.search(lowered):
+        found = [p for p in found if p.name != "dog harness"]
     if not _mentions_any(lowered, CATEGORY_HINTS["haircare"]):
         return found
     return [p for p in found if p.category != "skincare"]
+
+
+_PET_WORD = re.compile(r"\b(?:pets?|" + "|".join(sorted(_ANIMAL_OWNERS, key=len, reverse=True)) + r")\b")
 
 
 def _mentions_any(lowered: str, words: tuple[str, ...], skip_requirements: bool = False) -> bool:
