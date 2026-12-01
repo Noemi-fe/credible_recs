@@ -2274,7 +2274,10 @@ def _from_ranges(lowered: str) -> tuple[list[tuple[int, int]], set[int]]:
         stop = _CLAUSE_BREAK.search(lowered, start)
         stop = stop.start() if stop else len(lowered)
         to = _FROM_TO.search(lowered, start, stop)
-        if to and (_ONE_AGAIN.match(lowered, to.end()) or not _find_matches(lowered[to.end():stop], strong=True)):
+        # Since E5 (1 Dec 2026, the re-review's KINDS rows OW01 and OW02) Y names a kind the other way round too:
+        # "switching from a harness to a collar for my dog" asks for a dog collar.
+        if to and (_ONE_AGAIN.match(lowered, to.end()) or not (_find_matches(lowered[to.end():stop], strong=True)
+                                                                or _reversed_name(lowered[to.end():stop]))):
             continue  # "to a new one", "to something better": X's kind stands
         if to:
             onto.add(to.end())

@@ -740,3 +740,20 @@ def test_a_camera_or_monitor_to_watch_an_animal_or_a_baby_is_theirs(text, produc
 ])
 def test_watching_anything_else_keeps_the_kind_named(text, product_type):
     assert kind_of(text) == product_type
+
+
+# From X to Y: Y names the kind asked for, the other way round too ("a collar for my dog").
+@pytest.mark.parametrize("text, product_type", [
+    ("switching from a harness to a collar for my dog", "dog collar"),  # OW01
+    ("switching from a crate to a bed for my puppy", "dog bed"),  # OW02
+])
+def test_from_x_to_y_asks_for_y_named_the_other_way_round(text, product_type):
+    assert kind_of(text) == product_type
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("moving from a crate to a new one", "dog crate"),
+    ("switching from an electric toothbrush to a manual one", "electric toothbrush"),
+])
+def test_from_x_to_one_again_keeps_x(text, product_type):
+    assert kind_of(text) == product_type
