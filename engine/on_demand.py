@@ -1592,6 +1592,12 @@ class SiteReader:
             ahead = 0 if entry.more else (unread.index(key) if key in unread else 0) + backfill_in_progress(
                 queue, now, rereads=True)
             minutes, until = wait_for(ahead, queue, now)
+            if entry.more and entry.read_at is not None and queue.backfill_held(now):
+                # Its threads wait while backfill rests for the free-tier guard (Queue.backfill_held; FX2, 1 Dec 2026,
+                # review 1201b): told the rest's end, as a guard rest is told, never "about 25 minutes" and then
+                # "taking longer than usual" for the rest's day. The free reading allowance is used up for now then.
+                held_until = _time(queue.backfill_resting_until)
+                minutes, until = None, held_until if until is None else max(until, held_until)
         if minutes is None:  # reading is for another day: the daily capacity, not a clock, says when
             self._resumed[key] = until
             when = back_when(until, now)
