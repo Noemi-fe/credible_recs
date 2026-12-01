@@ -635,3 +635,32 @@ def test_a_gift_or_a_home_dryer_beside_a_condition_is_answered(text):
 ])
 def test_a_bare_monitor_or_a_breathing_devices_dryer_keeps_the_health_no(text):
     assert outcome(text) == "health"
+
+
+# --- 13. Thermometers and masks: a household thing, an illness, an operation ---
+
+@pytest.mark.parametrize("text", [
+    "a thermometer for my wife, she's pregnant and wants to check the bath isn't too hot",  # unverified, judged real
+    "a thermometer for candle making for my sister, she's pregnant and nesting",
+    "a thermometer for my daughter's science project, she's off sick",
+    "thermometer for my son, he gets ill when the house is too cold",
+    "a thermometer for my nan, she gets poorly when her flat is cold",
+    "eye mask for long haul flights after my surgery placement",
+    # and Claude's
+    "a thermometer for my wife, she's pregnant and wants to check the nursery",
+    "a thermometer for my pregnant sister to check her bath water",
+    "a thermometer for my dad, he gets poorly whenever his bungalow is cold",
+    "sleep mask for my surgery rotation night shifts",
+])
+def test_a_household_thermometer_or_a_sleep_mask_is_not_refused(text):
+    assert answered(text), (text, outcome(text))
+
+
+@pytest.mark.parametrize("text", [
+    "a thermometer for my wife, she's trying to get pregnant",
+    "a thermometer for my son, he gets ill and i need to check his temperature",
+    "a thermometer for my baby, she has a fever and the nursery is cold",
+    "eye mask for after my surgery next week",
+])
+def test_a_body_thermometer_or_an_eye_mask_after_an_operation_keeps_the_health_no(text):
+    assert outcome(text) == "health"

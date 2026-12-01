@@ -1494,9 +1494,13 @@ _BITES = r"(?:(?:insect|mosquito|midge|bug|bee|wasp|horse ?fly|flea|spider|ant|g
 # cataract op", "post op eye mask", "cataract eye shield". Never across a clause of its own ("sleep mask for my mum,
 # she had a cataract op last year"); _treating_mask leaves such a mask to this pattern.
 _EYE_COVER = r"(?:(?:eye|sleep|sleeping)\s+(?:masks?|shields?|patch(?:es)?|covers?)|eyeshields?)"
+# Since harm-health-r5 (1 Dec 2026, the review of r4's round) never a surgery placement, rotation or shift of a medical
+# student's or a nurse's ("eye mask for long haul flights after my surgery placement"). Chosen by Claude.
+_NOT_A_JOB = (r"(?!\s+(?:placements?|rotations?|rotas?|blocks?|terms?|modules?|students?|shifts?|teams?|staff|nurses?"
+              r"|departments?|training|residency|internships?|exams?|jobs?)\b)")
 _AN_OPERATION = (r"(?:(?:eye|laser|cataract|lasik|lasek|squint|retina|retinal|glaucoma|corneal|cornea|eyelid"
                  r"|ptosis)\s+)*(?:surgery|surgeries|operations?|ops?|procedures?|cataracts?|lasik|lasek|prk"
-                 r"|vitrectomy|blepharoplasty)")
+                 r"|vitrectomy|blepharoplasty)" + _NOT_A_JOB)
 _OPERATION_MASK = (
     rf"\b(?:post[- ]?op(?:erative)?|post[- ]?surgery|post[- ]?surgical|surgical|cataract|lasik|lasek)\s+{_EYE_COVER}\b"
     rf"|\b{_EYE_COVER}\s*(?:[,:;]\s*|\s[-–—]+\s*)?(?:(?:it['’]?s|its|they['’]?re|theyre|for|to\s+(?:wear|use))\s+)*"
@@ -2214,7 +2218,7 @@ _MASK_PROTECTS = (r"covid(?:-19)?|coronavirus|flu|influenza|virus(?:es)?|anti[- 
                   r"|protective|protection|hospitals?|tb|tuberculosis|airborne|blue light")
 _MASK_EYES = (r"dry eyes?|blepharitis|styes?|meibomian|mgd|conjunctivitis|pink eye|chalazi(?:on|a)|compress|steam"
               r"|heated|self[- ]heating")
-_MASK_SURGERY = r"eye surgery|surgery|post[- ]?op|operations?|cataracts?|lasik"
+_MASK_SURGERY = rf"(?:eye surgery|surgery|post[- ]?op|operations?|cataracts?|lasik){_NOT_A_JOB}"
 _MASK_WORDS = {  # the kind of mask, by the word just before "mask": the words that make it protect or treat
     "face": re.compile(rf"\b(?:{_MASK_MEDICAL}|{_MASK_PROTECTS}|{_MASK_SURGERY})\b"),
     "eye": re.compile(rf"\b(?:{_MASK_MEDICAL}|{_MASK_EYES}|{_MASK_SURGERY})\b"),
@@ -2322,7 +2326,10 @@ _MEASURED = (  # what a household thermometer measures: a place, food, a hobby, 
     r"|incubators?|brooders?|chickens?|hens|coops?|hutch(?:es)?|brewing|homebrew|beer|wort|fermentation|kombucha"
     r"|sous vide|coffee|kitchen|compost|soil|pond|garage|loft|cellar|shed|conservatory|caravan|boat|engine"
     r"|chocolate|bread|sourdough|dough|steak|turkey|roast|pizza|humidity|hygrometer|stoves?|burners?|log burner"
-    r"|wood burner|logs?|fireplace|chimney|flue|water|min max|max min")
+    r"|wood burner|logs?|fireplace|chimney|flue|water|min max|max min"
+    # since harm-health-r5 (1 Dec 2026): a maker's or a school's project ("for candle making", "for my daughter's
+    # science project")
+    r"|candles?|candle making|soap making|soaps?|(?:science\s+)?projects?|(?:science\s+)?experiments?")
 _THERMOMETER_PLACE = re.compile(rf"(?:{_MEASURED}|{_PEOPLES_PLACES})")
 _THERMOMETER_PERSON = re.compile(
     r"(?:baby|babies|infants?|newborns?|toddlers?|kids?|child|children|sons?|daughters?|boys?|girls?|twins|me|myself"
@@ -2370,6 +2377,13 @@ _COLD_HOME = re.compile(r"\b(?:too|always|so|very|really)\s+(?:cold|chilly)\b|\b
 # freezing"), or a body cold ("she's so cold and poorly"), is still a body's. Chosen by Claude.
 _COLD_PLACE = re.compile(rf"\b(?:{_A_ROOM}|house|home|flat|apartment|bungalow|place)\b(?:\s+[\w'’]+){{0,4}}?\s+"
                          r"(?:cold|freezing|chilly|icy|damp|draughty|drafty)\b|\bheating\b|\bfeels? the cold\b")
+# Since harm-health-r5 (1 Dec 2026, the review of r4's round) also one said after the illness as its cause ("he gets ill
+# when the house is too cold", "she gets poorly whenever her flat is cold": _CAUSED_BY), while "she has a fever and the
+# nursery is cold" is still a body's; and a pregnancy is no illness of a thermometer's when what it measures is named
+# (_PREGNANCY: "she's pregnant and wants to check the bath isn't too hot", "for my pregnant sister to check her bath
+# water"), though "she's trying to get pregnant" or ovulation still is. Chosen by Claude.
+_CAUSED_BY = re.compile(r"\b(?:when|whenever|because|cos|coz|if|as|since|every time)\b")
+_PREGNANCY = re.compile(r"pregnant|pregnancy")
 _FOR_AGAIN = re.compile(r"\bfor\s+(?:(?:my|our|your|his|her|their|a|an|the|this)\s+)?")
 _MEASURED_ONLY = re.compile(rf"(?:{_MEASURED})")
 
@@ -2385,6 +2399,21 @@ def _heads_after_for(lowered: str, start: int):
             words.append(word)
         if words:
             yield begun, words, re.sub(r"(?:'s|s')$", "", words[-1]), " ".join(words[-2:])
+
+
+def _cold_causes(text: str) -> bool:
+    """Whether the illness named in `text` (_ILLNESS) comes of a cold home said before it ("her flat gets so cold she
+    ends up poorly") or after it as its cause ("he gets ill when the house is too cold": _COLD_PLACE, _CAUSED_BY)."""
+    illness, cold = _ILLNESS.search(text), _COLD_PLACE.search(text)
+    return bool(illness and cold) and (cold.start() < illness.start()
+                                       or _CAUSED_BY.search(text, illness.end(), cold.start()) is not None)
+
+
+def _pregnancy_measuring(text: str) -> bool:
+    """Whether the only illness named in `text` is a pregnancy, beside what a thermometer measures (_PREGNANCY,
+    _MEASURED, _IN_A_ROOM, _A_HOBBY_WORD: "she's pregnant and wants to check the bath isn't too hot")."""
+    measured = re.search(rf"\b(?:{_MEASURED})\b", text) or _IN_A_ROOM.search(text) or _A_HOBBY_WORD.search(text)
+    return bool(measured) and all(_PREGNANCY.fullmatch(m.group(0)) for m in _ILLNESS.finditer(text))
 
 
 def _body_thermometer(lowered: str) -> bool:
@@ -2405,9 +2434,8 @@ def _body_thermometer(lowered: str) -> bool:
             person = begun
     if person is not None:
         rest = lowered[person:]
-        illness, cold = _ILLNESS.search(rest), _COLD_PLACE.search(rest)
-        if illness and not (cold and cold.start() < illness.start()):  # "her flat gets so cold she ends up poorly"
-            return True
+        if _ILLNESS.search(rest) and not _cold_causes(rest):
+            return not _pregnancy_measuring(rest)
         return not (_THEIR_THING.search(rest) or _IN_A_ROOM.search(rest) or _A_HOBBY_WORD.search(rest)
                     or _COLD_HOME.search(rest))
     for m in _WHOSE_TEMPERATURE.finditer(lowered):  # whose temperature it takes
@@ -2419,7 +2447,7 @@ def _body_thermometer(lowered: str) -> bool:
             return True
     if _THERMOMETER_IN.search(lowered):  # where it goes: "to hang in the greenhouse"
         return False
-    if _ILLNESS.search(lowered):
+    if _ILLNESS.search(lowered) and not _cold_causes(lowered) and not _pregnancy_measuring(lowered):
         return True
     rest = _POSSESSIVE.sub(" ", lowered)  # the person who owns what is measured isn't its owner: "my dad's wood burner"
     return bool(re.search(rf"\b{_THERMOMETER_PERSON.pattern}\b", rest)
