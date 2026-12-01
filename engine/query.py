@@ -1021,6 +1021,20 @@ _MASK_WORDS = {  # the kind of mask, by the word just before "mask": the words t
     "mask": re.compile(rf"\b(?:{_MASK_MEDICAL}|{_MASK_PROTECTS}|{_MASK_EYES}|{_MASK_SURGERY})\b"),
     "after": re.compile(rf"\b(?:{_MASK_SURGERY})\b"),  # what a mask follows: only an operation ("after eye surgery")
 }
+# A face mask or a bare mask for a sport, for warmth or for a costume (the third re-review of 1 Dec 2026, item 16) is
+# neither kind either, and has no kind of its own here, so it is asked about: "face mask for skiing", "ski face mask",
+# "scary face mask for halloween". Only in the mask's own phrase, and only beside "face" or a bare "mask": a sheet, clay
+# or hydrating mask is always skincare ("hydrating face mask after skiing"), an eye mask counts a costume only
+# ("halloween eye mask"), and a sleep mask nothing. Never "party" alone ("face masks for a pamper party"). Chosen by
+# Claude, reported to Noemi.
+_MASK_COSTUME = r"halloween|scary|spooky|costumes?|fancy dress|masquerade"
+_MASK_SPORT = r"ski|skiing|skiers?|snowboard(?:ing|ers?)?|cycling|cyclists?|warm|balaclavas?|paintball(?:ing)?"
+_MASK_ANOTHER_KIND = {  # by the word just before "mask" ("mask": none)
+    "face": re.compile(rf"\b(?:{_MASK_SPORT}|{_MASK_COSTUME})\b"),
+    "mask": re.compile(rf"\b(?:{_MASK_SPORT}|{_MASK_COSTUME})\b"),
+    "eye": re.compile(rf"\b(?:{_MASK_COSTUME})\b"),
+}
+_MASK_BEAUTY = re.compile(r"\b(?:facial|sheet|clay|mud|hydrating|overnight|peel[- ]off|beauty|korean|skin ?care)\b")
 _MASK = re.compile(r"\bmasks?\b")
 _MASK_KIND = re.compile(r"(?:\b(?P<face>face|facial|sheet|clay|mud|hydrating|overnight|peel[- ]off|beauty|korean)"
                         r"|\b(?P<eye>eye|sleep|sleeping)"
@@ -1043,7 +1057,8 @@ def _treating_mask(aside: str) -> bool:
     treats, in the mask's own phrase (_MASK_WORDS above): up to two words before "mask", or up to three words into what
     follows "mask for", "mask against", "mask to protect"... An operation counts anywhere in what follows the mask up
     to its phrase's end (_MASK_PHRASE_END), never in a clause after it ("sleep mask for my mum, she had a cataract op
-    last year")."""
+    last year"). So does a sport, warmth or a costume beside a face mask or a bare mask (_MASK_ANOTHER_KIND), whose
+    kind is no beauty or sleep mask either."""
     for mask in _MASK.finditer(aside):
         kind = _MASK_KIND.search(aside, max(0, mask.start() - 20), mask.start())
         if kind and kind.group("other"):
@@ -1059,6 +1074,9 @@ def _treating_mask(aside: str) -> bool:
         phrase = aside[purpose.end() if purpose else mask.end():end.start() if end else len(aside)]
         if _MASK_WORDS["after"].search(phrase):  # an operation anywhere in it: "eye mask for my mum after her cataract
             return True  # op", "eye mask post op" (the third re-review of 1 Dec 2026, item 15)
+        another = _MASK_ANOTHER_KIND.get(kind.group("face") or kind.group("eye") if kind else "mask")
+        if another and not _MASK_BEAUTY.search(" ".join(before)) and another.search(" ".join(before) + " " + phrase):
+            return True  # "ski face mask", "face mask for skiing" (item 16)
         if purpose is None:
             continue
         follows = " ".join(phrase.split()[:5])

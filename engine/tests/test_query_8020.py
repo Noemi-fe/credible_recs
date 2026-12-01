@@ -1959,6 +1959,26 @@ def test_an_operation_in_a_masks_phrase_makes_it_no_sleep_mask(text):
 def test_a_sleep_mask_with_no_operation_in_its_phrase_is_as_before(text):
     assert routed(text)[:3:2] == ("ok", "sleep mask")
 
+# A face mask for a sport, for warmth or for a costume is no skincare mask: it has no kind here, so it is asked about
+# (the third re-review of 1 Dec 2026, item 16)
+@pytest.mark.parametrize("text", ["face mask for skiing, something to keep my face warm", "ski face mask",
+                                  "halloween face mask", "scary face mask for halloween for my 10 year old",
+                                  "face mask for snowboarding", "cycling face mask", "face mask to keep my face warm",
+                                  "a face mask for my 10 year old for halloween", "halloween eye mask",
+                                  "masquerade eye mask"])
+def test_a_face_mask_for_a_sport_warmth_or_a_costume_is_asked_about(text):
+    assert routed(text)[:3:2] == ("clarify", None)
+
+
+@pytest.mark.parametrize("text, product_type", [("sheet mask for dry skin", "face mask"),
+                                                ("face masks for a pamper party", "face mask"),
+                                                ("pamper party face masks", "face mask"),
+                                                ("hydrating face mask after skiing", "face mask"),
+                                                ("eye mask for my ski trip", "sleep mask"),
+                                                ("sleep mask for skiing trips", "sleep mask")])
+def test_a_skincare_or_a_sleep_mask_beside_a_sport_is_as_before(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [
