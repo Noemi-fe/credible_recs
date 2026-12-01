@@ -152,6 +152,26 @@ def test_the_names_pairs_are_the_same_whatever_order_the_index_was_made_in():
     assert what_an_index_says(by_name) == what_an_index_says(whole)
 
 
+def test_a_category_most_of_whose_names_are_new_is_made_again_not_changed_in_place(monkeypatch):
+    monkeypatch.setattr(gp, "NAME_INDEX_ALWAYS_IN_PLACE", 5)
+    # Past NAME_INDEX_REBUILD_SHARE of the names it holds, making the index again is the cheaper work (and the certain one).
+    rng = random.Random(17)
+    small = {f"s{i}": made_up_thread(rng, f"s{i}") for i in range(3)}
+    kept = library_name_index(everything(small))
+    for category in sorted(kept):
+        kept[category]
+    made_before = dict(kept._made)
+    big = {f"b{i}": made_up_thread(rng, f"b{i}") for i in range(30)}
+    kept.update(everything(big), [])
+    assert any(category not in kept._made or kept._made[category] is not made_before[category] for category in made_before) \
+        and all(kept._made.get(category) is not made_before[category] for category in made_before)
+    assert what_an_index_says(kept) == what_an_index_says(library_name_index(everything(small) + everything(big)))
+    few = {"f0": made_up_thread(rng, "f0")}
+    made_now = dict(kept._made)
+    kept.update(everything(few), [])
+    assert all(kept._made[category] is made_now[category] for category in made_now)  # a few: changed in place
+
+
 # --- The pairs found for names that come in are the pairs the quick look leaves, whatever order they come in ---
 
 from engine import match_products  # noqa: E402

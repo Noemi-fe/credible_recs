@@ -484,7 +484,7 @@ def _pairs_with(names: list[Words | None], new: list[int]) -> Iterator[tuple[int
     by_length: dict[tuple[str, int], set[int]] = defaultdict(set)
     by_start: dict[tuple[str, int], set[int]] = defaultdict(set)
     first_word: dict[str, list[int]] = defaultdict(list)  # a first word -> the names whose first list is of it
-    first_length: dict[tuple[str, int], list[int]] = defaultdict(list)  # a first word's letter and length -> the names
+    first_words: dict[tuple[str, int], set[str]] = defaultdict(set)  # a first word's letter and length -> those words
     by_run: dict[str, list[int]] = defaultdict(list)  # a word of a new name -> the names with a run written as it
     nothing_to_tell_by: list[int] = []  # an "and" alone: every name is one of its candidates
     for j, name in enumerate(names):
@@ -505,7 +505,7 @@ def _pairs_with(names: list[Words | None], new: list[int]) -> Iterator[tuple[int
             nothing_to_tell_by.append(j)
         else:
             first_word[bare[0]].append(j)
-            first_length[(bare[0][:1], len(bare[0]))].append(j)
+            first_words[(bare[0][:1], len(bare[0]))].add(bare[0])
         if len(name) > 1:
             for run in _runs(name):
                 if run in in_new_names:
@@ -528,9 +528,12 @@ def _pairs_with(names: list[Words | None], new: list[int]) -> Iterator[tuple[int
         for word in set(name):
             found.update(first_word.get(word, ()))
             found.update(by_run.get(word, ()))
-        for letter, size in {(w[:1], len(w)) for w in name}:
+        keys = {(w[:1], len(w)) for w in name}
+        for letter, size in keys:  # a first word that could be a slip of one of the new name's words
             for near in (size - 1, size, size + 1):
-                found.update(first_length.get((letter, near), ()))
+                for head in first_words.get((letter, near), ()):
+                    if not keys.isdisjoint(_slip_keys(head)):
+                        found.update(first_word[head])
         found.discard(i)
         found -= done
         for j in sorted(found):
@@ -539,6 +542,19 @@ def _pairs_with(names: list[Words | None], new: list[int]) -> Iterator[tuple[int
             if forth or back:
                 yield i, j, forth, back
         done.add(i)
+
+
+# PROPOSED (F2, 1 Dec 2026): a category's index is made again, not changed in place, when the names coming in and going out
+# (the names and their bases) are more than this share of the names it holds. Measured on the frozen library of 30 Nov 2026,
+# the general category (35,600 names and bases), on Noemi's computer: made whole, 36 s (14.5 s for the bases, 21.6 s for the
+# pairs); changed in place, each name that comes in costs 5 to 9 ms (141 names in 1.3 s, 907 in 5.2 s, 2,500 in 13.5 s,
+# 6,710 in 35.7 s: 19% of the names) and each name that goes about 2 ms. So in place wins up to about a fifth of the
+# category's names; 12% keeps it well ahead (about 23 s against 36 s), and past it the index is made again when next
+# asked: the certain way, which is also what the first answer after a start does.
+NAME_INDEX_REBUILD_SHARE = 0.12
+# A change of this many names and bases or fewer is made in place whatever the category's size (a small category's share
+# is a few names, and in place costs about a second on the largest).
+NAME_INDEX_ALWAYS_IN_PLACE = 300
 
 
 @dataclass(frozen=True)
@@ -724,6 +740,11 @@ class LibraryNameIndex(Mapping):
                         held[base] += 1
             came, went, made = 0, 0, []
             for category in sorted({*taking, *letting_go}):
+                held = len(self._made[category]._number)
+                changing = len(taking[category]) + len(letting_go[category])
+                if changing > max(NAME_INDEX_ALWAYS_IN_PLACE, NAME_INDEX_REBUILD_SHARE * held):
+                    del self._made[category]  # most of it is new: made again from what is left, when next asked
+                    continue
                 try:
                     n_in, n_out = self._made[category].change(taking[category], letting_go[category])
                 except ValueError:  # the counts disagree with the index: it is made again when next asked

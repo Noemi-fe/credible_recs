@@ -68,11 +68,13 @@ from engine.models import Thread
 MAX_KEPT = 4
 # A library with a file changed this recently when it was read isn't kept: see the module docstring.
 RECENT_SECONDS = 2.0
-# PROPOSED (F2, 1 Dec 2026): a change of more than this share of the library's files is read in full. Reading a thread
-# costs the same either way (about 4 ms on the Mac), so reading what came is cheaper until nearly all of it has; what
-# decides is what the library worked out of itself (the name index): a change this big would change a category's index
-# by a third or more, where making it again is the better work (group_products.NAME_INDEX_REBUILD_SHARE). Measured on
-# the frozen library, 30 Nov 2026: see DECISIONS.md, 1 Dec 2026.
+# PROPOSED (F2, 1 Dec 2026): a change of more than this share of the library's threads is read in full. Reading a thread
+# costs about 4 ms on Noemi's computer either way (the frozen library of 2,781 threads: 11.9 s), so reading what came is
+# cheaper than reading all until nearly all of it has come; the work that grows is what the library worked out of itself,
+# and the name index decides that for itself (group_products.NAME_INDEX_REBUILD_SHARE: about a fifth of a category's
+# names is where changing it in place costs what making it again does). This line is the other reason: a library that
+# has changed by a tenth of itself is read in full, which also puts every kept structure back to what a full read gives,
+# so the kept library never drifts far from its files however many changes it has followed.
 IN_PLACE_MOST_OF_THE_LIBRARY = 0.10
 # A change of this many threads or fewer is read in place whatever the library's size (a small library's share is a thread).
 IN_PLACE_ALWAYS = 20
