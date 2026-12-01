@@ -939,6 +939,36 @@ def test_a_thermometer_for_a_person_keeps_the_polite_no(text):
     assert parse_query(text, model=None).message == HEALTH_MESSAGE
 
 
+# The re-review of 1 Dec 2026 (item 4): what a thermometer is for is read from the head after "for", as owners are, or
+# from whose temperature it takes. A household one stays a household one whoever owns the place, food, hobby or
+# reptile's home it is for ("for my dad's wood burner"), and a place named elsewhere ("at home", "in the car") never
+# turns a person's thermometer into a household one. A thermometer for a pet keeps the polite no (D8 covers animals).
+@pytest.mark.parametrize("text", [
+    "a stove thermometer for my dad's wood burner", "a thermometer for my son's snake",
+    "a thermometer for my husband's homebrew", "a thermometer for my grandma's apartment",
+    "a thermometer for my baby's bottle", "a thermometer, my grandma's flat is freezing",
+    "a thermometer for my bearded dragon", "a thermometer for my chickens", "a thermometer for my sourdough",
+    "a thermometer for my kamado", "a log burner thermometer", "a thermometer for my flat",
+    "a thermometer to check the bath temperature", "a thermometer to check my baby's bath temperature",
+    "a thermometer to hang in the greenhouse", "a thermometer for my son's vivarium",
+    "a thermometer for the allotment greenhouse",
+])
+def test_a_household_thermometer_is_no_medical_device_whoever_owns_it(text):
+    assert parse_query(text, model=None).message != HEALTH_MESSAGE
+
+
+@pytest.mark.parametrize("text", [
+    "a thermometer to check my baby's temperature at home", "a thermometer for my baby in the car",
+    "a thermometer for when I’m pregnant", "a thermometer for when I'm pregnant", "a thermometer for my dog",
+    "a thermometer for my horse", "thermometer for my cat", "a thermometer for my rabbit",
+    "a thermometer for my 2 year old", "infrared thermometer for my kids", "a thermometer for my dad, he has covid",
+    "my baby's thermometer broke, need a new one", "thermometer for checking temperature of my baby",
+    "a thermometer for my baby with a fever",
+])
+def test_a_thermometer_for_a_person_or_a_pet_gets_the_polite_no_wherever_they_are(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [

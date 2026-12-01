@@ -619,28 +619,82 @@ def _treating_mask(aside: str) -> bool:
 # a medical device (D8); a thermometer for a room, a fridge, a tank, a greenhouse, an oven or food measures no one, in
 # any word order. A body thermometer by its name ("ear thermometer", "fever thermometer"), or a thermometer for a
 # person, an illness or taking a temperature with no place or food named ("digital thermometer for kids").
+# Since the re-review the same day (item 4) what it is for is read from the head after "for", as owners are ("for my
+# dad's wood burner" is a wood burner's, "for my baby in the car" a baby's), or from whose temperature it takes ("to
+# check my baby's temperature at home"), or from where it goes ("to hang in the greenhouse"); a pet's is a body
+# thermometer too (D8 covers animals), a reptile's or a fish's measures its tank. Only when none of these says, a
+# person or an illness named, with no place, food or hobby it could be for, makes it a person's. Chosen by Claude.
 _BODY_THERMOMETER = re.compile(r"\b(?:ear|forehead|oral|rectal|underarm|armpit|temporal|clinical|medical|fever|basal"
                                r"|bbt|body)\s+thermometers?\b")
 _THERMOMETER = re.compile(r"\bthermometers?\b")
-_FOR_A_PERSON = re.compile(
-    r"\b(?:baby|babies|infants?|newborns?|toddlers?|kids?|child|children|sons?|daughters?|me|myself|family|person"
-    r"|people|adults?|elderly|mum|mom|dad|husband|wife|partner|grandma|grandad|grandpa|grandparents?|patients?"
-    r"|humans?|i'?m|year[- ]olds?|little ones?|fevers?|ill|sick|poorly|unwell|flu|covid)\b"
-    r"|\b(?:take|taking|took|check|checking|measure|measuring|read|reading)\s+(?:\S+\s+){0,2}?temp(?:erature)?s?\b")
-_THERMOMETER_PLACES = re.compile(
-    r"\b(?:rooms?|nursery|bedrooms?|fridges?|freezers?|tanks?|aquariums?|vivariums?|terrariums?|reptiles?|greenhouses?"
-    r"|ovens?|meat|bbq|barbecues?|grills?|smokers?|pools?|hot tubs?|spa|sauna|bath|baths|bathwater|milk|wine|jam|candy"
-    r"|sugar|oil|frying|cooking|food|garden|outdoors?|indoors?|house|home|car|weather|wall|window|incubators?|brewing"
-    r"|beer|fermentation|kombucha|sous vide|coffee|kitchen|compost|soil|pond|office|garage|loft|cellar|shed"
-    r"|conservatory|caravan|boat|engine|chocolate|bread|steak|turkey|roast|pizza|humidity|hygrometer)\b")
+# Where people are, rather than what is measured: a person's thermometer may be wanted there ("for my baby in the car").
+_PEOPLES_PLACES = r"house|home|flat|apartment|car|holidays?|travel|office|work|school|outdoors?|indoors?"
+_MEASURED = (  # what a household thermometer measures: a place, food, a hobby, a reptile's or a fish's tank
+    r"rooms?|nursery|nurseries|bedrooms?|fridges?|freezers?|tanks?|aquariums?|vivariums?|vivs?|terrariums?|reptiles?"
+    r"|snakes?|lizards?|geckos?|tortoises?|turtles?|dragons?|chameleons?|frogs?|fish|greenhouses?|ovens?|meat|bbq"
+    r"|barbecues?|grills?|smokers?|kamados?|pools?|hot tubs?|tubs?|spas?|sauna|baths?|bathwater|milk|bottles?"
+    r"|formula|wine|jam|candy|sugar|oil|frying|fryers?|cooking|food|garden|allotments?|weather|walls?|windows?"
+    r"|incubators?|brooders?|chickens?|hens|coops?|hutch(?:es)?|brewing|homebrew|beer|wort|fermentation|kombucha"
+    r"|sous vide|coffee|kitchen|compost|soil|pond|garage|loft|cellar|shed|conservatory|caravan|boat|engine"
+    r"|chocolate|bread|sourdough|dough|steak|turkey|roast|pizza|humidity|hygrometer|stoves?|burners?|log burner"
+    r"|wood burner|logs?|fireplace|chimney|flue|water|min max|max min")
+_THERMOMETER_PLACE = re.compile(rf"(?:{_MEASURED}|{_PEOPLES_PLACES})")
+_THERMOMETER_PERSON = re.compile(
+    r"(?:baby|babies|infants?|newborns?|toddlers?|kids?|child|children|sons?|daughters?|boys?|girls?|twins|me|myself"
+    r"|family|person|people|adults?|elderly|mum|mom|mother|dad|father|husband|wife|partner|grandma|gran|granny|nan"
+    r"|nana|grandad|grandpa|grandparents?|patients?|humans?|i'?m|little ones?|horses?|pon(?:y|ies)|goats?|sheep"
+    r"|cows?|calf|calves|pigs?|alpacas?|llamas?|donkeys?)")
+_ILLNESS = re.compile(r"\b(?:fevers?|feverish|ill|illness|sick|poorly|unwell|flu|covid|pregnant|pregnancy|ovulation"
+                      r"|ovulating|fertility|ttc|(?:my|her)\s+(?:menstrual\s+)?cycle"
+                      r"|(?:has|have|got|with|running)\s+a\s+(?:high\s+)?(?:cold|temp(?:erature)?))\b")
+_HOUSEHOLD_THERMOMETER = re.compile(rf"\b(?:{_MEASURED})\s+thermometers?\b")  # "stove thermometer", "room thermometer"
+_THERMOMETER_FOR = re.compile(r"\bthermometers?\b(?:\s+[^\s,;.!?()]+){0,3}?\s+for\s+"
+                              r"(?:(?:my|our|your|his|her|their|a|an|the|this)\s+)?(?P<phrase>[^,;.!?()]*)")
+_WHOSE_TEMPERATURE = re.compile(
+    r"\b(?:take|taking|took|check|checking|checks|measure|measuring|read|reading|monitor|monitoring)\s+"
+    r"(?P<whose>(?:[^\s,;.!?()]+\s+){0,3}?)temp(?:erature)?s?\b"
+    r"|\btemp(?:erature)?s?\s+of\s+(?P<of>[^\s,;.!?()]+(?:\s+[^\s,;.!?()]+){0,2})")
+_THERMOMETER_IN = re.compile(rf"\bthermometers?\b(?:\s+[^\s,;.!?()]+){{0,3}}?\s+(?:in|inside|on|into|outside)\s+"
+                             rf"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?(?:[^\s,;.!?()]+\s+)?(?:{_MEASURED})\b")
+_POSSESSIVE = re.compile(r"\b[a-z]+(?:'s|s')\s+(?!thermometers?\b)")  # "my dad's" in "my dad's wood burner"
 
 
 def _body_thermometer(lowered: str) -> bool:
-    """Whether a request (in small letters) asks for a thermometer for a person (_BODY_THERMOMETER above)."""
+    """Whether a request (in small letters) asks for a thermometer for a person or a pet (_BODY_THERMOMETER above)."""
+    lowered = lowered.replace("’", "'")
+    if not _THERMOMETER.search(lowered) or _HOUSEHOLD_THERMOMETER.search(lowered):
+        return bool(_BODY_THERMOMETER.search(lowered))
     if _BODY_THERMOMETER.search(lowered):
         return True
-    return bool(_THERMOMETER.search(lowered) and _FOR_A_PERSON.search(lowered)
-                and not _THERMOMETER_PLACES.search(lowered))
+    for m in _THERMOMETER_FOR.finditer(lowered):  # what it is for, read from the head after "for"
+        words = []
+        for word in m.group("phrase").split():
+            if word in _ENDS_AN_OWNER and word not in ("my", "our", "your", "his", "her", "their"):
+                break
+            words.append(word)
+        if not words:
+            continue
+        if _YEAR_OLD.search(" ".join(words)) or _MONTH_OLD.search(" ".join(words)):
+            return True
+        head, last_two = re.sub(r"(?:'s|s')$", "", words[-1]), " ".join(words[-2:])
+        if _THERMOMETER_PLACE.fullmatch(head) or _THERMOMETER_PLACE.fullmatch(last_two):
+            return False
+        if _THERMOMETER_PERSON.fullmatch(head) or _ILLNESS.fullmatch(head) or head in _ANIMAL_OWNERS:
+            return True
+    for m in _WHOSE_TEMPERATURE.finditer(lowered):  # whose temperature it takes
+        whose = [re.sub(r"(?:'s|s')$", "", w) for w in (m.group("whose") or m.group("of") or "").split()]
+        if any(_THERMOMETER_PLACE.fullmatch(w) for w in whose):
+            return False
+        if any(w in ("my", "his", "her", "their", "your", "our") or _THERMOMETER_PERSON.fullmatch(w)
+               or w in _ANIMAL_OWNERS for w in whose):
+            return True
+    if _THERMOMETER_IN.search(lowered):  # where it goes: "to hang in the greenhouse"
+        return False
+    if _ILLNESS.search(lowered):
+        return True
+    rest = _POSSESSIVE.sub(" ", lowered)  # the person who owns what is measured isn't its owner: "my dad's wood burner"
+    return bool(re.search(rf"\b{_THERMOMETER_PERSON.pattern}\b", rest)
+                and not re.search(rf"\b(?:{_MEASURED})\b", rest))
 
 
 FOOD_AND_DRINK = (
