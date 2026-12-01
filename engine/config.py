@@ -2290,7 +2290,8 @@ ON_DEMAND_THIN_MIN_THREADS = 8
 # ON_DEMAND_READ_AGAIN_DAYS (one that found nothing new still waits those). A re-read is never queued while another
 # request of its kind waits or is inside its wait, and comes after every visitor's request for a kind under
 # ON_DEMAND_THIN_MIN_THREADS (the job's order, Gemini's, the told waits; a kind not read yet joining a full line takes
-# the place of the newest re-read not begun: ON_DEMAND_MAX_WAITING). A visitor's re-read is paid from backfill's share
+# the place of the newest re-read no run has touched, and so does a waiting backfill a visitor asks for, which stays
+# backfill's when no place can be made: ON_DEMAND_MAX_WAITING). A visitor's re-read is paid from backfill's share
 # (third fix round, 1 Dec 2026, the coordinator's call): it starts only when a backfill read could (backfill_stop, with
 # its ON_DEMAND_BACKFILL_VISITOR_REQUESTS visitors' reads kept and its ON_DEMAND_BACKFILL_BUNDLE_THREADS line, and the
 # free-tier guard's yes with visitors' reservation kept), never while Gemini rests after a busy spell, and its seconds

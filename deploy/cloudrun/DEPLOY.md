@@ -496,16 +496,22 @@ visitor's request that isn't a re-read: in the job's order, in Gemini's and in t
 never counts a re-read waiting, only one under way, one place as a backfill read under way is). At most 20 visitors'
 requests wait in all (the third fix round of 1 Dec 2026, the coordinator's call: 20 re-reads and 20 kinds not read yet
 could wait before): a re-read joins only while a place is free, and a kind not read yet joining a full line takes the
-place of the newest re-read not begun, which goes back to its record, due again at once.
+place of the newest re-read no run has touched, which goes back to its record, due again at once. A waiting backfill a
+visitor asks for becomes the visitor's request only when it has a place by the same rules (and, as a re-read, under the
+bundle line); otherwise it stays backfill's and the visitor gets the library's answer (FX2, 1 Dec 2026).
 Since that round a visitor's re-read is paid from backfill's share, as backfill's own re-reads are (until then it was
 a visitor's read, counted in visitors' seconds, the first 15,000 that never ask the guard included). It starts only
 when a backfill read could: within the month's time, backfill's share and its pace, while the day's Gemini calls leave
 room for 10 visitors' reads (counting the calls its threads waiting for Gemini will take), under backfill's 340-thread
 bundle line, never while Gemini rests after a busy spell, and with the guard's yes, visitors' reservation kept. Its
 seconds are backfill's, a no rests backfill only, never visitors' reading, and its threads waiting for Gemini wait
-while backfill rests for the guard. A kind not read yet is read from the archive before re-reads' and backfill's
+while backfill rests for the guard: its visitor is then told the rest's end, "...our free reading allowance is used up
+for now: check back ..." (FX2, 1 Dec 2026; it was told "about 25 minutes", then "taking longer than usual"). A kind not read yet is read from the archive before re-reads' and backfill's
 threads waiting for Gemini are extracted. At backfill's bundle line no re-read is queued and one waiting not begun
-makes way, with no line: only a deploy lowers the bundle, so no wait could be told.
+makes way, with no line: only a deploy lowers the bundle, so no wait could be told. "Not begun" means no run holding
+the queue now has started it and none of its threads wait for Gemini (FX2, 1 Dec 2026): a re-read whose earlier try was
+cut short makes way too, marked read with what that try read, so it is closed once those threads are extracted, or let
+go like any re-read that made way when it read none. Its threads are never left with no request.
 Visitors are told in the existing words, and never anything false (the third fix round). A re-read not begun is told
 the day it is really read, at the rate that will really happen (engine.on_demand.reread_wait), never in the in-line
 sentence, whose "about 15 a day" isn't its rate: for example "We've read only a little on Reddit about tablets so far,
@@ -517,7 +523,9 @@ A request closed as "enough threads about it already" (another of its kind had j
 as the reading that brought the threads does, and so does every record written before this deploy: it has no
 "added", so its found is taken as what its reading added (migrated on load: one that found nothing new still waits
 30 days). An answer short only because Reddit couldn't be read during the live check starts no paid read at 6 threads
-or more: its threads are there, and once Reddit reads again a kind that is really thin is read. While its reading
+or more: its threads are there, and once Reddit reads again a kind that is really thin is read. Such an answer isn't
+remembered either (FX2, 1 Dec 2026), so the next ask decides again. Until the merge adds WS-1's bound (a comment
+unknown for 48 hours counts as gone), a comment Reddit's embed page never reads keeps sparing its kind. While its reading
 waits a thin answer isn't remembered by the site, like any answer whose reading waits: each ask works it out again,
 and in a rush (engine/web.py: BUSY_MAX_WAITING visitors already waiting) it can be refused "busy". On the frozen
 library that is demo #37 (sleeping bag) and 14 of the everyday 300's answers, until their kinds are read.

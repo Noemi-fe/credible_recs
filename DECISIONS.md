@@ -3164,3 +3164,24 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   for E5 and E10 at the merge (what they need from WS-3 is in CP/ws3-fix3-report.md); engine/web.py's after_answer
   before the final quote check (gap d) and WS-1's refinement for finding 27 (only checks with no saved result count as
   Reddit unreadable); US visitors told "later today" between 02:00 and 08:00 UTC (gap b, as every on-our-list sentence).
+- 1 Dec 2026, FX2: the review's four WS-3 bugs (review 1201b, section ws3-fix3; branch ondemand-8020 from 843a7d7;
+  Claude, the builder; not pushed, merged or deployed). Tests first, each from the finding's repro
+  (engine/tests/test_on_demand_fx2.py), one commit per bug. No visitor wording is new: existing sentences only.
+  - A visitor's re-read whose threads backfill's guard rest holds (Queue.backfill_held) is told the rest's end in the
+    used-up sentence, as a guard rest is told, and the day counts for the late minutes. It was told "about 25 minutes",
+    then "taking longer than usual" for the rest's day.
+  - "Begun", for a re-read making way, is reading_begun: its threads wait for Gemini, or a run holding the queue now
+    started it. A try cut short by a run since gone isn't begun, so at backfill's bundle line such a re-read makes way
+    too (it was told "about 25 minutes", then "late" until a deploy, holding one of the 20 places). A re-read a run
+    touched is marked read when it makes way (MADE_WAY_NOTE): the job reads no more of it, closes it once its try's
+    threads are extracted, and lets it go (Queue.let_go, the old make_way) when it read none, so no thread is left
+    without a request. A full line makes way only with a re-read never touched, whose place is freed at once.
+  - A thin answer spared a paid read only because the live check couldn't read some comments isn't remembered
+    (spared_for_unread_comments): the next ask decides again. The coordinator's second part, a comment unknown for 48
+    hours counting as gone, needs engine/live_check.py to keep when it first found a comment unreadable (WS-1's), so it
+    is left for the merge (CP/fx2/report.md says exactly what it needs).
+  - A waiting backfill a visitor asks for takes a place in line as a new request does (20 in all, place_for, and the
+    bundle line for a re-read); with no place it stays backfill's and the visitor gets the library's answer. 21 could
+    wait before.
+  Tests changed: test_on_demand_fix3.py's finding-27 test expects Outcome(remember=False), the decided value (it pinned
+  Outcome(), remembered), and its one rereads_not_begun() call passes the clock.
