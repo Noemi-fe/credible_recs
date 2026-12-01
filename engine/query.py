@@ -1907,10 +1907,14 @@ def _things(things: str) -> str:
 _WORKED_ON = re.compile(r"\bchew(?:s|ing)?\s+(?:up\s+|on\s+|through\s+)?" + _things(_CHEWED)
                         + r"|\bscratch(?:es|ing)?\s+(?:up\s+|at\s+|on\s+)?" + _things(_SCRATCHED))
 _THINGS = re.compile(r"\b(?:" + _CHEWED + "|" + _SCRATCHED + r")\b")
-_OUT_OF = re.compile(r"\b(?:get|gets|getting|got|take|takes|taking|took|remov(?:e|es|ed|ing)|lift(?:s|ing)?"
-                     r"|pull(?:s|ing)?|shift(?:s|ing)?|clean(?:s|ing)?|wash(?:es|ing)?|brush(?:es|ing)?"
+# Since E5 (1 Dec 2026, the re-review's KINDS rows OW23 to OW25) get, take, pull, lift and shift work on something only
+# with it named between ("get cat hair off my sofa"): with nothing between, someone gets out ("my dog keeps getting out
+# of his harness" asks for a harness, "my 8 month old keeps getting out of his swaddle" for a swaddle).
+_OUT_OF = re.compile(r"\b(?:(?:get|gets|getting|got|take|takes|taking|took|lift(?:s|ing)?|pull(?:s|ing)?"
+                     r"|shift(?:s|ing)?)\b(?:\s+[\w'’-]+){1,4}?"
+                     r"|(?:remov(?:e|es|ed|ing)|clean(?:s|ing)?|wash(?:es|ing)?|brush(?:es|ing)?"
                      r"|wip(?:e|es|ed|ing)|scrub(?:s|bing)?|suck(?:s|ing)?|vacuum(?:s|ing)?|hoover(?:s|ing)?)\b"
-                     r"(?:\s+[\w'’-]+){0,4}?\s+(?:out\s+of|off(?:\s+of)?)\s+(?:my|our|your|his|her|their|a|an|the)\s+")
+                     r"(?:\s+[\w'’-]+){0,4}?)\s+(?:out\s+of|off(?:\s+of)?)\s+(?:my|our|your|his|her|their|a|an|the)\s+")
 
 
 def _worked_on(lowered: str) -> list[tuple[int, int]]:

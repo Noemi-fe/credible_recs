@@ -796,3 +796,22 @@ def test_what_a_child_does_with_it_names_the_kind(text, product_type):
 ])
 def test_a_balance_bike_or_a_computers_keyboard_said_stays_one(text, product_type):
     assert kind_of(text) == product_type
+
+
+# Out of: with nothing named between, someone gets out of the thing, which is then the kind asked for.
+@pytest.mark.parametrize("text, product_type", [
+    ("my dog keeps getting out of his harness, need an escape proof one", "dog harness"),  # OW23
+    ("my puppy keeps getting out of his crate at night", "dog crate"),  # OW24
+    ("my 8 month old keeps getting out of his swaddle", "swaddle"),  # OW25
+    ("my cat keeps getting out of her collar", "dog collar"),
+])
+def test_getting_out_of_a_thing_asks_for_the_thing(text, product_type):
+    assert kind_of(text) == product_type
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("get cat hair off my sofa", "pet hair remover"), ("get dog hair off my car seats", "pet hair remover"),
+    ("my toddler keeps climbing out of his cot", "cot"),
+])
+def test_getting_something_off_a_thing_still_works_on_the_thing(text, product_type):
+    assert kind_of(text) == product_type
