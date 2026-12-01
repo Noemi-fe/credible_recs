@@ -455,3 +455,30 @@ def test_capsules_swallowed_in_a_later_clause_are_a_supplement(text):
 ])
 def test_capsules_put_on_the_skin_or_only_carried_stay_skincare(text, expected):
     assert outcome(text) == expected
+
+
+# --- 6. A dose taken before bed asks for no bed (CL16) ---
+
+# "melatonin tablets before bed" got bed frames: the dose was set aside and "bed" in its time of taking was read as the
+# product. A bedtime after a dose or a treatment is now part of it.
+@pytest.mark.parametrize("text", [
+    "melatonin tablets before bed",  # CL16
+    "magnesium gummies before bed",
+    "valerian tablets to take before bed",
+    "sleeping pills for when i go to bed",
+    "5htp capsules an hour before bed",
+    "magnesium tablets just before bed",
+    "cough syrup before bed",
+])
+def test_a_dose_taken_before_bed_gets_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("a bed for my nan, she takes sleeping pills before bed", "ok:bed frame"),
+    ("retinol serum before bed", "ok:retinoid"),
+    ("retinol capsules before bed", "ok:retinoid"),
+    ("a sleep mask to wear in bed", "ok:sleep mask"),
+])
+def test_a_product_used_before_bed_or_a_bed_itself_is_answered_as_before(text, expected):
+    assert outcome(text) == expected

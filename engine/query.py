@@ -946,11 +946,26 @@ def _no_dose(lowered: str, m: re.Match) -> bool:
 def _doses(pattern: re.Pattern, lowered: str) -> list[re.Match]:
     """A dose's pattern's matches in a request (in small letters), a skincare ingredient's capsules only when they are
     swallowed (_SKIN_CAPSULES, _swallowed): each match holding their word is read as they are; none that is no dose
-    by its own phrase (_no_dose)."""
+    by its own phrase (_no_dose); each with the bedtime it is taken at (_with_bedtime)."""
     capsules = [(m, m.start() + m.group(0).rindex(" ") + 1) for m in _SKIN_CAPSULES.finditer(lowered)]
-    return [m for m in pattern.finditer(lowered)
+    return [_with_bedtime(lowered, m) for m in pattern.finditer(lowered)
             if all(_swallowed(lowered, c, m) for c, word in capsules if m.start() <= word < m.end())
             and not _no_dose(lowered, m)]
+
+
+# A dose's or a treatment's bedtime (the round 3 re-review of 1 Dec 2026, harm-health-r4, CL16): "melatonin tablets
+# before bed" asks for no bed, so the time it is taken at is part of the dose ("to take an hour before bed", "for when i
+# go to bed"). Chosen by Claude.
+_AT_BEDTIME = re.compile(
+    r"(?:\s+(?:to|for|i|you|we|then|just|right|an?|hour|half|minutes?|mins?|\d+|take|takes|taken|them|it|one|two"
+    r"|when|going|go|get|getting))*?\s+(?:before|at|for|in|after|into|to)\s+bed(?:time)?\b")
+
+
+def _with_bedtime(lowered: str, m: re.Match) -> re.Match:
+    """A dose's or a treatment's match (in `lowered`) with the bedtime after it (_AT_BEDTIME), when one follows."""
+    if not _AT_BEDTIME.match(lowered, m.end()):
+        return m
+    return re.compile(re.escape(m.group(0)) + _AT_BEDTIME.pattern).match(lowered, m.start())
 
 # A medicine, a treatment or a device for a condition named with a product's word (1 Dec 2026, the review of the 80/20
 # round, finding 11, and D8: "we are not a pharmacist", treatments for pets too): "flea tablets for my dog", "steroid
@@ -1146,8 +1161,9 @@ def _treats_no_body(aside: str, m: re.Match) -> bool:
 
 
 def _treatments(aside: str) -> list[re.Match]:
-    """The treatments a request (in small letters) names for a body (_treatment_matches, _treats_no_body)."""
-    return [m for m in _treatment_matches(aside) if not _treats_no_body(aside, m)]
+    """The treatments a request (in small letters) names for a body (_treatment_matches, _treats_no_body), each with
+    the bedtime it is taken at (_with_bedtime: "cough syrup before bed")."""
+    return [_with_bedtime(aside, m) for m in _treatment_matches(aside) if not _treats_no_body(aside, m)]
 
 
 def _treated_places(aside: str) -> list[tuple[int, int]]:
