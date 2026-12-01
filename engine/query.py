@@ -1811,7 +1811,90 @@ _CONDITION_SAID = re.compile(
     r"|works? (?:for|on|against)|good for|fights?|protects? (?:against|from)|against|keeps?|keeping|helps? with))\s+"
     r"(?:(?:a|an|the|some|any|all|those|these|his|her|their|my|our|your|its|really|bad|terrible|awful|nasty"
     r"|horrible|recurring|more|loads|lots|of|[a-z]+['’]s)\s+){0,3}"
-    rf"(?P<condition>{_TREATED_ONLY}|eczema|psoriasis|dermatitis)\b")
+    rf"(?P<condition>{_TREATED_ONLY}|eczema|psoriasis|dermatitis)\b"
+    # since harm-health-r5 (1 Dec 2026) never a treatment's name ("with a flea collar", "her flea treatment")
+    r"(?!\s+(?:collars?|treatments?|drops|sprays?|shampoos?|combs?|tablets?|spot[- ]?ons?|powders?|pipettes?|chews?"
+    r"|medicines?|meds|creams?|lotions?|products?|stuff))")
+# Whose the condition is (harm-health-r5, 1 Dec 2026, the coordinator's call after r4's lean review): who has it counts
+# when it is "he", "she", "they" or "I", a body's part ("his feet have athlete's foot"), or the product's own body: its
+# owner after "for" in the product's phrase ("dog shampoo for my lab"), any of a group ("for my kids"), else the first
+# body named after it ("a collar, my dog keeps getting ticks"); never another body ("dog shampoo for my lab, our cat
+# has fleas", "body lotion for my son, his brother has scabies", "half her class has nits"). A bare "with" says who has
+# it only after a body ("a shampoo for my son with nits", never "dealing with all the nits"), and what treats it is the
+# product only when nobody else is its subject ("pet shampoo, is there one that kills fleas", never "she deals with
+# nits all day"). Chosen by Claude.
+_HOLDER_PRONOUN = re.compile(r"(?:he|she|they|it|hes|shes|he['’]s|she['’]s|they['’](?:ve|re)|theyve|theyre|i|ive"
+                             r"|i['’](?:ve|m)|im|we|we['’]ve|you|both)")
+_BODY_PART = re.compile(r"\b(?:hands?|feet|foot|toes?|toenails?|nails?|fingers?|skin|scalp|face|head|hair|body|legs?"
+                        r"|arms?|back|chest|neck|lips?|mouth|eyes?|ears?|nose|paws?|fur|coat|bum|bottom|groin)\b")
+_A_GROUP = re.compile(r"\b(?:kids|children|boys|girls|twins|family|babies|dogs|cats|pets|puppies|kittens)\b")
+_PERSON_SUBJECT = re.compile(r"\b(?:i|we|you|he|she|they|ive|im|hes|shes|theyre|theyve|i['’](?:ve|m)|he['’]s"
+                             r"|she['’]s|they['’](?:ve|re))\b"
+                             r"|(?<!for )\b(?:my|our|his|her|their)\s+[\w'’-]+(?=\s+[\w'’-]+)")
+_PRODUCT_SUBJECT = re.compile(r"\b(?:that|which|it|its|it['’]s|one|something|anything|to)\b")
+
+
+def _head(word: str) -> str:
+    """A body's word, its plural "s" dropped ("cats" is "cat")."""
+    return re.sub(r"s$", "", word)
+
+
+def _first_body(aside: str, start: int, end: int | None = None) -> re.Match | None:
+    """The first person or animal named in aside[start:end] (_A_BODY, a breed too: _AN_ANIMAL), never a body's part."""
+    found = [m for pattern in (_A_BODY, _AN_ANIMAL) for m in pattern.finditer(aside, start, end or len(aside))
+             if not _BODY_PART.fullmatch(m.group(0))]
+    return min(found, key=lambda m: m.start(), default=None)
+
+
+def _holder(holder: str) -> str:
+    """Who a clause says has a condition, read forward to its first pronoun or body: "pronoun" ("think i've got"),
+    "part" ("his feet have"), a person's or an animal's word ("my dog keeps getting" is "dog", "my daughter's" is
+    "daughter"), or "" for none ("half the ward")."""
+    for word in re.findall(r"[a-z]+(?:['’][a-z]+)?", holder):
+        word = re.sub(r"['’]s$", "", word)
+        if word in ("my", "our", "his", "her", "their", "your", "its"):
+            continue
+        if _HOLDER_PRONOUN.fullmatch(word):
+            return "pronoun"
+        if _BODY_PART.fullmatch(word):
+            return "part"
+        if _A_BODY.fullmatch(word) or _AN_ANIMAL.fullmatch(word):
+            return word
+    return ""
+
+
+def _its_own_body(aside: str, form: re.Match, said: re.Match, begun: int, end: int) -> bool:
+    """Whether the body said to have a condition (_CONDITION_SAID's "has" words, at `said`, in the clause from `begun`)
+    is the product's own (see above): `form` is the product's word, `end` its own phrase's end."""
+    if said.group("has") == "with":
+        before = re.search(r"([\w'’-]+)\s+$", aside[:said.start()])
+        if not before or not (_A_BODY.fullmatch(before.group(1)) or _AN_ANIMAL.fullmatch(before.group(1))):
+            return False  # "dealing with all the nits", "use with a flea collar"
+        holder = before.group(1)
+    else:
+        holder = _holder(aside[begun:said.start()])
+        if not aside[begun:said.start()].strip() or holder in ("pronoun", "part"):
+            return True  # "a shampoo for my son, he's 6 and has nits", "his feet have athlete's foot"
+    named_for = re.search(r"\bfor\b", aside[form.end():end])
+    owner = _holder(aside[form.end() + named_for.end():end]) if named_for else ""
+    if owner and _A_GROUP.fullmatch(owner):
+        return True  # "a shampoo for my kids, my youngest has nits"
+    if not holder:
+        return not owner  # "a lotion, my little one has scabies", but "hand cream for my mum ... half the ward has"
+    if not owner:
+        first = _first_body(aside, form.end())
+        owner = first.group(0) if first else ""
+    return _head(owner) == _head(holder)
+
+
+def _the_product_does(aside: str, said: re.Match) -> bool:
+    """Whether what treats a condition (_CONDITION_SAID's "does" words, at `said`) is the product: no person is its
+    subject in its sentence after the product's own pronoun ("pet shampoo, is there one that kills fleas"; never "she
+    deals with nits all day")."""
+    begun = max((m.end() for m in re.finditer(r"[,;:.!?()]", aside[:said.start()])), default=0)
+    person = [m.end() for m in _PERSON_SUBJECT.finditer(aside, begun, said.start())]
+    product = [m.end() for m in _PRODUCT_SUBJECT.finditer(aside, begun, said.start())]
+    return not person or bool(product) and product[-1] > person[-1]
 _DENIED = re.compile(r"\b(?:doesn['’]?t|don['’]?t|didn['’]?t|never|not|no longer|hasn['’]?t|haven['’]?t|isn['’]?t"
                      r"|aren['’]?t)\s+(?:[\w'’]+\s+)?$")
 # A product for the shopper's own hands or skin while another person has the condition ("a lotion for my hands, my
@@ -1867,6 +1950,10 @@ def _said_later(aside: str, names: list[tuple[int, int]]) -> list[re.Match]:
                 continue  # "a lotion for my hands, my daughter has scabies"
             if said.group("does") is not None and _PLACE_AFTER.match(aside, said.end()):
                 continue  # "a spray, is there one that kills fleas in carpets"
+            if said.group("has") is not None and not _its_own_body(aside, form, said, begun, end):
+                continue  # "dog shampoo for my lab, our cat has fleas" (harm-health-r5)
+            if said.group("does") is not None and not _the_product_does(aside, said):
+                continue  # "she deals with nits all day" (harm-health-r5)
             found.append(form)
             break
     return found
@@ -1948,12 +2035,33 @@ def _dried_later(aside: str, matches: list) -> list[re.Match]:
     return found
 
 
+# A medicine's brand counts when it is asked for, never when the shopper has it already, it is what failed, or it is
+# what a holder holds (harm-health-r5, 1 Dec 2026, the review of r4's round): "i've got plasters and savlon already,
+# just need the box", "nizoral was too harsh", "nizoral didn't work for me", "a changing bag big enough for nappies,
+# wipes and sudocrem" ask for no medicine, while "savlon" and "sudocrem for nappy rash" do. Chosen by Claude.
+_A_BRAND = re.compile(rf"(?:{_PET_BRANDS}|{_PEOPLES_BRANDS}|{_MEDICINE_NAMES})\b")
+_HAD_ALREADY = re.compile(r"\b(?:got|have|has|had|used|bought|stocked)\b")
+_FAILED_AFTER = re.compile(r"(?:\s+[\w'’-]+)?\s*(?:already|was|were|is too|isn['’]?t|didn['’]?t|doesn['’]?t"
+                           r"|did not|does not|hasn['’]?t|has not|stopped|made|never|no longer)\b")
+
+
+def _brand_not_asked(aside: str, m: re.Match) -> bool:
+    """Whether a treatment found by its brand (_A_BRAND) is one the request doesn't ask for (see above): had already
+    (_HAD_ALREADY before it in its sentence), failed (_FAILED_AFTER) or in a holder's list (_HOLDERS ... for)."""
+    if not _A_BRAND.match(m.group(0)):
+        return False
+    begun = max((b.end() for b in re.finditer(r"[,;:.!?()]", aside[:m.start()])), default=0)
+    return (_HAD_ALREADY.search(aside, begun, m.start()) is not None or _FAILED_AFTER.match(aside, m.end()) is not None
+            or re.search(rf"\b{_HOLDERS}(?:\s+[\w'’-]+){{0,3}}\s+for\s+(?:[\w'’-]+,?\s+(?:(?:and|or)\s+)?){{0,6}}$",
+                         aside[:m.start()]) is not None)
+
+
 def _treatment_matches(aside: str) -> list[re.Match]:
     """Every treatment a request (in small letters) names (_TREATMENT; for a skin condition, a product's word that is
     no cosmetic kind's own name: _FOR_A_SKIN_CONDITION, _a_cosmetics_name, unless only a medicine treats it:
     _MEDICINE_ONLY_SKIN, _COSMETIC_FOR_MEDICINE_ONLY; a device said before a clause that says it checks a body's blood
     pressure: _measured_later; a dryer said before a breathing device: _dried_later; never a monitor for sport:
-    _for_sport), whatever it treats."""
+    _for_sport, nor a brand not asked for: _brand_not_asked), whatever it treats."""
     matches = _find_matches(aside, strong=True)
     names = [(start, end) for start, end, _ in matches]
     skin = [m for m in _FOR_A_SKIN_CONDITION.finditer(aside)
@@ -1961,7 +2069,7 @@ def _treatment_matches(aside: str) -> list[re.Match]:
     skin += list(_COSMETIC_FOR_MEDICINE_ONLY.finditer(aside))  # "face cream for impetigo", "moisturiser for scabies"
     return [m for m in list(_TREATMENT.finditer(aside)) + skin + _said_later(aside, names)
             + _measured_later(aside, matches) + _dried_later(aside, matches)
-            if not _a_cosmetics_name(aside, m, names) and not _for_sport(aside, m)]
+            if not _a_cosmetics_name(aside, m, names) and not _for_sport(aside, m) and not _brand_not_asked(aside, m)]
 
 
 def _treats_no_body(aside: str, m: re.Match) -> bool:

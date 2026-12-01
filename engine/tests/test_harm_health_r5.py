@@ -556,3 +556,50 @@ def test_capsules_carried_tablets_as_gifts_and_garden_tablets_are_answered(text,
 ])
 def test_pills_taken_for_a_condition_get_the_health_no(text):
     assert outcome(text) == "health"
+
+
+# --- 11. A condition said later: whose it is, and what the words mean ---
+
+# A condition said after the product makes it a treatment only when it is the product's user's ("a shampoo for my
+# daughter, she has nits"), not another body's ("our cat has fleas", "his brother has scabies", "half her class has
+# nits"); a treatment's name ("a flea collar", "her flea treatment") is no condition; and someone "dealing with" nits
+# copes with them. A medicine's brand counts when it is asked for, not when it is carried or turned away from.
+@pytest.mark.parametrize("text", [
+    "a dog shampoo that's safe to use with a flea collar",  # unverified, judged real
+    "a cat collar that works with her flea drops",
+    "dog shampoo, she's had her flea treatment so i just want one that smells nice",
+    "dog shampoo for my lab, our cat has fleas but he doesn't",
+    "a pet shampoo, my dog rolls in fox poo and the cat has fleas",
+    "a hand cream for my kids teacher as a thank you, she's been dealing with all the nits this term",
+    "hand cream for my wife, she's a care worker and deals with scabies and nits all day",
+    "hair spray for my daughter's dance show, half her class has nits",
+    "body lotion for my son, his brother has scabies so they are not sharing anymore",
+    "cream for my hands, i've been helping with my daughter's nits every night",
+    "a changing bag big enough for nappies, wipes and sudocrem",
+    "head and shoulders or something like it, nizoral was too harsh",
+    "a first aid box for the car, i've got plasters and savlon already, just need the box",
+    # and Claude's
+    "a dog shampoo that works with her flea collar",
+    "body lotion for my wife, her sister has scabies",
+    "a hand cream for the school nurse, she deals with nits all day",
+    "nizoral didn't work for me, any other dandruff shampoo",
+    "hand cream for my mum, she's a nurse and half the ward has scabies",
+])
+def test_another_bodys_condition_a_treatments_name_or_a_brand_not_asked_for_is_answered(text):
+    assert answered(text), (text, outcome(text))
+
+
+@pytest.mark.parametrize("text", [
+    "a shampoo for my daughter, she has nits",
+    "dog shampoo, she has fleas and smells",
+    "a cream for my son, his feet have athlete's foot",
+    "a lotion, my daughter has scabies",
+    "a shampoo for my son with nits",
+    "sudocrem for nappy rash",
+    "savlon",
+    "a collar, my dog keeps getting ticks",
+    "a shampoo for my kids, my youngest has nits",
+    "a shampoo for my son, he's 6 and has nits",
+])
+def test_the_users_own_condition_or_a_brand_asked_for_keeps_the_health_no(text):
+    assert outcome(text) == "health"
