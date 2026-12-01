@@ -608,9 +608,12 @@ _PET_TREATMENT_FORMS = (r"(?:tablets?|tabs|pills?|chews?|drops|sprays?|collars?|
 # too (_SKIN_CONDITIONS: eczema, psoriasis, scabies, dermatitis, impetigo, ringworm, a fungal infection, nappy rash),
 # named before a product's word ("eczema cream", "psoriasis shampoo", "nappy cream") or after "for" with one that is no
 # cosmetic kind's own name ("cream for eczema", but "moisturiser for eczema", "face cream for psoriasis" and "shampoo
-# for eczema on my scalp" stay those kinds); a skin type never does ("cream for eczema-prone skin").
-_SKIN_CONDITIONS = (r"eczema(?![- ]prone)|psoriasis|scabies|nappy rash|diaper rash|dermatitis|impetigo|ringworm"
-                    r"|fungal infections?")
+# for eczema on my scalp" stay those kinds); a skin type never does ("cream for eczema-prone skin"). Since the third
+# re-review of 1 Dec 2026 (item 2) "<condition> friendly", "<condition> safe" and the like are requirements, never a
+# treatment ("eczema friendly washing powder"), and a cosmetic's or a household good's name before the product's word
+# keeps it that kind (_COSMETICS_NAME: "hand cream for eczema", "sunscreen spray for my daughter's eczema").
+_SKIN_CONDITIONS = (r"(?:eczema|psoriasis|scabies|nappy rash|diaper rash|dermatitis|impetigo|ringworm"
+                    r"|fungal infections?)(?![- ]?(?:prone|friendly|safe|suitable|approved|sensitive)\b)")
 _CONDITIONS = (r"(?:fleas?|worms?(?!\s+casts?\b)|head lice|lice|nits|athlete(?:'|’)?s foot|thrush|warts?|verrucas?"
                r"|cold sores?|haemorrhoids?|hemorrhoids?|heartburn|indigestion|acid reflux|constipation|diarrh(?:o)?ea"
                r"|(?:travel|motion|sea|car) ?sickness|coughs?|sore throats?|cold (?:and|&) flu(?!\s+season)"
@@ -707,14 +710,33 @@ _HOUSEHOLD = re.compile(r"\b(?:sofas?|couch(?:es)?|settees?|beds?(?!\s+(?:sores?
 _HOME_FORMS = re.compile(r"\b(?:sprays?|powders?|treatments?|foggers?|bombs?)\b")
 
 
+# A cosmetic's or a household good's name a product's word ends (the third re-review of 1 Dec 2026, item 2): a kind's
+# name, or one of these words before it ("hand cream", "body lotion", "shower gel", "bath foam", "spf 50 lotion").
+_COSMETICS_NAME = re.compile(r"\b(?:hand|face|facial|body|baby|shower|bath|foot|feet|night|day|eye|lip|sun|sunscreen"
+                             r"|suncream|spf\s*\d*\+?|moistu?ri[sz]ing|washing|laundry|bio|non bio|cleansing)\s+$")
+
+
+def _a_cosmetics_name(aside: str, m: re.Match, names: list[tuple[int, int]]) -> bool:
+    """Whether a treatment for a skin condition is named with a product's word that a cosmetic's or a household good's
+    name holds (_COSMETICS_NAME, a kind's name in `names` longer than the word, or one just before it): "eczema face
+    cream", "non bio liquid for my baby's eczema"; never the word alone ("psoriasis shampoo" is a treatment)."""
+    if not re.search(_SKIN_CONDITIONS, m.group(0)):
+        return False
+    form = next((f for f in re.finditer(rf"\b{_TREATMENT_FORMS}\b", aside[:m.end()]) if f.start() >= m.start()), None)
+    if form is None:
+        return False
+    return (any(start <= form.start() < end and (start, end) != form.span() or aside[end:form.start()].isspace()
+                for start, end in names)
+            or _COSMETICS_NAME.search(aside[:form.start()]) is not None)
+
+
 def _treatment_matches(aside: str) -> list[re.Match]:
     """Every treatment a request (in small letters) names (_TREATMENT; for a skin condition, a product's word that is
-    no cosmetic kind's own name: _FOR_A_SKIN_CONDITION), whatever it treats."""
-    skin = list(_FOR_A_SKIN_CONDITION.finditer(aside))
-    if skin:
-        names = [(start, end) for start, end, _ in _find_matches(aside, strong=True)]
-        skin = [m for m in skin if not any(start <= m.start() < end for start, end in names)]
-    return list(_TREATMENT.finditer(aside)) + skin
+    no cosmetic kind's own name: _FOR_A_SKIN_CONDITION, _a_cosmetics_name), whatever it treats."""
+    names = [(start, end) for start, end, _ in _find_matches(aside, strong=True)]
+    skin = [m for m in _FOR_A_SKIN_CONDITION.finditer(aside)
+            if not any(start <= m.start() < end for start, end in names)]
+    return [m for m in list(_TREATMENT.finditer(aside)) + skin if not _a_cosmetics_name(aside, m, names)]
 
 
 def _treats_no_body(aside: str, m: re.Match) -> bool:

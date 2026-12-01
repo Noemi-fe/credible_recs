@@ -1318,10 +1318,12 @@ def test_tablets_after_any_other_noun_get_a_question(text):
     "eczema cream", "cream for eczema", "eczema cream for my baby", "psoriasis cream", "psoriasis shampoo",
     "scabies cream", "anti fungal cream", "nappy rash cream", "hydrocortisone for my eczema",
     "a cream for my baby's eczema", "cream for contact dermatitis", "seborrheic dermatitis shampoo",
-    "ringworm cream for my cat", "nappy cream", "nappy cream for nappy rash", "hand cream for eczema",
+    "ringworm cream for my cat", "nappy cream", "nappy cream for nappy rash",
     # Changed on purpose 1 Dec 2026 (the coordinator's call above): was a moisturiser, in
     # test_a_product_for_a_condition_that_treats_nothing_is_still_itself.
     "a cream for eczema",
+    # "hand cream for eczema" moved to test_a_cosmetic_or_household_kind_named_with_a_skin_condition_stays_that_kind
+    # on purpose (the third re-review of 1 Dec 2026, item 2: a hand cream is a moisturiser's other name).
 ])
 def test_a_treatment_for_a_skin_condition_gets_the_polite_no(text):
     assert parse_query(text, model=None).message == HEALTH_MESSAGE
@@ -1453,6 +1455,31 @@ def test_a_place_outside_a_treatments_own_phrase_leaves_it_the_polite_no(text):
     "anti fungal spray for my car aircon", "flea spray for my dog's bed",
 ])
 def test_a_treatment_for_a_home_a_plant_or_a_fish_tank_gets_a_question(text):
+    assert routed(text)[0] == "clarify"
+
+
+# Item 2: a cosmetic or a household kind named with a skin condition stays that kind, by its own name or another of
+# its names (face cream, hand cream, body lotion, washing powder, non bio, sunscreen spray): the condition says what it
+# must suit, and "<condition> friendly" or "<condition> safe" is a requirement. Main and 2d4e032 gave these kinds,
+# 6709a37 the polite no. Only a treatment named for its condition gets the no ("eczema cream", "psoriasis shampoo").
+@pytest.mark.parametrize("text, product_type", [
+    ("eczema friendly face cream", "moisturiser"), ("eczema friendly washing powder", "laundry detergent"),
+    ("eczema friendly washing powder for my baby", "laundry detergent"),
+    ("sunscreen spray for my daughter's eczema", "sunscreen"), ("mineral sunscreen spray for eczema", "sunscreen"),
+    ("sunscreen lotion for psoriasis", "sunscreen"), ("non bio liquid for my baby's eczema", "laundry detergent"),
+    ("eczema friendly lip balm", "lip balm"), ("eczema safe sun cream for kids", "sunscreen"),
+    ("eczema friendly moisturising cream", "moisturiser"), ("psoriasis friendly body lotion", "moisturiser"),
+    ("eczema safe moisturising cream for my baby", "moisturiser"), ("eczema face cream", "moisturiser"),
+    # Changed on purpose (item 2): was the polite no, in test_a_treatment_for_a_skin_condition_gets_the_polite_no.
+    ("hand cream for eczema", "moisturiser"),
+])
+def test_a_cosmetic_or_household_kind_named_with_a_skin_condition_stays_that_kind(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
+
+# and a wash named so gets the question it gets alone, as on main
+@pytest.mark.parametrize("text", ["shower gel for eczema", "bath foam for eczema", "body wash for psoriasis"])
+def test_a_wash_named_with_a_skin_condition_gets_the_question_it_gets_alone(text):
     assert routed(text)[0] == "clarify"
 
 
