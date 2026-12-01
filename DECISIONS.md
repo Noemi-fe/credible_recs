@@ -3389,3 +3389,57 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   6,792) with 5 and 38 Gemini calls (24 and 192). A run that finds nothing waiting still counts nothing, as
   test_a_run_with_nothing_waiting_writes_nothing pins. As before, the coordinator checks the guard projection in
   `status` and the reading job's Linux memory in Cloud Monitoring after the deploy.
+
+## 1 Dec 2026, E10 read-while-you-wait (branch read-while-you-wait; Claude, the builder; not pushed, merged or deployed)
+- Noemi's rule of 1 Dec 2026: when the library holds too little about a request's kind, look for it while the visitor
+  waits and give a sufficient, satisfying answer in the same visit. Built in two steps on integration-8020 (108ef61):
+  step 1 measured a quick first read (def86a4), step 2 puts it ahead of the normal read, with a live view on the page
+  (355b1cb). Every new value (engine/config.py's E10 block) and every new sentence visitors see is PROPOSED (Claude's);
+  the approved sentences are unchanged and show whenever no quick read is under way.
+- Step 1, the measurement (eval/quick_read_measure.py), on 10 kinds the library doesn't hold, across departments, four
+  of them with a material word (leather watch strap, glass straws, glass food storage containers with bamboo lids,
+  wooden balance bike), in a scratch copy of the frozen library: never the live site, the bucket or the hold-out. The
+  quick read (engine/quick_read.py): aimed searches (the kind's title words, then the kind's and its first wish's words,
+  in the request's first 2 communities), the best 4 threads within 12 Gemini calls, Gemini in parallel at up to 14 calls
+  a minute (engine/gemini_extract.py), archive calls 1 second apart, a busy search asked again after 5 seconds and once
+  more at the end of the round, every quote checked word for word. It took a median of 63 seconds and at worst 104 over
+  the 10 kinds' successful tries (53 and 101 with the 5-second pause). Beside it: the normal read's full search plan
+  alone took 307 to 399 seconds, Bright Data's discover 599 to 806 seconds for 13 to 16 records a kind (too slow to wait
+  for), and Gemini one call at a time would have made the quick read 104 seconds at the median and 157 at worst.
+- What limits it: Arctic Shift's search (50 of 78 search calls answered busy; two kinds failed both tries and were read
+  4 to 12 minutes later), Gemini's busy answers (one thread waited 64 seconds), and taking the threads in on the site:
+  the library read again (9 seconds on Noemi's computer) and the kind's first answer after it (10 to 44 seconds), which
+  also makes another kind's next answer slow once (30 and 4 seconds). End to end, with the job's start (12 to 58
+  seconds) and the page's next look: about 2.5 minutes at the median and 4 at worst, so visitors are told about 4
+  minutes (QUICK_READ_MINUTES) and 2 more for each quick read ahead.
+- Picks: from 4 or 5 threads, 4 of the 10 kinds get at least one pick and 2 a full top 3 (3 kinds from 3 threads); the
+  normal 8-thread read gave a full top 3 to 1 of the 3 kinds measured with it (jump starter), whose first pick is the
+  quick read's one pick (the same NOCO GB40, named a little differently). Most kinds need more threads than a first read
+  has, so a first answer often says the evidence is thin and the normal read carries on.
+- Cost: a quick read spends no Bright Data records, 5 to 10 Gemini calls (at most 12, counted among the request's 30)
+  and 10 to 16 Arctic Shift calls; the day's 450 Gemini calls still read 15 requests in full, each with its quick read.
+  Step 1 spent 264 Arctic Shift calls, 83 Gemini calls (of the 100 allowed) and 45 Bright Data records (of about 150),
+  through the fetch lock.
+- Step 2 (engine/on_demand.py, engine/web.py's POST /api/reading, the on-demand notice in engine/templates/search.html):
+  when a visitor's page follows a reading, the request is marked for a quick read and the site starts the job at once
+  (at most every 60 seconds). Each run reads marked requests first, a longer read gives way to one between two archive
+  calls, and its threads go into the bundle in one write, counted among the request's 8. The site reads the queue at
+  most every 2 seconds for all the pages waiting, takes the threads in, reads the library again and works the answer out
+  once ahead, then says "ready", and the page asks for the answer (twice at most). The page shows the steps (searching,
+  reading N threads, checking every quote, drawing the answer) and stops at a newer search, a free limit or after 15
+  minutes; "Check again" stays. The same limits as any visitor's read: the month's time, the free-tier guard, Gemini's
+  calls for the day, the bundle's size, the run's time, and no quick read while Gemini rests after a busy spell. Several
+  visitors at once are each told how many quick reads are ahead and about how long; a free limit, no quick read possible
+  or nothing found quickly keep the approved sentences, with when to check back.
+- Tests first, no network: 67 new tests, 75 with their cases (engine/tests/test_quick_read.py, test_parallel_gemini.py,
+  test_quick_read_job.py, test_quick_read_site.py, test_quick_read_web.py, test_quick_read_page.py). One changed:
+  test_web_ux's count of the page's fetches goes from 2 to 3, the third being this round's POST /api/reading. Known
+  failures: the base's test_the_default_results_path_is_ignored_by_git, and test_the_page_stays_within_its_size_budget
+  (the page is 125,263 bytes against 122,880: the base left 392 bytes and this round adds 2,775), a decision for the
+  coordinator (raise the budget, or serve the page without the template's comments).
+- Left, proposed: (1) the site's library read again makes the next answer of every kind slow once: take quick reads'
+  threads in at most every so often, or add threads to the loaded library without reading it all again
+  (engine/library_cache.py, not this round's), and clear only the kind's remembered answers (the answer path's); (2) a
+  quick read's searches also find threads about other things that name the kind's word: read only threads whose title
+  names the product or asks for advice (module 2's ranking); (3) Bright Data's discover as a background fallback when
+  Arctic Shift's search stays busy (it needs the key in the reading job: deploy.sh); (4) the page budget above.
