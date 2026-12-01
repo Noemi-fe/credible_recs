@@ -157,6 +157,7 @@ from engine.config import (BRIGHT_DATA_BATCH_THREADS, LIBRARY_UNREADABLE_LAPSE_D
                            PRECHECK_FIRST_REQUESTS, PRECHECK_MODEL_TYPES, PRECHECK_PLAN_MINUTES,
                            PRECHECK_STOP_AFTER_UNKNOWN,
                            READ_AHEAD_AGAIN_HOURS, READ_AHEAD_PLAN_DAYS, READ_AHEAD_TIERS)
+from engine import maker_pages
 from engine.library import DEFAULT_LIBRARY_DIR
 from engine.live_check import LiveResult, checker_from_env
 from engine.parse_reddit import REPO_ROOT, parse_thread_url
@@ -1629,6 +1630,19 @@ def _comment_of(url: str) -> str:
     return [part for part in urlparse(url).path.split("/") if part][-1]
 
 
+def page_recheck(bucket, dry_run: bool) -> None:
+    """The weekly re-check of the stored product pages (E1b, 1 Dec 2026; engine.maker_pages.recheck_step), run inside the
+    daily job: each day it reads the stored pages that are due, a few minutes at most (config.PAGE_RECHECK_MINUTES), makers'
+    and shops' own pages only, and saves what it found in the bucket for the next deploy. Off unless the deploy switches it
+    on (CREDIBLE_RECS_PAGE_RECHECK=on), never in a dry run or without the bucket, and a problem never stops the job."""
+    if os.environ.get("CREDIBLE_RECS_PAGE_RECHECK") != "on" or dry_run or bucket is None:
+        return
+    try:
+        print(maker_pages.recheck_step(bucket), flush=True)
+    except Exception as error:  # the re-check is a side job: whatever goes wrong, the plan still runs
+        print(f"The page re-check stopped ({type(error).__name__}); the job goes on.", file=sys.stderr)
+
+
 def main(argv: list[str]) -> int:
     argv, verify = _verify_option(argv)
     plan = "--plan" in argv
@@ -1646,6 +1660,7 @@ def main(argv: list[str]) -> int:
     if plan:  # the daily job since 14 Oct 2026: the site reads ahead (engine/read_ahead.py)
         checker = checker_from_env()
         bucket = getattr(checker, "bucket", None)
+        page_recheck(bucket, dry_run)  # E1b, 1 Dec 2026: before the plan, so a slow site never delays the day's reads
         # Worked out every other day since 30 Nov 2026 (plan_due); a dry run always works it out, and writes nothing.
         current = read_plan(bucket.get(PLAN_NAME)) if bucket is not None and not dry_run else None
         minutes = minutes if "--minutes" in argv else PRECHECK_PLAN_MINUTES

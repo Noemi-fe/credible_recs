@@ -139,6 +139,12 @@ fi
 rm -rf "$READS_DIR"
 BUNDLE="$(mktemp -d)/bundle"
 .venv/bin/python -m deploy.cloudrun.make_context "$BUNDLE"
+#    The weekly re-check of the stored product pages (E1b, 1 Dec 2026): the daily job keeps what it found in the bucket's
+#    live_check/page_checks.json, and the bundle (the committed code only) takes the newest copy, so a page found gone,
+#    renamed or discontinued is left out of the site's pages at once (engine.product_pages.usable_pages). None yet: every
+#    stored page stands.
+$GCLOUD storage cp "gs://$BUCKET/live_check/page_checks.json" "$BUNDLE/data/page_checks.json" --project "$PROJECT" --quiet \
+    2>/dev/null || echo "No page re-check in gs://$BUCKET yet: every stored product page stands." >&2
 #    The site runs with the open model off (CREDIBLE_RECS_QUERY_MODEL=off; 30 Nov 2026, the 80/20 round, D4): it matches
 #    what most likely runs now, since the live site's logs show the model never loads, so it understands requests by
 #    its rules alone (engine/query.py), as the plan job always has. Inferred from the logs, not confirmed. Since the
@@ -191,7 +197,7 @@ DEPLOYED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 $GCLOUD run jobs deploy "$JOB" --project "$PROJECT" --region "$REGION" --image "$IMAGE" \
     --command python --args=-m,engine.precheck,--plan,--minutes,${PRECHECK_MINUTES} \
     --tasks 1 --max-retries 0 --task-timeout 55m --memory 2Gi --cpu 1 \
-    --set-env-vars "CREDIBLE_RECS_LIVE_CACHE_BUCKET=${BUCKET}${ON_DEMAND_PRECHECK_VARS},CREDIBLE_RECS_PRECHECK_BRIGHT_DATA=${PRECHECK_BRIGHT_DATA},CREDIBLE_RECS_QUERY_MODEL=off,CREDIBLE_RECS_DEPLOYED_AT=${DEPLOYED_AT}" \
+    --set-env-vars "CREDIBLE_RECS_LIVE_CACHE_BUCKET=${BUCKET}${ON_DEMAND_PRECHECK_VARS},CREDIBLE_RECS_PRECHECK_BRIGHT_DATA=${PRECHECK_BRIGHT_DATA},CREDIBLE_RECS_QUERY_MODEL=off,CREDIBLE_RECS_PAGE_RECHECK=on,CREDIBLE_RECS_DEPLOYED_AT=${DEPLOYED_AT}" \
     "$PRECHECK_SECRETS" --quiet
 $GCLOUD run jobs add-iam-policy-binding "$JOB" --project "$PROJECT" --region "$REGION" \
     --member "serviceAccount:$RUNNER" --role roles/run.invoker >/dev/null
