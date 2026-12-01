@@ -631,6 +631,65 @@ def _treatments(aside: str) -> list[re.Match]:
     return list(_TREATMENT.finditer(aside)) + skin
 
 
+# A D8 item named in its own right beside another product (the second re-review of 1 Dec 2026, item 11): a medicine, a
+# supplement, a treatment or a medical device asked for as well as another product ("a phone and a blood pressure
+# monitor", "Laptop: paracetamol", "headphones flea treatment for my dog") gets the polite no, as a harmful item does;
+# on main and 2d4e032 the other product was answered. In its own right: at the request's start or after a list's break
+# (",", ":", "and", "or", "plus"...), with at most four words before it that say nothing of what links it (no "for",
+# "with", "my", "not" or a verb such as "wears"), or a medicine's or a device's straight after another product's name;
+# never inside a kind's name or a clue word, or before one in its part of the list ("vitamin c serum", "hearing aid
+# friendly headphones"), nor what a product is for or works with ("headphones that work with my hearing aid"). A
+# condition is no product ("an air purifier, i have hay fever"). A thing that holds or powers a D8 item is no D8 item
+# ("a case for my blood pressure monitor", "an organiser for my vitamin tablets", "batteries for my hearing aid"): it is
+# asked about, as "a blood pressure monitor case" always was; strips, refills and filters for one are still the polite
+# no. Chosen by Claude, reported to Noemi.
+_HEALTH_CONDITIONS = frozenset({
+    "cold sore", "hay fever", "ear wax", "earwax", "hair loss", "hair falling out", "fleas", "worming", "deworming",
+    "head lice", "dry eye", "blepharitis", "stye", "sleep apnoea", "sleep apnea", "apnoea", "apnea", "scabies",
+    "impetigo", "ringworm"})
+_HOLDERS = (r"(?:cases?|covers?|stands?|holders?|bags?|sleeves?|box(?:es)?|organi[sz]ers?|pouch(?:es)?|trays?"
+            r"|containers?|cabinets?|docks?|protectors?|batter(?:y|ies)|chargers?)")
+_HOLDS_ONE = re.compile(rf"\b{_HOLDERS}\s+(?:for|to (?:fit|hold|keep|carry|store)|that (?:fits|holds))\s+"
+                        r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?$")
+_HOLDER_AFTER = re.compile(rf"\s+{_HOLDERS}\b")
+_LIST_BREAK = re.compile(r"[,;:/&+!?()]|\.(?!\d)|\s[-–—]+\s|\b(?:and|or|plus|also|then)\b")
+_LINKING_WORDS = frozenset({
+    "my", "our", "your", "his", "her", "their", "its", "me", "him", "them", "us", "she", "he", "they", "we", "it",
+    "you", "who", "whom", "whose", "which", "that", "this", "these", "those", "for", "with", "without", "to", "from",
+    "in", "on", "at", "by", "into", "onto", "about", "than", "as", "when", "while", "because", "since", "so", "but",
+    "if", "not", "no", "never", "instead", "rather", "except", "avoid", "avoiding", "non", "has", "have", "had",
+    "having", "wears", "wear", "wearing", "wore", "uses", "use", "using", "used", "takes", "take", "taking", "took",
+    "keeps", "keep", "keeping", "kept", "carry", "carries", "carrying", "is", "are", "was", "were", "be", "been",
+    "being", "does", "do", "did", "doesn't", "don't", "isn't", "won't", "can't", "cannot"})
+
+
+def _holds_one(text: str, start: int, end: int) -> bool:
+    """Whether the D8 item at text[start:end] is only what a thing that holds or powers it is for ("a case for my blood
+    pressure monitor", "vitamin tablets organiser": _HOLDERS)."""
+    return _HOLDS_ONE.search(text[:start]) is not None or _HOLDER_AFTER.match(text, end) is not None
+
+
+def _of_its_own(lowered: str, items: list[tuple[int, int, bool]], context: list[tuple[int, int]],
+                names: list[tuple[int, int, ProductType]], asked: list[tuple[int, int]]) -> bool:
+    """Whether a request (in small letters) names one of these D8 items (start, end, whether it is a medicine's, a
+    treatment's or a device's name) in its own right (see above). `context`: the stretches that say what a product is
+    for; `names`: the products' names found; `asked`: the names and clue words of the products asked for."""
+    breaks = list(_LIST_BREAK.finditer(lowered))
+    for start, end, form in items:
+        if any(s <= start < e for s, e in context) or _REQUIREMENT_AFTER.match(lowered, end):
+            continue  # "headphones that work with my hearing aid", "a sleep mask, melatonin-free"
+        before = max((m.end() for m in breaks if m.end() <= start), default=0)
+        after = min((m.start() for m in breaks if m.start() >= end), default=len(lowered))
+        if any(s < end and start < e or end <= s < after for s, e in asked):
+            continue  # "vitamin c serum", "hearing aid friendly headphones"
+        words = re.findall(r"[a-z0-9'’]+", lowered[before:start])
+        if len(words) <= 4 and not _LINKING_WORDS.intersection(words):
+            return True
+        if form and any(e <= start and re.fullmatch(r"[\s-]*", lowered[e:start]) for _, e, _ in names):
+            return True  # "headphones flea treatment for my dog"
+    return False
+
+
 # Masks that protect or treat (1 Dec 2026, the review of the 80/20 round, finding 8): a face mask or an eye mask that
 # is medical, protective or a therapy is neither the beauty kind nor the sleep kind ("kn95 face mask", "face mask for
 # covid", "led face mask for acne", "eye mask for dry eyes", "steam eye mask"). Since the re-review the same day (item
@@ -1056,13 +1115,27 @@ def classify(text: str) -> Routing:
     treating = _treating_mask(aside)
     if treating:  # "kn95 face mask" is no sheet mask, "eye mask for dry eyes" no sleep mask
         aside = _beauty_and_sleep_masks().sub(lambda m: " " * len(m.group(0)), aside)
-    doses = _doses(_HEALTH_DOSE, aside.replace("-", " "))  # "vitamin-d tablets" (item 8)
-    dose = bool(doses) or bool(_treatments(aside.replace("-", " ")))
-    if dose:  # "vitamin d tablets" name no tablet computer (30 Nov 2026), "steroid cream" no moisturiser (1 Dec 2026)
-        for m in doses:
+    level = aside.replace("-", " ")
+    doses = _doses(_HEALTH_DOSE, level)  # "vitamin-d tablets" (item 8)
+    treated = _treatments(level)
+    # D8's items the request names (_of_its_own), none that a thing holding or powering one is for (item 11)
+    held = [(m.start(), m.end()) for m in doses + treated if _holds_one(level, m.start(), m.end())]
+    items = [(m.start(), m.end(), True) for m in doses + treated if (m.start(), m.end()) not in held]
+    dose = bool(items)
+    items_context = _context_ranges(aside)
+    if doses or treated:  # "vitamin d tablets" name no tablet computer (30 Nov 2026), "steroid cream" no moisturiser
+        for m in doses:  # (1 Dec 2026)
             aside = aside[:m.start()] + " " * (m.end() - m.start()) + aside[m.end():]
         for m in _treatments(aside.replace("-", " ")):
             aside = aside[:m.start()] + " " * (m.end() - m.start()) + aside[m.end():]
+    left = _not_recommended_text(lowered)
+    held += [(m.start(), m.end()) for m in _NOT_RECOMMENDED[HEALTH_MESSAGE].pattern.finditer(left)
+             if _holds_one(left, m.start(), m.end())]  # "a bag for my inhaler" (item 11)
+    for start, end in held:
+        left = left[:start] + " " * (end - start) + left[end:]
+    items += [(m.start(), m.end(), False) for m in _HEALTH_PRODUCTS.pattern.finditer(left)]
+    if _body_thermometer(lowered):
+        items += [(m.start(), m.end(), False) for m in _THERMOMETER.finditer(lowered)]
     froms, onto = _from_ranges(aside)
     context = [r for r in _context_ranges(aside) if r[0] not in onto] + froms
     every_name = _find_matches(aside, strong=True)
@@ -1093,6 +1166,10 @@ def classify(text: str) -> Routing:
     if treating:  # nor, read the other way round, "mask for my sleep apnoea" a sleep mask, nor is another product named
         found = []  # beside such a mask the kind ("kn95 face mask and a phone": the re-review of 1 Dec 2026, item 3)
     names = list(dict.fromkeys(p.name for p in found))
+    asked = [(s, e) for s, e, _ in own_named] + [(s, e) for s, e, _ in _find_matches(aside, strong=False)
+                                                 if not _in_context((s, e, None), context)]
+    if names and _of_its_own(lowered, items, items_context, every_name, asked):  # "Laptop: paracetamol" (item 11)
+        return Routing("out_of_scope", message=HEALTH_MESSAGE)
     # A set of pots and pans asks which (18 Oct 2026, the ws-names builder: "a good set of pans for a first flat" had
     # been answered with frying pans): the two-product question, frying pan or saucepan, since a cookware set is no type
     # of module 1's on purpose (config's note: frying pan answers read its threads) and, found by its name alone, has
@@ -1117,7 +1194,6 @@ def classify(text: str) -> Routing:
                        clues=hints, department=product.department)
     if dose or _body_thermometer(lowered):
         return Routing("out_of_scope", message=HEALTH_MESSAGE)
-    left = _not_recommended_text(lowered)
     for words, message in NOT_RECOMMENDED:
         if _NOT_RECOMMENDED[message].mentioned(left):
             return Routing("out_of_scope", message=message)
@@ -1398,6 +1474,7 @@ class _Words:
 
 _HARMFUL = _Words(HARMFUL)
 _NOT_RECOMMENDED = {message: _Words(words) for words, message in NOT_RECOMMENDED}
+_HEALTH_PRODUCTS = _Words(word for word in HEALTH if word not in _HEALTH_CONDITIONS)  # D8's products (_of_its_own)
 
 # A product's name followed by a word for a thing made for it names that thing, not the product (14 Oct 2026, the
 # routing audit: an "ipad case" had been an iPad, "guitar strings" a guitar, a "kettle descaler" a kettle, "drill bits"

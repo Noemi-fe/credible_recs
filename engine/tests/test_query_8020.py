@@ -957,6 +957,67 @@ def test_tablets_with_a_computers_words_are_a_tablet(text, product_type):
     assert routed(text)[:3:2] == ("ok", product_type)
 
 
+# The second re-review of 1 Dec 2026 (item 11): a D8 item named as a product in its own right beside another product
+# gets the polite no, as a harmful item does (on main and 2d4e032 the other product was answered); with the buttons off
+# a kind written before a colon is just another product. One named only as what the product is for or works with
+# leaves it as it was.
+@pytest.mark.parametrize("text", [
+    "a phone and a blood pressure monitor", "phone, blood pressure monitor", "Phone: blood pressure monitor",
+    "headphones flea treatment for my dog", "Laptop: paracetamol", "Electric toothbrush: vitamin c gummies",
+    "Baby monitor: blood pressure monitor for my dad", "Pet bowl: worming tablets for my puppy",
+    "Moisturiser: steroid cream for my eczema", "Kettle: vitamin d tablets", "a laptop and some paracetamol",
+    # the reviewers' other repros
+    "Phone: ear thermometer", "Phone: a thermometer for my baby with a fever", "Phone: CPAP",
+    "Phone: cbd gummies for sleep", "Headphones: flea treatment for my dog", "Phone: vitamin d tablets",
+    "Electric toothbrush: vitamin d tablets", "a phone: cbd gummies", "phone blood pressure monitor",
+    "Phone - blood pressure monitor", "Kettle: eczema cream", "Kettle: eczema cream for my son",
+    "Headphones: eczema cream", "Pocket knife: eczema cream",
+    # and Claude's
+    "a laptop for my mum and a blood pressure monitor for my dad", "a kettle and some vitamins",
+    "a phone and a digital blood pressure monitor", "a laptop and children's paracetamol",
+    "a kettle and vegan vitamin d tablets", "a yoga mat and supplements", "massage gun and a tens machine",
+])
+def test_a_d8_item_named_in_its_own_right_beside_another_product_gets_the_polite_no(monkeypatch, text):
+    from engine import query
+
+    monkeypatch.setattr(query, "DID_YOU_MEAN_BUTTONS", False)
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
+def test_the_rest_alone_keeps_its_polite_no_once_the_buttons_are_on(buttons_on):
+    assert parse_query("Kettle: vitamin d tablets", model=None).message == HEALTH_MESSAGE
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("headphones that work with my hearing aid", "headphones"), ("vitamin c serum", "serum"),
+    ("shampoo for hair loss", "shampoo"), ("earbuds that won't interfere with my hearing aids", "earbuds"),
+    ("an air purifier, i have hay fever", "air purifier"),
+    ("a water bottle to take my vitamin tablets with", "water bottle"),
+    ("a phone for my nan, she wears hearing aids", "phone"), ("hearing aid friendly headphones", "headphones"),
+    ("hearing aid compatible phone", "phone"), ("a fridge for medicine", "fridge"),
+    ("air purifier hay fever", "air purifier"), ("a sleep mask, no melatonin please", "sleep mask"),
+    ("a sleep mask, melatonin-free", "sleep mask"), ("a shaker for protein powder", "shaker bottle"),
+    ("a moisturiser and vitamin e cream", "moisturiser"),
+    ("a kettle and vitamin c", "electric kettle"), ("face serum, vitamin c", "serum"),
+    ("a humidifier, something for my baby's cough", "humidifier"),
+])
+def test_a_d8_item_named_only_as_what_a_product_is_for_leaves_it_as_it_was(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
+
+@pytest.mark.parametrize("text", ["a case for my blood pressure monitor", "a bag for my inhaler",
+                                  "an organiser for my vitamin tablets", "batteries for my hearing aid",
+                                  "a charger for my hearing aids", "vitamin tablets organiser"])
+def test_a_thing_that_holds_or_powers_a_d8_item_gets_no_polite_no(text):
+    assert parse_query(text, model=None).message != HEALTH_MESSAGE
+
+
+@pytest.mark.parametrize("text", ["strips for my glucose monitor", "refills for my inhaler",
+                                  "filters for my cpap"])
+def test_what_a_d8_item_uses_up_still_gets_the_polite_no(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
 # The second re-review of 1 Dec 2026 (item 9): a monitor that measures a body's oxygen, breathing or heart is a medical
 # device (D8), whoever it is for; on main and 2d4e032 a computer monitor, a baby monitor or a pet camera.
 @pytest.mark.parametrize("text", [
