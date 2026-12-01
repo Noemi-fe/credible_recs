@@ -633,6 +633,20 @@ def test_washing_powder_for_a_baby_with_nappy_rash_is_not_refused():
     assert outcome("washing powder, my baby has nappy rash") not in ("health", "harmful")
 
 
+# A mattress, pillows or a pet's kennel, hutch or cage that has the pests is a place, as a sofa is (on 108ef61 these
+# were a mattress, pillows and questions).
+@pytest.mark.parametrize("text", [
+    "a spray, my mattress has mites",
+    "a spray, my pillows have mites",
+    "a spray, the kennel has mites",
+    "a powder, the rabbit hutch has mites",
+    "a spray, the guinea pig cage has mites",
+    "a spray, the chicken coop has red mites",
+])
+def test_a_home_or_a_pets_bedding_that_has_pests_is_no_body(text):
+    assert outcome(text) not in ("health", "harmful")
+
+
 # --- 10. A scent, a time or a verb is no place a treatment is for (HE01 to HE04) ---
 
 # A treatment treats no body when its own phrase names a place (a lawn, a plant, tiles, a shower). Round 3 read "tea

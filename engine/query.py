@@ -1356,6 +1356,11 @@ _EVERYDAY_COLLAR = re.compile(r"\b(?:name ?tags?|tags?|bells?|breakaway|reflecti
 _PLACE_AFTER = re.compile(r"\s+(?:in|on|around|from|off)\s+(?:(?:the|my|our|your|a|his|her|their)\s+)?(?:[\w'’-]+\s+)?"
                           r"(?:carpets?|rugs?|sofas?|couch(?:es)?|settees?|beds?|bedding|house|home|furniture|floors?"
                           r"|gardens?|lawns?|cars?|surfaces?)\b")
+# A thing of a home's or a pet's that has the pests is a place too, as a sofa is ("a spray, my mattress has mites", "a
+# powder, the rabbit hutch has mites", "a spray, the guinea pig cage has mites").
+_PESTS_PLACE = re.compile(r"\b(?:mattress(?:es)?|pillows?|duvets?|cushions?|curtains?|blankets?|throws?|kennels?"
+                          r"|hutch(?:es)?|cages?|coops?|hen ?houses?|stables?|crates?|baskets?|cat trees?"
+                          r"|scratching posts?|litter (?:trays?|box(?:es)?))\b")
 
 
 def _said_later(aside: str, names: list[tuple[int, int]]) -> list[re.Match]:
@@ -1376,8 +1381,9 @@ def _said_later(aside: str, names: list[tuple[int, int]]) -> list[re.Match]:
                 continue
             begun = max((m.end() for m in _PHRASE_STARTS.finditer(aside, 0, said.start())), default=0)
             if said.group("has") is not None and (_ON_NO_BODY.search(aside, begun, said.start())
-                                                  or _HOUSEHOLD.search(aside, begun, said.start())):
-                continue  # "a spray, my sofa has fleas"
+                                                  or _HOUSEHOLD.search(aside, begun, said.start())
+                                                  or _PESTS_PLACE.search(aside, begun, said.start())):
+                continue  # "a spray, my sofa has fleas", "a spray, my mattress has mites"
             if (said.group("has") is not None and _FOR_THE_SHOPPER.search(aside, 0, begun)
                     and _ANOTHER_HAS.match(aside[begun:said.start()] + " ")):
                 continue  # "a lotion for my hands, my daughter has scabies"
