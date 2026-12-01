@@ -23,8 +23,8 @@
    and writes the bundle a piece at a time, as the site reads it, so the whole of it is never held at once.
 9. A simulated 31-day month, from November's measured use less the upkeep savings, reads about 60 to 70 kinds and never
    projects over 90% of either part of the free pot. With visitors' thin kinds (1 Dec 2026, Noemi's "yes on the 8 plus
-   threads (even more if possible)"), backfill reads them past 24 threads, 7 days apart, in the same places: the same
-   reads, the same projection.
+   threads (even more if possible)"), backfill reads them to 24 threads or more, 7 days apart, in the same places: the
+   same reads, the same projection.
 
 Every text is made up; every service is a stand-in (engine/tests/on_demand_fakes.py, fake_google.py): no test reaches
 the network.
@@ -1851,8 +1851,8 @@ EVERYDAY_THIN = {"fan": 7, "smart plug": 6, "slow cooker": 12, "tablet": 7, "pho
 
 
 @pytest.mark.parametrize("thin_kinds, first, again", [(FIVE_THIN, 5, 10), (EVERYDAY_THIN, 13, 41)])
-def test_a_simulated_month_reads_thin_kinds_past_24_threads_7_days_apart_in_the_same_reads(monkeypatch, thin_kinds,
-                                                                                            first, again):
+def test_a_simulated_month_reads_thin_kinds_to_24_threads_7_days_apart_in_the_same_reads(monkeypatch, thin_kinds,
+                                                                                          first, again):
     # Noemi, 1 Dec 2026: "yes on the 8 plus threads (even more if possible)". Kinds visitors asked about whose answers
     # stay thin whatever they read: backfill reads each under 8 first, then again under 24, 7 days after a reading that
     # added threads, before the plan's list. They take places backfill had: the month's reads (66), its time, the day's
@@ -1864,7 +1864,7 @@ def test_a_simulated_month_reads_thin_kinds_past_24_threads_7_days_apart_in_the_
     assert (kinds, highest, actual, visitors) == plain and kinds == 66
     assert highest["cpu"] < config.FREE_TIER_SHARE and highest["memory"] < config.FREE_TIER_SHARE
     assert (counts["first"], counts["again"], counts["plan"]) == (first, again, kinds - first - again)
-    assert min(counts["threads"].values()) >= config.ON_DEMAND_THIN_MOST_THREADS  # every one read past 24
+    assert min(counts["threads"].values()) >= config.ON_DEMAND_THIN_MOST_THREADS  # every one read to 24 or more
     gaps = [b - a for hours in counts["hours"].values() for a, b in zip(hours, hours[1:])]
     assert min(gaps) >= config.ON_DEMAND_THIN_AGAIN_DAYS * 24
 
