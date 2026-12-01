@@ -1173,7 +1173,8 @@ def clear_answer_cache() -> None:
 #  2. the thread isn't one retrieval could offer the request: not in the request's category, or, in it, the thread's
 #     title, post and comments name nothing of the request's product type (sources.relevance is 0: the same test that
 #     decides which threads are candidates; an ingredient-led request, or one without a type, takes any thread of its
-#     category);
+#     category, and so, since FX1 of 1 Dec 2026, does a request naming active ingredients, since retrieval also offers it
+#     a thread of its category that talks about them, whatever type the thread names);
 #  3. none of the thread's mentions (the extraction that came or went) is in a category (pipeline._category_of) that a
 #     mention of the answer's own threads is in.
 # Rule 3 is the coarse one: the library's ranges are asked by name, and whether a name is generic or a brand's range can
@@ -1185,8 +1186,8 @@ def clear_answer_cache() -> None:
 # (engine.library_cache.serial) that has been dealt with.
 _answers_through: dict[str, int] = {}
 # What an answer says that decides whether a change can alter it, kept for the answers still remembered, by their key:
-# (the answer's length, its hash, (category, product type, ingredient led, the ids of the threads it used)). Not the answer
-# itself: an answer let go of for its size must not be held here.
+# (the answer's length, its hash, (category, product type, ingredient led, the active ingredients asked for, the ids of
+# the threads it used)). Not the answer itself: an answer let go of for its size must not be held here.
 _footprints: dict[tuple, tuple[int, int, tuple]] = {}
 
 
@@ -1203,7 +1204,7 @@ def _footprint(key: tuple, body: bytes) -> tuple | None:
             footprint: tuple | None = ("none",)
         else:
             footprint = (query["category"], query["product_type"], bool(query["ingredient_led"]),
-                         frozenset(data.get("threads_used") or ()))
+                         tuple(query["ingredients"] or ()), frozenset(data.get("threads_used") or ()))
     except (ValueError, KeyError, TypeError, AttributeError):
         return None
     _footprints[key] = (len(body), hash(body), footprint)
@@ -1251,13 +1252,13 @@ def _library_change_alters(key: tuple, response: tuple, changed: _WhatChanged) -
         return True
     if footprint == ("none",):
         return False
-    category, product_type, ingredient_led, used = footprint
+    category, product_type, ingredient_led, ingredients, used = footprint
     if used & changed.ids:
         return True
     for thread in changed.threads:
         if thread.category != category:
             continue
-        if ingredient_led or not product_type:
+        if ingredient_led or ingredients or not product_type:  # retrieval may offer it on the ingredient (FX1)
             return True
         asked = (thread.id, product_type)
         if asked not in changed.relevant:

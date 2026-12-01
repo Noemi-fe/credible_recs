@@ -1189,3 +1189,56 @@ def test_work_an_old_answer_keeps_for_a_thread_that_went_never_reaches_the_libra
     kept = sources.LocalSource(root / "threads", skip_broken=True, threads=now.threads, remembered=now.remembered)
     assert kept._relevance(back, "electric kettle") == sources.relevance(back, "electric kettle")
     assert old.remembered is not now.remembered  # each library keeps its own
+
+
+# --- A request naming an ingredient: retrieval offers threads on the ingredient too (FX1, 1 Dec 2026, bug 5) ---
+# The review of 1 Dec 2026: for a request such as "salicylic acid cleanser" (module 1: not ingredient-led, with an
+# ingredient), retrieval also offers a thread of the category whose comments talk about the ingredient, though it names
+# no cleanser. The site's rule 2 asked only whether a changed thread named the product type, and the answer's footprint
+# didn't hold the ingredients: a new thread about the ingredient left the answer remembered, with a thread too few.
+
+SA = "salicylic acid cleanser"
+
+
+def skincare_thread(root, tid: str, title: str, text: str, mentions: list[dict]) -> None:
+    cid = f"c{tid}"
+    thread = kettle_thread(tid, [comment(cid, tid, text)])
+    thread.update(category="skincare", community="SkincareAddiction", title=title, body=f"{title} Please say which one.")
+    (root / "threads" / f"{tid}.json").write_text(json.dumps(thread), encoding="utf-8")
+    write_extraction(root, tid, [dict(m, comment_id=cid) for m in mentions])
+    age(root, f"{tid}.json")
+
+
+def an_sa_answer(root) -> dict:
+    text = "The CeraVe SA cleanser cleared my pores in 3 weeks."
+    skincare_thread(root, "2sa0001", "Which salicylic acid cleanser for blackheads?", text,
+                    [{"product": "CeraVe SA cleanser", "category": "skincare", "stance": "recommend", "quote": text}])
+    status, _, body = web.answer_response(SA, root)
+    answer = json.loads(body)
+    assert status == 200 and answer["query"]["ingredients"] and not answer["query"]["ingredient_led"]
+    assert answer["threads_used"] == ["2sa0001"]
+    return answer
+
+
+def test_a_thread_about_the_requests_ingredient_clears_its_answer(site):
+    root = site
+    an_sa_answer(root)
+    # About the ingredient, never naming a cleanser, and with no mentions kept (so rule 3 can't see it).
+    skincare_thread(root, "2sa0002", "Is salicylic acid worth it?", "Salicylic acid every night cleared my pores.", [])
+    the_site_hears_of_a_change(root)
+    assert SA not in remembered(root)
+    shown = json.loads(web.answer_response(SA, root)[2])
+    web.clear_answer_cache()
+    fresh = json.loads(web.answer_response(SA, root)[2])
+    assert shown["threads_used"] == fresh["threads_used"] == ["2sa0001", "2sa0002"]
+    assert shown["reading"] == fresh["reading"]
+
+
+def test_an_answer_naming_an_ingredient_is_kept_through_a_change_in_another_category(site):
+    root = site
+    an_sa_answer(root)
+    ask(root, KETTLE)
+    write_thread(root, "9wall01", "wallet", "Secrid wallet", category="general", title="Which leather wallet lasts?")
+    age(root, "9wall01.json")
+    the_site_hears_of_a_change(root)
+    assert remembered(root) == {SA, KETTLE}
