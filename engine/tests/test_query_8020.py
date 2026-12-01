@@ -1921,6 +1921,18 @@ def test_a_garment_or_a_rug_for_an_animal_is_asked_about(text):
 def test_a_pets_garment_or_a_persons_for_walks_or_riding_is_as_before(text, product_type):
     assert routed(text)[:3:2] == ("ok", product_type)
 
+# Common antifungal brands and drugs are medicines (the third re-review of 1 Dec 2026, item 15, D8): a moisturiser on
+# every version; emollients stay moisturisers
+@pytest.mark.parametrize("text", ["canesten cream", "clotrimazole cream", "daktarin cream", "lamisil cream",
+                                  "miconazole cream", "terbinafine cream", "canesten"])
+def test_an_antifungal_brand_or_drug_gets_the_polite_no(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
+@pytest.mark.parametrize("text", ["e45 cream", "cetraben cream", "diprobase cream"])
+def test_an_emollient_is_still_a_moisturiser(text):
+    assert routed(text)[:3:2] == ("ok", "moisturiser")
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [

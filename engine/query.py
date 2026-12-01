@@ -603,6 +603,8 @@ HEALTH = (
     # and a medicine or a condition only a treatment answers, named alone (the second re-review of 1 Dec 2026, item 10:
     # "hydrocortisone for my eczema")
     "hydrocortisone", "scabies", "impetigo", "ringworm",
+    # and common antifungal brands and drugs (the third re-review of 1 Dec 2026, item 15: "canesten cream")
+    "canesten", "clotrimazole", "daktarin", "daktacort", "miconazole", "lamisil", "terbinafine",
 )
 # A supplement or a medicine in a dose's form (30 Nov 2026, the 80/20 round): "vitamin d tablets", "zinc capsules",
 # "magnesium gummies". The dose's word names no product of module 1's ("tablets" isn't a tablet computer): it is set
@@ -780,6 +782,8 @@ _TREATMENT = re.compile(
     r"|cold (?:and|&) flu|flu|cough|sore throat|antifungal|anti[- ]fungal|thrush|steroids?|hydrocortisone|cortisone"
     r"|minoxidil|finasteride|antibiotics?|antiseptic|pain relief|warts?|verrucas?|haemorrhoids?|hemorrhoids?"
     r"|athlete(?:'|’)?s foot|cold sores?|fungal nails?|nail fungus"
+    # common antifungal brands and drugs (the third re-review of 1 Dec 2026, item 15: "canesten cream")
+    r"|canesten|clotrimazole|daktarin|daktacort|miconazole|lamisil|terbinafine"
     rf"|tranexamic(?: acid)?|head lice|lice|nits?|{_SKIN_CONDITIONS}){_DOSE_BETWEEN}\s+"
     rf"(?:{_TREATMENT_FORMS}|combs?|removers?)"
     rf"(?:\s+{_TREATMENT_FORMS})?\b"
