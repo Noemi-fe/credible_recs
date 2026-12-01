@@ -3005,3 +3005,64 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   6,792) with 5 and 38 Gemini calls (24 and 192). A run that finds nothing waiting still counts nothing, as
   test_a_run_with_nothing_waiting_writes_nothing pins. As before, the coordinator checks the guard projection in
   `status` and the reading job's Linux memory in Cloud Monitoring after the deploy.
+- 1 Dec 2026, thin answers keep being read (Noemi: "yes on the 8 plus threads (even more if possible)"; branch
+  ondemand-8020 from bba678f; Claude, the WS-3 builder, from the coordinator's brief; not pushed, not merged, not
+  deployed: it ships with WS-3). Tests first, each watched failing; one commit per mechanism; new values marked
+  PROPOSED; no bucket write, deploy or paid call.
+  (1) Her 8 (5f6846c). Until now a kind with ON_DEMAND_MIN_THREADS (6) own threads or more was never queued, however
+  thin its answer (after WS-4's reading: tablet, gaming headset, fan, gym bags, weight bench). An answer that shows
+  fewer than 3 picks (Answer.needs_more_threads) is now queued while its kind holds fewer than
+  ON_DEMAND_THIN_MIN_THREADS, her 8, threads (the library's and those read on demand), whatever ON_DEMAND_MIN_THREADS
+  says, and the job reads it until the kind holds 8 (Entry.thin; an ordinary request still until 6). An answer with 3
+  picks costs nothing new.
+  (2) "Even more if possible" (23a24c7). Still under 3 picks at 8 threads or more, a kind is read again, up to 8 more
+  threads a read, while it holds fewer than ON_DEMAND_THIN_MOST_THREADS (24, PROPOSED: her D5's "at least 25 or so"; a
+  read that starts at 23 can end at 31): a re-read (Entry.more). A thin answer's kind may be read again
+  ON_DEMAND_THIN_AGAIN_DAYS (7, PROPOSED) after a reading that added threads (Entry.added, Entry.thin_due), so a visitor
+  isn't held 30 days; after one that added nothing it still waits 30, and after a failed one a day, as before. A
+  re-read is never queued while another request of its kind waits or is inside those days (kind_read_lately), and it
+  stands behind every visitor's request that isn't one: in the job's order, in Gemini's, in a full queue (it takes one
+  of the 20 places only while one is free, and a kind not read yet is still queued when re-reads fill them) and in the
+  told waits (an unread kind's wait never counts a re-read waiting; one under way counts one place, as a backfill read
+  under way does). It starts only while the day's Gemini calls leave room for ON_DEMAND_BACKFILL_VISITOR_REQUESTS (10)
+  visitors' reads, as a backfill read does (keeps_visitors_reads); the site starts no run for it otherwise, and its own
+  told wait keeps that room. Found on the way and fixed in the same commit, pinned by a test: a visitor's request queued
+  again counted its earlier readings' threads still in the bundle as this reading's, so a kind with 3 there read 5 and
+  one with 8 read none; a reading now takes only the threads read since it was queued (_since_queued), as backfill's
+  already did (the second fix round's (4)).
+  (3) Backfill's first source follows the same rule (f760273). The kinds visitors asked about are counted by the most
+  of their records and the daily pre-check's count; after those under 8 threads (fewest first, as before), those the
+  pre-check still finds thin are read again while under 24, fewest first, before the everyday 300's priority list and
+  the plan's list, and a kind it finds thin may be read again 7 days after a reading that added threads. A kind it
+  doesn't list thin, and the priority and plan lists, keep their 30 days.
+  (4) The simulated month (2beaeea, its test's words 2a1c50d): with thin kinds visitors asked about, still thin whatever
+  they read (the most reads the rule can ask for), backfill picks each read by its own order (backfill_due). The brief's
+  five, at 6 or 7 threads, are read 3 times each (5 first reads, 10 re-reads), 7.2 to 7.3 days apart, to 30 or 31
+  threads; all 22 of the everyday 300's kinds with fewer than 3 picks at 6 to 23 threads (WS-4's last run) are read to
+  24 to 31, 13 first reads and 41 re-reads, at least 8.6 days apart. Both months read 66 kinds, at the same hours as the
+  plain month: the month's time, the day's calls and the projection don't change (at most 76.8% of the CPU part and
+  68.1% of memory, 71.9% and 64.5% at the month's end), and visitors' 6 reads are the same. Re-reads take places
+  backfill had.
+  (5) DEPLOY.md (46a0b24): "Thin answers keep being read", and the 30-day line and backfill's order say where the
+  7 days apply.
+  What visitors see: no sentence is new and no sentence's words change. An answer with fewer than 3 picks at 6 to 23
+  threads now gets "We've read only a little on Reddit about tablets so far, so we've started reading more" (or its
+  in-line and on-our-list forms) where it had no line: on the frozen library 14 of the everyday 300's answers, 4 at 7
+  threads and 10 at 8 to 21. A thin answer's kind is read again after 7 days, not 30. CP/ws3/visible-changes.md, case
+  7, gives every case old and new, and two points for her: "only a little" at 8 to 23 threads (a sentence of its own
+  would need her yes; one is offered there, not built), and a re-read's told day, counted at 5 places a day where its
+  sentence says the allowance "covers about 15 a day".
+  Measured. eval/everyday.py on the frozen library, rules alone: all 300 answers identical, every field but the
+  seconds, to main's run at the first deploy's gates (0837f29); its rule for "not read yet" is its own (Left, below).
+  The whole suite under the heavy lock: 7,758 passed, 3 skipped and 1 failed (5 minutes 54 seconds), the failure
+  E0's worktree-only test_the_default_results_path_is_ignored_by_git as before; 50 more than the second fix round's
+  run, the new tests.
+  Tests changed on purpose: test_on_demand_backfill.py's 30-day test for a visitor's kind the plan's list finds thin
+  now pins the 7 days (read 6 days ago: not yet; 8: due), renamed. In test_on_demand_8020.py simulate_month takes the
+  thin kinds and a counts dict, its return and its two tests unchanged. Every other test is new (test_on_demand_thin.py:
+  48; the month: 2).
+  Left: eval/everyday.py (not WS-3's) still counts by the old rule, so its 7 answers with no picks at 7 to 18 threads on
+  the frozen library show as "no_picks" where the site now tells them "We've read only a little"; its output is
+  unchanged, as the brief asks. The pre-check lists at most ON_DEMAND_BACKFILL_CANDIDATES (200) thin kinds, so a
+  visitors' kind past them isn't re-read by backfill (a visitor asking still queues it). The two wording points above
+  wait for Noemi.
