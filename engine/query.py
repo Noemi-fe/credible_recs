@@ -951,7 +951,8 @@ _HEALTH_CONDITIONS = frozenset({
     "head lice", "dry eye", "blepharitis", "stye", "sleep apnoea", "sleep apnea", "apnoea", "apnea", "scabies",
     "impetigo", "ringworm"})
 _HOLDERS = (r"(?:cases?|covers?|stands?|holders?|bags?|sleeves?|box(?:es)?|organi[sz]ers?|pouch(?:es)?|trays?"
-            r"|containers?|cabinets?|docks?|protectors?|batter(?:y|ies)|chargers?)")
+            r"|containers?|cabinets?|docks?|protectors?|batter(?:y|ies)|chargers?"
+            r"|dryers?|driers?|dehumidifiers?)")  # "a hearing aid dryer" (the third re-review of 1 Dec 2026, item 15)
 _HOLDS_ONE = re.compile(rf"\b{_HOLDERS}\s+(?:for|to (?:fit|hold|keep|carry|store)|that (?:fits|holds))\s+"
                         r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?$")
 _HOLDER_AFTER = re.compile(rf"\s+{_HOLDERS}\b")
@@ -2737,7 +2738,11 @@ _SET_ASIDE_BY_ITS_WORDS = re.compile(
     rf"(?:\s+(?!for\b|in\b)[\w'’-]+){{0,3}}?\s+(?:for|in)\s+(?:(?:my|our|the|a|an)\s+)?{_WATER}\b"
     r"|\bvent\s+clips?\s+for\s+(?:(?:my|our|a|an|the|some)\s+)?(?:car\s+)?(?:air\s+fresheners?|fresheners?"
     r"|essential\s+oils?|diffusers?|scents?|fragrances?)\b"
-    r"|(?<=diffuser\s)vent\s+clips?\b|(?<=diffusers\s)vent\s+clips?\b")
+    r"|(?<=diffuser\s)vent\s+clips?\b|(?<=diffusers\s)vent\s+clips?\b"
+    # since the third re-review of 1 Dec 2026 (item 15) a dryer or a dehumidifier for hearing aids, a medical device's
+    # (asked about: "hearing aid dryer" had been a tumble dryer)
+    r"|\bhearing\s+aids?\s+(?:dryers?|driers?|dehumidifiers?)\b"
+    r"|\b(?:dryers?|driers?|dehumidifiers?)\s+for\s+(?:(?:my|our|his|her|their|a|an|the)\s+)?hearing\s+aids?\b")
 
 
 def _set_aside_by_its_words(lowered: str) -> list[tuple[int, int]]:

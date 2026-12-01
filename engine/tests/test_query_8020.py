@@ -1933,6 +1933,19 @@ def test_an_antifungal_brand_or_drug_gets_the_polite_no(text):
 def test_an_emollient_is_still_a_moisturiser(text):
     assert routed(text)[:3:2] == ("ok", "moisturiser")
 
+# A dryer or a dehumidifier for hearing aids is no home appliance: it is asked about, as a case for them is (the third
+# re-review of 1 Dec 2026, item 15)
+@pytest.mark.parametrize("text", ["hearing aid dryer", "hearing aid dehumidifier", "a dehumidifier for my hearing aids",
+                                  "a dryer for hearing aids", "hearing aid dehumidifier box"])
+def test_a_hearing_aids_dryer_is_no_appliance(text):
+    assert routed(text)[:3:2] == ("clarify", None)
+
+
+@pytest.mark.parametrize("text, product_type", [("tumble dryer", "tumble dryer"),
+                                                ("dehumidifier for my bedroom", "dehumidifier")])
+def test_a_home_dryer_or_dehumidifier_is_as_before(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [
