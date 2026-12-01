@@ -3185,3 +3185,6 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
     wait before.
   Tests changed: test_on_demand_fix3.py's finding-27 test expects Outcome(remember=False), the decided value (it pinned
   Outcome(), remembered), and its one rereads_not_begun() call passes the clock.
+  - 1 Dec 2026, FX2b (review 1202, F-5): a re-read that made way (marked read, MADE_WAY_NOTE) is told no wait when asked
+    again before the run closes it: _state returns no state and the visitor gets the library's answer, not remembered. It
+    was told "we've started reading more, 25 minutes" with nothing read for it. One new test (test_on_demand_fx2.py).

@@ -223,3 +223,21 @@ def test_a_backfill_a_visitor_asks_for_with_a_place_free_is_the_visitors_as_befo
     assert site(tmp_path, google).after_answer(answered(TEAPOT, own=0, picks=0)).state is not None
     queue = the_queue(google)
     assert len(queue.visitors_waiting()) == MOST and not queue.find(backfill.key).backfill
+
+
+# --- 2b. A re-read that made way isn't told a wait on the next ask (review 1202, F-5) ---
+
+def test_a_re_read_that_made_way_is_told_no_wait_when_asked_again_before_the_run_closes_it(tmp_path):
+    # The finding's probe: the first ask made it way at the bundle line (marked read, MADE_WAY_NOTE), and the second ask
+    # two minutes later was told "we've started reading more: check back in about 25 minutes", though nothing is read
+    # for it: the run only extracts its earlier try's threads and closes it.
+    google = FakeGoogle()
+    a_queue_with(google, tried_once())
+    at_the_line(google)
+    at, ticks = [NOW], Ticks()
+    reader = site(tmp_path, google, now=lambda: at[0], clock=ticks)
+    assert reader.after_answer(answered(TEAPOT, own=10, picks=1)) == Outcome(remember=False)
+    later(at, ticks, NOW + timedelta(minutes=2))
+    assert reader.after_answer(answered(TEAPOT, own=10, picks=1)) == Outcome(remember=False)
+    [entry] = the_queue(google).entries
+    assert entry.read_at is not None and entry.note == on_demand.MADE_WAY_NOTE  # still the run's to close

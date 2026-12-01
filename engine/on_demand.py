@@ -1601,14 +1601,20 @@ class SiteReader:
                 self._resumed.pop(entry.key, None)
             self._first_seen.setdefault(entry.key, self._clock())
             self._start_if_due(queue, now)
-            return Outcome(self._state(queue, entry.key, now, own), remember=False)
+            state = self._state(queue, entry.key, now, own)
+            return Outcome(state, remember=False)  # no state: what the library has, asked about again later
 
-    def _state(self, queue: Queue, key: str, now: datetime, own: int = 0) -> dict:
+    def _state(self, queue: Queue, key: str, now: datetime, own: int = 0) -> dict | None:
         """The API's "on_demand" for a waiting entry: where it stands, and the sentence the page shows. The wait comes
         from the queue's length and what the day can read (wait_for), so the tenth in line isn't promised the first's
         20 minutes (25 Oct 2026). `own`: the threads about it the answer had, read on demand ones included (4 Nov 2026:
         "we've read only a little" stays true when they were all read on demand)."""
         entry = queue.find(key)
+        if entry.more and entry.read_at is not None and entry.note == MADE_WAY_NOTE:
+            # A re-read that made way (Queue.make_way; FX2, 1 Dec 2026, review 1202 F-5): marked read, but nothing
+            # more is read for it, the run only extracts its earlier try's threads and closes it. No wait is told:
+            # the visitor gets the library's answer as it stands, as on the ask that made it way.
+            return None
         from engine.group_products import plural  # here: grouping is a module answers load anyway
 
         about = plural(entry.product_type)
