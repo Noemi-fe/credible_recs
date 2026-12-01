@@ -890,17 +890,35 @@ _A_BODYS_NEED = re.compile(r"\b(?:joints?|immune|immunity|energy|hair growth|nai
                            r"|\bfor\s+(?:(?:better|deep|good|more)\s+)?sleep(?:ing)?\b"
                            r"|\bhelp\w*\s+(?:(?:me|you|him|her|them|us)\s+)?(?:to\s+)?sleep\b")
 _A_VITAMIN = re.compile(r"(?:vitamins?|vit|ascorbic)\b")
+# Since the round 3 re-review of 1 Dec 2026 (harm-health-r4, CL07 to CL09) a swallowing word in a clause after the
+# capsules' own phrase counts too, unless that clause puts them on the skin (_APPLIED): "hyaluronic acid capsules i take
+# for my joints", "retinol capsules you swallow", "niacinamide capsules, i take them for my skin" (Noemi's decision, 1
+# Dec 2026: swallowed capsules are a supplement). "Take" counts only as a dose is taken ("take them daily", "take them
+# for", "take two a day"), never "take them on holiday" or "take them out of the fridge".
+_SWALLOWED_LATER = re.compile(
+    r"\b(?:swallow\w*|ingest\w*|orally|by mouth|on an empty stomach)\b"
+    r"|\b(?:take|takes|taking|took)\s+(?:(?:them|it|these|those|one|two|three|\d+|a couple|some|each)\s+)?"
+    r"(?:for|daily|every|each|twice|once|a day|per day|in the morning|at night|at bedtime|before|after"
+    r"|with(?!\s+(?:me|us|you|him|her|them)\b)|as (?:a )?supplements?)\b"
+    r"|\b(?:take|takes|taking|took)\s*(?:[,.;!?]|$)")
+_APPLIED = re.compile(r"\b(?:put(?:s|ting)?\s+(?:(?:it|them|one)\s+)?on|apply|applies|applied|applying"
+                      r"|rub(?:s|bed|bing)?|massag(?:e|es|ed|ing)|pat(?:s|ted|ting)?|smooth(?:s|ed|ing)?"
+                      r"|twist(?:s|ed|ing)?|squeez(?:e|es|ed|ing)|pierc(?:e|es|ed|ing)|dab(?:s|bed|bing)?"
+                      r"|spread(?:s|ing)?|open(?:s|ed|ing)?)\b")
 
 
 def _swallowed(lowered: str, capsules: re.Match, dose: re.Match) -> bool:
-    """Whether a skincare ingredient's capsules (a match of _SKIN_CAPSULES) are swallowed, by their own phrase; read
-    by another dose's pattern ("capsules for menopause"), unless a skin word says otherwise."""
+    """Whether a skincare ingredient's capsules (a match of _SKIN_CAPSULES) are swallowed, by their own phrase, then
+    by a later clause (_SWALLOWED_LATER, unless it puts them on the skin: _APPLIED); read by another dose's pattern
+    ("capsules for menopause"), unless a skin word says otherwise."""
     start, end = _own_phrase(lowered, capsules.start(), capsules.end())
     phrase = lowered[start:end]
     if _SWALLOWED.search(phrase):
         return True
     if _ON_THE_SKIN.search(phrase):
         return False
+    if _SWALLOWED_LATER.search(lowered, end) and not _APPLIED.search(lowered, end):
+        return True
     return (dose.span() != capsules.span() or _A_BODYS_NEED.search(phrase) is not None
             or _A_VITAMIN.match(capsules.group(0)) is not None)
 

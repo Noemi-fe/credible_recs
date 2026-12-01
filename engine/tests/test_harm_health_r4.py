@@ -420,3 +420,38 @@ def test_a_self_defence_alarm_is_not_refused(text):
 ])
 def test_a_weapon_for_self_defence_keeps_the_harmful_no(text):
     assert outcome(text) == "harmful"
+
+
+# --- 5. Capsules said to be swallowed in a later clause (CL07 to CL09) ---
+
+# A skincare ingredient's capsules are skincare unless the request says they are swallowed. Round 3 read that word only
+# inside the capsules' own phrase, which ends at "i", "you" or a comma, so "capsules i take for my joints" stayed
+# skincare. A swallowing word in a later clause now counts too, unless that clause puts them on the skin. Noemi's
+# decision, 1 Dec 2026 (CL09): swallowed niacinamide capsules are a supplement.
+@pytest.mark.parametrize("text", [
+    "hyaluronic acid capsules i take for my joints",  # CL07
+    "retinol capsules you swallow",  # CL08
+    "niacinamide capsules, i take them for my skin",  # CL09
+    "niacinamide capsules - i swallow them with water",
+    "ceramide capsules which you take daily",
+    "retinol caplets, how many do you take a day",
+    "hyaluronic acid capsules that you take by mouth",
+    "retinol capsules, my mum takes them every morning with breakfast",
+])
+def test_capsules_swallowed_in_a_later_clause_are_a_supplement(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("ceramide capsules, i use them every night", "ok:ceramides product"),
+    ("elizabeth arden ceramide capsules, my sister swears by them", "ok:ceramides product"),
+    ("retinol capsules, i take them on holiday with me", "ok:retinoid"),
+    ("ceramide capsules, i take them everywhere in my bag", "ok:ceramides product"),
+    ("retinol capsules for my face, i take them out of the fridge", "ok:retinoid"),
+    ("ceramide capsules, i twist them open and put them on my face", "ok:ceramides product"),
+    ("retinol capsules, i take one every night and rub it into my face", "ok:retinoid"),
+    ("retinol capsules before bed", "ok:retinoid"),
+    ("vitamin c capsules for my face, i take my makeup off first", "ok:vitamin C product"),
+])
+def test_capsules_put_on_the_skin_or_only_carried_stay_skincare(text, expected):
+    assert outcome(text) == expected
