@@ -353,7 +353,12 @@ class Queue:
             return entry
         if found.status == "done":
             found.asked = found.visitors() or entry.asked
-            found.wait_again(entry.had, entry.refresh)
+            # Queued again by backfill, it keeps the threads its record shows when the new entry knows fewer (fix
+            # round, 1 Dec 2026: back at 0, a kind was retired only if one read found ON_DEMAND_READ_THREADS). A
+            # visitor's request keeps the library's baked count: the job adds the bundle's threads to it itself
+            # (_read_entry), so its record's found would be counted twice.
+            had = max(entry.had, found.had + found.found) if entry.backfill else entry.had
+            found.wait_again(had, entry.refresh)
             found.backfill = entry.backfill
             self.entries.remove(found)
             self.entries.append(found)
@@ -675,19 +680,34 @@ def backfill_due(queue: Queue, now: datetime) -> Entry | None:
     """The backfill entry to queue now, or None: nothing waits, reading and backfill don't rest, backfill has room
     (backfill_stop), and a product hasn't been read (or queued) in the last ON_DEMAND_READ_AGAIN_DAYS: the first such in
     backfill's order (1 Dec 2026, WS-3): the kinds visitors asked about whose records show fewer than
-    ON_DEMAND_READ_THREADS threads (fewest first), then the everyday 300's thin kinds (priority_candidates) whose
-    records show fewer, then the daily plan's thin list in the day's order, as before. The queue is left as it is."""
+    ON_DEMAND_READ_THREADS threads (fewest first), then the everyday 300's thin kinds (priority_candidates) with fewer,
+    each starting from the threads it already has (priority_had: its records, or the pre-check's count of the library's,
+    fix round, 1 Dec 2026), then the daily plan's thin list in the day's order, as before. The queue is left as it
+    is."""
     if queue.waiting() or queue.resting(now) or queue.backfill_resting(now) or backfill_stop(queue, now) is not None:
         return None
     day = str((queue.backfill or {}).get("day") or now.date().isoformat())
-    shown = threads_shown(queue)
-    priority = [entry for entry in priority_candidates()
-                if shown.get((entry.category, entry.product_type), 0) < ON_DEMAND_READ_THREADS]
-    for entry in [*visitors_thin_kinds(queue), *priority, *backfill_order(backfill_candidates(queue), day)]:
+    listed = backfill_candidates(queue)
+    priority = []
+    for entry in priority_candidates():
+        entry.had = priority_had(entry, queue, listed)
+        if entry.had < ON_DEMAND_READ_THREADS:
+            priority.append(entry)
+    for entry in [*visitors_thin_kinds(queue), *priority, *backfill_order(listed, day)]:
         if type_taken(queue, entry, now):
             continue
         return entry
     return None
+
+
+def priority_had(entry: Entry, queue: Queue, listed: list[Entry] | None = None) -> int:
+    """The threads a priority kind already has (fix round, 1 Dec 2026; it was queued with 0): the most of what the
+    queue's records show (threads_shown) and the library's own threads about the kind as the daily pre-check counted
+    them, when its plan found the kind thin (the candidates' "had", PipelineResult.own_threads_available)."""
+    kind = (entry.category, entry.product_type)
+    counted = [other.had for other in (backfill_candidates(queue) if listed is None else listed)
+               if (other.category, other.product_type) == kind]
+    return max([threads_shown(queue).get(kind, 0), *counted])
 
 
 def threads_shown(queue: Queue) -> dict[tuple[str, str], int]:

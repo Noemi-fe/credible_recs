@@ -2753,25 +2753,26 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   day's 450 calls over a request's 30, worked out by the code (products_a_day).
   Claude's calls, PLAN 2.2. (1) Visitors' reservation, the seconds a month backfill keeps for them, is twice what
   visitors read the month before, never less than 15,000 (ON_DEMAND_RESERVATION_TIMES, visitors_reservation). Their own
-  reads still ask the guard past the month's first 15,000 seconds (corrected in the fix round below: as first built,
-  the reservation also spared their reads the guard, all month after a 46,000-second month). Read as the billing month
+  reads still ask the guard past the month's first 15,000 seconds (corrected in the fix round below: as first built, the
+  reservation also spared their reads the guard, all month after a 46,000-second month). Read as the billing month
   before, fixed for the month: the queue keeps that count when its month turns (usage's visitors_before). Counted over
   the last 30 days instead, visitors' own reading would raise it as fast as they read. November's 5,852 seconds keep
-  December at 15,000, and the live queue's month turns before this deploy under the old code, which keeps no such
-  count, so the first month it can move is January. (2)
-  Backfill's share is the month less visitors' reservation, 77,000 of the 92,000 seconds at the least reservation (half
-  the month, 46,000, until now). The month's cap stays 92,000, so "up to 73 a month" stays true, and backfill still
-  never takes a visitor's place in line. It keeps the day's calls for 10 visitors' reads of up to 30 calls (20 of 15
-  until now). (3) A backfill read takes up to 8 threads within 30 calls, as a visitor's does. (5) Backfill's order: the
-  kinds visitors asked about whose records show fewer than 8 threads (fewest first; Entry.asked keeps that a visitor
-  asked once backfill reads the kind again), then engine/data/backfill_priority.json (the everyday 300's 58 thin kinds
-  that exist on main, kind names and need words only, each routing to itself by the rules alone), then the daily plan's
-  thin list as before; never a kind read or waiting in the last 30 days. The 56 kinds that exist only on WS-1's branch
-  are listed in the report, not in the file. (6) The bundle's limit, ON_DEMAND_BUNDLE_MAX_THREADS, is 500 (300 until
-  now), and backfill's share of it the rest after every waiting visitor's read (340, was 150): see the memory below. (7)
-  D2, still open: ON_DEMAND_KEEP_UNTIL_BAKED, off (today's behaviour), keeps threads read on demand past 37 days until a
-  deploy bakes them in when on (the job, the site, and on_demand.sh's bucket age rule), with tests for both settings.
-  (8) The two clock tests pass again: precheck_types takes a clock, by default the pre-check's own day (_precheck_now:
+  December at 15,000, and the live queue's month turns before this deploy under the old code, which keeps no such count,
+  so the first month it can move is January. (2) Backfill's share is the month less visitors' reservation, 77,000 of the
+  92,000 seconds at the least reservation (half the month, 46,000, until now). The month's cap stays 92,000, so "up to
+  73 a month" stays true, and backfill still never takes a visitor's place in line. It keeps the day's calls for 10
+  visitors' reads of up to 30 calls (20 of 15 until now). (3) A backfill read takes up to 8 threads within 30 calls, as
+  a visitor's does. (5) Backfill's order: the kinds visitors asked about whose records show fewer than 8 threads (fewest
+  first; Entry.asked keeps that a visitor asked once backfill reads the kind again), then
+  engine/data/backfill_priority.json (the everyday 300's 58 thin kinds that exist on main, kind names and need words
+  only, each routing to itself by the rules alone, under 8 threads by what its reads found or the pre-check's count of
+  the library's: corrected in the fix round below, where each was counted from 0), then the daily plan's thin list as
+  before; never a kind read or waiting in the last 30 days. The 56 kinds that exist only on WS-1's branch are listed in
+  the report, not in the file. (6) The bundle's limit, ON_DEMAND_BUNDLE_MAX_THREADS, is 500 (300 until now), and
+  backfill's share of it the rest after every waiting visitor's read (340, was 150): see the memory below. (7) D2, still
+  open: ON_DEMAND_KEEP_UNTIL_BAKED, off (today's behaviour), keeps threads read on demand past 37 days until a deploy
+  bakes them in when on (the job, the site, and on_demand.sh's bucket age rule), with tests for both settings. (8) The
+  two clock tests pass again: precheck_types takes a clock, by default the pre-check's own day (_precheck_now:
   engine.pipeline._today when a test fixes it, the real now otherwise).
   The coordinator's two jobs. A backfill read cut short by a busy archive (or an archive that couldn't be searched) gets
   one more try an hour later, asking backfill's limits and the guard again (ON_DEMAND_BACKFILL_TRIES, 2), and the site

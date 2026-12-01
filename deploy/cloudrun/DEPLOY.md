@@ -473,8 +473,10 @@ below), so the month's 92,000 seconds were chosen to keep 10% of each part in ha
 - Backfill: when no visitor's request waits, the job reads a product nobody asked for. Since 1 Dec 2026 (WS-3 of the
   80/20 round) it picks, in this order: the kinds visitors asked about whose records show fewer than 8 threads (fewest
   first), then the everyday 300's thin kinds (engine/data/backfill_priority.json: 58 kind names with their need words,
-  nothing else), then, as before, the products whose answer the daily pre-check found thin (fewer than 3 picks; it lists
-  them in the queue) in an order seeded by the day; never one read in the last 30 days.
+  nothing else) with fewer than 8, each counted with the threads it already has (what its reads found, or the
+  library's own as the daily pre-check counts them; the fix round of 1 Dec 2026: counted from 0 each time, a kind came
+  back every month unless one read found 8), then, as before, the products whose answer the daily pre-check found thin
+  (fewer than 3 picks; it lists them in the queue) in an order seeded by the day; never one read in the last 30 days.
   The keep-warm ping looks at most hourly whether one is due and queues it (the pre-check may queue one
   too): no new Cloud Scheduler job. Visitors always come first: a visitor's request is read before any backfill, a
   visitor asking for the product a backfill waits on makes it theirs, a full queue counts visitors only, and a backfill

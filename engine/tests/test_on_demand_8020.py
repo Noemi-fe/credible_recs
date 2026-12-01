@@ -436,6 +436,80 @@ def test_a_visitors_kind_stays_one_after_backfill_reads_it():
     assert backfill_due(queue, NOW).key == teapot.key
 
 
+def many_teapots(monkeypatch, more: int) -> tuple[str, ...]:
+    """`more` made-up teapot threads besides the three, in the kind's two communities."""
+    from engine.tests import on_demand_fakes
+
+    for n in range(4, 4 + more):
+        monkeypatch.setitem(on_demand_fakes.TEAPOT_THREADS, f"1tea{n:03d}", (
+            "tea" if n % 2 else "BuyItForLife", f"Teapot number {n} worth it?",
+            [(f"t{n}a", f"My Brown Betty teapot has lasted {n} years.", "Brown Betty teapot")]))
+    return tuple(on_demand_fakes.TEAPOT_THREADS)
+
+
+def test_a_priority_kind_read_baked_and_read_again_retires_once_its_reads_and_the_librarys_threads_reach_8(
+        tmp_path, monkeypatch):
+    # Fix round (1 Dec 2026, the review's visitors-d5 finding 2): a priority kind was queued with had=0, and queued
+    # again its count went back to 0, so it was retired only if one read found 8: the 58 kinds came back every month,
+    # ahead of the plan's list. Now it is queued again with what its record shows: read (6 threads), baked into the
+    # library by a deploy, read again (the 7 the library hasn't got): 13, and it is left alone.
+    from engine.on_demand import forget_baked, write_threads
+
+    every = many_teapots(monkeypatch, 10)
+    path = tmp_path / "priority.json"
+    path.write_text(json.dumps({"about": "made up", "kinds": [{"kind": "teapot", "needs": []}]}), encoding="utf-8")
+    monkeypatch.setattr(on_demand, "PRIORITY_PATH", path)
+    on_demand._priority_entries.cache_clear()
+    google, library = FakeGoogle(), the_library(tmp_path)
+    QueueStore(bucket(google)).change(lambda queue: with_candidates(queue, [], NOW.date().isoformat()) and None)
+    queued_with = []
+    for n, (days, available) in enumerate([(0, every[:6]), (31, every)]):
+        at = NOW + timedelta(days=days)
+        due = backfill_due(the_queue(google), at)
+        assert due is not None and due.product_type == "teapot"
+        queued_with.append(due.had)
+        QueueStore(bucket(google)).change(lambda queue, due=due: queue.add(due) and None)
+        run_job(bucket(google), library, archive(tmp_path / f"archive{n}", FakeArchive(threads=available)),
+                gemini(FakeGemini()), now=lambda at=at: at, clock=Ticks(), work_dir=tmp_path / f"work{n}",
+                guard=FakeGuard(yes=True))
+        write_threads(the_bundle(google), library, {})  # the deploy: pull-bucket, then the bundle lets go of them
+        forget_baked(bucket(google), library)
+    [teapot] = the_queue(google).entries
+    assert queued_with == [0, 6] and (teapot.had, teapot.found) == (6, 7)
+    assert len(list((library / "threads").glob("1tea*.json"))) == 13
+    assert backfill_due(the_queue(google), NOW + timedelta(days=62)) is None
+    on_demand._priority_entries.cache_clear()
+
+
+def test_a_priority_kind_starts_from_the_threads_the_precheck_counted_and_is_left_alone_at_8(priority):
+    # The pre-check lists the kinds its daily plan finds thin with the library's own threads about each
+    # (own_threads_available): a priority kind starts from that count, and one with 8 or more is left alone.
+    listed = Entry.waiting_for(parse_query("electric kettle"), had=5, backfill=True)
+    due = backfill_due(with_candidates(Queue(), [listed]), NOW)
+    assert (due.product_type, due.needs, due.had) == ("electric kettle", ["quiet"], 5)  # the priority list's entry
+    listed.had = 8
+    due = backfill_due(with_candidates(Queue(), [listed]), NOW)
+    assert (due.product_type, due.had) == ("toaster", 0)
+
+
+def test_a_done_kind_queued_again_by_backfill_keeps_its_records_threads_and_a_visitors_request_the_baked_count():
+    # Fix round (1 Dec 2026): queued again by backfill, a done kind keeps the larger of the new entry's count and its
+    # record's own threads plus what its reading found. A visitor's request queued again keeps the library's baked
+    # count only: the job adds the bundle's threads to it itself, so its record's found would be counted twice.
+    queue = Queue()
+    record = Entry.waiting_for(parse_query(TEAPOT), had=2, backfill=True)
+    record.finish(NOW - timedelta(days=31), found=4)
+    queue.entries.append(record)
+    assert queue.add(Entry.waiting_for(parse_query(TEAPOT), had=0, backfill=True)) is record
+    assert (record.status, record.had) == ("waiting", 6)
+    record.finish(NOW - timedelta(days=31), found=1)
+    queue.add(Entry.waiting_for(parse_query(TEAPOT), had=9, backfill=True))
+    assert record.had == 9
+    record.finish(NOW - timedelta(days=31), found=3)
+    queue.add(entry_for(parse_query(TEAPOT), had=4))
+    assert (record.had, record.backfill, record.asked) == (4, False, True)
+
+
 def test_the_priority_list_holds_kind_names_and_need_words_only_and_each_is_read_as_its_own_kind():
     on_demand._priority_entries.cache_clear()
     data = json.loads((REPO / "engine" / "data" / "backfill_priority.json").read_text(encoding="utf-8"))
