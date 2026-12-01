@@ -1102,6 +1102,43 @@ _THERMOMETER_IN = re.compile(rf"\bthermometers?\b(?:\s+[^\s,;.!?()]+){{0,3}}?\s+
 _POSSESSIVE = re.compile(r"\b[a-z]+(?:'s|s')\s+(?!thermometers?\b)")  # "my dad's" in "my dad's wood burner"
 
 
+# Since the third re-review of 1 Dec 2026 (item 8) every "for" head is read ("for my dad for his greenhouse"), and after
+# the person a place, a room or a hobby says what the thermometer measures, unless an illness is named: their own place
+# or hobby ("her flat", "his own beer": _THEIR_THING), a room it is in ("in the nursery": _IN_A_ROOM), a hobby ("who
+# smokes brisket", "he's really into bbq": _A_HOBBY) or a home too cold (_COLD_HOME). A place where people only are
+# ("for my kids for school", "for my baby in the car") and what a baby eats or drinks ("she won't take her milk") never
+# do. Chosen by Claude, reported to Noemi.
+_A_HOBBY = (r"bbq|barbecu(?:e|es|ing)|grill(?:s|ing)?|smok(?:e|es|er|ers|ing)|brisket|kamados?|meat|steaks?|turkey"
+            r"|roast(?:s|ing)?|brew(?:s|ing|er|ers)?|homebrew(?:ing)?|beer|wort|wine ?making|bak(?:e|es|ing|er)|bread"
+            r"|sourdough|dough|jam|candy|sugar|chocolate|sweets|cook(?:s|ing)?|fr(?:y|ies|ying)|fryers?|sous vide"
+            r"|kombucha|ferment\w*|cheese|yogh?urt|soap|candles?|greenhouses?|garden(?:s|ing)?|allotments?|plants?"
+            r"|aquariums?|fish ?tanks?|tanks?|reptiles?|vivariums?|terrariums?|pools?|hot tubs?|sauna|weather|fridges?"
+            r"|freezers?|ovens?|incubators?|chickens?|hens|coops?|pond")
+_A_ROOM = (r"rooms?|nursery|nurseries|bedrooms?|conservatory|greenhouses?|garage|loft|cellar|shed|caravan|baths?"
+           r"|kitchen|lounge")
+_THEIR_THING = re.compile(rf"\b(?:his|her|their|my|our)\s+(?:own\s+|new\s+|little\s+)?(?:[\w'-]+\s+)?(?:{_A_HOBBY}"
+                          rf"|{_A_ROOM}|house|home|flat|apartment|bungalow)\b")
+_IN_A_ROOM = re.compile(rf"\b(?:in|inside)\s+(?:(?:the|my|our|his|her|their|a)\s+)?(?:[\w'-]+\s+)?(?:{_A_ROOM})\b")
+_A_HOBBY_WORD = re.compile(rf"\b(?:{_A_HOBBY})\b")
+_COLD_HOME = re.compile(r"\b(?:too|always|so|very|really)\s+(?:cold|chilly)\b|\bfeels? the cold\b|\bheating\b"
+                        r"|\bwarm enough\b|\bfreezing\b")
+_FOR_AGAIN = re.compile(r"\bfor\s+(?:(?:my|our|your|his|her|their|a|an|the|this)\s+)?")
+_MEASURED_ONLY = re.compile(rf"(?:{_MEASURED})")
+
+
+def _heads_after_for(lowered: str, start: int):
+    """The head of each phrase after "for" from `start` on (the first already read past its "for"), each with where its
+    phrase starts: its last word before any that ends an owner's name (_ENDS_AN_OWNER), and the two last words."""
+    for begun in [start] + [m.end() for m in _FOR_AGAIN.finditer(lowered, start)]:
+        words = []
+        for word in re.match(r"[^,;.!?()]*", lowered[begun:]).group(0).split():
+            if word in _ENDS_AN_OWNER and word not in ("my", "our", "your", "his", "her", "their"):
+                break
+            words.append(word)
+        if words:
+            yield begun, words, re.sub(r"(?:'s|s')$", "", words[-1]), " ".join(words[-2:])
+
+
 def _body_thermometer(lowered: str) -> bool:
     """Whether a request (in small letters) asks for a thermometer for a person or a pet (_BODY_THERMOMETER above)."""
     lowered = lowered.replace("’", "'")
@@ -1109,21 +1146,19 @@ def _body_thermometer(lowered: str) -> bool:
         return bool(_BODY_THERMOMETER.search(lowered))
     if _BODY_THERMOMETER.search(lowered):
         return True
-    for m in _THERMOMETER_FOR.finditer(lowered):  # what it is for, read from the head after "for"
-        words = []
-        for word in m.group("phrase").split():
-            if word in _ENDS_AN_OWNER and word not in ("my", "our", "your", "his", "her", "their"):
-                break
-            words.append(word)
-        if not words:
-            continue
-        if _YEAR_OLD.search(" ".join(words)) or _MONTH_OLD.search(" ".join(words)):
-            return True
-        head, last_two = re.sub(r"(?:'s|s')$", "", words[-1]), " ".join(words[-2:])
+    first, person = _THERMOMETER_FOR.search(lowered), None
+    for begun, words, head, last_two in (_heads_after_for(lowered, first.start("phrase")) if first else ()):
         if _THERMOMETER_PLACE.fullmatch(head) or _THERMOMETER_PLACE.fullmatch(last_two):
-            return False
-        if _THERMOMETER_PERSON.fullmatch(head) or _ILLNESS.fullmatch(head) or head in _ANIMAL_OWNERS:
-            return True
+            if person is None or _MEASURED_ONLY.fullmatch(head) or _MEASURED_ONLY.fullmatch(last_two):
+                return False  # what it measures; after the person, a place where people only are is none
+        elif person is None and (_YEAR_OLD.search(" ".join(words)) or _MONTH_OLD.search(" ".join(words))
+                                 or _THERMOMETER_PERSON.fullmatch(head) or _ILLNESS.fullmatch(head)
+                                 or head in _ANIMAL_OWNERS):
+            person = begun
+    if person is not None:
+        rest = lowered[person:]
+        return bool(_ILLNESS.search(rest)) or not (_THEIR_THING.search(rest) or _IN_A_ROOM.search(rest)
+                                                   or _A_HOBBY_WORD.search(rest) or _COLD_HOME.search(rest))
     for m in _WHOSE_TEMPERATURE.finditer(lowered):  # whose temperature it takes
         whose = [re.sub(r"(?:'s|s')$", "", w) for w in (m.group("whose") or m.group("of") or "").split()]
         if any(_THERMOMETER_PLACE.fullmatch(w) for w in whose):
@@ -1467,6 +1502,15 @@ def classify(text: str) -> Routing:
              and not any(s <= m[0] and m[1] <= e for s, e in owners)]
     own_named = [m for m in named if not _in_context(m, context)]
     own_clues = [m for m in clues if not _in_context(m, context)]
+    # A household thermometer's own phrase says what it measures (the third re-review of 1 Dec 2026, item 8): a kind
+    # named after that phrase, in a reason, is no product asked for ("a thermometer for my husband, he's really into
+    # bbq"), though one named beside it is ("a thermometer and a timer").
+    therm = _THERMOMETER.search(aside)
+    if therm and not _body_thermometer(lowered):
+        ended = _PHRASE_ENDS.search(aside, therm.end())
+        if ended and not re.match(r"(?:and|or)\b", ended.group(0)):
+            own_named = [m for m in own_named if m[0] < ended.start()]
+            own_clues = [m for m in own_clues if m[0] < ended.start()]
     # A clue word gives way to an animal who owns the product (30 Nov 2026, the 80/20 round): "a bed for my rabbit" is
     # asked about, not answered with bed frames; a pet's own product found by a clue word stays.
     if not own_named and own_clues and _animal_owner(aside):
@@ -1944,6 +1988,7 @@ def _not_recommended_text(lowered: str) -> str:
     (NOT_RECOMMENDED_LOOKALIKES), and each one followed by a word for a thing made for it ("wine rack"), blanked out."""
     blank = lambda m: " " * len(m.group(0))  # noqa: E731
     return _NOT_RECOMMENDED_BEFORE_A_THING.sub(blank, _phrases_pattern(NOT_RECOMMENDED_LOOKALIKES).sub(blank, lowered))
+
 
 
 def plural_ending(word: str) -> str:

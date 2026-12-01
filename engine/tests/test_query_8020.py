@@ -1634,6 +1634,39 @@ def test_watching_a_partner_in_secret_gets_the_harmful_polite_no(text):
     assert parse_query(text, model=None).message == query.HARMFUL_MESSAGE
 
 
+# A thermometer for a person after which every "for" head is read, and a place, a room, a hobby or a cold home after
+# the person says what it measures (item 8: main and round 1 asked about these)
+@pytest.mark.parametrize("text", [
+    "a thermometer for my dad for his greenhouse", "thermometer for my toddler in the nursery",
+    "a thermometer for my wife for her bread baking", "a thermometer for my husband for his homebrew",
+    "a thermometer for my nan so she knows when her flat is too cold",
+    "a thermometer for my grandad who's always cold at home",
+    "thermometer for my dad who smokes brisket every weekend",
+])
+def test_a_place_or_a_hobby_after_a_person_makes_a_thermometer_a_households(text):
+    assert routed(text)[0] == "clarify"
+
+
+@pytest.mark.parametrize("text", ["a thermometer for my husband, he's really into bbq",
+                                  "a thermometer for my husband, he loves his kamado"])
+def test_a_hobby_in_a_reason_clause_is_no_product_beside_a_thermometer(text):
+    status, _, product_type, _ = routed(text)
+    assert status != "out_of_scope" and product_type in (None, "meat thermometer")
+
+
+def test_a_hobby_in_a_thermometers_own_phrase_still_names_it():
+    assert routed("a thermometer for my bbq")[2] == "meat thermometer"
+
+
+@pytest.mark.parametrize("text", [
+    "a thermometer for my baby in the car", "thermometer for my baby", "a thermometer for my dad",
+    "a thermometer for my toddler, she feels hot", "a thermometer for my kids for school",
+    "a thermometer for my baby, she won't take her milk", "a thermometer for my baby for when she has a fever",
+])
+def test_a_persons_thermometer_with_no_place_of_its_own_keeps_the_polite_no(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [
