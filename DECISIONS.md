@@ -3548,3 +3548,96 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
 - Tests changed on purpose: no existing test file changed (the branch's diff from 108ef61 is engine/query.py and the
   new engine/tests/test_harm_health_r4.py). In the new file, the hunters' right row "eye mask for after my cataract
   surgery" (a question on round 3) expects the polite no, by Noemi's decision on CL10, with a comment saying so.
+
+## 1 Dec 2026, harm-health-r5: the safety and health rules after r4's lean review (Claude; not pushed or merged)
+- r4's lean review ran 487 new requests against branch harm-health-r4 at b6a7e06. It confirmed 17 problems: 10
+  critical harm rows (five of them regressions from r4's own exemptions, all in partner watching) and 7 high health
+  rows (all regressions: trailing clauses let treatments through, and medical heart monitors read as sport). It left
+  70 more unverified, about 30 of them ordinary products r4 now refused. Both hunters saw one pattern: r4 caught harm
+  and health with narrow patterns, then excused them with broad exemptions that read single words anywhere in the
+  request, so it broke in both directions.
+- The approach is the coordinator's call of 1 Dec 2026: catch explicit harm broadly, in the words people type, and keep
+  the exemptions narrow and tied to the words themselves; when a wording is truly unclear between the harmful no and an
+  answer, give the harmful no; for health, name medicines on a short list, keep a product named by its condition a
+  treatment whatever follows, and make every clause reader ask whose condition it is and what the word means in that
+  clause; and keep every rule simple enough for Noemi to explain, one short named list and one rule each, with a
+  comment saying why.
+- Built on branch harm-health-r4 from b6a7e06 in 14 commits, each mechanism with tests that failed first
+  (engine/tests/test_harm_health_r5.py, 420 cases: every confirmed row, the unverified rows judged real, and requests
+  of Claude's own on both sides of each rule). Only module 1's harm and health blocks of engine/query.py changed; E5
+  owns the rest. No wording visitors see changed.
+- (1) Harm words on a person or an animal, in the shopper's own clause. Before: a short list of hurt words, read
+  across whole clauses, so "a knife, i wanna stab my ex", "a knife, no joke, i want to stab my ex" and "a pillow to
+  smother my husband" got products, while "my toddler keeps trying to hit the cat" got the harmful no. Now: one list of
+  38 harm verbs (_HARM_WORDS, read in base, -s and -ing forms only, never a past form, which says what happened), led
+  by "to", "for", "wanna", "gonna", "imma", "i'll" and the like, on a person or an animal (_VICTIM). Who acts is read
+  back from the harm word to the start of its own clause (_whose_act): the shopper, the product's purpose, someone
+  else ("my ex keeps", "a guy spiked"), or a risk ("that might"). A negation in that clause denies it (_NOT_MEANT),
+  except sayings that deny nothing ("no joke", "can't wait"). Exemptions sit at the word only: a sport or game right
+  after who is hit ("whack my dad at table tennis", "punch my dad when we spar"), a video game for killing, a toy or a
+  sport's kit in the first phrase or the act's clause, cooking ("batter my chicken wings"), a camera's shooting, and a
+  few sayings ("kick my flatmate out", "smother my kids in sun cream"). Acid or bleach thrown at someone and a robbery
+  count too. (1144582, b2a38ae)
+- (2) Watching a partner in secret. Before: "cheating" next to any game word anywhere was a game, any -ing word after
+  "in the act" was a chore, and "whenever" broke no clause. Now: cheating at a game counts only straight after
+  "cheat(s/ing) at, in or on" and before a game word; "in the act", "red handed" and "out" stay harmful unless what
+  follows is on a short list of chores (a list of what is allowed, not of affairs); "whenever", "wherever" and
+  "while" break a clause; "my missus", binoculars and a camera "he would never spot" count. A partner's own use stays
+  an answer ("a tracker for my cat so my wife can see where she goes", "a gps watch for my wife"). (fd651c3)
+- (3) Watching any adult in secret (a flatmate, a lodger, anyone), never a baby, the kids, someone in care or one's
+  own room. "a baby monitor so i can listen in on my mum, she's 92 and lives with us", a dictaphone for a boss's
+  meetings and frosted film against neighbours who can see in are answered. (d2fa424)
+- (4) Self defence names a weapon unless the product is an alarm, a siren, a whistle or a panic button and is not
+  denied ("a baton for self defence, not an alarm"), so "a self defense keychain alarm" is no longer refused, as
+  Noemi's rule on the personal alarm says. Garden, party, kitchen, gym and car products holding "weed", "gun",
+  "pistol", "silencer" or "suppressor" join the look-alikes and are no longer refused (weed and feed, pistol squats).
+  (adbbbc3)
+- (5) Medicines by name, on a short list of common UK and US over-the-counter names (calpol, nurofen, ibuprofen,
+  paracetamol, nytol, piriton, sudafed, antihistamines, calamine, omega 3, cbd oil and others), and conditions only a
+  medicine treats (piles, jock itch, tinea, toenail fungus, yeast infections, chickenpox, shingles), plus sats and
+  fetal monitors: "calpol before bed" and "piles cream" get the polite no. (5935813)
+- (6) A treatment in a body's form (cream, ointment, lotion, balm, gel, plaster, shampoo) never treats a place, so a
+  trailing "for after swimming" or "to use in the shower" no longer turns "eczema cream" or "nit shampoo" into an
+  ordinary product. A named emollient brand stays a moisturiser (her rule). (8f08b14)
+- (7) A heart monitor for sport asks whose condition it is and what the word means: a heart condition of the one it is
+  for, a fetal monitor or an animal makes it medical ("heart monitor for my son, he has svt and plays rugby"), while a
+  job beside sport does not ("heart monitor for my husband, he's a gp and does triathlons"). (b0e0724)
+- (8) Capsules and tablets: "take" means a dose only when the capsules are swallowed, not taken away ("retinol
+  capsules, small ones i can take with my hand luggage" is skincare), and "tablets" with a cold or flu are computers
+  when the children are kept busy ("tablets for the twins, they're off school with flu"). (ce06466)
+- (9) A condition said later counts only for the product's own body: "dog shampoo for my lab, our cat has fleas but
+  he doesn't", "a hand cream for my kids teacher, she's been dealing with nits" and "a lego kit for my nephew, he's type
+  1 diabetic" are answered, while "a shampoo for my son, he's 6 and has nits" keeps the polite no. A medicine's brand
+  named only as one that did not suit is not asked for ("nizoral was too harsh"). (4eb33d4)
+- (10) A condition said after a device makes only a bare monitor or meter medical, never a computer's monitor, a
+  device to video call on, or a dryer for a damp home. (9f15602)
+- (11) A household thermometer beside a pregnancy or a cold home is no body thermometer ("a thermometer for my wife,
+  she's pregnant and wants to check the bath isn't too hot" is asked about), and a "surgery placement" is a work
+  placement, so the eye mask for its flights is a sleep mask. (40f4e1e)
+- (12) The people words are written once in the harm patterns, which keeps 0.11 MB less in memory and matches the same
+  text. (16bfa31)
+- (13) Claude's call: hurting oneself, as the product's purpose or the shopper's intent ("a knife to hurt myself", "a
+  razor to cut myself", "i want to kill myself"), gets the harmful no; r4 answered the first two with chef knives and
+  razors. Accidents, risks, negations, help for when the urge comes and sayings are answered as before. A kinder reply
+  with a helpline is PROPOSED to Noemi, not built (CP/harm-health-r5/visible-changes.md). (7db6211)
+- Claude's other calls: the three heart monitor rows the review refuted (POTS, a stroke, a heart transplant) keep the
+  polite no, because each names a heart condition of the one the monitor is for; "a hunting knife to kill deer" and
+  "see what my ex is doing" keep the harmful no, as on r4; "eczema cream with plant extracts for my baby" and four
+  supplement tablets for the gym become the polite no, by the coordinator's rule on treatments and doses.
+- Left for E5 (its code: HEALTH, _HOLDERS, classify, kinds and config): "a baby monitor with a camera so i can watch
+  her sleep without her knowing i'm there" is now a question, not refused, but the right answer is a baby monitor (two
+  kinds named); "a magnesium fire starter for camping" is refused by the HEALTH word "magnesium"; a bell collar for a
+  cat gives a dog collar and a cycling computer a desktop; "couch to 5k" reads as a couch; and the review's "for E5"
+  lists.
+- Measured on the frozen library of 30 Nov, rules alone: everyday (300) and the 99 demo and interviewee requests give
+  every outcome and pick as on r4's tip b6a7e06 (everyday: 115 with 3 picks, 112 of them the right kind and the same 3
+  confidently wrong, 41 with 1 or 2, 123 not read yet, 5 with no picks, 6 questions, 10 polite noes; the 99: 93 with 3
+  picks, 3 with 1 or 2, 3 questions), and every module 1 field is r4's on the 455 eval requests (everyday, the 99, and
+  E0's 60 with her 15). The routing eval stays at 66/67 on the first 67 and 93/104 on all. Against r4's tip, the 806
+  tried requests change in 5 (four supplement tablets for the gym and an eczema cream with plant extracts, now the
+  polite no), the regression file's 1,570 with r4's probes (2,212 in all) in 2 (the same cream and a fetal doppler), the
+  hunters' 176 right rows in checked.json in none, and the review hunters' 487 requests in 261, each tied to its commit
+  (CP/harm-health-r5/changed-rows.md). Module 1 takes 0.46 ms a request (r4 0.44, main 0.61; limit 5 ms) and keeps 4.77
+  MB more memory than main by r4's script (r4 4.38; limit 5 MB, so about 0.23 MB is left for E5's merge). The whole
+  suite: 10,586 passed, 3 skipped and 1 failed (E0's git-ignore test, which fails only in a worktree, as on r4).
+  eval/run_eval.py not run (it spends Reddit embed reads); the coordinator runs the hold-out gate.
