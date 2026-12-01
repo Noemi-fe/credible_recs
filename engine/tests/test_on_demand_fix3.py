@@ -19,6 +19,8 @@
    there. Once Reddit reads again, a kind that is really thin is read.
 8. eval/everyday.py counts an answer as one the site would queue by the site's own rule (on_demand.wants_reading), so
    a thin answer with no picks is "not read yet", as the site shows it.
+9. A Gemini that can't be reached (a URLError that isn't a timeout: DNS, a refused connection) is waited out as a busy
+   spell at first, and its requests close as failed 2 hours into it; it then doesn't rest as if busy.
 
 Every text is made up; every service is a stand-in (engine/tests/on_demand_fakes.py, fake_google.py): no test reaches
 the network.
@@ -32,16 +34,18 @@ from pathlib import Path
 
 import pytest
 
-from engine import config, on_demand
-from engine.gemini_extract import GeminiError
-from engine.on_demand import Entry, Item, Outcome, Queue, QueueStore, entry_for
+from engine import config, gemini_extract, on_demand
+from engine.gemini_extract import GeminiClient, GeminiError
+from engine.on_demand import BundleStore, Entry, Item, Outcome, Queue, QueueStore, entry_for
 from engine.query import parse_query
 from engine.tests.fake_google import FakeGoogle
 from engine.tests.on_demand_fakes import NOW, FakeArchive, FakeGemini, Ticks
+from engine.tests.test_on_demand_8020 import a_run as gemini_run
 from engine.tests.test_on_demand_8020 import many_teapots, runs_started
 from engine.tests.test_on_demand_backfill import PRODUCT_SECONDS, FakeGuard, with_candidates
 from engine.tests.test_on_demand_backfill import run as guarded
-from engine.tests.test_on_demand_job import NAME, QUEUE, THREADS, bucket, queued, run, the_bundle, the_queue
+from engine.tests.test_on_demand_job import (NAME, QUEUE, THREADS, bucket, more_teapots, queued, run, the_bundle,
+                                             the_queue)
 from engine.tests.test_on_demand_thin import MORE, a_queue_with, answered, gadget, later, queue_thin, site
 
 TEAPOT = "teapot for loose leaf tea"
@@ -624,3 +628,114 @@ def test_everydays_would_be_queued_is_the_sites_rule(everyday, monkeypatch, tmp_
     row = everyday_row(everyday, monkeypatch, tmp_path, an_answer(own, picks))
     told = site(tmp_path, FakeGoogle()).after_answer(an_answer(own, picks)).state
     assert row["on_demand_would_queue"] is (told is not None)
+
+
+# --- 9. A Gemini that can't be reached closes as failed after its 2 hours, not busy forever ---
+#
+# The review's finding 8 and the coordinator's call: engine.gemini_extract counts every URLError as busy, so with
+# Gemini's name not resolving or its connection refused for good, the job behaved as if Gemini were briefly busy, for
+# ever: 4-hour rests, each request held until the next one ended. A URLError that isn't a timeout is still waited out
+# as a busy spell at first (a short network fault loses no thread), but its requests close as failed 2 hours into the
+# spell, and Gemini then doesn't rest as if busy.
+
+DNS = "<urlopen error [Errno 8] nodename nor servname provided, or not known>"
+REFUSED = "<urlopen error [Errno 111] Connection refused>"
+
+
+class Unreachable(FakeGemini):
+    """Gemini that can't be reached until `until` on the day's clock (`moment`), or always: what engine.gemini_extract
+    raises for a URLError that isn't a timeout."""
+
+    def __init__(self, moment: dict, until=None, why: str = DNS):
+        super().__init__()
+        self.moment, self.until, self.why = moment, until, why
+
+    def __call__(self, url, headers, body):
+        if self.until is None or self.moment["now"] < self.until:
+            raise GeminiError(f"couldn't reach Gemini: {self.why}", busy=True)
+        return super().__call__(url, headers, body)
+
+
+def test_a_url_error_that_isnt_a_timeout_is_told_apart_from_a_timeout_and_a_busy_answer(monkeypatch):
+    import socket
+    import urllib.error
+
+    cases = [(urllib.error.URLError(socket.gaierror(8, "nodename nor servname provided, or not known")), True),
+             (urllib.error.URLError(ConnectionRefusedError(111, "Connection refused")), True),
+             (urllib.error.URLError(TimeoutError("timed out")), False),
+             (TimeoutError("The read operation timed out"), False)]
+    for error, unreachable in cases:
+        def urlopen(request, timeout=None, context=None, error=error):
+            raise error
+
+        monkeypatch.setattr(gemini_extract.urllib.request, "urlopen", urlopen)
+        with pytest.raises(GeminiError) as caught:
+            GeminiClient(key="made-up", timeout=60, min_interval=0, busy_pauses=()).generate("system", "user")
+        assert caught.value.busy and on_demand.gemini_unreachable(str(caught.value)) is unreachable
+    assert not on_demand.gemini_unreachable("Gemini answered 503: made-up high demand")
+
+
+@pytest.mark.parametrize("why", [DNS, REFUSED])
+def test_a_gemini_that_cant_be_reached_closes_its_requests_as_failed_after_2_hours_and_rests_no_more(
+        tmp_path, monkeypatch, why):
+    every = more_teapots(monkeypatch)
+    google, moment = FakeGoogle(), {"now": NOW}
+    queued(google, TEAPOT)
+    fake = Unreachable(moment, why=why)
+    # Waited out as a busy spell, 15, 30 and 60 minutes, the last rest ending 2 hours into it (it was 120 minutes).
+    for minutes, rest in ((0, 15), (15, 30), (45, 60), (105, 15)):
+        moment["now"] = NOW + timedelta(minutes=minutes)
+        report = gemini_run(tmp_path, google, moment, fake, every, f"run{minutes}")
+        assert report.gemini_busy and report.extracted == 0
+        assert the_queue(google).gemini_busy_until == (moment["now"] + timedelta(minutes=rest)).isoformat()
+    items = the_bundle(google).threads.values()
+    assert len(items) >= 6 and all(item.extraction is None and item.tries == 0 for item in items)
+    moment["now"] = NOW + timedelta(hours=2)
+    last = gemini_run(tmp_path, google, moment, fake, every, "run120")
+    [entry], queue = the_queue(google).entries, the_queue(google)
+    assert the_bundle(google).threads == {} and last.requests_done == ["teapot"]
+    assert entry.status == "done" and entry.found == 0 and entry.failed_reads == 1
+    assert entry.note == (f"Gemini couldn't be reached for 2 hours or more: its {len(items)} thread(s) waiting were "
+                          "let go")
+    assert entry.read_again_after == (moment["now"] + timedelta(days=config.ON_DEMAND_RETRY_DAYS)).isoformat()
+    assert queue.gemini_busy_until is None and not queue.gemini_busy(moment["now"])  # not busy: no rest
+    assert any("couldn't be reached" in note and "doesn't rest" in note for note in last.notes)
+
+
+def test_a_request_read_while_gemini_still_cant_be_reached_closes_as_failed_at_its_first_failed_call(tmp_path,
+                                                                                                    monkeypatch):
+    every = more_teapots(monkeypatch)
+    google, moment = FakeGoogle(), {"now": NOW}
+    QueueStore(bucket(google)).change(lambda queue: setattr(queue, "gemini_busy_since",
+                                                            (NOW - timedelta(hours=3)).isoformat()) or None)
+    queued(google, TEAPOT)
+    report = gemini_run(tmp_path, google, moment, Unreachable(moment), every, "late")
+    [entry], queue = the_queue(google).entries, the_queue(google)
+    assert report.requests_read == ["teapot"] and report.requests_done == ["teapot"]
+    assert entry.status == "done" and entry.failed_reads == 1 and the_bundle(google).threads == {}
+    assert queue.gemini_busy_until is None
+
+
+def test_a_gemini_that_timed_out_or_was_busy_still_rests_past_2_hours(tmp_path):
+    for why in ("couldn't reach Gemini: The read operation timed out", "Gemini answered 503: made-up high demand"):
+        google = FakeGoogle()
+        QueueStore(bucket(google)).change(lambda queue: setattr(queue, "gemini_busy_since",
+                                                                (NOW - timedelta(hours=3)).isoformat()) or None)
+        on_demand._gemini_busy("1tea001", QueueStore(bucket(google)), BundleStore(bucket(google)), lambda: NOW,
+                               on_demand.RunReport(), why)
+        queue = the_queue(google)
+        assert queue.gemini_busy_until == (NOW + on_demand.gemini_busy_rest(queue.gemini_busy_runs)).isoformat()
+
+
+def test_a_short_fault_reaching_gemini_loses_no_thread(tmp_path, monkeypatch):
+    every = more_teapots(monkeypatch)
+    google, moment = FakeGoogle(), {"now": NOW}
+    queued(google, TEAPOT)
+    fake = Unreachable(moment, until=NOW + timedelta(minutes=10))
+    gemini_run(tmp_path, google, moment, fake, every, "first")
+    read = len(the_bundle(google).threads)
+    moment["now"] = NOW + timedelta(minutes=15)
+    later = gemini_run(tmp_path, google, moment, fake, every, "after")
+    [entry], queue = the_queue(google).entries, the_queue(google)
+    assert later.extracted == read >= 6 and entry.status == "done" and entry.found == read
+    assert (queue.gemini_busy_runs, queue.gemini_busy_since) == (0, None)  # a run Gemini answers in ends the spell

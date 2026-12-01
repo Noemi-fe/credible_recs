@@ -2718,6 +2718,14 @@ def _extract_one(tid: str, bundle: Bundle, queues: QueueStore, bundles: BundleSt
     return True
 
 
+def gemini_unreachable(why: str) -> bool:
+    """Whether a Gemini call that failed as busy (engine.gemini_extract's GeminiError.busy) failed because Gemini
+    couldn't be reached at all: a URLError that isn't a timeout, such as a name that doesn't resolve (DNS) or a refused
+    connection (third fix round, 1 Dec 2026, the coordinator's call on the review's finding 8). gemini_extract counts
+    every URLError as busy, and its message starts "couldn't reach Gemini"; a timeout's says "timed out"."""
+    return why.startswith("couldn't reach Gemini") and "timed out" not in why.lower()
+
+
 def gemini_busy_rest(runs: int) -> timedelta:
     """Gemini's rest after its `runs`-th busy run in a row (second fix round, 1 Dec 2026):
     ON_DEMAND_GEMINI_BUSY_REST_MINUTES after the first, twice as long after each one more, at most
@@ -2736,10 +2744,17 @@ def _gemini_busy(tid: str, queues: QueueStore, bundles: BundleStore, now, report
     gemini_busy_rest of them: 15 minutes after the first, doubling up to 4 hours. Once the spell has lasted
     ON_DEMAND_GEMINI_BUSY_SPELL_HOURS since its first busy run, every thread waiting for Gemini is let go, and each
     waiting request it was read for is closed as failed, with the threads it has extracted (read again after
-    ON_DEMAND_RETRY_DAYS when a visitor asks; backfill's back-off applies)."""
+    ON_DEMAND_RETRY_DAYS when a visitor asks; backfill's back-off applies).
+
+    Gemini that can't be reached (gemini_unreachable: DNS, a refused connection; third fix round, 1 Dec 2026, the
+    coordinator's call on the review's finding 8) is waited out the same way at first, so a short network fault loses
+    no thread, but its rests end by the spell's ON_DEMAND_GEMINI_BUSY_SPELL_HOURS, when its requests close as failed,
+    and from then it doesn't rest as if busy: with Gemini unreachable for good, it rested 4 hours after each run for
+    ever, every request waiting for the next rest to end."""
     moment = now()
     counted = report.gemini_busy  # one busy run a run
     report.gemini_busy = True
+    unreachable = gemini_unreachable(why)
     spell: dict = {}
 
     def count_run(queue: Queue):
@@ -2748,9 +2763,12 @@ def _gemini_busy(tid: str, queues: QueueStore, bundles: BundleStore, now, report
         since = _time(queue.gemini_busy_since)
         if since is None:
             since, queue.gemini_busy_since = moment, moment.isoformat()
+        over = moment - since >= timedelta(hours=ON_DEMAND_GEMINI_BUSY_SPELL_HOURS)
         until = moment + gemini_busy_rest(queue.gemini_busy_runs)
-        queue.gemini_busy_until = until.isoformat()
-        spell.update(until=until, over=moment - since >= timedelta(hours=ON_DEMAND_GEMINI_BUSY_SPELL_HOURS))
+        if unreachable:  # no rest once the spell is over, and none past its end before
+            until = None if over else min(until, since + timedelta(hours=ON_DEMAND_GEMINI_BUSY_SPELL_HOURS))
+        queue.gemini_busy_until = None if until is None else until.isoformat()
+        spell.update(until=until, over=over)
 
     queues.change(count_run)
     over = spell.get("over", False)
@@ -2771,7 +2789,8 @@ def _gemini_busy(tid: str, queues: QueueStore, bundles: BundleStore, now, report
             return False
 
     bundle = bundles.change(let_go)
-    until = spell.get("until", moment + gemini_busy_rest(1)).isoformat()
+    until = spell.get("until", moment + gemini_busy_rest(1))
+    was = "couldn't be reached" if unreachable else "was busy"
     if over and bundle is not None and gone:
         keys, closed = set(gone.values()), []
 
@@ -2782,7 +2801,7 @@ def _gemini_busy(tid: str, queues: QueueStore, bundles: BundleStore, now, report
                     continue
                 let = sum(1 for key in gone.values() if key == entry.key)
                 entry.finish(moment, found=len(_threads_of(entry, bundle)), failed=True,
-                             note=f"Gemini was busy for {ON_DEMAND_GEMINI_BUSY_SPELL_HOURS} hours or more: its {let} "
+                             note=f"Gemini {was} for {ON_DEMAND_GEMINI_BUSY_SPELL_HOURS} hours or more: its {let} "
                                   "thread(s) waiting were let go")
                 closed.append(entry.product_type)
             if not closed:
@@ -2790,13 +2809,23 @@ def _gemini_busy(tid: str, queues: QueueStore, bundles: BundleStore, now, report
 
         queues.change(close)
         report.requests_done += closed
+        if unreachable:
+            report.notes.append(f"Gemini couldn't be reached for {ON_DEMAND_GEMINI_BUSY_SPELL_HOURS} hours or more "
+                                f"({why.split(': ', 1)[-1][:120]}): the {len(gone)} thread(s) waiting for it are let "
+                                "go and their request(s) closed as failed. It isn't busy, so it doesn't rest: look at "
+                                "the reader's network and Gemini's address.")
+            return
         report.notes.append(f"Gemini was busy or didn't answer in time ({why.split(':')[0][:60]}), and has been for "
                             f"{ON_DEMAND_GEMINI_BUSY_SPELL_HOURS} hours or more: the {len(gone)} thread(s) waiting for "
-                            f"it are let go and their request(s) closed as failed; it rests until {until}.")
+                            f"it are let go and their request(s) closed as failed; it rests until {until.isoformat()}.")
         return
     let_go_one = f"a thread it was busy at in {ON_DEMAND_GEMINI_BUSY_RUNS} runs is let go; " if gone else ""
+    if until is None:  # unreachable past the spell's hours, with no thread waiting for it
+        report.notes.append(f"Gemini couldn't be reached for {ON_DEMAND_GEMINI_BUSY_SPELL_HOURS} hours or more "
+                            f"({why.split(': ', 1)[-1][:120]}): {let_go_one}it isn't busy, so it doesn't rest.")
+        return
     report.notes.append(f"Gemini was busy or didn't answer in time ({why.split(':')[0][:60]}): {let_go_one}the threads "
-                        f"waiting for it are extracted in a later run, from {until}.")
+                        f"waiting for it are extracted in a later run, from {until.isoformat()}.")
 
 
 def slimmed(thread, extraction, product_type: str, library_dir: Path, now: datetime,
