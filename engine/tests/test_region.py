@@ -468,7 +468,12 @@ def test_the_page_has_a_region_control_beside_the_search_box_with_the_uk_chosen_
 def test_the_page_sends_the_region_only_in_the_answers_own_request_and_keeps_it_in_the_browser(tmp_path):
     script = script_of(page_text(tmp_path))
     assert re.search(r"body: JSON\.stringify\(\{ request, region \}\)", script)
-    assert len(re.findall(r"\bfetch\(", script)) == 2  # still only the answer and the feedback, to this site
+    # Changed on purpose 1 Dec 2026 (E10 read-while-you-wait): a third call, how a reading goes while its visitor waits
+    # (POST /api/reading), to this site too, with the request alone, never the region. Was: == 2, "still only the
+    # answer and the feedback, to this site".
+    assert len(re.findall(r"\bfetch\(", script)) == 3  # the answer, the feedback and the reading, to this site
+    following = function_body(script, "function followReading(box, state, request)")
+    assert "body: JSON.stringify({ request })" in following and "region" not in following
     assert 'const REGION_KEY = "credible-recs:region";' in script
     assert re.findall(r"remember\(REGION_KEY, [^)]*\)", script) == ["remember(REGION_KEY, region)"]
     reading = function_body(script, "function currentRegion()")
