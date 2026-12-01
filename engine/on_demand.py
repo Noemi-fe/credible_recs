@@ -169,6 +169,9 @@ RUN_API = "https://run.googleapis.com/v2/"
 _JOB_NAME = re.compile(r"projects/[a-z][a-z0-9-]{4,28}[a-z0-9]/locations/[a-z0-9-]+"
                        r"/jobs/[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?")
 CHANGE_TRIES = 5  # a write over a version another writer moved on is redone from a fresh read this many times at most
+# The job's word on a request whose kind held enough threads when its turn came (another request of its kind had just
+# been read): its kind is held as that reading holds it (Entry.thin_due).
+ENOUGH_NOTE = "enough threads about it already"
 MONTH_KEY = re.compile(r"\d{4}-\d{2}")  # the queue's month, "2026-11" (engine.free_tier.month_key)
 
 # --- Wording visitors see (Claude's wording of 14 and 25 Oct 2026, approved by Noemi, 25 Oct 2026) ---
@@ -280,7 +283,8 @@ class Entry:
     more: bool = False
     # The threads its last reading added (1 Dec 2026): a thin answer's kind may be read again ON_DEMAND_THIN_AGAIN_DAYS
     # after a reading that added some (thin_due). For a visitor's request queued again, `found` also counts its earlier
-    # readings' threads still in the bundle (Queue.add), so it can't tell.
+    # readings' threads still in the bundle (Queue.add), so it can't tell. A record written before this field has
+    # none: its `found` stands for it (from_json, third fix round, 1 Dec 2026).
     added: int = 0
 
     @classmethod
@@ -334,9 +338,12 @@ class Entry:
     def thin_due(self, now: datetime) -> bool:
         """Whether a done entry may be queued again for an answer with fewer than 3 picks (1 Dec 2026): as due_again,
         or ON_DEMAND_THIN_AGAIN_DAYS after a reading that added threads, whoever it was read for, so a visitor isn't
-        held ON_DEMAND_READ_AGAIN_DAYS (a reading that added none still waits those)."""
+        held ON_DEMAND_READ_AGAIN_DAYS (a reading that added none still waits those). A request closed as
+        ENOUGH_NOTE, its kind's threads brought by another request's reading, waits as that reading does (third fix
+        round, 1 Dec 2026: it held its kind 30 days)."""
         done = _time(self.done_at)
-        return self.due_again(now) or (self.status == "done" and self.added > 0 and done is not None
+        short = self.added > 0 or self.note == ENOUGH_NOTE
+        return self.due_again(now) or (self.status == "done" and short and done is not None
                                        and now >= done + timedelta(days=ON_DEMAND_THIN_AGAIN_DAYS))
 
     def wait_again(self, had: int, refresh: bool = False, thin: bool = False, more: bool = False) -> None:
@@ -364,8 +371,14 @@ class Entry:
 
     @classmethod
     def from_json(cls, data: dict) -> "Entry":
+        """The entry the queue keeps. A record written before 1 Dec 2026 has no `added`: its `found` (the threads its
+        reading added to the bundle) stands for it, so a kind read in November is held a thin answer's 7 days after a
+        reading that added threads, not 30 (third fix round, 1 Dec 2026)."""
         known = {f.name for f in fields(cls)}
-        return cls(**{name: value for name, value in data.items() if name in known})
+        entry = cls(**{name: value for name, value in data.items() if name in known})
+        if "added" not in data:
+            entry.added = int(_number(entry.found))
+        return entry
 
 
 entry_for = Entry.waiting_for
@@ -2148,7 +2161,7 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
     else:
         enough = ON_DEMAND_MIN_THREADS
     if not entry.refresh and not entry.backfill and entry.had + len(extracted) >= enough:
-        _change_entry(queues, key, lambda e: close(e, found=0, note="enough threads about it already"))
+        _change_entry(queues, key, lambda e: close(e, found=0, note=ENOUGH_NOTE))
         if not own_waiting:
             report.requests_done.append(entry.product_type)
         return
