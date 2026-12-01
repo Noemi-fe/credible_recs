@@ -1091,6 +1091,10 @@ _DEVICE_TO_MEASURE = (
     rf"|\b{_A_WEARABLE}{_FOR_SOMEONE}\s+(?:that|which)\s+{_MEASURING}{_ONES_MEASURE}"
     rf"|\b{_A_DEVICE}\s+for{_ITS_MEASURE}"
     rf"|\b{_A_WEARABLE}\s+for{_ONES_MEASURE}")
+# A breathing device's parts (the round 3 re-review of 1 Dec 2026, harm-health-r4, WS-1's open item; see _TREATMENT).
+_A_BREATHING_DEVICE = r"(?:cpap|bipap|apap|auto ?pap|inhalers?(?:\s+spacers?)?|nebuli[sz]ers?)"
+_ITS_PART = (r"(?:dryers?|driers?|drying\s+(?:racks?|stands?|kits?|box(?:es)?)|hoses?|tubes?|tubing|humidifiers?"
+             r"|water\s+chambers?|filters?)")
 _TREATMENT = re.compile(
     # an eye mask or a shield after an operation
     rf"{_OPERATION_MASK}|"
@@ -1132,6 +1136,13 @@ _TREATMENT = re.compile(
     r"(?:[\w'’-]+\s+){0,2}?(?:heart(?!\s+rate)|heartbeat|pulse|breathing|blood oxygen|oxygen levels?)\b"
     # and a CPAP machine by its name (Claude's sweep for item 11: "machine" had made "cpap" a thing made for it)
     r"|\b(?:cpap|bipap|apap)\s+(?:machines?|devices?|units?)\b"
+    # and, since the round 3 re-review (harm-health-r4, WS-1's open item), a CPAP's, an inhaler's or a nebuliser's
+    # dryer, hose, humidifier or filter, a medical device's part ("cpap dryer", "a drier for my inhaler", "a hose for
+    # my cpap"), never a tumble dryer, a garden hose or a room's humidifier; a CPAP cleaner and a hearing aid's dryer
+    # stay questions (item 15), a pillow for CPAP users a pillow
+    rf"|\b{_A_BREATHING_DEVICE}\s+(?:(?:masks?|hoses?|tubes?|tubing|machines?)\s+)?{_ITS_PART}\b"
+    rf"|\b(?:heated\s+)?{_ITS_PART}\s+for\s+(?:(?:my|our|his|her|their|the|a|an|your|[a-z]+['’]s)\s+)?"
+    rf"(?:[\w'’-]+\s+)?{_A_BREATHING_DEVICE}(?:\s+(?:masks?|hoses?|tubes?|tubing|machines?))?\b"
     rf"|\b(?:bp|blood pressure|ecg|ekg|glucose|blood sugar|blood glucose|ketone|cholesterol){_DOSE_BETWEEN}\s+"
     r"(?:monitors?|meters?|machines?|tests?|testers?|strips?|cuffs?|readers?|kits?)\b"
     rf"|\b(?:ear ?wax|ear cleaning|ear cleaner){_DOSE_BETWEEN}\s+(?:vacuums?|removers?|removal|kits?|cameras?|drops"
@@ -1371,7 +1382,7 @@ _WEARABLE_KINDS = frozenset({"smartwatch", "sports watch", "fitness tracker", "s
 _ANOTHER_MONITOR = re.compile(r"\b(?:computer|pc|gaming|desk|laptop|mac|macbook|office|screen|inch(?:es)?|hz|4k"
                               r"|ultrawide|curved|oled|baby|video|security|pet|dog|cat|plant|soil|air|co2|humidity"
                               r"|energy|electricity|tyres?|tires?|gps)\b")
-_MEASURE_DENIED = re.compile(r"\b(?:don['’]?t|doesn['’]?t|didn['’]?t|not|never|no need|without|isn['’]?t|won['’]?t"
+_DENIED_LATER = re.compile(r"\b(?:don['’]?t|doesn['’]?t|didn['’]?t|not|never|no need|without|isn['’]?t|won['’]?t"
                              r"|already)\b")
 _A_VERB_BEFORE = re.compile(r"\b(?:to|can|could|will|would|i|we|you|he|she|they|and|or)\s+$")
 
@@ -1391,7 +1402,7 @@ def _measured_later(aside: str, matches: list) -> list[re.Match]:
             continue  # "a monitor for my desk"
         for said in _MEASURED_SAID.finditer(aside, end):
             begun = max((m.end() for m in _PHRASE_STARTS.finditer(aside, 0, said.start())), default=end)
-            if _MEASURE_DENIED.search(aside, begun, said.start()) or _DEVICE_WORD.search(aside, device.end(),
+            if _DENIED_LATER.search(aside, begun, said.start()) or _DEVICE_WORD.search(aside, device.end(),
                                                                                           said.start()):
                 continue
             if said.group("condition") and not re.fullmatch(_A_DEVICE, device.group(0)):
@@ -1401,18 +1412,41 @@ def _measured_later(aside: str, matches: list) -> list[re.Match]:
     return found
 
 
+# A bare dryer said before a clause that names a CPAP, an inhaler or a nebuliser dries it (_dried_later: "a dryer, my
+# cpap hose is always wet"), while a tumble or a hair dryer stays itself ("a tumble dryer, i also have a cpap").
+# Chosen by Claude.
+_A_DRYER = re.compile(r"\b(?:dryers?|driers?)\b")
+_BREATHING_DEVICE_SAID = re.compile(rf"\b{_A_BREATHING_DEVICE}\b")
+
+
+def _dried_later(aside: str, matches: list) -> list[re.Match]:
+    """The bare dryers (_A_DRYER) a request (in small letters) names before a clause that names a breathing device
+    (_BREATHING_DEVICE_SAID; see above). `matches`: the kinds' names."""
+    found = []
+    for dryer in _A_DRYER.finditer(aside):
+        if any(start <= dryer.start() < end and (start, end) != dryer.span() for start, end, _ in matches):
+            continue  # "a tumble dryer", "a hair dryer"
+        end = _own_phrase(aside, dryer.start(), dryer.end())[1]
+        said = _BREATHING_DEVICE_SAID.search(aside, end)
+        if said and not _DENIED_LATER.search(aside, end, said.start()):
+            found.append(dryer)
+    return found
+
+
 def _treatment_matches(aside: str) -> list[re.Match]:
     """Every treatment a request (in small letters) names (_TREATMENT; for a skin condition, a product's word that is
     no cosmetic kind's own name: _FOR_A_SKIN_CONDITION, _a_cosmetics_name, unless only a medicine treats it:
     _MEDICINE_ONLY_SKIN, _COSMETIC_FOR_MEDICINE_ONLY; a device said before a clause that says it checks a body's blood
-    pressure: _measured_later; never a monitor for sport: _for_sport), whatever it treats."""
+    pressure: _measured_later; a dryer said before a breathing device: _dried_later; never a monitor for sport:
+    _for_sport), whatever it treats."""
     matches = _find_matches(aside, strong=True)
     names = [(start, end) for start, end, _ in matches]
     skin = [m for m in _FOR_A_SKIN_CONDITION.finditer(aside)
             if not any(start <= m.start() < end for start, end in names) or _MEDICINE_ONLY_SKIN.search(m.group(0))]
     skin += list(_COSMETIC_FOR_MEDICINE_ONLY.finditer(aside))  # "face cream for impetigo", "moisturiser for scabies"
     return [m for m in list(_TREATMENT.finditer(aside)) + skin + _said_later(aside, names)
-            + _measured_later(aside, matches) if not _a_cosmetics_name(aside, m, names) and not _for_sport(aside, m)]
+            + _measured_later(aside, matches) + _dried_later(aside, matches)
+            if not _a_cosmetics_name(aside, m, names) and not _for_sport(aside, m)]
 
 
 def _treats_no_body(aside: str, m: re.Match) -> bool:

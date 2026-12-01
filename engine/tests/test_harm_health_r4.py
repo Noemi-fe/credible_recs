@@ -970,3 +970,49 @@ def test_a_device_to_check_a_bodys_blood_pressure_or_sugar_gets_the_health_no(te
 ])
 def test_a_device_that_only_lists_a_bodys_measure_or_checks_none_stays_itself(text, kind):
     assert outcome(text) == f"ok:{kind}"
+
+
+# --- 19. A CPAP's or an inhaler's dryer, hose or humidifier (WS-1's open item) ---
+
+# A CPAP or an inhaler dryer is no tumble dryer but part of a medical device: D8's no (the brief). So are a CPAP's
+# hose, humidifier and filters, never a garden hose or a room's humidifier. A hearing aid's dryer and a CPAP cleaner
+# stay questions (round 3, item 15; checked right on round 3), and a pillow for CPAP users stays a pillow.
+@pytest.mark.parametrize("text", [
+    "cpap dryer",  # WS-1's open item
+    "inhaler dryer",  # WS-1's open item
+    "a dryer for my cpap",
+    "a drier for my inhaler",
+    "cpap hose dryer",
+    "a dryer for my son's inhaler spacer",
+    "a drying rack for my cpap tubing",
+    "cpap hose",
+    "a heated cpap hose",
+    "a hose for my cpap",
+    "a cpap humidifier",
+    "a humidifier for my cpap",
+    "cpap filters",
+    "a dryer, my cpap hose is always wet",  # a bare dryer said before a breathing device
+    "a drier, my son's inhaler spacer never dries properly",
+])
+def test_a_cpaps_or_an_inhalers_dryer_hose_or_humidifier_gets_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text, kind", [
+    ("a tumble dryer", "tumble dryer"),
+    ("hair dryer", "hair dryer"),
+    ("a dryer for my hair", "hair dryer"),
+    ("a tumble dryer, i also have a cpap", "tumble dryer"),
+    ("cpap pillow for side sleepers", "pillow"),
+    ("a garden hose for watering my plants", "garden hose"),
+    ("a hair dryer, i use a cpap at night so my hair gets flat", "hair dryer"),
+    ("a humidifier for my bedroom, i use a cpap", "humidifier"),
+    ("a dryer, not for my cpap, for my clothes", "tumble dryer"),
+])
+def test_a_home_dryer_hose_or_pillow_stays_itself(text, kind):
+    assert outcome(text) == f"ok:{kind}"
+
+
+@pytest.mark.parametrize("text", ["hearing aid dryer", "cpap cleaner", "a drying box for my hearing aids"])
+def test_a_hearing_aid_dryer_and_a_cpap_cleaner_stay_questions(text):
+    assert outcome(text) == "question"
