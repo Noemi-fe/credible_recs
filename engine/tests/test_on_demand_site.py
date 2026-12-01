@@ -14,8 +14,8 @@ import pytest
 
 from engine import on_demand, web
 from engine.config import (
-    ARCHIVE_TEXT_KEPT_DAYS, LIBRARY_THREADS_PER_PRODUCT, ON_DEMAND_BUNDLE_MAX_THREADS, ON_DEMAND_EACH_MINUTES,
-    ON_DEMAND_FIRST_MINUTES, ON_DEMAND_LATE_MINUTES, ON_DEMAND_MAX_WAITING,
+    ARCHIVE_TEXT_KEPT_DAYS, ON_DEMAND_BUNDLE_MAX_THREADS, ON_DEMAND_CALLS_PER_PRODUCT, ON_DEMAND_EACH_MINUTES,
+    ON_DEMAND_FIRST_MINUTES, ON_DEMAND_LATE_MINUTES, ON_DEMAND_MAX_WAITING, ON_DEMAND_READ_THREADS,
 )
 from engine.live_check import BUNDLE_RELOAD_SECONDS, Bucket
 from engine.on_demand import Bundle, JobStarter, Queue, QueueStore, SiteReader, entry_for, run_job
@@ -127,9 +127,12 @@ def test_a_second_request_waits_its_turn(tmp_path, monkeypatch):
     # was told "Check back tomorrow". The same day Noemi approved Gemini 3.1 Flash-Lite as the reader (450 calls a day,
     # 30 requests): the second in line is read after the first, 21 minutes later.
     assert data["on_demand"]["check_back_minutes"] == ON_DEMAND_FIRST_MINUTES + ON_DEMAND_EACH_MINUTES
-    assert "in about 45 minutes" in data["on_demand"]["message"]
-    # With the old reader's 18 calls a day, as before, it is told when its turn comes:
-    monkeypatch.setattr(on_demand, "ON_DEMAND_GEMINI_CALLS_A_DAY", 18)
+    # "in about 45 minutes" until the fix round of 1 Dec 2026 (PROPOSED, 3f): since D5 (a) the second in line waits for
+    # a run of its own, up to 6 minutes after the first one's ended, so 27 minutes after the first's 25.
+    assert "in about 50 minutes" in data["on_demand"]["message"]
+    # With the old reader's 18 calls a day, as before, it is told when its turn comes: they read one request of 15 calls
+    # a day, and one request's calls are 30 since D5 (a), 1 Dec 2026, so that day is 30 calls now.
+    monkeypatch.setattr(on_demand, "ON_DEMAND_GEMINI_CALLS_A_DAY", ON_DEMAND_CALLS_PER_PRODUCT)
     site.reader._queue_at = None  # the queue is read afresh
     data = site.ask("stovetop kettle that whistles")
     assert data["on_demand"]["check_back_minutes"] is None and data["on_demand"]["message"].endswith("Check back tomorrow.")
@@ -169,7 +172,8 @@ def test_twenty_requests_may_wait_and_their_threads_fit_the_bundle(tmp_path, mon
     # of the job's reading within Gemini's free allowance (about 11 products a day), and every waiting request's threads
     # fit the bundle before a deploy takes them in. The 11th request waiting, turned away before, is queued.
     assert ON_DEMAND_MAX_WAITING == 20
-    assert ON_DEMAND_MAX_WAITING * LIBRARY_THREADS_PER_PRODUCT <= ON_DEMAND_BUNDLE_MAX_THREADS
+    # Up to 8 threads a read since D5 (a), 1 Dec 2026 (the library's 6 until then).
+    assert ON_DEMAND_MAX_WAITING * ON_DEMAND_READ_THREADS <= ON_DEMAND_BUNDLE_MAX_THREADS
     site = Site(tmp_path, monkeypatch)
     entries = [on_demand.Entry(key=f"kitchen/gadget {n}/", category="kitchen", product_type=f"gadget {n}",
                                subreddits=["BuyItForLife"]) for n in range(10)]

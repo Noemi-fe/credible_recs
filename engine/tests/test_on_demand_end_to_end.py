@@ -15,7 +15,7 @@ from engine.live_check import Bucket, LiveChecker
 from engine.on_demand import Bundle, JobStarter, Queue, SiteReader, forget_baked, precheck_types, pull, run_job
 from engine.tests.fake_google import FakeGoogle
 from engine.tests.on_demand_fakes import (MISQUOTED, NOW, FakeArchive, FakeEmbed, FakeGemini, Ticks, archive, body_of,
-                                          gemini)
+                                          gemini, without_priority_kinds)
 from engine.tests.test_live_check import Clock
 from engine.tests.test_web import kettle_library, post_answer
 from engine.verify_quotes import find_quote
@@ -26,6 +26,9 @@ REQUEST = "teapot for loose leaf tea"
 
 
 def test_a_product_not_read_yet_is_queued_read_checked_and_answered_with_verified_quotes(tmp_path, monkeypatch):
+    # One visitor's request: since 1 Dec 2026 the site's hourly look would queue one of the everyday 300's thin kinds
+    # for backfill once the teapot is read (engine/tests/test_on_demand_8020.py), so none of them is left here.
+    without_priority_kinds(monkeypatch)
     google, ticks, clock, embed = FakeGoogle(), Ticks(), Clock(), FakeEmbed()
 
     def bucket():

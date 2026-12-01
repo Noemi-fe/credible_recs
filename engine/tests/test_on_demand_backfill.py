@@ -29,7 +29,7 @@ from engine.on_demand import (Entry, JobStarter, Queue, QueueStore, SiteReader, 
                               backfill_stop, entry_for, run_job)
 from engine.query import parse_query
 from engine.tests.fake_google import FakeGoogle
-from engine.tests.on_demand_fakes import NOW, FakeArchive, FakeGemini, Ticks, archive, gemini
+from engine.tests.on_demand_fakes import NOW, FakeArchive, FakeGemini, Ticks, archive, gemini, without_priority_kinds
 from engine.tests.test_on_demand_job import NAME, bucket, the_bundle, the_library, the_queue
 from engine.tests.test_web import kettle_library
 
@@ -79,14 +79,21 @@ def change(google, edit) -> None:
 
 # --- The numbers ---
 
-def test_backfill_has_at_most_half_the_month_and_never_any_of_visitors_first_seconds():
+def test_backfill_has_the_month_less_visitors_reservation_and_never_any_of_it():
     # Visitors' first seconds a month without the guard: 50,000 from 6 Nov (their month before the doubling), 15,000
     # since 30 Nov 2026 (the 80/20 round), so the guard watches the shared pot sooner in a busy month.
+    # WS-3 of the 80/20 round, 1 Dec 2026 (PLAN 2.2): 15,000 is visitors' least reservation (twice what they read the
+    # month before, when that is more: engine/tests/test_on_demand_8020.py), and backfill's share is the rest of the
+    # month, 77,000 at the least reservation (half the month, 46,000, until then). Each read is up to 30 Gemini calls
+    # now (D5 (a)), so backfill keeps the day's calls for 10 visitors' reads (20 at 15 calls until then), and the bundle
+    # keeps room for every waiting visitor's 8 threads beside backfill's share (its share was half the bundle until
+    # then), the bundle sized by the site's measured memory.
     assert ON_DEMAND_GUARD_FREE_SECONDS == 15_000
-    assert ON_DEMAND_BACKFILL_SECONDS == min(ON_DEMAND_MONTH_SECONDS // 2,
-                                             ON_DEMAND_MONTH_SECONDS - ON_DEMAND_GUARD_FREE_SECONDS)
-    assert config.ON_DEMAND_BACKFILL_VISITOR_REQUESTS == 20 and config.ON_DEMAND_BACKFILL_BUNDLE_THREADS == 150
-    assert config.ON_DEMAND_BACKFILL_BUNDLE_THREADS <= ON_DEMAND_BUNDLE_MAX_THREADS // 2
+    assert ON_DEMAND_BACKFILL_SECONDS == ON_DEMAND_MONTH_SECONDS - ON_DEMAND_GUARD_FREE_SECONDS == 77_000
+    assert config.ON_DEMAND_BACKFILL_VISITOR_REQUESTS == 10
+    assert (ON_DEMAND_BUNDLE_MAX_THREADS, config.ON_DEMAND_BACKFILL_BUNDLE_THREADS) == (500, 340)
+    room = config.ON_DEMAND_MAX_WAITING * config.ON_DEMAND_READ_THREADS
+    assert config.ON_DEMAND_BACKFILL_BUNDLE_THREADS == ON_DEMAND_BUNDLE_MAX_THREADS - room
 
 
 def test_the_told_monthly_capacity_follows_the_doubled_month():
@@ -95,7 +102,8 @@ def test_the_told_monthly_capacity_follows_the_doubled_month():
 
 # --- Which product, and when ---
 
-def test_thin_products_come_in_an_order_seeded_by_the_day():
+def test_thin_products_come_in_an_order_seeded_by_the_day(monkeypatch):
+    without_priority_kinds(monkeypatch)  # they come first since 1 Dec 2026: this is the plan's list
     candidates = [made_up(f"made-up thing {n}") for n in range(10)]
     first_day, next_day = backfill_order(candidates, "2026-10-09"), backfill_order(candidates, "2026-10-10")
     assert sorted(e.key for e in first_day) == sorted(e.key for e in candidates)
@@ -107,15 +115,18 @@ def test_thin_products_come_in_an_order_seeded_by_the_day():
     assert backfill_due(queue, NOW).key == chosen.key  # the same all day
 
 
-def test_a_product_read_in_the_last_30_days_or_waiting_is_never_backfilled():
+def test_a_visitors_thin_kind_read_in_the_last_7_days_or_waiting_is_never_backfilled(monkeypatch):
+    without_priority_kinds(monkeypatch)  # they come first since 1 Dec 2026: this is the plan's list
     first, second = backfill_order([made_up("made-up kettle"), made_up("made-up teapot")], "2026-10-09")
     queue = with_candidates(Queue(), [first, second])
     read = Entry(key="kitchen/" + first.product_type + "/handle", category="kitchen", product_type=first.product_type,
                  subreddits=["tea"])
-    read.finish(NOW - timedelta(days=29), found=4)  # read for a visitor, other need words: the same product
+    # Read for a visitor, other need words: the same product, its answer still thin (the plan's list has it). A reading
+    # that added threads holds it 7 days since 1 Dec 2026 (Noemi's "even more if possible"; 30 until then).
+    read.finish(NOW - timedelta(days=6), found=4)
     queue.entries.append(read)
     assert backfill_due(queue, NOW).product_type == second.product_type
-    assert backfill_due(queue, NOW + timedelta(days=2)).product_type == first.product_type  # its 30 days are over
+    assert backfill_due(queue, NOW + timedelta(days=2)).product_type == first.product_type  # its 7 days are over
 
 
 @pytest.mark.parametrize("state", ["visitor waiting", "backfill waiting", "queue resting", "backfill resting"])
@@ -156,25 +167,30 @@ def test_backfill_is_paced_evenly_through_the_month():
     assert why == "pace"
 
 
-def test_backfill_never_passes_its_half_nor_the_months_time():
-    assert backfill_stop(used(ON_DEMAND_BACKFILL_SECONDS - PRODUCT_SECONDS + 1, now=november(29.9)), november(29.9))[0] == "half"
+def test_backfill_never_passes_its_share_nor_the_months_time():
+    # "share" since 1 Dec 2026 ("half" until then: its share was half the month).
+    late = november(29.9)
+    assert backfill_stop(used(ON_DEMAND_BACKFILL_SECONDS - PRODUCT_SECONDS + 1, now=late), late)[0] == "share"
     why, until = backfill_stop(used(0, total=ON_DEMAND_MONTH_SECONDS - PRODUCT_SECONDS + 1), november(15))
     assert why == "month" and until == datetime(2026, 12, 1, 8, 0, tzinfo=UTC)  # 08:00 UTC since 6 Nov 2026 (the cut)
 
 
-def test_backfill_leaves_gemini_enough_for_20_visitor_requests():
-    room = ON_DEMAND_GEMINI_CALLS_A_DAY - ON_DEMAND_CALLS_PER_PRODUCT * 21  # 20 visitors' requests and its own
-    assert room == 135
+def test_backfill_leaves_gemini_enough_for_10_visitor_requests():
+    # 10 visitors' reads of up to 30 calls and its own since D5 (a), 1 Dec 2026 (20 of 15 calls until then, room 135).
+    room = ON_DEMAND_GEMINI_CALLS_A_DAY - ON_DEMAND_CALLS_PER_PRODUCT * 11
+    assert room == 120
     assert backfill_stop(used(0, calls=room), november(15)) is None
     why, until = backfill_stop(used(0, calls=room + 1), november(15))
     assert why == "gemini" and until == on_demand.next_gemini_reset(november(15))
 
 
-def test_backfill_stops_while_the_bundle_holds_150_threads_not_baked_in():
+def test_backfill_stops_while_the_bundle_holds_its_share_of_threads_not_baked_in():
+    # 340 since 1 Dec 2026 (150 until then): see the numbers above.
+    share = config.ON_DEMAND_BACKFILL_BUNDLE_THREADS
     queue = used(0)
-    queue.bundle_threads = 149
+    queue.bundle_threads = share - 1
     assert backfill_stop(queue, november(15)) is None
-    queue.bundle_threads = 150
+    queue.bundle_threads = share
     assert backfill_stop(queue, november(15))[0] == "bundle"
 
 
@@ -217,7 +233,8 @@ def test_a_backfill_asks_the_guard_to_keep_room_for_the_rest_of_visitors_first_1
     # is asked about together with what is left of them, at the reader's size.
     # Backfill's seconds 9,000, not 10,000, since 6 Nov 2026: with the month from 08:00 UTC on the 1st (Google's billing
     # month) its share of 9 October at noon is about 11,065 seconds, and 10,000 and one more read would pass it (about
-    # 12,118 since 30 Nov 2026, its month 46,000 seconds, half the month, where it was 42,000).
+    # 12,118 since 30 Nov 2026, its month 46,000 seconds, half the month, where it was 42,000; about 20,285 since 1 Dec
+    # 2026, its month 77,000, the month less visitors' reservation).
     # Changed on purpose 30 Nov 2026 (visitors' first seconds 15,000, were 50,000): the month's seconds 20,000, not
     # 30,000, so visitors' 11,030 are still within them.
     google, guard = FakeGoogle(), FakeGuard(yes=True)
@@ -260,7 +277,7 @@ def test_a_month_with_room_for_one_read_but_not_for_visitors_rest_gets_no_backfi
     assert any("14,970 of visitors' seconds kept" in note and "CPU $4.03 (93%" in note for note in report.notes)
 
 
-def test_a_run_that_asks_the_guard_or_does_backfill_counts_at_least_the_minute_google_bills(tmp_path):
+def test_every_run_counts_at_least_the_minute_google_bills_a_visitors_short_one_too(tmp_path):
     # Cloud Run bills a job's run for at least a minute (https://cloud.google.com/run/pricing, read 6 Nov 2026).
     assert config.ON_DEMAND_RUN_BILLED_SECONDS == 60
     refused = FakeGoogle()
@@ -272,11 +289,12 @@ def test_a_run_that_asks_the_guard_or_does_backfill_counts_at_least_the_minute_g
     change(past, lambda queue: queue.usage_now(NOW).update(seconds=ON_DEMAND_GUARD_FREE_SECONDS))
     run(tmp_path, past, FakeGuard(yes=False))
     assert the_queue(past).usage["seconds"] == ON_DEMAND_GUARD_FREE_SECONDS + 60
-    # A visitor's run within their first 15,000 seconds counts as it always has.
+    # A visitor's run within their first 15,000 seconds counts the minute too since the second fix round of 1 Dec 2026
+    # (it counted its own seconds, here its 30 of starting: the stand-in clock never moves).
     visitor = FakeGoogle()
     change(visitor, lambda queue: queue.add(entry_for(parse_query(TEAPOT), had=0)))
     run(tmp_path, visitor, FakeGuard(yes=False))
-    assert the_queue(visitor).usage["seconds"] == config.ON_DEMAND_START_SECONDS  # the stand-in clock never moved
+    assert the_queue(visitor).usage["seconds"] == config.ON_DEMAND_RUN_BILLED_SECONDS
 
 
 # Changed on purpose 6 Nov 2026 (the second cost review): the month's end was midnight UTC, so a rest woke while Google
@@ -331,18 +349,28 @@ def test_a_request_queued_again_starts_afresh_as_whoever_asks_now():
     assert queue.add(thin(TEAPOT)).backfill  # and backfill, later still
 
 
-def test_a_backfill_never_waits_for_another_try(tmp_path, monkeypatch):
+def test_a_backfill_gets_one_more_try_never_a_visitors_two(tmp_path, monkeypatch):
+    # Changed on purpose 1 Dec 2026 (the coordinator's call, WS-3): a backfill never waited for another try, and 14 of
+    # November's 33 backfill reads were closed by a busy archive with 0 to 5 threads. It now gets
+    # ON_DEMAND_BACKFILL_TRIES (2) in all, an hour apart, each asking the guard again (engine/tests/
+    # test_on_demand_8020.py); a visitor's gets ON_DEMAND_MAX_TRIES (3).
     from engine.tests.test_on_demand_job import SearchesFail, more_teapots
 
+    assert config.ON_DEMAND_BACKFILL_TRIES == 2 < config.ON_DEMAND_MAX_TRIES
     down = FakeGoogle()
     queue_backfill(down)
     run(tmp_path, down, FakeGuard(yes=True), fake_archive=FakeArchive(down=True))
     [entry] = the_queue(down).entries
-    assert entry.status == "done" and entry.found == 0 and entry.tries == 1  # a visitor's would wait for 2 more tries
+    assert entry.status == "waiting" and entry.tries == 1
+    run(tmp_path, down, FakeGuard(yes=True), fake_archive=FakeArchive(down=True), now=NOW + timedelta(minutes=61))
+    [entry] = the_queue(down).entries
+    assert entry.status == "done" and entry.found == 0 and entry.tries == 2  # a visitor's would wait for 1 more try
     every = more_teapots(monkeypatch)
     cut_short = FakeGoogle()
     queue_backfill(cut_short)
-    run(tmp_path, cut_short, FakeGuard(yes=True), fake_archive=SearchesFail(threads=every))
+    for minutes in (0, 61):
+        run(tmp_path, cut_short, FakeGuard(yes=True), fake_archive=SearchesFail(threads=every),
+            now=NOW + timedelta(minutes=minutes))
     [entry] = the_queue(cut_short).entries
     assert entry.status == "done" and entry.found == 2  # closed with what it found; a visitor's would wait
 
@@ -368,13 +396,14 @@ def test_a_backfill_of_a_type_a_visitor_had_read_meanwhile_is_dropped_unread(tmp
     assert [e.backfill for e in queue.entries] == [False] and not queue.backfill_resting(NOW)
 
 
-def test_backfills_last_read_starts_only_while_a_whole_run_still_fits_in_its_half():
+def test_backfills_last_read_starts_only_while_a_whole_run_still_fits_in_its_share():
     # The code review: a read counted at 21 minutes can take a run's whole 45, so backfill could pass its 42,000 and
     # leave visitors under their 50,000. Its last read now starts only while a whole run (its 50-minute lease) fits.
+    # (Its share was half the month, "half", until 1 Dec 2026: the month less visitors' reservation now, "share".)
     longest = config.ON_DEMAND_LEASE_MINUTES * 60
     late = november(29.9)
     assert backfill_stop(used(ON_DEMAND_BACKFILL_SECONDS - longest, now=late), late) is None
-    assert backfill_stop(used(ON_DEMAND_BACKFILL_SECONDS - longest + 1, now=late), late)[0] == "half"
+    assert backfill_stop(used(ON_DEMAND_BACKFILL_SECONDS - longest + 1, now=late), late)[0] == "share"
     assert ON_DEMAND_BACKFILL_SECONDS + ON_DEMAND_GUARD_FREE_SECONDS <= ON_DEMAND_MONTH_SECONDS
 
 
@@ -528,7 +557,7 @@ def test_a_runs_time_is_split_between_visitors_and_backfill_by_what_each_took(tm
     assert report.backfill[0]["product_type"] == "electric kettle" and report.backfill[0]["gemini_calls"] == 0
 
 
-def test_a_backfill_is_dropped_while_the_bundle_holds_150_threads(tmp_path):
+def test_a_backfill_is_dropped_while_the_bundle_holds_its_share_of_threads(tmp_path):  # 150 until 1 Dec 2026
     google, guard, fake = FakeGoogle(), FakeGuard(yes=True), FakeArchive()
     queue_backfill(google)
     items = {f"1x{n:03d}": on_demand.Item(thread="{}", extraction="{}", entry="kitchen/made-up/", product_type="made-up",
@@ -593,7 +622,8 @@ def test_a_backfill_read_in_progress_counts_as_one_request_ahead_in_the_told_wai
     change(started, in_progress)
     state = asked_teapot(tmp_path / "a", started)
     assert state["check_back_minutes"] == config.ON_DEMAND_FIRST_MINUTES + config.ON_DEMAND_EACH_MINUTES
-    assert state["message"].endswith("check back in about 45 minutes.")
+    # "in about 45 minutes" until the fix round of 1 Dec 2026 (PROPOSED, 3f): each one ahead adds 27 minutes, not 21.
+    assert state["message"].endswith("check back in about 50 minutes.")
     waiting_only = FakeGoogle()
     queue_backfill(waiting_only, KETTLE)  # queued, not started: the visitor goes first
     assert asked_teapot(tmp_path / "b", waiting_only)["check_back_minutes"] == config.ON_DEMAND_FIRST_MINUTES
@@ -612,7 +642,8 @@ def test_a_full_queue_counts_visitors_only(tmp_path):
 
 # --- The daily pre-check lists the thin products and may queue one ---
 
-def test_the_pre_check_lists_the_thin_answers_and_queues_one(tmp_path):
+def test_the_pre_check_lists_the_thin_answers_and_queues_one(tmp_path, monkeypatch):
+    without_priority_kinds(monkeypatch)  # they come first since 1 Dec 2026: this is the plan's list
     library = kettle_library(tmp_path)
     found = precheck._work_out(["teapot for loose leaf tea", "electric kettle"], library, None, None)
     assert [(entry.product_type, entry.backfill) for entry in found.thin] == [("teapot", True)]  # 0 picks; the kettle 3

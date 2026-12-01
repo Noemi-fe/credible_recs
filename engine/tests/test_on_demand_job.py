@@ -421,7 +421,8 @@ def test_a_round_that_found_all_it_needs_is_closed_though_a_search_failed(tmp_pa
 
     # Enough teapot threads in both communities for the library's mix (at most 3 from each of the two here): the two
     # "teapot" searches that answer find all it needs, though the "tea pot" ones fail.
-    for n, community in ((4, "tea"), (5, "BuyItForLife"), (6, "BuyItForLife")):
+    # Since D5 (a), 1 Dec 2026, a read takes up to 8 threads, at most 4 from each of the two: two more threads here.
+    for n, community in ((4, "tea"), (5, "BuyItForLife"), (6, "BuyItForLife"), (7, "tea"), (8, "BuyItForLife")):
         monkeypatch.setitem(on_demand_fakes.TEAPOT_THREADS, f"1tea00{n}", (community, f"Teapot number {n} worth it?", [
             (f"t{n}a", f"My Brown Betty teapot has lasted {n} years.", "Brown Betty teapot")]))
     google = FakeGoogle()
@@ -434,7 +435,8 @@ def test_a_round_that_found_all_it_needs_is_closed_though_a_search_failed(tmp_pa
 
 # --- Inside the old budget (4 Nov 2026, Noemi's "Keep 25 min") ---
 # The told wait (about 25 minutes, 30 requests a day, 73 a month since 6 Nov 2026) rests on a request taking 6 minutes
-# of Arctic Shift (config.ON_DEMAND_ARCHIVE_MINUTES) and 15 Gemini calls (config.ON_DEMAND_CALLS_PER_PRODUCT). Round 1's
+# of Arctic Shift (config.ON_DEMAND_ARCHIVE_MINUTES) and 15 Gemini calls (config.ON_DEMAND_CALLS_PER_PRODUCT; 30 calls
+# counted at half a minute each since D5 (a), 1 Dec 2026, and 15 requests a day). Round 1's
 # advice searches reach the big threads asking for recommendations, but they had been added on top of the round (about
 # 32 searches, not 16), and big threads take up to 4 calls each (24 for six). So the round's searches have a budget
 # (config.ON_DEMAND_SEARCH_CALLS, main's own "blush" round), the advice searches come before the title searches inside
@@ -519,7 +521,8 @@ def test_a_blush_like_request_stays_inside_the_old_budget_and_still_reads_the_bi
     report = run(tmp_path, google, fake_archive=fake_archive, fake_gemini=fake_gemini)
     bundle = the_bundle(google)
     assert fake_archive.searches() <= ON_DEMAND_SEARCH_CALLS == 16  # main's "blush" round
-    assert fake_gemini.calls <= ON_DEMAND_CALLS_PER_PRODUCT == 15 and report.gemini_calls == fake_gemini.calls
+    # 30 calls since D5 (a), 1 Dec 2026 (Noemi's decision of 30 Nov: up to 8 threads within 30 calls; 15 until then).
+    assert fake_gemini.calls <= ON_DEMAND_CALLS_PER_PRODUCT == 30 and report.gemini_calls == fake_gemini.calls
     assert ON_DEMAND_FIRST_MINUTES == 25  # what the first in line is told, as on main
     read = set(bundle.threads)
     assert "1adv01" in read and len(read & set(BIG_ADVICE)) >= 2  # the big advice threads are reached
@@ -529,16 +532,20 @@ def test_a_blush_like_request_stays_inside_the_old_budget_and_still_reads_the_bi
 
 
 def test_a_requests_threads_are_chosen_to_fit_its_gemini_calls():
-    from engine.config import ON_DEMAND_CALLS_PER_PRODUCT
+    from engine.config import ON_DEMAND_CALLS_PER_PRODUCT, ON_DEMAND_READ_THREADS
     from engine.sources import rank_posts
 
     query = parse_query("blush")
     ranked = rank_posts(query, [p for p in blush_world() if p["num_comments"] > 6])
     chosen = on_demand.within_calls(query, ranked)
     assert sum(on_demand.estimated_calls(p) for p in chosen) <= ON_DEMAND_CALLS_PER_PRODUCT
-    assert "1adv01" in {p["id"] for p in chosen} and len(chosen) <= 6
-    assert len([p for p in chosen if p["id"] in BIG_ADVICE]) == 3  # a fourth big one (4 calls) would pass the 15
-    # Threads read on an earlier try count: with 8 calls spent on them, the rest fits in 7.
-    later = on_demand.within_calls(query, ranked, spent=8, wanted=4)
+    # D5 (a), 1 Dec 2026: up to 8 threads within 30 calls (6 within 15 until then, when a fourth big one, 4 calls, would
+    # have passed the 15 and three were read): all four big ones fit now. engine/tests/test_on_demand_8020.py has a
+    # world where the 30 bind.
+    assert "1adv01" in {p["id"] for p in chosen} and len(chosen) <= ON_DEMAND_READ_THREADS == 8
+    assert len([p for p in chosen if p["id"] in BIG_ADVICE]) == 4
+    # Threads read on an earlier try count: with all but 7 calls spent on them (8 of the 15 until D5 (a)), the rest fits
+    # in 7.
+    later = on_demand.within_calls(query, ranked, spent=ON_DEMAND_CALLS_PER_PRODUCT - 7, wanted=4)
     assert sum(on_demand.estimated_calls(p) for p in later) <= 7 and len(later) <= 4
     assert on_demand.estimated_calls({"num_comments": 205}) == 4 and on_demand.estimated_calls({"num_comments": 0}) == 1

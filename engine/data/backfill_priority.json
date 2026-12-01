@@ -1,0 +1,314 @@
+{
+ "about": "Backfill's priority list (WS-3 of the 80/20 round, 1 Dec 2026): the everyday 300's thin kinds that exist on main, read after the kinds visitors asked about and before the daily plan's thin list. Kind names and need words only.",
+ "kinds": [
+  {
+   "kind": "steam iron",
+   "needs": []
+  },
+  {
+   "kind": "beard trimmer",
+   "needs": []
+  },
+  {
+   "kind": "bike lock",
+   "needs": [
+    "hard",
+    "cut"
+   ]
+  },
+  {
+   "kind": "binoculars",
+   "needs": [
+    "birdwatching"
+   ]
+  },
+  {
+   "kind": "car phone mount",
+   "needs": []
+  },
+  {
+   "kind": "dash cam",
+   "needs": [
+    "front",
+    "rear"
+   ]
+  },
+  {
+   "kind": "exercise bike",
+   "needs": [
+    "indoor",
+    "home"
+   ]
+  },
+  {
+   "kind": "external hard drive",
+   "needs": [
+    "photo"
+   ]
+  },
+  {
+   "kind": "fountain pen",
+   "needs": [
+    "left",
+    "handed"
+   ]
+  },
+  {
+   "kind": "jigsaw",
+   "needs": [
+    "diy"
+   ]
+  },
+  {
+   "kind": "monitor arm",
+   "needs": []
+  },
+  {
+   "kind": "multimeter",
+   "needs": [
+    "home",
+    "use"
+   ]
+  },
+  {
+   "kind": "soldering iron",
+   "needs": [
+    "beginner"
+   ]
+  },
+  {
+   "kind": "steam mop",
+   "needs": [
+    "tile",
+    "floor"
+   ]
+  },
+  {
+   "kind": "treadmill",
+   "needs": [
+    "small",
+    "flat"
+   ]
+  },
+  {
+   "kind": "trekking poles",
+   "needs": []
+  },
+  {
+   "kind": "turntable",
+   "needs": [
+    "vinyl"
+   ]
+  },
+  {
+   "kind": "tyre inflator",
+   "needs": []
+  },
+  {
+   "kind": "balance bike",
+   "needs": [
+    "toddler",
+    "year",
+    "old"
+   ]
+  },
+  {
+   "kind": "bike helmet",
+   "needs": [
+    "cycling",
+    "commuting"
+   ]
+  },
+  {
+   "kind": "car vacuum",
+   "needs": [
+    "cordless"
+   ]
+  },
+  {
+   "kind": "cat litter",
+   "needs": [
+    "smell"
+   ]
+  },
+  {
+   "kind": "dog coat",
+   "needs": [
+    "winter",
+    "short",
+    "coated"
+   ]
+  },
+  {
+   "kind": "jigsaw puzzle",
+   "needs": [
+    "piece"
+   ]
+  },
+  {
+   "kind": "jump starter",
+   "needs": [
+    "diesel"
+   ]
+  },
+  {
+   "kind": "kettlebell",
+   "needs": [
+    "16kg"
+   ]
+  },
+  {
+   "kind": "notebook",
+   "needs": [
+    "uni"
+   ]
+  },
+  {
+   "kind": "perfume",
+   "needs": [
+    "summer"
+   ]
+  },
+  {
+   "kind": "robot lawn mower",
+   "needs": []
+  },
+  {
+   "kind": "roof box",
+   "needs": []
+  },
+  {
+   "kind": "3d printer",
+   "needs": [
+    "beginner"
+   ]
+  },
+  {
+   "kind": "board game",
+   "needs": [
+    "player"
+   ]
+  },
+  {
+   "kind": "car wax",
+   "needs": [
+    "polish",
+    "dark",
+    "paint"
+   ]
+  },
+  {
+   "kind": "digital piano",
+   "needs": []
+  },
+  {
+   "kind": "drawing tablet",
+   "needs": []
+  },
+  {
+   "kind": "epilator",
+   "needs": []
+  },
+  {
+   "kind": "foam roller",
+   "needs": [
+    "sore",
+    "legs"
+   ]
+  },
+  {
+   "kind": "hedge trimmer",
+   "needs": [
+    "cordless"
+   ]
+  },
+  {
+   "kind": "massage gun",
+   "needs": []
+  },
+  {
+   "kind": "nail polish",
+   "needs": [
+    "chip"
+   ]
+  },
+  {
+   "kind": "resistance bands",
+   "needs": [
+    "set"
+   ]
+  },
+  {
+   "kind": "smart ring",
+   "needs": []
+  },
+  {
+   "kind": "swimming goggles",
+   "needs": [
+    "leak"
+   ]
+  },
+  {
+   "kind": "telescope",
+   "needs": [
+    "kids"
+   ]
+  },
+  {
+   "kind": "bathroom scale",
+   "needs": []
+  },
+  {
+   "kind": "bra",
+   "needs": []
+  },
+  {
+   "kind": "car tyres",
+   "needs": []
+  },
+  {
+   "kind": "cot",
+   "needs": []
+  },
+  {
+   "kind": "curtains",
+   "needs": []
+  },
+  {
+   "kind": "food storage container",
+   "needs": []
+  },
+  {
+   "kind": "ipl device",
+   "needs": []
+  },
+  {
+   "kind": "jump rope",
+   "needs": []
+  },
+  {
+   "kind": "ladder",
+   "needs": []
+  },
+  {
+   "kind": "makeup brush",
+   "needs": []
+  },
+  {
+   "kind": "obd scanner",
+   "needs": []
+  },
+  {
+   "kind": "pruners",
+   "needs": []
+  },
+  {
+   "kind": "pull-up bar",
+   "needs": []
+  },
+  {
+   "kind": "tool set",
+   "needs": []
+  }
+ ]
+}

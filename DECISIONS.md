@@ -3120,3 +3120,272 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   the RUNS.md row's own "n/a" columns, which the scan reads as "n a n a" and finds in one thread), and no blocked word
   in its lines or commit messages. eval/run_eval.py not run (it spends Reddit embed reads); the coordinator runs the
   hold-out gate.
+- 1 Dec 2026, WS-3 of the 80/20 round, the free on-demand reader (branch ondemand-8020; Claude, the builder; not pushed,
+  not merged, not deployed: it ships with the second deploy, after Noemi's yes). Free tiers only, and the free-tier
+  guard's 90% line stays as it is.
+  (0) Measured first, read only (the bucket's queue and the reading job's Cloud Run logs, kept outside the repository):
+  of November's 33 backfill reads, 14 were cut short by a busy Arctic Shift and closed with 0 to 5 threads (a backfill
+  had no other try), 3 found the archive unsearchable, 9 stopped at the 6-thread cap and 2 at the 15 Gemini calls; 107
+  threads in all, 3.2 a read. A read took 7.2 minutes plus half a minute a thread plus about 10 seconds a call (least
+  squares over 29 clean runs; 3 to 21 seconds is the 90% interval of that average, not a call's range, as first
+  written here: corrected in the fix round below), so 8 threads within 30 calls are predicted at 14 to 17 minutes,
+  about 20 at the 95th percentile, inside the 21 a request is told to take.
+  D5, option (a), Noemi's of 30 Nov: a read takes up to 8 threads within up to 30 Gemini calls (config
+  ON_DEMAND_READ_THREADS and ON_DEMAND_CALLS_PER_PRODUCT, a later round can raise both), and a call is counted at half a
+  minute (ON_DEMAND_CALL_SECONDS, 30, where ON_DEMAND_CALL_MINUTES counted 1), so the 21 minutes a request is told to
+  take stay 21 and the first in line is still told about 25. What visitors see (3f, PROPOSED until she approves it
+  before the deploy): "our free reading allowance covers about 30 a day" becomes "about 15 a day", the day's 450 calls
+  over a request's 30, worked out by the code (products_a_day), and the same sum tells fewer places in line a wait in
+  minutes and some a day later (corrected in the fix round below, which lists every case: as first written, this said
+  visitors see one change only).
+  Claude's calls, PLAN 2.2. (1) Visitors' reservation, the seconds a month backfill keeps for them, is twice what
+  visitors read the month before, never less than 15,000 (ON_DEMAND_RESERVATION_TIMES, visitors_reservation). Their own
+  reads still ask the guard past the month's first 15,000 seconds (corrected in the fix round below: as first built, the
+  reservation also spared their reads the guard, all month after a 46,000-second month). Read as the billing month
+  before, fixed for the month: the queue keeps that count when its month turns (usage's visitors_before). Counted over
+  the last 30 days instead, visitors' own reading would raise it as fast as they read. November's 5,852 seconds keep
+  December at 15,000, and the live queue's month turns before this deploy under the old code, which keeps no such count,
+  so the first month it can move is January. (2) Backfill's share is the month less visitors' reservation, 77,000 of the
+  92,000 seconds at the least reservation (half the month, 46,000, until now). The month's cap stays 92,000, so "up to
+  73 a month" stays true, and backfill still never takes a visitor's place in line. It keeps the day's calls for 10
+  visitors' reads of up to 30 calls (20 of 15 until now). (3) A backfill read takes up to 8 threads within 30 calls, as
+  a visitor's does. (5) Backfill's order: the kinds visitors asked about whose records show fewer than 8 threads (fewest
+  first; Entry.asked keeps that a visitor asked once backfill reads the kind again), then
+  engine/data/backfill_priority.json (the everyday 300's 58 thin kinds that exist on main, kind names and need words
+  only, each routing to itself by the rules alone, under 8 threads by what its reads found or the pre-check's count of
+  the library's: corrected in the fix round below, where each was counted from 0), then the daily plan's thin list as
+  before; never a kind read or waiting in the last 30 days. The 56 kinds that exist only on WS-1's branch are listed in
+  the report, not in the file. (6) The bundle's limit, ON_DEMAND_BUNDLE_MAX_THREADS, is 500 (300 until now), and
+  backfill's share of it the rest after every waiting visitor's read (340, was 150): see the memory below. (7) D2, still
+  open: ON_DEMAND_KEEP_UNTIL_BAKED, off (today's behaviour), keeps threads read on demand past 37 days until a deploy
+  bakes them in when on (the job, the site, and on_demand.sh's bucket age rule, which keeps the queue's 37 days and
+  gives the threads object 120 since the fix round below: as first built it cleared the bucket's whole rule), with tests
+  for both settings. (8) The two clock tests pass again: precheck_types takes a clock, by default the pre-check's own
+  day (_precheck_now: engine.pipeline._today when a test fixes it, the real now otherwise).
+  The coordinator's two jobs. A backfill read cut short by a busy archive (or an archive that couldn't be searched) gets
+  one more try an hour later, asking backfill's limits and the guard again (ON_DEMAND_BACKFILL_TRIES, 2), and the site
+  no longer starts a paid run only for requests waiting for their next try (but for threads such a try read that wait
+  for Gemini, since the fix round below). Gemini's time limits for the reader only (engine.gemini_extract: GeminiClient
+  takes a timeout and busy pauses, its own 600 seconds and 30, 90 and 240 by default, which the command line, the
+  quality tests and every other caller keep): a call waits at most 60 seconds and a busy answer is asked again after 15
+  and 45 (ON_DEMAND_GEMINI_TIMEOUT_SECONDS, ON_DEMAND_GEMINI_BUSY_PAUSES), 246 seconds at the worst, and a run starts no
+  thread's extraction that could end past 40 minutes at that worst (ON_DEMAND_RUN_LIMIT_SECONDS), so a hung call can no
+  longer run a job into its 45-minute limit as two did on 25 Nov. The trade, as first built: the shorter pauses let go
+  of a thread after about 3.3 minutes of steady busy answers (November had 4 of 48 threads meet 2.5 to 6 minutes of
+  them); since the fix round below a busy spell costs a thread a later run, not its tries. All new values are marked
+  PROPOSED.
+  Measured. A simulated December (tests: November's use as Cloud Monitoring counted it, less the first deploy's upkeep
+  savings, the plan's time grown 1.3 times for the larger library, visitors' 6 reads, a data-only deploy every two
+  weeks) reads 66 kinds and never projects over 76.8% of the CPU part or 68.1% of the memory part (71.9% and 64.5% at
+  the month's end): backfill's share binds, not the guard. Memory with a full bundle of the library's 500 largest
+  threads (73.9 MB), on Noemi's computer, footprint plus 10% for Linux plus the bundle's files on Cloud Run's memory
+  disk (68.9 MiB in 4 KiB pages): the site 1,765 MiB, 57% of its 3 GiB where the ceiling is 2,458 (1,541.5 at the
+  lifetime peak of a 60.8-minute soak, 6,668 answers, no error and no 503; at 2 GiB the same would be 86%, so a step
+  down to 2 GiB needs a smaller limit first); the plan job 1,258 MiB, 61% of its 2 GiB (its resident peak, 1,081, on
+  3,281 threads with the 500 in, 566 requests in 7.9 minutes). The reading job was the one that bound: it read the
+  bundle with json.loads of the whole file and wrote it with json.dumps into one string, and peaked at 836 MiB, 920 with
+  Linux's 10%, 90% of its 1 GiB. Cutting the limit to fit that (to about 300) would have left backfill 140 threads,
+  fewer than its 150 before, so the job now reads the bundle one item at a time, as the site does, and writes it a piece
+  at a time (BundleStore: the same items in the same order, the same bytes; its memory test failed first, at 3.6 times
+  the file for a read and 6.3 for a change, now 0.07 for each): 562 MiB, 618 with Linux's 10%, 60% of its 1 GiB. macOS's
+  resident size for the job stays near 1,000 MiB either way, since macOS keeps freed memory resident until it is needed
+  (two freed 77 MB blocks stayed resident at a footprint of 9 MiB), where Linux hands blocks this large back at once.
+  eval/everyday.py on the frozen library, rules alone: all 300 answers identical, every field but the seconds, to main's
+  run at the first deploy's gates (0837f29); against the 30 Nov baseline the same outcomes (113 with 3 picks, 109 right
+  and 4 confidently wrong, 43 with 1 or 2, 68 not read yet, 7 no picks, 65 questions, 4 polite no), no right 3-pick
+  answer lost, and the 39 answers whose picks changed are WS-2's, already on main. eval/run_eval.py not run, as the
+  brief says. The whole suite under the heavy lock: 7,652 passed, 3 skipped and 1 failed (3 minutes): the failure is
+  E0's test_the_default_results_path_is_ignored_by_git, which fails in a worktree only (its data/eval is a link); the
+  gold case (test_real_gold_threads_saved_to_the_library_load_back) is skipped here, with no gold-set files in a
+  worktree; the two on-demand clock tests pass.
+  Tests changed on purpose, each with a dated note: test_approvals.py and test_on_demand_wait.py (D5's numbers and the
+  3f line only), test_archive_advice_searches.py and test_upkeep_8020.py (allowed by the coordinator), and
+  test_on_demand_job.py, test_on_demand_backfill.py, test_on_demand_site.py, test_on_demand_end_to_end.py and
+  test_cloudrun.py for the new values and order; 41 new tests (64 with their cases) in
+  engine/tests/test_on_demand_8020.py.
+  Left: nothing in deploy.sh (WS-2's file): its comment "visitors' first 15,000 seconds of the month" is right again
+  since the fix round below.
+- 1 Dec 2026, WS-3's fix round (branch ondemand-8020 from 814ed08; Claude, the builder; the coordinator's brief after an
+  independent review of WS-3, nine agents with each finding re-run by a skeptic; not pushed, not merged, not deployed:
+  it ships with WS-3). Tests first, each watched failing; one commit per mechanism; new values marked PROPOSED; no
+  bucket write, deploy or paid call.
+  (1) Visitors' reads ask the free-tier guard past the month's first 15,000 seconds (ON_DEMAND_GUARD_FREE_SECONDS),
+  whatever their reservation (c5de377). As first built, a 46,000-second visitors' month made the next month's
+  reservation 92,000, and the only check of a visitor's read could never fire: a whole month of paid runs with no guard.
+  The reservation now only sizes backfill's room and what backfill keeps aside when it asks the guard. The guard's 90%
+  line is as it was.
+  (2) A priority kind starts from the threads it already has (e132648): the most its records show, or the library's own
+  as the daily pre-check counted them (priority_had), and a done record backfill queues again keeps the larger of that
+  and its had plus found. Counted from 0 each time, a kind was retired only by one read finding 8, so the 58 cycled
+  every month ahead of the plan's list, where WS-1's new kinds enter.
+  (3) A refused or stopped backfill takes off only what it created (b835acf). The review's probe failed as described, so
+  it is a test now: a guard's no, a guard that can't read Cloud Monitoring, or the day's calls spent meanwhile deleted a
+  visitor's done record that backfill had queued again. That record now goes back as it was (Entry.before: its asked
+  mark, had, found and done_at), and a second try refused after a first that read threads closes the record with them,
+  so the 30-day rule still holds the kind back.
+  (4) A busy Gemini (429 not for the day, 500, 503), or a call that times out or can't reach it, uses none of a thread's
+  3 extraction tries (0b78c37): the run's Gemini step ends, the thread waits for a later run, and Gemini rests 15
+  minutes (ON_DEMAND_GEMINI_BUSY_REST_MINUTES), in which the site starts no run only for threads waiting for it. A
+  thread Gemini was busy at in 3 runs is let go (ON_DEMAND_GEMINI_BUSY_RUNS), and the others go first. With the review's
+  spells: 10 minutes of 503s loses no thread, a Gemini that always answers 500 lets the thread go at the limit, and an
+  hour-long spell starts at most one run every 15 minutes. Every other caller of engine.gemini_extract behaves as
+  before.
+  (5) When the job lets go of the queue it counts the bundle's threads still waiting for Gemini (Queue.gemini_waiting),
+  and the site starts the job while there are any, outside Gemini's rest (1bd48d8): the run that extracts a cut-short
+  try's threads no longer waits for that request's next try. Still no run only for a request that waits for its next try
+  with nothing in the bundle.
+  (6) Each request ahead in line adds 27 minutes to the wait a visitor is told, not 21 (ead3bec, 1da16fe): since D5 a
+  read of 8 threads ends past the run's 15 minutes for new readings, so each request waits for a run of its own, up to 5
+  minutes for the site's next ping and the job's start on top (ON_DEMAND_RESTART_MINUTES, 6). With Gemini's calls at 21
+  seconds on average, the top of the 90% interval of November's fitted average, the first three in line are read at
+  22.0, 49.0 and 76.0 minutes and told 25, 52 and 79; at 25 seconds a call at 23.9, 52.8 and 81.8, the second and third
+  0.8 and 2.8 minutes late. PROPOSED (3f): the second in line is told "about 50 minutes" (45 before), and each place
+  further back 6 minutes more for each one ahead (the fifteenth "about 7 hours", was 5).
+  (7) An upload to the bucket gets 5 seconds and one more for each 2 MB (37201ad; engine/live_check.py, bucket_timeout,
+  PROPOSED): urllib's timeout bounds a whole HTTPS upload, as the critic found and a local test confirmed first, so a
+  26.6 MiB bundle had to go at 45 Mbit/s; it now has 18 seconds (a 73.9 MB bundle 41, about 12 to 14 Mbit/s). A
+  download's timeout bounds each piece, not the whole (measured the same way), so reads keep 5 seconds: the brief's read
+  part was skipped, since it doesn't fail.
+  (8) A read's archive part stops at the run's limit too (bedcba8): no archive search or thread read starts that could
+  end past ON_DEMAND_RUN_LIMIT_SECONDS (40 minutes) at the worst it can take (worst_archive_seconds, 320: two calls,
+  each the client's 10-second pace, 60-second timeout and 30-second pause) (corrected in the second fix round, 1 Dec
+  2026, from the re-review: a call is 160 seconds at its worst, its timeout counted again after the pause, and a
+  thread's read can make four calls, so it counts at 640 since; a search still counts at two, 320); the read is cut
+  short with what it read and tried again an hour later, as a busy archive's is (Job 5). In the test, runs that took
+  58.8 and 47.2 minutes with slow failed searches now end inside 40. Found on the way and fixed apart, with its own test
+  (7da205e): a request's own threads, read on an earlier try, counted as other requests' and closed its next try as
+  "enough threads about it already", unread, with found 0.
+  (9) No code change: the record is put right. D5 changes more than the capacity line, as the review found: of its 6,864
+  queue states 2,100 messages differ before item 6 and 2,430 with it, only 282 in "about 30 a day" alone. All of it
+  follows from "about 15 a day". A request is told minutes only while the day's calls left cover it and every request
+  ahead at 30 calls each, where 15 each was enough: the first in line with 15 to 29 calls left is told "check back
+  tomorrow" (was "in about 25 minutes"), and 15 or more ahead on a fresh day "Check back tomorrow" (was "in about 6
+  hours"). A request 15 or more places past a rest's end (the guard's, Gemini's day or the month's), the day's last read
+  or the month's is told a day later, in the in-line sentence ("Check back on 4 December", was "check back tomorrow").
+  No sentence is new and no words change. Every case, old and new with example sentences, goes to Noemi for 3f with this
+  round's report; the WS-3 note above is corrected.
+  (10) With D2's switch on (it stays off), the bucket keeps its 37-day rule for the queue object and the threads object
+  gets a 120-day backstop (f4dc52f; deploy/cloudrun/on_demand_lifecycle_keep.json, ON_DEMAND_KEPT_BUNDLE_DAYS,
+  PROPOSED), where --clear-lifecycle took the age rule off the whole bucket, the queue included, and nothing would ever
+  have removed either object.
+  (11) a. The 60-second call limit's stated basis, worded right (84d41dc): 3 to 21 seconds is the 90% interval of the
+  fit's average seconds a call, not a range for single calls, which November's logs never timed (from one thread's
+  extraction stamp to the next, 1.8 calls paced 6 seconds apart: 10 seconds at the median, 52 at the 90th percentile).
+  Since (4), a call slower than 60 seconds, a healthy one too, costs its thread a later run, not one of its tries. b.
+  Backfill leaves a kind whose readings failed in a row (the archive couldn't be searched, or it no longer fits module
+  1) alone for 1, 2, 4, 8, 16, then 30 days after the last (71ba3aa; Entry.failed_reads and backfill_rests, PROPOSED): a
+  visitor's kind whose search kept failing came back daily, first in backfill's order, for two paid runs. A visitor
+  asking again is still queued after a day. In November 3 kinds found the archive unsearchable (backfill reads of
+  turntable, electric blanket and vr headset, 21, 28 and 30 Nov): each failed on its only try, a backfill had one then,
+  and none was tried again, so none is known to fail every time; other kinds were searched within one to two hours of
+  each failure, which points to the archive's spells, not the kinds. A visitor's request met it once (30 Nov) and was
+  read on its third try.
+  Measured. The simulated December with every fix reads 66 kinds and never projects over 76.8% of the CPU part or 68.1%
+  of the memory part (71.9% and 64.5% at the month's end), as before; after a 46,000-second visitors' month backfill
+  reads nothing, 67 of visitors' 81 reads ask the guard (all yes) and the month peaks at 84.2% and 72.2%.
+  eval/everyday.py on the frozen library, rules alone: all 300 answers identical, every field but the seconds, to main's
+  run at the first deploy's gates (0837f29). The whole suite under the heavy lock: 7,692 passed, 3 skipped and 1 failed
+  (3 minutes 15 seconds), the failure E0's worktree-only test_the_default_results_path_is_ignored_by_git as before; 40
+  more than WS-3's run.
+  Tests changed on purpose, each with a dated note: in test_on_demand_8020.py the test that visitors inside a busy
+  month's reservation are read without the guard (what (1) corrects) gave way to tests that they ask it past 15,000
+  seconds, simulate_month now has visitors' reads ask the guard and returns their counts, the hung-Gemini test expects
+  the path of (4) (the run's Gemini step ends at the timed-out call, no try used, a 15-minute rest), and the D2 switch
+  test expects the keep file with the switch on, not --clear-lifecycle; the told minutes (25, 21) became (25, 27) there
+  and in test_approvals.py, and "in about 45 minutes" became "in about 50 minutes" for the second in line in
+  test_on_demand_backfill.py and test_on_demand_site.py ((6)).
+  Left: the 150-minute "taking longer than usual" quirk (25 Oct 2026) now reaches the sixth in line, told 160 minutes,
+  where it reached the seventh; untouched. Nothing done, as the brief says, for the guard projection in `status` and the
+  reading job's Linux memory: the coordinator checks both in Cloud Monitoring after the deploy.
+- 1 Dec 2026, WS-3's second fix round (branch ondemand-8020 from fd77f73; Claude, the builder; the coordinator's brief
+  after a re-review of the fix round, five agents with each finding re-run by a skeptic, which confirmed its eleven
+  items and left seven smaller ones; not pushed, not merged, not deployed: it ships with WS-3). Tests first, each
+  watched failing; one commit per mechanism; new values marked PROPOSED; no bucket write, deploy or paid call.
+  (1) A busy Gemini's limit covers the spell, not each thread (abc66e5, 4eae7f7). As the fix round's (4) built it, each
+  run tried one thread, rested Gemini 15 minutes and let a thread go only at its third busy run, so a Gemini failure
+  that didn't end started a paid run every 20 minutes or so: 24 for one 8-thread request, about 72 a day with a visitor
+  every 3 hours, none of them extracting anything or asking the free-tier guard. Gemini's rest now doubles after each
+  busy run in a row (15, 30, 60, 120, then at most 240 minutes: ON_DEMAND_GEMINI_BUSY_MAX_REST_MINUTES, PROPOSED), and a
+  run Gemini answers in ends the spell; the queue keeps the spell's busy runs and its start (gemini_busy_runs,
+  gemini_busy_since; an older queue reads as none). Once the spell has lasted ON_DEMAND_GEMINI_BUSY_SPELL_HOURS (2,
+  PROPOSED) from its first busy run, every thread waiting for Gemini is let go and each waiting request it was read for
+  is closed as failed, with what it had extracted: a visitor asking a day later is queued again, and backfill's back-off
+  applies. That is checked at a busy run, so with the doubling rests it happens at the fifth, 3 hours 45 minutes into
+  the spell at the soonest (about 4 hours after the request on the re-review's timeline); while Gemini still fails after
+  that, a new request's threads are let go when the next 4-hour rest ends. A thread Gemini was busy at in 3 runs is
+  still let go; within one spell only a request's single waiting thread gets there first. Every run that takes the
+  queue's lease now counts at least the minute Google bills (ON_DEMAND_RUN_BILLED_SECONDS), where a visitor's run under
+  a minute counted its own seconds. On the re-review's timeline (the site's ping every 5 minutes and the job, the
+  reader's Gemini client over a fake answering 500, a visitor at the start, and in the second case one every 3 hours),
+  runs, billed seconds and Gemini calls on 814ed08, the fix round (fd77f73) and now: a day of 500s 2, 24 and 5 runs,
+  2,362, 2,912 and 1,145 seconds, 72, 72 and 15 calls, and with the visitors 16, 75 and 17 runs, 16,655, 14,608 and
+  6,805 seconds, 504, 451 and 56 calls; 6 hours 2, 20 and 5 runs (10, 25 and 13 with the visitors); an hour 2, 5 and 4
+  runs (9, 12 and 11), the request now done with 8 threads where 814ed08 found none; 10 minutes 2 runs each (9 with the
+  visitors) and no thread lost, where 814ed08 lost 2 of 8. No case is more than 3 runs over 814ed08's; 503s and timeouts
+  start as many runs as 500s, and the job's month count now matches the billed seconds.
+  (2) A thread's archive read counts at its worst, four calls (453b568). get_thread asks for the post, its comments and
+  up to MAX_COLLAPSED // COLLAPSED_BATCH = 2 batches of the comments its tree left collapsed, but worst_archive_seconds
+  counted two calls, 320 seconds, so a read allowed at 2,079 seconds of a slow, busy archive could end at about 2,710,
+  past Cloud Run's 45 minutes with the start, and Cloud Run would stop the run before it let go of the queue. It now
+  counts at archive_thread_calls(), 4 calls of 160 seconds, 640. A search, one call, still counts at two, 320
+  (SEARCH_COUNTED_CALLS): the client's timeout bounds each wait for an answer's bytes, not the whole answer, so a busy
+  archive's answer trickling in takes longer, as the 300-second failing searches of test_slow_failed_searches show
+  (counted at one call, that run ends at 2,481 seconds, past the 2,400-second limit). Docstrings and DEPLOY.md
+  corrected, and (8) of the fix round's note above.
+  (3) A request whose threads were all let go closes as failed (496ca3f). all([]) is true, so a request whose threads
+  were all let go before Gemini extracted any (a thread Gemini was busy at in 3 runs, or one whose 3 tries failed)
+  closed as read with nothing found and was held 30 days, though only Gemini had failed. It now closes as failed: a
+  visitor asking again a day later is queued, and backfill's back-off applies. A request that read no thread still
+  closes at once as "no new threads in the archive".
+  (4) A kind queued again counts as found only the threads read since (720e494). With no deploy in the 31 days between
+  two backfill reads of a kind, the first read's threads were still in the bundle under its key, and already in its had,
+  when backfill queued it again; the job counted them again as found (had 3, found 5 for 2 new threads), so the records
+  showed 8 threads for 5 and backfill retired the kind. _threads_of gives a request's threads, and for a done record
+  queued again (Entry.before) only those read after it was done; _finish_complete counts found with it, as does (1)'s
+  failed close, and a reading that finds nothing new for such a record closes as "no new threads in the archive" with
+  found 0.
+  (5) A refused second try puts the record back (5559fdc). A visitor's done record that backfill queued again, its 3
+  threads still in the bundle, met an archive that couldn't be searched at its first try and the guard's no at its
+  second: drop() took the visitor's old threads as read by this backfill and closed the record with them (had 3, found
+  3, so 6 shown for 3 threads) instead of putting it back. It now counts only the threads read since the record was
+  queued again, and with none puts Entry.before back exactly. The critic's case: a refused second try whose first try's
+  threads still waited for Gemini was closed at once, and with nothing waiting every later run stopped before its Gemini
+  step and the site started none for them. Such a request is now marked read and closed once they are extracted or let
+  go, and so is one whose reading ends any other way ("enough threads about it already", "no longer fits module 1", or
+  its last try finding the archive unsearchable): no request closes while threads it read wait for Gemini.
+  (6) DEPLOY.md's start rule says what the code does (ff2e785, and the comment in _start_if_due, 3fae3ec). It said the
+  ping never starts the job while Gemini rests after a busy spell. It starts none for threads waiting for Gemini, nor
+  for a request already read that waits only for them, but a request whose try is due still starts one: that run reads
+  the archive, and its threads then wait for Gemini too. Such a run makes progress, so the code stays.
+  (7) No code change: CP/ws3/visible-changes.md, for Noemi's 3f, corrected and brought up to date. Its case 4 is 84
+  states where the day's calls run out and 117 where the month's time does, not 56 and 145: 28 states on 30 December say
+  "about 15 a day" and "Check back on 1 January", and the first sorting took "January" for the month's case; classify.py
+  now sorts by the new sentence's capacity words. A new case 6 gives what visitors see while Gemini fails, from (1) and
+  (3). No sentence changes, but in a failure that doesn't end a request waits about 4 hours (814ed08 closed it after
+  about 40 minutes, the fix round after about 8 hours) and is then closed as failed, so a visitor asking a day later is
+  queued again, where before they got no line about Reddit for 30 days. A failure over within 2 hours loses no thread of
+  a request with two or more waiting, but they wait out Gemini's longer rests (after an hour of 500s the request is done
+  about 2 hours 15 minutes after it came, 1 hour 35 minutes in the fix round).
+  Measured. The simulated December reads 66 kinds and never projects over 76.8% of the CPU part or 68.1% of the memory
+  part (71.9% and 64.5% at the month's end), as before; after a 46,000-second visitors' month backfill reads nothing, 67
+  of visitors' 81 reads ask the guard (all yes) and the month peaks at 84.2% and 72.2%, as before. eval/everyday.py on
+  the frozen library, rules alone: all 300 answers identical, every field but the seconds, to main's run at the first
+  deploy's gates (0837f29). The whole suite under the heavy lock: 7,708 passed, 3 skipped and 1 failed (3 minutes 34
+  seconds), the failure E0's worktree-only test_the_default_results_path_is_ignored_by_git as before; 16 more than the
+  fix round's run.
+  Tests changed on purpose, each with a dated note: in test_on_demand_8020.py the always-500 thread's runs are at 0, 15
+  and 45 minutes (0, 15 and 30) and an hour's spell starts runs at 0, 15, 45 and 105 (every 15 minutes from 0 to 60),
+  its pings now to 105 minutes (90: the hourly backfill offer at 120 isn't the spell's), renamed for the doubling rests
+  ((1)); worst_archive_seconds' 320 pin is now 160 a call, 320 a search and 640 a thread's read, 300-second thread reads
+  are cut short at 5 threads (6), and the try cut short with 6 reads each thread in 250 seconds (300), so its try is
+  still cut at 6, the case it is about ((2)); and test_on_demand_backfill.py's billed-minute test, renamed, expects a
+  visitor's 30-second run to count 60 seconds ((1)).
+  Left: the runs for threads waiting for Gemini still don't ask the free-tier guard (only reads do); with (1) a spell
+  tries Gemini in at most five runs before its threads are let go, and after that in one as each 4-hour rest ends while
+  threads wait, each counted at the billed minute at least. A URLError (DNS, TLS, egress) still counts as busy, which
+  the re-review's hint left to consider: engine/gemini_extract.py isn't this round's to change, and a short network
+  fault would otherwise use every try of a request's threads in one run, as on 814ed08. Unreachable for a day, the
+  timeline starts 5 runs (814ed08 1) and with a visitor every 3 hours 17 (8), billed 951 and 6,479 seconds (849 and
+  6,792) with 5 and 38 Gemini calls (24 and 192). A run that finds nothing waiting still counts nothing, as
+  test_a_run_with_nothing_waiting_writes_nothing pins. As before, the coordinator checks the guard projection in
+  `status` and the reading job's Linux memory in Cloud Monitoring after the deploy.

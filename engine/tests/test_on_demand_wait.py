@@ -24,8 +24,9 @@ from engine.tests.on_demand_fakes import NOW, Ticks
 
 NAME = "credible-test-on-demand"
 JOB = "projects/credible-picks/locations/europe-west1/jobs/credible-recs-reader"
-# These tests take a reader whose free allowance reads 10 requests a day (150 calls); the one config names today
-# (Gemini 3.1 Flash-Lite: 450 calls a day) is tested on its own at the end.
+# These tests take a reader whose free allowance reads 5 requests a day (150 calls; 10 a day at 15 calls a request,
+# until D5 (a) of 1 Dec 2026 made it 30); the one config names today (Gemini 3.1 Flash-Lite: 450 calls a day) is tested
+# on its own at the end.
 CALLS_A_DAY = 150
 PER_DAY = CALLS_A_DAY // ON_DEMAND_CALLS_PER_PRODUCT
 
@@ -99,12 +100,14 @@ def test_the_day_with_no_calls_left_and_nobody_ahead_says_the_allowance_is_used_
 
 
 def test_a_line_longer_than_a_day_reads_is_told_the_day_it_will_be_reached(tmp_path, monkeypatch):
-    # A small allowance of 30 calls (2 products a day, at 15 calls a product), all used today: the places 0 and 1 are
-    # read on the first day after the reset (10 October, at 8 am UTC), 2 and 3 on the next. It is 9 October at noon.
-    monkeypatch.setattr(on_demand, "ON_DEMAND_GEMINI_CALLS_A_DAY", 30)
-    tomorrow = Line(tmp_path / "one", waiting=1, calls_used=30).asked()
+    # A small allowance of 2 products a day, all used today: the places 0 and 1 are read on the first day after the
+    # reset (10 October, at 8 am UTC), 2 and 3 on the next. It is 9 October at noon. (30 calls until D5 (a), 1 Dec
+    # 2026, at 15 calls a product: 60 at its 30.)
+    small = 2 * ON_DEMAND_CALLS_PER_PRODUCT
+    monkeypatch.setattr(on_demand, "ON_DEMAND_GEMINI_CALLS_A_DAY", small)
+    tomorrow = Line(tmp_path / "one", waiting=1, calls_used=small).asked()
     assert tomorrow["message"].endswith("Check back tomorrow.")
-    later = Line(tmp_path / "two", waiting=2, calls_used=30).asked()
+    later = Line(tmp_path / "two", waiting=2, calls_used=small).asked()
     assert "2 products are ahead of it" in later["message"] and "about 2 a day" in later["message"]
     assert later["message"].endswith("Check back on 11 October.")
 
@@ -160,15 +163,17 @@ def test_with_the_reader_config_names_today_the_second_request_in_line_is_told_w
     # false and it was told "Check back tomorrow" ("about 1 a day"). Noemi approved Gemini 3.1 Flash-Lite the same day
     # (500 a day; 450 used): 30 requests by Gemini's calls, so the second is read 21 minutes after the first, and
     # "tomorrow" comes only when the day's calls are used up.
+    # D5 (a), 1 Dec 2026 (Noemi's decision of 30 Nov): a request takes up to 30 calls, so the day's 450 read 15 ("about
+    # 30 a day" until then).
     monkeypatch.setattr(on_demand, "ON_DEMAND_GEMINI_CALLS_A_DAY", config.ON_DEMAND_GEMINI_CALLS_A_DAY)
-    assert config.ON_DEMAND_GEMINI_MODEL == "gemini-3.1-flash-lite" and on_demand.products_a_day() == 30
+    assert config.ON_DEMAND_GEMINI_MODEL == "gemini-3.1-flash-lite" and on_demand.products_a_day() == 15
     first = Line(tmp_path / "first").asked()
     assert first["check_back_minutes"] == ON_DEMAND_FIRST_MINUTES
     second = Line(tmp_path / "second", waiting=1).asked("stovetop kettle that whistles")
     assert second["state"] == "reading" and second["check_back_minutes"] == ON_DEMAND_FIRST_MINUTES + ON_DEMAND_EACH_MINUTES
     spent = Line(tmp_path / "spent", waiting=1, calls_used=config.ON_DEMAND_GEMINI_CALLS_A_DAY).asked("stovetop kettle that whistles")
     assert spent["state"] == "waiting" and spent["message"].endswith("Check back tomorrow.")
-    assert "1 product is ahead of it" in spent["message"] and "about 30 a day" in spent["message"]
+    assert "1 product is ahead of it" in spent["message"] and "about 15 a day" in spent["message"]
 
 
 def test_a_request_waiting_to_be_tried_again_is_told_the_wait_for_its_next_try(tmp_path):

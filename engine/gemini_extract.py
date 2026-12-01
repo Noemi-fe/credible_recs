@@ -61,6 +61,10 @@ MIN_INTERVAL = 6.0  # seconds between calls, well inside the free allowance's pe
 TIMEOUT = 600  # seconds: a long thread's extraction can take a few minutes to write
 # A busy model (503 "high demand", 429 "too many requests") is asked again after these pauses, in seconds; then the
 # thread is reported as failed, to try again later (12 Oct 2026: the quality test met 503s).
+# Both are a client's own since 1 Dec 2026 (GeminiClient's timeout and busy_pauses): the on-demand reader gives its
+# shorter ones (engine.on_demand.reader_client, from config's ON_DEMAND_GEMINI_TIMEOUT_SECONDS and
+# ON_DEMAND_GEMINI_BUSY_PAUSES), so a hung call never runs its job into Cloud Run's 45-minute limit; every other client
+# keeps these.
 BUSY_PAUSES = (30, 90, 240)
 BUSY_STATUSES = (429, 500, 503)
 # A long thread is read in parts of this many comments, each with the post (12 Oct 2026: on Noemi's labelled threads,
@@ -71,9 +75,13 @@ LISTS = ("mentions", "notes", "care", "agreements")
 
 
 class GeminiError(Exception):
-    def __init__(self, message: str, status: int | None = None):
+    def __init__(self, message: str, status: int | None = None, busy: bool | None = None):
         super().__init__(message)
         self.status = status  # the HTTP status Gemini answered, when it answered one
+        # Gemini was busy (BUSY_STATUSES, never the day's allowance) or didn't answer in time, or couldn't be reached:
+        # nothing about the thread itself, so the on-demand reader tries it again later without using one of its
+        # tries (1 Dec 2026, the fix round of the free reader).
+        self.busy = (status in BUSY_STATUSES and not isinstance(self, DailyLimitReached)) if busy is None else busy
 
 
 class DailyLimitReached(GeminiError):
@@ -95,11 +103,13 @@ def _key_from_env_file() -> str:
     return _read_env_file(REPO_ROOT / ".env").get(KEY_NAME, "")
 
 
-def _post_json(url: str, headers: dict, body: bytes) -> dict:
-    """POSTs the body and returns Gemini's JSON answer. Errors name the status, never the key."""
+def _post_json(url: str, headers: dict, body: bytes, timeout: float = TIMEOUT) -> dict:
+    """POSTs the body and returns Gemini's JSON answer, waiting at most `timeout` seconds for it (urllib's: for each
+    wait on the connection; Gemini sends its answer whole, so that is the wait for the answer). Errors name the status,
+    never the key."""
     request = urllib.request.Request(url, data=body, headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT, context=ssl.create_default_context(cafile=certifi.where())) as r:
+        with urllib.request.urlopen(request, timeout=timeout, context=ssl.create_default_context(cafile=certifi.where())) as r:
             return json.load(r)
     except urllib.error.HTTPError as e:
         answer = e.read().decode("utf-8", "replace")
@@ -108,25 +118,31 @@ def _post_json(url: str, headers: dict, body: bytes) -> dict:
                                     status=e.code) from None
         raise GeminiError(f"Gemini answered {e.code}: {answer[:300]}", status=e.code) from None
     except (urllib.error.URLError, TimeoutError) as e:
-        raise GeminiError(f"couldn't reach Gemini: {e}") from None
+        raise GeminiError(f"couldn't reach Gemini: {e}", busy=True) from None
 
 
 class GeminiClient:
-    """Asks one Gemini model for a JSON answer, at most one call every `min_interval` seconds. `fetch` and `sleep`
+    """Asks one Gemini model for a JSON answer, at most one call every `min_interval` seconds, each call waiting at
+    most `timeout` seconds for its answer, and a busy model asked again after each of `busy_pauses`. `fetch` and `sleep`
     are there for the tests, so no test reaches the network."""
 
     def __init__(self, key: str | None = None, model: str = DEFAULT_MODEL,
                  fetch: Callable[[str, dict, bytes], dict] | None = None, sleep: Callable[[float], None] = time.sleep,
-                 min_interval: float = MIN_INTERVAL, thinking: str | None = None):
+                 min_interval: float = MIN_INTERVAL, thinking: str | None = None, timeout: float = TIMEOUT,
+                 busy_pauses: tuple[float, ...] = BUSY_PAUSES):
         self._key = key
         self.model = model
         self.thinking = thinking  # "low" or "high": how much the model reasons first; None leaves its default
-        self._fetch = fetch or _post_json
+        self.timeout, self.busy_pauses = timeout, tuple(busy_pauses)
+        self._fetch = fetch or self._post
         self._sleep = sleep
         self.min_interval = min_interval
         self._last: float | None = None
         self.calls = 0
         self.schema_refused: str | None = None  # Gemini's 400 to a reply schema, once it has refused one
+
+    def _post(self, url: str, headers: dict, body: bytes) -> dict:
+        return _post_json(url, headers, body, timeout=self.timeout)
 
     def _ask(self, headers: dict, body: dict) -> dict:
         """One request, at the client's pace, asked again after a pause while the model is busy."""
@@ -134,7 +150,7 @@ class GeminiClient:
             wait = self.min_interval - (time.monotonic() - self._last)
             if wait > 0:
                 self._sleep(wait)
-        for pause in (*BUSY_PAUSES, None):
+        for pause in (*self.busy_pauses, None):
             self._last = time.monotonic()
             self.calls += 1
             try:
@@ -190,6 +206,7 @@ class ExtractReport:
     failed: dict[str, str] = field(default_factory=dict)  # thread id -> why nothing was written
     stopped: str | None = None  # why the batch stopped before its end (Gemini's daily limit), or None
     not_sent: list[str] = field(default_factory=list)  # thread ids left for another day when it stopped
+    busy: list[str] = field(default_factory=list)  # of `failed`, those that met a busy or unreachable Gemini (1 Dec)
 
 
 def extract_threads(threads_dir: Path, out_dir: Path, client: GeminiClient, ids: Iterable[str] | None = None,
@@ -240,6 +257,8 @@ def extract_threads(threads_dir: Path, out_dir: Path, client: GeminiClient, ids:
             break
         except GeminiError as e:
             report.failed[thread_id] = str(e)
+            if e.busy:
+                report.busy.append(thread_id)
             continue
         except (ValueError, ValidationError) as e:  # json.JSONDecodeError is a ValueError
             report.failed[thread_id] = f"not a valid extraction: {str(e).splitlines()[0][:200]}"

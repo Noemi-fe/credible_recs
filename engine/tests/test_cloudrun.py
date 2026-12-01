@@ -430,9 +430,11 @@ def test_the_on_demand_bucket_is_private_and_keeps_nothing_deleted():
                  '--location "$REGION"'):
         assert flag in create
     update = _command(script, '$GCLOUD storage buckets update')
-    for flag in ("--public-access-prevention", "--clear-soft-delete",
-                 "--lifecycle-file deploy/cloudrun/on_demand_lifecycle.json"):
+    # The age rule follows config's ON_DEMAND_KEEP_UNTIL_BAKED since 1 Dec 2026 (D2, PROPOSED, off: the 37-day rule, as
+    # until then; engine/tests/test_on_demand_8020.py tests both settings).
+    for flag in ("--public-access-prevention", "--clear-soft-delete", "$(on_demand_lifecycle)"):
         assert flag in update
+    assert 'echo "--lifecycle-file deploy/cloudrun/on_demand_lifecycle.json"' in script
     grant = _command(script, '$GCLOUD storage buckets add-iam-policy-binding')
     assert '"gs://$ON_DEMAND_BUCKET"' in grant and "roles/storage.objectUser" in grant
 
