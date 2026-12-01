@@ -342,7 +342,7 @@ def test_a_queue_written_with_more_than_20_waiting_comes_back_to_20_as_kinds_not
     a_queue_with(google, *[gadget(n, more=True) for n in range(most)], *[gadget(most + n) for n in range(most - 1)])
     assert site(tmp_path, google).after_answer(answered(TEAPOT, own=0, picks=0)).state is not None
     queue = the_queue(google)
-    assert len(queue.visitors_waiting()) == most and queue.rereads_not_begun() == []
+    assert len(queue.visitors_waiting()) == most and queue.rereads_not_begun(NOW) == []
 
 
 # --- 5. A Gemini rest, and the calls kept for visitors ---

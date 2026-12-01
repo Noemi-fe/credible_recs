@@ -432,19 +432,32 @@ class Queue:
         2026), in the order they were queued."""
         return [entry for entry in self.visitors_waiting() if not entry.more]
 
-    def rereads_not_begun(self) -> list[Entry]:
-        """Visitors' re-reads waiting whose reading hasn't begun (no run has started it, no try read anything), in the
-        order they were queued: they may make way (make_way)."""
+    def rereads_not_begun(self, now: datetime) -> list[Entry]:
+        """Visitors' re-reads waiting whose reading hasn't begun, in the order they were queued: none of their threads
+        wait for Gemini, and no run holding the queue now has started them (reading_begun). They may make way
+        (make_way). A start or a try by a run since gone doesn't count as begun (FX2, 1 Dec 2026, review 1201b: a
+        re-read whose one try was cut short never made way at backfill's bundle line, and was told "about 25 minutes",
+        then "taking longer than usual", for as long as the bundle stayed there)."""
         return [entry for entry in self.visitors_waiting()
-                if entry.more and entry.started_at is None and entry.read_at is None and not entry.tries]
+                if entry.more and entry.read_at is None and not reading_begun(self, entry, now)]
 
     def make_way(self, entry: Entry, now: datetime) -> None:
         """Takes a visitor's re-read not begun off the line (third fix round, 1 Dec 2026): for a kind not read yet when
         ON_DEMAND_MAX_WAITING visitors' requests wait (place_for), and at backfill's bundle line, which only a deploy
-        lowers, so its visitor is never told a wait it can't keep. A request never read before is
-        taken off the queue; a done record queued again goes back to done, due again at once, so its kind is queued
-        again when it is next asked about (MADE_WAY_NOTE). Its threads, done_at, found and added stay as its last
-        reading left them."""
+        lowers, so its visitor is never told a wait it can't keep. One a run touched (it started it, or tried it) may
+        hold threads its try read, which the queue can't see: it is marked read with them (MADE_WAY_NOTE), so the job
+        reads no more of it, closes it once they are extracted, and lets it go as below when it has none
+        (_finish_complete; FX2, 1 Dec 2026: taken off the queue, its threads would go on with no request to close).
+        One never touched is let go (let_go)."""
+        if entry.tries or entry.started_at is not None:
+            entry.read_at, entry.note = now.isoformat(), MADE_WAY_NOTE
+            return
+        self.let_go(entry, now)
+
+    def let_go(self, entry: Entry, now: datetime) -> None:
+        """A re-read making way with no thread of its own reading: a request never read before is taken off the queue;
+        a done record queued again goes back to done, due again at once, so its kind is queued again when it is next
+        asked about (MADE_WAY_NOTE). Its threads, done_at, found and added stay as its last reading left them."""
         if entry.done_at is None:
             self.entries.remove(entry)
             return
@@ -990,7 +1003,9 @@ def place_for(queue: Queue, more: bool, now: datetime) -> bool:
     if len(queue.unread_waiting()) >= ON_DEMAND_MAX_WAITING:
         return False
     while len(queue.visitors_waiting()) >= ON_DEMAND_MAX_WAITING:
-        way = queue.rereads_not_begun()
+        # Only one never touched frees its place now: one a run touched is marked read and holds it until its threads
+        # are in (Queue.make_way, FX2).
+        way = [e for e in queue.rereads_not_begun(now) if not e.tries and e.started_at is None]
         if not way:
             return False
         queue.make_way(way[-1], now)
@@ -1512,17 +1527,20 @@ class SiteReader:
                 return Outcome(remember=False, again=True) if written else Outcome()
             # A visitor's re-read not begun waiting at backfill's bundle line makes way (third fix round, 1 Dec 2026):
             # only a deploy lowers it, so no wait could be told. What the library has, asked about again later.
-            if (found is not None and found in queue.rereads_not_begun()
+            # A try cut short doesn't count as begun (FX2, 1 Dec 2026): it makes way with the threads it read
+            # (Queue.make_way), and its visitor is told no wait.
+            if (found is not None and found in queue.rereads_not_begun(now)
                     and queue.bundle_threads >= ON_DEMAND_BACKFILL_BUNDLE_THREADS):
                 def make_way(q: Queue):
                     mine = q.find(entry.key)
-                    if mine is None or mine not in q.rereads_not_begun():
+                    if mine is None or mine not in q.rereads_not_begun(now):
                         return False
                     q.make_way(mine, now)
 
                 saved = self.store.change(make_way)
                 if saved is not None:
                     self._queue, self._queue_at = saved, self._clock()
+                    self._start_if_due(saved, now)  # one marked read: a run extracts its threads and closes it
                 return Outcome(remember=False)
             # A backfill waiting for the same request becomes the visitor's (6 Nov 2026): read first, with visitors'.
             if found is None or found.status == "done" or found.backfill:
@@ -2365,7 +2383,7 @@ def _reread_may_start(entry: Entry, queue: Queue, queues: QueueStore, moment: da
 
     def rest(waiting: Queue):
         if why == "bundle":
-            for other in waiting.rereads_not_begun():
+            for other in waiting.rereads_not_begun(moment):
                 waiting.make_way(other, moment)
         waiting.rest_backfill(until, why)
 
@@ -2435,21 +2453,28 @@ def _finish_complete(queues: QueueStore, now, report: RunReport) -> bool:
     busy Gemini, or failed tries) closes as failed (second fix round, 1 Dec 2026: it closed as read with nothing found,
     held ON_DEMAND_READ_AGAIN_DAYS though only Gemini had failed): read again after ON_DEMAND_RETRY_DAYS. Judged by
     this reading's own threads (_since_queued; third fix round, 1 Dec 2026, the review's finding 4): a visitor's
-    request queued again whose new threads were all let go closed as read, its earlier reading's still in the bundle."""
+    request queued again whose new threads were all let go closed as read, its earlier reading's still in the bundle.
+    A re-read that made way after a run touched it (Queue.make_way, FX2, 1 Dec 2026) is closed so too when its threads
+    are in, and let go (Queue.let_go) when it has none of this reading's."""
     bundle_found = BundleStore(queues.bucket).read()
     if bundle_found is None:
         return False
     bundle = bundle_found[0]
     done: list[str] = []
+    gone: list[str] = []  # re-reads that made way with no thread of their own: let go, not done (FX2)
 
     def finish(queue: Queue):
         done.clear()
+        gone.clear()
         for entry in queue.waiting():
             if entry.read_at is None:
                 continue
             mine = _threads_of(entry, bundle)
             since = _since_queued(entry, bundle, mine)
-            if not since:  # it read threads (mark: none read closes it at once), all let go since
+            if not since and entry.note == MADE_WAY_NOTE:  # made way with no thread of its own (FX2)
+                queue.let_go(entry, now())
+                gone.append(entry.product_type)
+            elif not since:  # it read threads (mark: none read closes it at once), all let go since
                 entry.finish(now(), found=len(mine), failed=True, added=0,
                              note="its threads were let go before Gemini extracted any")
                 done.append(entry.product_type)
@@ -2457,12 +2482,12 @@ def _finish_complete(queues: QueueStore, now, report: RunReport) -> bool:
                 entry.finish(now(), found=len(mine), note=f"{len(mine)} threads read and extracted",
                              added=len(since))
                 done.append(entry.product_type)
-        if not done:
+        if not done and not gone:
             return False
 
     queues.change(finish)
     report.requests_done += done
-    return bool(done)
+    return bool(done or gone)
 
 
 def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, bundles: BundleStore,

@@ -62,3 +62,102 @@ def test_a_re_read_whose_threads_backfills_guard_rest_holds_is_told_when_the_res
     ticks.now += (until - TOMORROW).total_seconds()
     told = reader.after_answer(answered(TEAPOT, own=10, picks=1)).state
     assert told["state"] == "reading" and told["check_back_minutes"] is not None
+
+
+# --- 2. At the bundle line a re-read tried once makes way, its threads handled ---
+
+def at_the_line(google) -> None:
+    QueueStore(bucket(google)).change(lambda queue: setattr(queue, "bundle_threads", LINE))
+
+
+def tried_once(**marks) -> Entry:
+    """A visitor's re-read whose one try was cut short (Arctic Shift busy, or the run's archive time up) 3 hours ago."""
+    tried = (NOW - timedelta(hours=3)).isoformat()
+    return a_re_read(tries=1, tried_at=tried, started_at=tried, **marks)
+
+
+def test_at_the_bundle_line_a_re_read_tried_once_is_told_no_wait_and_stops_holding_its_place(tmp_path):
+    # The finding's probe: told "about 25 minutes", no run started, then "taking longer than usual" at 3 and 30 hours,
+    # still waiting, holding one of the 20 places.
+    google = FakeGoogle()
+    a_queue_with(google, tried_once())
+    at_the_line(google)
+    reader = site(tmp_path, google)
+    assert reader.after_answer(answered(TEAPOT, own=10, picks=1)) == Outcome(remember=False)
+    [entry] = the_queue(google).entries
+    # Marked read with what its try read: never read on, closed once its threads are in (or let go when it has none).
+    assert entry.read_at is not None and entry.note == on_demand.MADE_WAY_NOTE
+    assert the_queue(google).rereads_not_begun(NOW) == []
+
+
+def filled_to_the_line(google) -> None:
+    """The bundle's threads of another kind, extracted, up to backfill's line."""
+    filler = {f"1x{n:03d}": Item(thread="{}", extraction="{}", entry="kitchen/made-up/", product_type="made-up",
+                                 added_at=NOW.isoformat()) for n in range(LINE)}
+    BundleStore(bucket(google)).change(lambda bundle: bundle.threads.update(filler))
+
+
+def test_at_the_bundle_line_the_job_never_orphans_a_tried_re_reads_threads(tmp_path):
+    # The fix hint: made way by removing the entry, its earlier try's threads would go on in lane 0 with no request to
+    # close. Marked read instead, it is closed once they are extracted. Its try: read today, its threads left waiting
+    # for Gemini, then counted as a try cut short.
+    google = FakeGoogle()
+    entry = queue_thin(google, had=10, more=True)
+    guarded(tmp_path / "today", google, FakeGuard(yes=True), fake_gemini=FakeGemini(daily_limit_after=0))
+    tried = (NOW - timedelta(hours=3)).isoformat()
+
+    def cut_short(queue):
+        mine = queue.find(entry.key)
+        mine.read_at, mine.tries, mine.tried_at, mine.started_at = None, 1, tried, tried
+
+    QueueStore(bucket(google)).change(cut_short)
+    waiting = [tid for tid, item in the_bundle(google).threads.items() if item.extraction is None]
+    assert waiting
+    filled_to_the_line(google)
+    guarded(tmp_path / "next", google, FakeGuard(yes=True), now=TOMORROW)
+    queue = the_queue(google)
+    mine = queue.find(entry.key)
+    assert mine is not None and mine.status == "done" and mine.found == len(waiting)
+    assert all(the_bundle(google).threads[tid].extraction is not None for tid in waiting)
+    assert queue.waiting() == [] and queue.backfill_resting_why == "bundle"
+
+
+def test_at_the_bundle_line_a_tried_re_read_whose_try_read_nothing_is_let_go_as_any_that_made_way(tmp_path):
+    for name, done_at in (("first", None), ("again", (NOW - timedelta(days=8)).isoformat())):
+        google = FakeGoogle()
+        entry = tried_once(done_at=done_at, found=3 if done_at else 0, added=3 if done_at else 0)
+        a_queue_with(google, entry)
+        filled_to_the_line(google)
+        guarded(tmp_path / name, google, FakeGuard(yes=True))
+        queue = the_queue(google)
+        assert queue.waiting() == [], name
+        mine = queue.find(entry.key)
+        if done_at is None:
+            assert mine is None  # never read before: taken off the queue
+        else:  # back to its record, due again: asked about later, it is queued again
+            assert (mine.status, mine.note, mine.done_at, mine.found) == ("done", on_demand.MADE_WAY_NOTE, done_at, 3)
+            assert mine.thin_due(NOW)
+
+
+def test_a_run_that_stopped_holding_the_queue_has_not_begun_a_re_read(tmp_path):
+    # "Begun" for making way is a run holding the queue now: a start long ago by a run since gone isn't one.
+    stale = a_re_read(started_at=(NOW - timedelta(hours=5)).isoformat())
+    live = a_re_read(started_at=NOW.isoformat())
+    queue = on_demand.Queue(entries=[stale])
+    assert queue.rereads_not_begun(NOW) == [stale]
+    queue = on_demand.Queue(entries=[live])
+    queue.take_lease(NOW)
+    assert queue.rereads_not_begun(NOW) == []
+
+
+def test_a_full_line_makes_way_only_with_a_re_read_whose_place_it_frees(tmp_path):
+    # A re-read a run touched is marked read when it makes way, and holds its place until its threads are in: a full
+    # line takes the place of the newest re-read never touched.
+    google = FakeGoogle()
+    rereads = [gadget(n, more=True) for n in range(MOST)]
+    rereads[-1].tries, rereads[-1].tried_at = 1, (NOW - timedelta(hours=3)).isoformat()
+    a_queue_with(google, *rereads)
+    assert site(tmp_path, google).after_answer(answered(TEAPOT, own=0, picks=0)).state is not None
+    queue = the_queue(google)
+    assert len(queue.visitors_waiting()) == MOST and queue.find(rereads[-2].key) is None
+    assert queue.find(rereads[-1].key).read_at is None  # left as it was
