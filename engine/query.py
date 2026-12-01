@@ -1329,20 +1329,51 @@ OWNER_NAMES: dict[str, tuple[str, ...]] = {
     **{word: ("pet",) for word in _SMALL_PETS},
     **{word: ("baby", "infant", "newborn") for word in ("baby", "babies", "newborn", "newborns", "infant", "infants")},
     **{word: ("toddler", "kids", "baby", "child", "children's") for word in ("toddler", "toddlers")},
-    **{word: ("kids", "child", "children's", "toddler") for word in ("kid", "kids", "child", "children", "little one",
-                                                                     "little ones", "year old", "year olds")},
+    **{word: ("kids", "child", "children's", "toddler") for word in ("little one", "little ones")},
+    # Since 1 Dec 2026 (the review's finding 4) kids and children are no toddlers ("a sleeping bag for my kids" is a
+    # sleeping bag), and a child's age is read (_owner_words): up to 3 a toddler's, then to 12 a child's ("year old").
+    **{word: ("kids", "child", "children's") for word in ("kid", "kids", "child", "children", "year old")},
 }
 _ANIMAL_OWNERS = frozenset(word for word, names in OWNER_NAMES.items() if "pet" in names)
-_YEAR_OLD = re.compile(r"\b(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[\s-]+"
-                       r"(?:year|yr)s?[\s-]+olds?\b")
+_AGES = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+         "eleven": 11, "twelve": 12, "eighteen": 18}
+_AGE = r"\b(?P<age>\d{1,2}|" + "|".join(_AGES) + r")[\s-]+"
+_YEAR_OLD = re.compile(_AGE + r"(?:year|yr)s?[\s-]+olds?$")
+_MONTH_OLD = re.compile(_AGE + r"(?:month|mth|mo)s?[\s-]+olds?$")
+TODDLER_AGE = 3  # the oldest a baby's or a toddler's kind is for ("about 3", the coordinator, 1 Dec 2026)
+CHILD_AGE = 12  # the oldest a kids' kind is for; from 13 a child's products are everyone's
+# The baby department's kinds that older children use too; its others are a baby's or a toddler's only.
+FOR_OLDER_CHILDREN = frozenset({"car seat", "kids scooter", "lunch box", "night light", "trampoline"})
+# Words that end the name of who X is for ("for my dog when we go walking"); the person after an owner's word is
+# that owner ("my baby boy" is a baby, "my 5 year old son" a 5 year old).
+_ENDS_AN_OWNER = frozenset({"when", "while", "whilst", "that", "who", "which", "to", "and", "or", "with", "so", "because",
+                            "as", "on", "in", "at", "from", "is", "was", "if", "but", "for", "where", "of", "&"})
+_PEOPLE = frozenset({"son", "sons", "daughter", "daughters", "boy", "boys", "girl", "girls", "twins", "grandson",
+                     "granddaughter", "nephew", "niece"})
 
 
 def _owner_words(words: list[str]) -> list[str]:
-    """The owners among the words of Y in "X for my Y", the last first ("little one", "5 year old" as "year old")."""
-    text = " ".join(words)
-    found = [w for w in reversed(words) if w in OWNER_NAMES]
-    found += [phrase for phrase in ("little ones", "little one") if re.search(rf"\b{phrase}\b", text)]
-    return found + (["year old"] if _YEAR_OLD.search(text) else [])
+    """Who X is for in "X for my Y" (OWNER_NAMES' words): the head of Y, its last word before any that ends it, so an
+    animal or a child that only says what X suits is no owner ("for bird photography", "for dog walking", "for dog
+    owners", "for the kids room"; the review of 1 Dec 2026). A child's age names a toddler up to TODDLER_AGE, a
+    baby up to 12 months, and a child ("year old") up to CHILD_AGE; an older child is nobody's owner."""
+    phrase = []
+    for word in words:
+        if word in _ENDS_AN_OWNER:
+            break
+        phrase.append(word)
+    if len(phrase) > 1 and phrase[-1] in _PEOPLE:
+        phrase = phrase[:-1]
+    text = " ".join(phrase)
+    age = _YEAR_OLD.search(text) or _MONTH_OLD.search(text)
+    if age is not None:
+        number = int(age["age"]) if age["age"].isdigit() else _AGES[age["age"]]
+        if age.re is _MONTH_OLD:
+            return ["baby"] if number <= 12 else ["toddler"] if number <= 12 * TODDLER_AGE else []
+        return ["toddler"] if number <= TODDLER_AGE else ["year old"] if number <= CHILD_AGE else []
+    if re.search(r"\blittle ones?$", text):
+        return ["little ones" if text.endswith("ones") else "little one"]
+    return [phrase[-1]] if phrase and phrase[-1] in OWNER_NAMES else []
 
 
 def _name_of(name: str) -> ProductType | None:
@@ -1380,6 +1411,8 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
                     product = _name_of(f"{word} {x}") or _name_of(f"{word} {x}{plural}")
                     if product is None or (word == "pet" and product.name.split()[0] in ("dog", "cat")):
                         continue
+                    if owner == "year old" and product.department == "baby" and product.name not in FOR_OLDER_CHILDREN:
+                        continue  # a 5 year old's bike is no balance bike, nor an 8 year old's sleeping bag a baby's
                     return start, m.end(2), product
     return None
 

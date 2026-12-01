@@ -395,7 +395,7 @@ def test_their_look_alikes_and_neighbours_stay_as_they_were():
     ("food dispenser for my cat", "automatic pet feeder"),
     ("a carrier for my rabbit", "pet carrier"),
     ("a bowl for my guinea pig", "pet bowl"),
-    ("a bike for my 5 year old", "balance bike"),
+    ("a bike for my 3 year old", "balance bike"),
     ("a sleeping bag for my baby", "baby sleeping bag"),
     ("camera for my front door that records visitors", "video doorbell"),
     ("a feeder for the garden birds", "bird feeder"),  # a name first, with its owner's word written in the plural
@@ -403,6 +403,42 @@ def test_their_look_alikes_and_neighbours_stay_as_they_were():
 ])
 def test_an_owner_names_the_product_it_is_for(text, product_type):
     assert routed(text)[0] == "ok" and routed(text)[2] == product_type
+
+
+# The review of 1 Dec 2026 (finding 4): a child past a toddler's age, or kids, had fallen back to a toddler's kind, and an
+# animal that only said what kind of thing ("for bird photography") had been taken for who it is for.
+@pytest.mark.parametrize("text, product_type", [
+    ("a sleeping bag for my 8 year old for camping", "sleeping bag"),
+    ("a sleeping bag for my kids", "sleeping bag"),
+    ("sleeping bag for my 14 year old", "sleeping bag"),
+    ("bike for my 12 year old son", "bicycle"),
+    # Changed on purpose 1 Dec 2026 (the coordinator's rule: a baby's or a toddler's kind only up to about 3): a 5 year
+    # old's bike is a bicycle, as on main. Was: a balance bike (now a 3 year old's, in the test above).
+    ("a bike for my 5 year old", "bicycle"),
+    ("a lens for bird photography", "camera lens"),
+    ("waterproof pants for dog walking", "trousers"),
+    ("a camera for wildlife and bird photography", "camera"),
+    # and what an age still names
+    ("a sleeping bag for my 2 year old", "baby sleeping bag"),
+    ("a sleeping bag for my baby boy", "baby sleeping bag"),
+    ("a sleeping bag for my 6 month old", "baby sleeping bag"),
+    ("a bottle for my 3 month old", "baby bottle"),
+    ("a scooter for my 6 year old", "kids scooter"),
+    ("a lunch box for my 7 year old", "lunch box"),
+    ("a night light for my 4 year old", "night light"),
+    ("a car seat for my 4 year old", "car seat"),
+    ("a coat for my dog when we go walking", "dog coat"),
+    ("a bed for my rescue dog", "dog bed"),
+])
+def test_an_owner_heads_what_follows_for_and_a_child_past_three_has_no_toddlers_kind(text, product_type):
+    assert routed(text)[0] == "ok" and routed(text)[2] == product_type
+
+
+@pytest.mark.parametrize("text", ["a gift for dog owners", "a present for cat lovers", "a lamp for the kids room"])
+def test_a_word_that_only_says_who_a_thing_suits_names_no_owner(text):
+    from engine.query import _REVERSED, _owner_words
+
+    assert not [o for m in _REVERSED.finditer(text.lower()) for o in _owner_words(m.group(3).split())]
 
 
 def test_a_clue_word_gives_way_to_an_animal_owner():
