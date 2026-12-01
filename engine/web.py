@@ -41,7 +41,7 @@ Public mode (`--public`, for the Hugging Face Space; Noemi's decision of 11 Oct 
   picks couldn't all be checked by the deadline is "checking" too, no longer "busy": its picks' checks go on, up to
   ANSWER_FINISH_SECONDS, while no other visitor waits for a turn; one that ended without them is 503 "checking", asked
   again after BUSY_RETRY_AFTER_SECONDS. A visitor asking for an answer already being worked out (a follower) is held for
-  it ANSWER_FOLLOW_SECONDS at most, in one of the queue's BUSY_MAX_WAITING places, then told "checking" (at once, to ask
+  it ANSWER_FOLLOW_SECONDS at most, in one of the queue's BUSY_MAX_WAITING places (never the last: FX1b), then told "checking" (at once, to ask
   again in BUSY_RETRY_AFTER_SECONDS, when every place is taken: FX1, 1 Dec 2026), so followers never hold every one of
   Cloud Run's places.
 Local mode is exactly as before: none of this applies to it (one visitor, nothing in front of it to cut a request).
@@ -672,7 +672,8 @@ _visitors_waiting = 0
 _visitors_lock = threading.Lock()
 # Visitors held for an answer already being worked out for the same request (followers; FX1, 1 Dec 2026): counted with
 # _visitors_waiting against BUSY_MAX_WAITING, but apart from it, since they wait for that answer and not for a turn (an
-# answer going on past its deadline gives way to a visitor waiting for a turn, never to its own followers).
+# answer going on past its deadline gives way to a visitor waiting for a turn, never to its own followers). They hold at
+# most BUSY_MAX_WAITING - 1 places, so a visitor waiting for a turn can always join and be counted (FX1b, X-1).
 _followers_held = 0
 
 
@@ -697,13 +698,18 @@ def _join_queue() -> bool:
 def _follow(job: "_AnswerJob", reply_by: float) -> tuple[int, str, bytes]:
     """A visitor asking for the answer `job` is working out for the same request (FX1, 1 Dec 2026): held for it at most
     ANSWER_FOLLOW_SECONDS (and never past their own reply time), in one of the queue's places (BUSY_MAX_WAITING, shared
-    with the visitors waiting for a turn), then told "checking" (202: ask again in CHECKING_RETRY_SECONDS). With every
-    place taken, told at once: what the job ended with if it has, else "checking" with a 503 (_checking_with_no_room),
+    with the visitors waiting for a turn, but never the last: followers hold at most BUSY_MAX_WAITING - 1), then told
+    "checking" (202: ask again in CHECKING_RETRY_SECONDS). With every place they may take taken, told at once: what the job ended with if it has, else "checking" with a 503 (_checking_with_no_room),
     asked again in BUSY_RETRY_AFTER_SECONDS, so a visitor never held asks about once every 20 s rather than every 5 s,
     and three minutes of the page's asking stay well inside RATE_LIMIT_ANSWERS."""
     global _followers_held
     with _visitors_lock:
-        room = _visitors_waiting + _followers_held < BUSY_MAX_WAITING
+        # Never all of the places (FX1b, X-1 of the review of 1 Dec 2026): one stays for a visitor waiting for a turn.
+        # Followers in every place refused such a visitor "busy" before it was counted in _visitors_waiting, so an
+        # answer going on past its deadline never saw it and never gave way (_gives_way, the finish_by extension and
+        # warm_more all key on _visitors_waiting). Counted, that visitor makes the answer give way.
+        room = (_followers_held < max(0, BUSY_MAX_WAITING - 1)
+                and _visitors_waiting + _followers_held < BUSY_MAX_WAITING)
         if room:
             _followers_held += 1
     if not room:

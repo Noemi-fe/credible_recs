@@ -721,6 +721,10 @@ def test_a_visitor_asking_for_an_answer_under_way_is_held_a_short_while_then_tol
 
 
 def test_followers_hold_at_most_the_queues_places_and_the_rest_are_told_checking_at_once(tmp_path, monkeypatch):
+    # Changed for FX1b (finding X-1 of the review of 1 Dec 2026): followers may hold at most BUSY_MAX_WAITING - 1 places,
+    # not all BUSY_MAX_WAITING, so one place stays for a visitor waiting for a turn (see the next test). The cap here,
+    # the visitors turned away and the final replies are asserted at that new value; the refused "busy" visitor of FX1
+    # is now a visitor waiting for a turn, tested below.
     library = kettle_library(tmp_path)
     monkeypatch.setattr(web, "ANSWER_DEADLINE_SECONDS", 30.0)
     monkeypatch.setattr(web, "ANSWER_FOLLOW_SECONDS", 30.0)  # the followers held stay held while the test looks
@@ -729,26 +733,108 @@ def test_followers_hold_at_most_the_queues_places_and_the_rest_are_told_checking
     replies = {}
     first = asking(REQUEST, library, replies, "first")
     held, more = [], []
+    cap = web.BUSY_MAX_WAITING - 1
     try:
         assert started.wait(10)
-        held = [asking(REQUEST, library, replies, n) for n in range(web.BUSY_MAX_WAITING)]
-        wait_until(lambda: web._followers_held == web.BUSY_MAX_WAITING)
+        held = [asking(REQUEST, library, replies, n) for n in range(cap)]
+        wait_until(lambda: web._followers_held == cap)
         more = [asking(REQUEST, library, replies, n) for n in range(10, 30)]  # the probe's crowd: 20 more
         for each in more:
             each.join(5)
         assert not any(each.is_alive() for each in more)  # none held: told at once, to ask again in 20 s
         assert all(replies[n][0] == 503 and code_of(replies[n]) == "checking" for n in range(10, 30))
         assert "20 seconds" in json.loads(replies[10][2])["error"]
-        assert web._followers_held == web.BUSY_MAX_WAITING  # never more
-        other, took = visitor("a kettle for a small kitchen", library)  # the followers count in the queue
-        assert other[0] == 503 and code_of(other) == "busy" and took < 5
+        assert web._followers_held == cap  # never more
     finally:
         release.set()
     for each in [first, *held]:
         each.join(10)
-    assert all(replies[n][0] == 200 for n in ["first", *range(web.BUSY_MAX_WAITING)])  # the answer, when it came
+    assert all(replies[n][0] == 200 for n in ["first", *range(cap)])  # the answer, when it came
     assert web._followers_held == 0
     no_answer_under_way()
+
+
+def test_followers_hold_at_most_one_place_fewer_than_the_queue_so_a_visitor_waiting_for_a_turn_can_join(tmp_path,
+                                                                                                          monkeypatch):
+    # FX1b (finding X-1): followers held in all of the queue's places refused every other visitor "busy" before it was
+    # counted as waiting, so an answer past its deadline never saw it and never gave way. One place always stays free.
+    library = kettle_library(tmp_path)
+    monkeypatch.setattr(web, "ANSWER_DEADLINE_SECONDS", 30.0)
+    monkeypatch.setattr(web, "ANSWER_FOLLOW_SECONDS", 30.0)
+    monkeypatch.setattr(web, "BUSY_MAX_QUEUE_SECONDS", 30.0)
+    monkeypatch.setattr(web, "_followers_held", 0, raising=False)
+    started, release = held_engine(monkeypatch)
+    replies = {}
+    first = asking(REQUEST, library, replies, "first")
+    threads = []
+    try:
+        assert started.wait(10)
+        threads = [asking(REQUEST, library, replies, n) for n in range(web.BUSY_MAX_WAITING + 2)]  # more than the places
+        # each is either held or already told "checking": none is left unplaced (events, not sleeps)
+        wait_until(lambda: web._followers_held + len(replies) == web.BUSY_MAX_WAITING + 2)
+        assert web._followers_held == web.BUSY_MAX_WAITING - 1  # never all of the places
+        waiting = asking("a kettle for a small kitchen", library, replies, "waiting")
+        threads.append(waiting)
+        wait_until(lambda: web._visitors_waiting == 1)  # counted at once, not refused "busy"
+        assert "waiting" not in replies
+    finally:
+        release.set()
+    for each in [first, *threads]:
+        each.join(20)
+    assert replies["waiting"][0] == 200  # its turn came
+    assert web._followers_held == 0 and web._visitors_waiting == 0
+    no_answer_under_way()
+
+
+def test_followers_never_hold_a_place_when_the_queue_has_only_one(tmp_path, monkeypatch):
+    # The cap never goes below 0: with a queue of one place, a follower is told "checking" at once.
+    library = kettle_library(tmp_path)
+    monkeypatch.setattr(web, "BUSY_MAX_WAITING", 1)
+    monkeypatch.setattr(web, "ANSWER_DEADLINE_SECONDS", 30.0)
+    monkeypatch.setattr(web, "ANSWER_FOLLOW_SECONDS", 30.0)
+    monkeypatch.setattr(web, "_followers_held", 0, raising=False)
+    started, release = held_engine(monkeypatch)
+    replies = {}
+    first = asking(REQUEST, library, replies, "first")
+    try:
+        assert started.wait(10)
+        follower = asking(REQUEST, library, replies, "follower")
+        follower.join(5)
+        assert not follower.is_alive()
+        assert replies["follower"][0] == 503 and code_of(replies["follower"]) == "checking"
+        assert web._followers_held == 0
+    finally:
+        release.set()
+    first.join(10)
+    no_answer_under_way()
+
+
+def test_followers_in_every_place_stop_the_answer_past_its_deadline_giving_way(tmp_path, monkeypatch):
+    # The review's probe for X-1 (fx1-result.json), kept as a test: a crowd following one answer going on past its
+    # deadline must not stop it giving way to a visitor waiting for a turn (F1's rule).
+    library = kettle_library(tmp_path)
+    short_deadline(monkeypatch)  # deadline 0.6 s, reply at 0.9 s
+    monkeypatch.setattr(web, "ANSWER_FINISH_SECONDS", 10.0)
+    monkeypatch.setattr(web, "_followers_held", 0, raising=False)
+    reddit, _ = slow_reddit(tmp_path, monkeypatch, library, 0.4)  # 9 reads in turn: 3.6 s
+    assert visitor(REQUEST, library)[0][0] == 202  # at 0.9 s, its picks' checks going on past the deadline
+    monkeypatch.setattr(web, "ANSWER_DEADLINE_SECONDS", 30.0)  # the followers' own reply time is far off
+    replies, followers = {}, []
+    for n in range(web.BUSY_MAX_WAITING):  # the crowd asking the same popular request (the page's tries)
+        def ask(n=n):
+            replies[n] = web.answer_response(REQUEST, library, quiet=True, guarded=True)
+        followers.append(threading.Thread(target=ask))
+        followers[-1].start()
+    # each follower is held or already told "checking" (no sleeps): the crowd has taken all the places it may
+    wait_until(lambda: web._followers_held + len(replies) == web.BUSY_MAX_WAITING)
+    read_before = len(reddit.read)
+    other, took = visitor("what is the capital of France", library)  # needs no check: waits only for its turn
+    for each in followers:
+        each.join(10)
+    no_answer_under_way()
+    # F1's rule: an answer past its deadline gives way at once to a visitor who waits for a turn
+    assert other[0] == 200 and took < 1.0
+    assert len(reddit.read) < 9, (read_before, len(reddit.read))
 
 
 def test_a_visitor_waiting_for_a_turn_and_the_followers_share_the_queue(tmp_path, monkeypatch):
