@@ -282,6 +282,16 @@ class Entry:
     # after a reading that added some (thin_due). For a visitor's request queued again, `found` also counts its earlier
     # readings' threads still in the bundle (Queue.add), so it can't tell.
     added: int = 0
+    # What defines the product asked for (E5, 1 Dec 2026, Noemi's rule "I'm meaning exactly leather wallet"), the
+    # interface the queue's reading builds on (E10): its general department (config.GENERAL_DEPARTMENTS, None for the
+    # other categories), the wishes that define it (engine/wishes.py: "leather" for a leather wallet, never its kind's
+    # own words), and whether its kind is made from the request's own words (open_kind: no kind of module 1's, read in
+    # its department's decided communities, `subreddits`). Its threads are found by its kind's words as any kind's,
+    # those with its wishes counted first (its needs hold them); search_words() names it for any search. A queue
+    # written before 1 Dec 2026 reads as no department, no wishes and module 1's kind.
+    department: str | None = None
+    wishes: list[str] = field(default_factory=list)
+    open_kind: bool = False
 
     @classmethod
     def waiting_for(cls, query: ParsedQuery, had: int, refresh: bool = False, backfill: bool = False,
@@ -293,14 +303,24 @@ class Entry:
         return cls(key=key_of(query.category, query.product_type, needs), category=query.category,
                    product_type=query.product_type, subreddits=list(query.subreddits), needs=needs,
                    ingredient_led=query.ingredient_led, had=had, refresh=refresh, backfill=backfill,
-                   asked=not backfill, thin=thin, more=more)
+                   asked=not backfill, thin=thin, more=more, department=query.department,
+                   wishes=list(query.wishes), open_kind=query.open_kind)
 
     def query(self) -> ParsedQuery:
         """The request as module 2 reads it, made again from the entry: its product type, category and subreddits, and
         its need words as its text (raises ValueError when they no longer fit module 1's decided values)."""
-        return ParsedQuery(text=" ".join([self.product_type, *self.needs]), status="ok", category=self.category,
-                           product_type=self.product_type, search_terms=[self.product_type],
-                           subreddits=list(self.subreddits), ingredient_led=self.ingredient_led)
+        wishes = [wish for wish in self.wishes if wish not in self.needs]  # said before the kind, as a request does
+        return ParsedQuery(text=" ".join([*wishes, self.product_type, *self.needs]), status="ok",
+                           category=self.category, product_type=self.product_type, search_terms=[self.product_type],
+                           subreddits=list(self.subreddits), ingredient_led=self.ingredient_led,
+                           department=self.department if self.category == "general" else None,
+                           wishes=list(self.wishes), open_kind=self.open_kind)
+
+    def search_words(self) -> list[str]:
+        """What to search for, for E10's reading: the product as wished ("leather watch strap"), then its kind; a part
+        it comes with ("straw lid") is no part of its name."""
+        wished = [wish for wish in self.wishes if not re.search(r"\b(?:lids?|caps?|tops?)$", wish)]
+        return list(dict.fromkeys([" ".join([*wished, self.product_type]), self.product_type]))
 
     def finish(self, now: datetime, found: int, failed: bool = False, note: str | None = None,
                added: int | None = None) -> None:
@@ -1310,7 +1330,11 @@ class SiteReader:
         # its kind is read while it holds fewer than ON_DEMAND_THIN_MIN_THREADS threads, the library's and those read on
         # demand, and read again while it holds fewer than ON_DEMAND_THIN_MOST_THREADS.
         thin = bool(getattr(getattr(result, "answer", None), "needs_more_threads", False))
-        if own >= self.min_threads and not old and not (thin and own < ON_DEMAND_THIN_MOST_THREADS):
+        # A thin answer to a request that names wishes (E5, 1 Dec 2026, Noemi's rule: no filler, start reading more at
+        # once) is read whatever its kind holds: the kind's threads say little of the wished product's ("cork yoga mat"
+        # beside 30 yoga mat threads). Its entry counts none of them (`had` 0), so the job reads it as a thin kind's.
+        wished = thin and bool(getattr(query, "wishes", None))
+        if own >= self.min_threads and not old and not (thin and own < ON_DEMAND_THIN_MOST_THREADS) and not wished:
             return Outcome()
         refresh = old and own >= self.min_threads
         more = thin and not refresh and own >= max(self.min_threads, ON_DEMAND_THIN_MIN_THREADS)
@@ -1320,7 +1344,7 @@ class SiteReader:
             # threads read on demand counted 8 and was closed as "enough threads about it already", unread.
             ids = getattr(result, "own_thread_ids", None)
             baked = own if ids is None else sum(1 for tid in ids if tid not in self._written)
-            entry = Entry.waiting_for(query, had=baked, refresh=refresh, thin=thin, more=more)
+            entry = Entry.waiting_for(query, had=0 if wished else baked, refresh=refresh, thin=thin, more=more)
             queue = self._read_queue(ON_DEMAND_QUEUE_FRESH_SECONDS)
             if queue is None:
                 return Outcome(remember=False)  # the bucket can't be read just now: asked again next time
@@ -1363,7 +1387,7 @@ class SiteReader:
         entry = queue.find(key)
         from engine.group_products import plural  # here: grouping is a module answers load anyway
 
-        about = plural(entry.product_type)
+        about = plural(entry.search_words()[0])  # the product as wished: "cork yoga mats" (E5, 1 Dec 2026)
         kind = "old" if entry.refresh else "more" if entry.had > 0 or own > 0 else "new"
         # Visitors' requests only are ahead of it (backfill is read after them), and a backfill read already begun
         # (6 Nov 2026): one request's minutes more. Since 1 Dec 2026 a re-read (Entry.more) waits behind every request

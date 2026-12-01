@@ -318,6 +318,46 @@ def test_a_look_for_line_is_kept_only_when_it_matches(found, line, expected):
     assert wishes.line_matches(found, line) is expected
 
 
+# --- The queue: a new kind and its wishes go to on-demand reading ---
+
+def test_the_queue_entry_carries_the_department_and_the_wishes():
+    query = parse_query("leather watch strap", model=None)
+    entry = Entry.waiting_for(query, had=0, thin=True)
+    assert (entry.product_type, entry.department, entry.wishes, entry.open_kind) == (
+        "watch strap", "clothing", ["leather"], True)
+    assert set(entry.subreddits) <= set(GENERAL_DEPARTMENTS["clothing"]["communities"])
+    again = Entry.from_json(json.loads(json.dumps(entry.as_json()))).query()
+    assert (again.product_type, again.department, again.wishes) == ("watch strap", "clothing", ["leather"])
+    assert "leather" in again.text
+    assert entry.search_words() == ["leather watch strap", "watch strap"]
+
+
+def test_an_entry_written_before_wishes_still_reads():
+    old = {"key": "general:wallet", "category": "general", "product_type": "wallet",
+           "subreddits": ["BuyItForLife"], "needs": []}
+    entry = Entry.from_json(old)
+    assert (entry.department, entry.wishes, entry.open_kind) == (None, [], False)
+    assert entry.query().product_type == "wallet"
+
+
+def test_a_thin_answer_to_a_wish_is_read_whatever_its_kind_holds(tmp_path):
+    # No filler (item 4): too few matching picks start a reading at once, though the kind holds 30 threads, and the
+    # visitor is told about the product as wished; a thin answer with no wish at 30 threads costs no call, as before.
+    from engine.on_demand import Outcome
+    from engine.tests.fake_google import FakeGoogle
+    from engine.tests.test_on_demand_job import the_queue
+    from engine.tests.test_on_demand_thin import answered, site
+
+    google = FakeGoogle()
+    outcome = site(tmp_path, google).after_answer(answered("cork yoga mat for hot yoga", own=30, picks=0))
+    assert outcome.state["state"] == "reading" and "about cork yoga mats so far" in outcome.state["message"]
+    [entry] = the_queue(google).waiting()
+    assert (entry.product_type, entry.wishes, entry.had, entry.thin) == ("yoga mat", ["cork"], 0, True)
+    other = FakeGoogle()
+    assert site(tmp_path / "b", other).after_answer(answered("yoga mat for hot yoga", own=30, picks=0)) == Outcome()
+    assert not other.calls
+
+
 # --- WS-1's open items that stay E5's (the brief's addition of 1 Dec 2026: the medical, mask and thermometer ones are
 # harm-health-r4's) ---
 
