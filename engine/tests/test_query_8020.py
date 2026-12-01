@@ -1667,6 +1667,22 @@ def test_a_persons_thermometer_with_no_place_of_its_own_keeps_the_polite_no(text
     assert parse_query(text, model=None).message == HEALTH_MESSAGE
 
 
+# A named product beats the food no (item 16): a thermometer measures food and drink, and a thing made for something
+# followed by "for" says what it is for in its own phrase (the food no on all three versions)
+@pytest.mark.parametrize("text", [
+    "a thermometer for brewing beer at home", "thermometer for my boyfriend who brews his own beer",
+    "a thermometer for making beer", "a thermometer for chocolate", "a thermometer for my wine",
+    "a machine for making beer", "a dispenser for beer",
+])
+def test_a_thermometer_or_a_thing_for_food_beats_the_food_no(text):
+    assert parse_query(text, model=None).message != FOOD_MESSAGE
+
+
+@pytest.mark.parametrize("text", ["a bottle of wine and a thermometer", "craft beer for my dad", "beer for a party",
+                                  "wine for a dinner party"])
+def test_food_asked_for_beside_or_before_a_thing_keeps_the_food_no(text):
+    assert parse_query(text, model=None).message == FOOD_MESSAGE
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [

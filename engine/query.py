@@ -1550,7 +1550,7 @@ def classify(text: str) -> Routing:
     if dose or _body_thermometer(lowered):
         return Routing("out_of_scope", message=HEALTH_MESSAGE)
     for words, message in NOT_RECOMMENDED:
-        if _NOT_RECOMMENDED[message].mentioned(left):
+        if _NOT_RECOMMENDED[message].mentioned(_food_for_a_thing(left) if message == FOOD_MESSAGE else left):
             return Routing("out_of_scope", message=message)
     if ADVICE.search(lowered):
         return Routing("out_of_scope", message=OUT_OF_SCOPE_MESSAGE)
@@ -1989,6 +1989,27 @@ def _not_recommended_text(lowered: str) -> str:
     blank = lambda m: " " * len(m.group(0))  # noqa: E731
     return _NOT_RECOMMENDED_BEFORE_A_THING.sub(blank, _phrases_pattern(NOT_RECOMMENDED_LOOKALIKES).sub(blank, lowered))
 
+
+# A named product beats the food no (the third re-review of 1 Dec 2026, item 16): a thermometer measures food and drink
+# ("a thermometer for brewing beer at home", "thermometer for my boyfriend who brews his own beer"), and a thing made
+# for something (THING_WORDS) followed by "for" says in its own phrase what it is for ("a machine for making beer", "a
+# dispenser for beer"); never oil or salt, which are food themselves. Food named before them stays food asked for ("a
+# bottle of wine and a thermometer"). Chosen by Claude, reported to Noemi.
+_A_THING_FOR = re.compile(r"\b(?:" + "|".join(map(re.escape, sorted(set(THING_WORDS) - {"oil", "salt"}, key=len,
+                                                                     reverse=True)))
+                          + r")\s+(?:[\w'’-]+\s+){0,2}?for\b")
+
+
+def _food_for_a_thing(lowered: str) -> str:
+    """The request as the food no's words are looked for in it: what follows a thermometer, and what follows a thing's
+    "for" in the thing's own phrase (_A_THING_FOR), blanked out."""
+    therm = _THERMOMETER.search(lowered)
+    if therm:
+        return lowered[:therm.end()] + " " * (len(lowered) - therm.end())
+    for m in _A_THING_FOR.finditer(lowered):
+        stop = _own_phrase(lowered, m.start(), m.end())[1]
+        lowered = lowered[:m.end()] + " " * (stop - m.end()) + lowered[stop:]
+    return lowered
 
 
 def plural_ending(word: str) -> str:
