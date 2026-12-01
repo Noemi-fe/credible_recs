@@ -1101,14 +1101,27 @@ _ON_NO_BODY = re.compile(
     r"|guppy|guppies|tetras?|fish(?!\s+oil)|ponds?|pools?|hot ?tubs?"
     r"|mou?lds?|mouldy|moldy|mildew|damp|walls?|tiles?|grout|bathrooms?|shower screens?|showers?(?!\s+(?:gels?|creams?"
     r"|foams?|oils?|wash(?:es)?|mousses?|scrubs?|puffs?|caps?|balms?|milks?|jell(?:y|ies))\b)"
-    r"|houseplants?|flowers?|roses?|orchids?|tomato(?:es)?|shrubs?|trees?|hedges?|bushes|succulents?|cact(?:us|i)"
-    r"|seedlings?|vegetables?|veg|crops?|vines?|ferns?|bonsai|lavender|hydrangeas?|tulips?|lil(?:y|ies)|peonies"
-    r"|geraniums?|fuchsias?|clematis|foliage|leaves|herbs?|strawberr(?:y|ies)|cucumbers?|courgettes?|potato(?:es)?"
+    r"|houseplants?|flowers?|roses?|orchids?|tomato(?:es)?|shrubs?|(?<!tea )trees?|hedges?|bushes|succulents?"
+    r"|cact(?:us|i)|seedlings?|vegetables?|veg|crops?|vines?|ferns?|bonsai|lavender|hydrangeas?|tulips?|lil(?:y|ies)"
+    r"|peonies|geraniums?|fuchsias?|clematis|foliage|herbs?|strawberr(?:y|ies)|cucumbers?|courgettes?|potato(?:es)?"
+    r"|leaves(?<!\bthat leaves)(?<!\bwhich leaves)(?<!\bit leaves)(?!\s+(?:no|my|your|his|her|their|skin|hair|scalp"
+    r"|a|an|it|them|you|me|behind|residue|marks?|stains?|any|nothing|little|less|zero|soft|smooth|silky|greasy"
+    r"|sticky|the\s+(?:skin|hair|scalp))\b)"
     r"|cleaning(?!\s+(?:cuts?|wounds?|grazes?|scrapes?|ears?|skin|teeth|face|eyes?|nose|piercings?)\b)"
     r"|disinfect\w*|saniti[sz]\w*)\b(?<!ear cleaning)(?<!ear cleaner)(?<!ears cleaning)(?<!wound cleaning)")
 _HOUSEHOLD = re.compile(r"\b(?:sofas?|couch(?:es)?|settees?|beds?(?!\s+(?:sores?|bugs?)\b)|bedding|house|home"
                         r"|household|cars?|furniture|soft furnishings)\b")
 _HOME_FORMS = re.compile(r"\b(?:sprays?|powders?|treatments?|foggers?|bombs?)\b")
+# Since the round 3 re-review of 1 Dec 2026 (harm-health-r4, HE01 to HE04) a scent before the treatment's word is no
+# plant ("tea tree shampoo for head lice", "lavender shampoo for nits", "rose scented cream for eczema"), a place after
+# a time of use is none ("an eczema cream to put on after the shower", "eczema cream for after swimming in the pool"),
+# nor a shower or a bath it is used in ("nit shampoo to use in the shower"), and "leaves" as a verb is no plant's
+# leaves ("an eczema cream that leaves no greasy residue"). "anti fungal spray for my roses", "antifungal spray for the
+# tiles in my shower" and "flea spray for the leaves of my plants" still treat no body. Chosen by Claude.
+_A_SCENT = re.compile(r"(?:lavender|cucumbers?|strawberr(?:y|ies)|lil(?:y|ies)|peon(?:y|ies)|geraniums?|herbs?"
+                      r"|rose(?=\s+(?:scented|oil|water|extract|hip)\b))\b")
+_A_TIME_OF_USE = re.compile(r"\b(?:after|before|during|post)\b")
+_USED_IN = re.compile(r"\b(?:use|using|used)\s+(?:(?:it|them)\s+)?in\s+(?:(?:the|my|a|your)\s+)?$")
 
 
 # A cosmetic's or a household good's name a product's word ends (the third re-review of 1 Dec 2026, item 2): a kind's
@@ -1253,9 +1266,13 @@ def _treats_no_body(aside: str, m: re.Match) -> bool:
         places += list(_HOUSEHOLD.finditer(aside, start, end))
     for place in places:
         if place.start() < m.start():
-            if len(aside[place.end():m.start()].split()) <= 2:
+            if len(aside[place.end():m.start()].split()) <= 2 and not _A_SCENT.match(aside, place.start()):
                 return True
             continue
+        between = aside[m.end():place.start()]
+        if _A_TIME_OF_USE.search(between) or re.fullmatch(r"showers?|baths?", place.group(0)) and _USED_IN.search(
+                between):
+            continue  # "to put on after the shower", "to use in the shower"
         if not any(body.end() + 1 < place.start() for body in _A_BODY.finditer(aside, m.start(), place.start())):
             return True  # no body before it, or only one that names the place's kind ("the dog bed")
     return False

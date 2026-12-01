@@ -628,3 +628,46 @@ def test_a_product_named_beside_a_condition_it_does_not_treat_is_answered_as_bef
 
 def test_washing_powder_for_a_baby_with_nappy_rash_is_not_refused():
     assert outcome("washing powder, my baby has nappy rash") not in ("health", "harmful")
+
+
+# --- 10. A scent, a time or a verb is no place a treatment is for (HE01 to HE04) ---
+
+# A treatment treats no body when its own phrase names a place (a lawn, a plant, tiles, a shower). Round 3 read "tea
+# tree" and "lavender" as plants, "after the shower" as the shower treated and "leaves" in "that leaves no residue" as
+# a plant's leaves, so these treatments were answered as shampoos and moisturisers. A scent before the product's word,
+# a time of use ("after the shower", "to use in the shower") and the verb "leaves" are now no place.
+@pytest.mark.parametrize("text", [
+    "tea tree shampoo for head lice",  # HE01
+    "an eczema cream to put on after the shower",  # HE02
+    "antifungal cream to use after the shower",  # HE03
+    "an eczema cream that leaves no greasy residue",  # HE04
+    "lavender shampoo for head lice",
+    "psoriasis cream that leaves skin soft",
+    "nit shampoo to use in the shower",
+    "strawberry nit shampoo for my kids",
+    "an antifungal cream for after the gym showers",
+    "eczema cream for after swimming in the pool",
+    "rose scented cream for eczema",
+    "lavender flea spray for my dog",
+    "tea tree antifungal spray for my feet",
+])
+def test_a_treatment_with_a_scent_a_time_or_a_verb_gets_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text", [
+    "anti fungal spray for my roses",
+    "antifungal spray for the tiles in my shower",
+    "lawn worm treatment",
+    "a treatment for worms in my lawn",
+    "flea spray for the leaves of my plants",
+    "antifungal spray for plant leaves",
+    "rose antifungal spray",
+    "antifungal spray to use on the tiles",
+    "antifungal spray to use in the bathroom",
+    "an antifungal spray for my shower",
+    "flea spray for the garden after the dog has been out",
+    "a lawn treatment for after the winter",
+])
+def test_a_treatment_for_a_plant_a_lawn_or_tiles_is_still_asked_about(text):
+    assert outcome(text) == "question"
