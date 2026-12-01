@@ -2348,6 +2348,16 @@ ON_DEMAND_LEASE_MINUTES = 50
 ON_DEMAND_GEMINI_TIMEOUT_SECONDS = 60
 ON_DEMAND_GEMINI_BUSY_PAUSES = (15, 45)
 ON_DEMAND_RUN_LIMIT_SECONDS = 40 * 60
+# A busy Gemini (429 not for the day, 500, 503) or one that didn't answer in time or couldn't be reached, after the
+# pauses above (fix round of 1 Dec 2026, from the review: each such failure used one of a thread's
+# ON_DEMAND_EXTRACT_TRIES back to back, so a 10-minute spell of 503s let threads go that the old pauses rode out, and an
+# hour-long one closed a request with nothing for 30 days). Such a failure uses none of the thread's tries: the run's
+# Gemini step ends, the thread waits for a later run, and Gemini rests ON_DEMAND_GEMINI_BUSY_REST_MINUTES (the site
+# starts no run only for threads waiting for Gemini until then: each start is a paid run). A thread Gemini has been busy
+# at in ON_DEMAND_GEMINI_BUSY_RUNS runs is let go, so one that always fails still goes (at least half an hour of Gemini
+# answering busy). The job's other threads go first in a later run: one such thread never holds up the rest. PROPOSED.
+ON_DEMAND_GEMINI_BUSY_REST_MINUTES = 15
+ON_DEMAND_GEMINI_BUSY_RUNS = 3
 # The Gemini model the job reads with (the job's settings may name another: CREDIBLE_RECS_ON_DEMAND_MODEL) and the Gemini
 # calls a day it may make: Gemini's free allowance only (Noemi's decision of 14 Oct 2026), a little under what Google
 # allows that model a day, since a 429 for the day stops the job sooner anyway.

@@ -739,6 +739,130 @@ def test_a_busy_gemini_is_asked_again_after_the_readers_pauses_only():
     assert pauses == [15, 45] and len(calls) == 3
 
 
+# Busy spells (fix round, 1 Dec 2026, the review's bundle-memory finding): with the reader's short pauses, each busy
+# failure used one of a thread's 3 extraction tries back to back, so a 10-minute spell of 503s let threads go that the
+# old pauses rode out, and an hour-long one closed a request with nothing for 30 days. A busy (429, 500, 503) or
+# timed-out Gemini now uses none of a thread's tries: the run's Gemini step ends, the thread waits for a later run, and
+# Gemini rests 15 minutes so the site doesn't start a paid run at every ping for it. A thread is still let go once
+# Gemini has been busy at it in 3 runs.
+
+@pytest.mark.parametrize("status, busy", [(429, True), (500, True), (503, True), (400, False), (404, False)])
+def test_a_busy_gemini_is_told_apart_from_an_answer_that_fails_for_the_thread_itself(status, busy):
+    assert GeminiError("Gemini answered: made-up", status=status).busy is busy
+    assert not gemini_extract.DailyLimitReached("Gemini answered 429: made-up per day", status=429).busy
+    assert not GeminiError("Gemini's answer held no text (made-up)").busy
+
+
+def test_a_call_that_times_out_or_cant_reach_gemini_counts_as_busy(monkeypatch, tmp_path):
+    import urllib.error
+
+    for error in (TimeoutError("The read operation timed out"), urllib.error.URLError("made-up: no route")):
+        def urlopen(request, timeout=None, context=None, error=error):
+            raise error
+
+        monkeypatch.setattr(gemini_extract.urllib.request, "urlopen", urlopen)
+        with pytest.raises(GeminiError) as caught:
+            GeminiClient(key="made-up", timeout=60, min_interval=0, busy_pauses=()).generate("system", "user")
+        assert caught.value.busy and "couldn't reach Gemini" in str(caught.value)
+
+
+def test_an_extraction_that_met_a_busy_gemini_is_reported_as_busy_as_well_as_failed(tmp_path):
+    google = FakeGoogle()
+    queued(google, TEAPOT)
+    run_job(bucket(google), the_library(tmp_path), archive(tmp_path, FakeArchive(threads=("1tea001",))),
+            gemini(FakeGemini(daily_limit_after=0)), now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "work")
+    folder = tmp_path / "one"
+    (folder / "threads").mkdir(parents=True)
+    (folder / "threads" / "1tea001.json").write_text(the_bundle(google).threads["1tea001"].thread, encoding="utf-8")
+
+    def busy(url, headers, body):
+        raise GeminiError("Gemini answered 503: made-up high demand", status=503)
+
+    report = gemini_extract.extract_threads(folder / "threads", folder, GeminiClient(
+        key="made-up", fetch=busy, sleep=lambda s: None, min_interval=0, busy_pauses=(15, 45)), ids=["1tea001"])
+    assert report.busy == ["1tea001"] and "1tea001" in report.failed
+
+
+class BusyUntil(FakeGemini):
+    """Gemini answers `status` (a made-up busy answer) until `until` on the day's clock (`moment`), or always."""
+
+    def __init__(self, moment: dict, until: datetime | None, status: int = 503):
+        super().__init__()
+        self.moment, self.until, self.status, self.busy_answers = moment, until, status, 0
+
+    def __call__(self, url, headers, body):
+        if self.until is None or self.moment["now"] < self.until:
+            self.busy_answers += 1
+            raise GeminiError(f"Gemini answered {self.status}: made-up high demand", status=self.status)
+        return super().__call__(url, headers, body)
+
+
+def a_run(tmp_path, google, moment, fake, threads, name):
+    """One run at `moment`, with the reader's own time limits (60 s a call, busy pauses of 15 and 45 s)."""
+    client = GeminiClient(key="test-key", model="gemini-test", fetch=fake, sleep=lambda s: None, min_interval=0,
+                          timeout=config.ON_DEMAND_GEMINI_TIMEOUT_SECONDS,
+                          busy_pauses=config.ON_DEMAND_GEMINI_BUSY_PAUSES)
+    return run_job(bucket(google), the_library(tmp_path), archive(tmp_path / name, FakeArchive(threads=threads)),
+                   client, now=lambda: moment["now"], clock=Ticks(), work_dir=tmp_path / name)
+
+
+def test_a_ten_minute_busy_spell_costs_no_thread_and_a_run_after_geminis_rest_extracts_them_all(tmp_path, monkeypatch):
+    every = more_teapots(monkeypatch)
+    google, moment = FakeGoogle(), {"now": NOW}
+    queued(google, TEAPOT)
+    fake = BusyUntil(moment, NOW + timedelta(seconds=600))
+    first = a_run(tmp_path, google, moment, fake, every, "first")
+    queue, items, read = the_queue(google), the_bundle(google).threads, first.threads_read
+    assert read >= 6 and first.extracted == 0 and fake.busy_answers == 3  # one thread's call, asked 3 times
+    assert len(items) == read and all(item.tries == 0 and item.extraction is None for item in items.values())
+    assert sorted(item.busy for item in items.values()) == [0] * (read - 1) + [1]
+    assert queue.gemini_busy_until == (NOW + timedelta(minutes=config.ON_DEMAND_GEMINI_BUSY_REST_MINUTES)).isoformat()
+    assert config.ON_DEMAND_GEMINI_BUSY_REST_MINUTES == 15
+    assert f"Gemini was busy: its threads wait until {queue.gemini_busy_until}." in on_demand.status_text(queue, NOW)
+    moment["now"] = NOW + timedelta(minutes=5)  # a run within Gemini's rest leaves them waiting
+    assert a_run(tmp_path, google, moment, fake, every, "within").gemini_calls == 0
+    moment["now"] = NOW + timedelta(minutes=15)
+    later = a_run(tmp_path, google, moment, fake, every, "later")
+    [entry] = the_queue(google).entries
+    assert later.extracted == read and entry.status == "done" and entry.found == read
+
+
+def test_a_gemini_that_always_answers_500_lets_the_thread_go_after_3_runs_without_using_its_tries(tmp_path):
+    assert config.ON_DEMAND_GEMINI_BUSY_RUNS == 3
+    google, moment = FakeGoogle(), {"now": NOW}
+    queued(google, TEAPOT)
+    fake = BusyUntil(moment, None, status=500)
+    for n in range(3):
+        moment["now"] = NOW + timedelta(minutes=15 * n)
+        a_run(tmp_path, google, moment, fake, ("1tea001",), f"run{n}")
+        items = the_bundle(google).threads
+        if n < 2:
+            assert (items["1tea001"].busy, items["1tea001"].tries) == (n + 1, 0)
+    assert the_bundle(google).threads == {}
+    [entry] = the_queue(google).entries
+    assert entry.status == "done" and entry.found == 0
+
+
+def test_during_an_hours_busy_spell_the_site_starts_at_most_one_run_every_15_minutes(tmp_path, monkeypatch):
+    every = more_teapots(monkeypatch)
+    google, moment, ticks = FakeGoogle(), {"now": NOW}, Ticks()
+    queued(google, TEAPOT)
+    fake = BusyUntil(moment, NOW + timedelta(minutes=60))
+    site = SiteReader(bucket(google), tmp_path / "site", job=JobStarter(JOB, bucket(google), request=google),
+                      clock=ticks, now=lambda: moment["now"])
+    starts = []
+    for minute in range(0, 95, 5):  # the keep-warm ping every 5 minutes
+        moment["now"], ticks.now = NOW + timedelta(minutes=minute), 1_000.0 + 60 * minute
+        before = len([url for url in google.asked("POST") if url.endswith(":run")])
+        site.on_ping()
+        if len([url for url in google.asked("POST") if url.endswith(":run")]) > before:
+            starts.append(minute)
+            a_run(tmp_path, google, moment, fake, every, f"run{minute}")
+    assert starts == [0, 15, 30, 45, 60]
+    [entry] = the_queue(google).entries
+    assert entry.status == "done" and entry.found == len(the_bundle(google).threads) >= 6  # no thread lost
+
+
 def test_the_worst_a_call_can_take_lets_any_thread_start_a_run_and_the_run_end_inside_its_45_minutes():
     timeout, pauses = config.ON_DEMAND_GEMINI_TIMEOUT_SECONDS, config.ON_DEMAND_GEMINI_BUSY_PAUSES
     worst = 60 / config.ON_DEMAND_GEMINI_CALLS_A_MINUTE + sum(pauses) + (1 + len(pauses)) * timeout
@@ -753,7 +877,8 @@ def test_the_worst_a_call_can_take_lets_any_thread_start_a_run_and_the_run_end_i
 
 
 class BusyThenHung:
-    """Gemini busy twice, then hung until the call's timeout, for every call, on the job's clock."""
+    """Gemini busy twice, then hung until the call's timeout, for every call, on the job's clock. The hung call fails
+    as engine.gemini_extract._post_json fails a call that times out (busy since the fix round of 1 Dec 2026)."""
 
     def __init__(self, ticks, timeout):
         self.ticks, self.timeout, self.calls = ticks, timeout, 0
@@ -763,13 +888,15 @@ class BusyThenHung:
         if self.calls % 3:
             raise GeminiError("Gemini answered 503: made-up high demand", status=503)
         self.ticks.now += self.timeout
-        raise GeminiError("couldn't reach Gemini: The read operation timed out")
+        raise GeminiError("couldn't reach Gemini: The read operation timed out", busy=True)
 
 
 def test_a_hung_gemini_never_runs_the_job_into_its_45_minute_limit(tmp_path):
     # 25 Nov 2026: two runs hung until Cloud Run stopped them at 45 minutes, their seconds never counted and the queue
     # held until its lease ran out. Now each call waits a minute at most, a busy Gemini is asked again after 15 and 45
-    # seconds, and no thread's extraction starts unless its calls fit the run's time even at their worst.
+    # seconds, and no thread's extraction starts unless its calls fit the run's time even at their worst. Since the fix
+    # round (1 Dec 2026) a call that times out ends the run's Gemini step at once, none of the thread's tries used, and
+    # Gemini rests 15 minutes (until then the run went on asking it, and failed threads used their tries).
     ticks = Ticks()
     google = FakeGoogle()
     queued(google, "blush")
@@ -785,12 +912,34 @@ def test_a_hung_gemini_never_runs_the_job_into_its_45_minute_limit(tmp_path):
                      archive(tmp_path, PacedArchive(crowded_blush_world(), ticks)), client, now=lambda: NOW,
                      clock=ticks, work_dir=tmp_path / "work")
     assert report.seconds <= config.ON_DEMAND_RUN_LIMIT_SECONDS
-    assert any("time" in note and "next run" in note for note in report.notes)
+    assert report.gemini_busy and hung.calls == 3  # busy twice, then hung: one thread's call, and Gemini's step ends
+    assert any(note.startswith("Gemini was busy or didn't answer in time") for note in report.notes)
     bundle = the_bundle(google)
-    assert [tid for tid, item in bundle.threads.items() if item.extraction is None]  # left for the next run
+    waiting = [item for item in bundle.threads.values() if item.extraction is None]
+    assert len(waiting) == report.threads_read and all(item.tries == 0 for item in waiting)  # left for a later run
     queue = the_queue(google)
+    assert queue.gemini_busy_until == (NOW + timedelta(minutes=15)).isoformat()
     assert queue.lease_until is None and queue.usage["seconds"] == pytest.approx(
         report.seconds + config.ON_DEMAND_START_SECONDS, abs=1)
+
+
+def test_no_threads_extraction_starts_that_could_end_past_the_runs_limit(tmp_path):
+    # A slow but healthy Gemini (55 seconds a call, inside its 60) after a read at November's archive pace: the run
+    # extracts threads while their calls at their worst still end inside its 40 minutes, and leaves the rest for the
+    # next run, their tries untouched.
+    ticks = Ticks()
+    google = FakeGoogle()
+    queued(google, "blush")
+    client = GeminiClient(key="test-key", model="gemini-test", fetch=SlowGemini(ticks, seconds=55),
+                          sleep=lambda s: None, min_interval=0, timeout=config.ON_DEMAND_GEMINI_TIMEOUT_SECONDS,
+                          busy_pauses=config.ON_DEMAND_GEMINI_BUSY_PAUSES)
+    report = run_job(bucket(google), the_library(tmp_path),
+                     archive(tmp_path, PacedArchive(crowded_blush_world(), ticks)), client, now=lambda: NOW,
+                     clock=ticks, work_dir=tmp_path / "work")
+    assert report.seconds <= config.ON_DEMAND_RUN_LIMIT_SECONDS and report.extracted > 0
+    assert any(note.startswith("This run's time is nearly up") for note in report.notes)
+    waiting = [item for item in the_bundle(google).threads.values() if item.extraction is None]
+    assert waiting and all(item.tries == 0 and item.busy == 0 for item in waiting)
 
 
 # --- 6. D2: threads read on demand kept past 37 days, behind a switch that is off ---

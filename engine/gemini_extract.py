@@ -75,9 +75,13 @@ LISTS = ("mentions", "notes", "care", "agreements")
 
 
 class GeminiError(Exception):
-    def __init__(self, message: str, status: int | None = None):
+    def __init__(self, message: str, status: int | None = None, busy: bool | None = None):
         super().__init__(message)
         self.status = status  # the HTTP status Gemini answered, when it answered one
+        # Gemini was busy (BUSY_STATUSES, never the day's allowance) or didn't answer in time, or couldn't be reached:
+        # nothing about the thread itself, so the on-demand reader tries it again later without using one of its
+        # tries (1 Dec 2026, the fix round of the free reader).
+        self.busy = (status in BUSY_STATUSES and not isinstance(self, DailyLimitReached)) if busy is None else busy
 
 
 class DailyLimitReached(GeminiError):
@@ -114,7 +118,7 @@ def _post_json(url: str, headers: dict, body: bytes, timeout: float = TIMEOUT) -
                                     status=e.code) from None
         raise GeminiError(f"Gemini answered {e.code}: {answer[:300]}", status=e.code) from None
     except (urllib.error.URLError, TimeoutError) as e:
-        raise GeminiError(f"couldn't reach Gemini: {e}") from None
+        raise GeminiError(f"couldn't reach Gemini: {e}", busy=True) from None
 
 
 class GeminiClient:
@@ -202,6 +206,7 @@ class ExtractReport:
     failed: dict[str, str] = field(default_factory=dict)  # thread id -> why nothing was written
     stopped: str | None = None  # why the batch stopped before its end (Gemini's daily limit), or None
     not_sent: list[str] = field(default_factory=list)  # thread ids left for another day when it stopped
+    busy: list[str] = field(default_factory=list)  # of `failed`, those that met a busy or unreachable Gemini (1 Dec)
 
 
 def extract_threads(threads_dir: Path, out_dir: Path, client: GeminiClient, ids: Iterable[str] | None = None,
@@ -252,6 +257,8 @@ def extract_threads(threads_dir: Path, out_dir: Path, client: GeminiClient, ids:
             break
         except GeminiError as e:
             report.failed[thread_id] = str(e)
+            if e.busy:
+                report.busy.append(thread_id)
             continue
         except (ValueError, ValidationError) as e:  # json.JSONDecodeError is a ValueError
             report.failed[thread_id] = f"not a valid extraction: {str(e).splitlines()[0][:200]}"
