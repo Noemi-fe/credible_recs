@@ -1865,6 +1865,21 @@ def test_to_monitor_names_no_computer_monitor(text):
 def test_each_phrase_after_a_product_is_read_in_turn(text, product_type):
     assert routed(text)[:3:2] == ("ok", product_type)
 
+# An animal's own thing, "my dog chews his bed", is the animal's (the third re-review of 1 Dec 2026, item 14: a bed
+# frame on every version)
+@pytest.mark.parametrize("text, product_type", [
+    ("my dog chews his bed, need an indestructible one", "dog bed"), ("my dog chews his bed", "dog bed"),
+    ("my cat hates her carrier", "pet carrier"), ("my dog loves his toys", "dog toy"),
+    ("my labrador has chewed through her lead", "dog lead"), ("my puppy has outgrown his crate", "dog crate"),
+])
+def test_an_animals_own_thing_is_the_animals(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
+
+@pytest.mark.parametrize("text", ["my dog chews my bed", "my son chews his pencils"])
+def test_a_persons_thing_is_no_animals(text):
+    assert routed(text)[2] not in ("dog bed", "dog toy")
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [

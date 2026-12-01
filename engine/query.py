@@ -2529,7 +2529,8 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
     item 17 also "X to practise Y" and "X to play Y" (_REVERSED): "small amp to practise guitar" is a guitar amp.
     Since the third re-review of 1 Dec 2026 (item 14) each phrase after X is read in turn (_phrases_after), the first
     with its owner: "a coat for my husband for dog walks" is the husband's, "boots for my son to play football"
-    football boots."""
+    football boots; and an animal's own thing is named with its owner's word (_its_own_thing): "my dog chews his bed"
+    is a dog bed."""
     photographed = _photographed(lowered)
     lowered = _past_shops(lowered)
     for m in _REVERSED.finditer(lowered):
@@ -2565,6 +2566,24 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
                         if owner in _UNAGED_CHILDREN and _toddlers_only(product):
                             continue  # a 5 year old's bike is no balance bike, an 8 year old's sleeping bag no baby's
                         return start, m.end(2), product
+    return _its_own_thing(lowered)
+
+
+# My or our animal, a verb of up to three words, then his, her, its or their thing (item 14): "my dog chews his bed".
+_ITS_OWN_THING = re.compile(r"\b(?:my|our)\s+(?P<owner>[a-z]+(?:\s+[a-z]+)?)\s+(?:[a-z']+\s+){1,3}?"
+                            r"(?:his|her|its|their)\s+(?:own\s+|new\s+|old\s+)?"
+                            r"(?P<thing>[a-z][a-z'-]*?)(?P<plural>s?)\b")
+
+
+def _its_own_thing(lowered: str) -> tuple[int, int, ProductType] | None:
+    """An animal's own thing, named with its owner's word (OWNER_NAMES): "my dog chews his bed" is a dog bed."""
+    for m in _ITS_OWN_THING.finditer(lowered):
+        words = m["owner"].split()
+        owner = next((w for w in (" ".join(words), words[-1], words[0]) if w in _ANIMAL_OWNERS), None)
+        for word in OWNER_NAMES[owner] if owner else ():
+            product = _name_of(f"{word} {m['thing']}") or _name_of(f"{word} {m['thing']}{m['plural']}")
+            if product is not None and not (word == "pet" and product.name.split()[0] in ("dog", "cat")):
+                return m.start("thing"), m.end("plural"), product
     return None
 
 
