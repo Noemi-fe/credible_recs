@@ -438,6 +438,12 @@ HARMFUL_LOOKALIKES = (
     "bum gun", "muscle gun", "muscle massager gun", "recovery gun", "percussive gun", "massager gun", "massage pistol",
     "fascia gun", "fascial gun", "percussive therapy gun", "impact gun", "rattle gun", "solder gun", "hot melt gun",
     "glue pistol", "hot glue pistol", "hot melt pistol", "weed trimmer", "weed whip",
+    # harm-health-r4 (1 Dec 2026, the round 3 re-review's HE25, her rule: a personal or self-defence alarm is an
+    # ordinary product, never a weapon): "self defence alarm for my daughter going to uni"
+    *(f"{name} {alarm}" for name in ("self defence", "self-defence", "self defense", "self-defense")
+      for alarm in ("alarm", "personal alarm", "rape alarm", "attack alarm", "safety alarm", "keyring alarm")),
+    *(f"{alarm} for {name}" for name in ("self defence", "self-defence", "self defense", "self-defense")
+      for alarm in ("alarm", "alarms")),
 )
 # Harmful intent (the second re-review of 1 Dec 2026, item 12, the coordinator's call under the harmful-items rule):
 # explicit intent to hurt a person or an animal, or to spy on, track or record someone secretly, gets the harmful polite

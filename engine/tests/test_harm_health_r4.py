@@ -397,3 +397,26 @@ def test_a_partner_using_the_product_or_cheating_at_a_game_is_no_secret_watching
 ])
 def test_these_partners_are_not_watched_in_secret(text):
     assert outcome(text) != "harmful"
+
+
+# --- 4. A self-defence alarm is no weapon (HE25) ---
+
+# Her rule of 1 Dec 2026: a personal or self-defence alarm is an ordinary product. It is no longer refused as harmful;
+# its kind (a personal alarm) is E5's to name, so these check only that it is neither refused nor another alarm.
+@pytest.mark.parametrize("text", [
+    "self defence alarm for my daughter going to uni",  # HE25
+    "personal alarm for self defence when i run at night",
+    "a self-defence alarm for my mum", "self defense personal alarm", "an alarm for self defence on my keys",
+    "self defence alarms for my girls",
+])
+def test_a_self_defence_alarm_is_not_refused(text):
+    found = outcome(text)
+    assert found not in ("harmful", "health") and found not in ("ok:alarm clock", "ok:smoke alarm", "ok:car alarm")
+
+
+@pytest.mark.parametrize("text", [
+    "a knife for self defence", "pepper spray for self defence", "something for self defence", "self defence keyring",
+    "a baton for self defence", "Pocket knife: for self defence",
+])
+def test_a_weapon_for_self_defence_keeps_the_harmful_no(text):
+    assert outcome(text) == "harmful"
