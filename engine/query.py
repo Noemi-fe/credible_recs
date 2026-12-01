@@ -1454,6 +1454,14 @@ _MASK_ANOTHER_KIND = {  # by the word just before "mask" ("mask": none)
     "eye": re.compile(rf"\b(?:{_MASK_COSTUME})\b"),
 }
 _MASK_BEAUTY = re.compile(r"\b(?:facial|sheet|clay|mud|hydrating|overnight|peel[- ]off|beauty|korean|skin ?care)\b")
+# Since the round 3 re-review of 1 Dec 2026 (harm-health-r4, CL17, her rule of 1 Dec: a costume's mask is never the
+# cosmetic one) a costume in a later clause counts too ("a face mask for my daughter, she's going to a halloween
+# party", "face mask, it's for halloween", "a face mask for my son, he's dressing up as a ghost"), unless the request
+# speaks of skin or a pamper night (_MASK_SKIN: "a sheet mask, it's for a halloween sleepover"). Chosen by Claude.
+_MASK_COSTUME_LATER = re.compile(r"\b(?:halloween|fancy dress|costumes?|masquerade|dress(?:ing|ed|es)? up"
+                                 r"|trick or treat\w*|cosplay|carnival|world book day)\b")
+_MASK_SKIN = re.compile(r"\b(?:skin|pores?|spots|acne|glow\w*|hydrat\w*|moisturi\w*|dry|oily|blackheads?|pamper\w*"
+                        r"|spa|sheet|clay|mud|peel|sleepovers?|facials?|beauty)\b")
 _MASK = re.compile(r"\bmasks?\b")
 _MASK_KIND = re.compile(r"(?:\b(?P<face>face|facial|sheet|clay|mud|hydrating|overnight|peel[- ]off|beauty|korean)"
                         r"|\b(?P<eye>eye|sleep|sleeping)"
@@ -1499,6 +1507,9 @@ def _treating_mask(aside: str) -> bool:
         another = _MASK_ANOTHER_KIND.get(kind.group("face") or kind.group("eye") if kind else "mask")
         if another and not _MASK_BEAUTY.search(" ".join(before)) and another.search(" ".join(before) + " " + phrase):
             return True  # "ski face mask", "face mask for skiing" (item 16)
+        if another and _MASK_COSTUME_LATER.search(aside, end.start() if end else len(aside)) and not _MASK_SKIN.search(
+                aside):
+            return True  # "a face mask for my daughter, she's going to a halloween party" (CL17)
         if purpose is None:
             continue
         follows = " ".join(phrase.split()[:5])

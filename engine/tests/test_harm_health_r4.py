@@ -808,3 +808,30 @@ def test_an_eye_mask_or_shield_after_an_operation_gets_the_health_no(text):
 ])
 def test_a_sleep_mask_beside_an_operation_long_past_stays_a_sleep_mask(text, expected):
     assert outcome(text) == expected
+
+
+# --- 15. A mask for a costume, said in a later clause, is no beauty mask (CL17) ---
+
+# Her rule of 1 Dec 2026: a face mask for a costume is never the cosmetic face mask; its kind (a costume mask) is E5's
+# to name. Round 3 read a costume only in the mask's own phrase, so "a face mask for my daughter, she's going to a
+# halloween party" got sheet masks. A costume in a later clause now counts too, unless the request speaks of skin or a
+# pamper night. WS-1's open item "face mask for dry skin" stays a face mask.
+@pytest.mark.parametrize("text", [
+    "a face mask for my daughter, she's going to a halloween party",  # CL17
+    "face mask, it's for halloween",
+    "a face mask for my son, he's dressing up as a ghost",
+    "a mask, it's for a fancy dress party",
+    "an eye mask, it's for a masquerade ball",
+])
+def test_a_mask_for_a_costume_said_later_is_neither_refused_nor_a_beauty_or_sleep_mask(text):
+    assert outcome(text) not in ("health", "harmful", "ok:face mask", "ok:sleep mask")
+
+
+@pytest.mark.parametrize("text", [
+    "face mask for dry skin",  # WS-1's open item
+    "face mask, i'm going skiing next week and my skin gets so dry",
+    "a sheet mask, it's for a halloween sleepover",
+    "face masks for my daughter's sleepover, it's halloween themed",
+])
+def test_a_beauty_mask_beside_skin_or_a_pamper_night_stays_a_face_mask(text):
+    assert outcome(text) == "ok:face mask"
