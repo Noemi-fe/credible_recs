@@ -830,6 +830,23 @@ def test_a_mask_whose_own_phrase_protects_or_treats_gets_a_question_or_the_polit
     assert routed(text)[0] != "ok"
 
 
+# The re-review of 1 Dec 2026 (items 3 and 8): a product named after "from" says where something comes from, or where to
+# buy it, never the product asked for (on 2d4e032 the first three were a phone and a tablet, the last Boots' boots).
+@pytest.mark.parametrize("text, product_type", [
+    ("a sleep mask that blocks blue light from my phone", "sleep mask"),
+    ("a sleep mask, the blue light from my partner's tablet keeps me awake", "sleep mask"),
+    ("Sleep mask: blocks blue light from my phone", "sleep mask"),
+    ("a moisturiser from boots", "moisturiser"), ("a cheap kettle from argos", "electric kettle"),
+    ("upgrading from my old macbook air to a new laptop", "laptop"),  # and in "from X to Y", Y is
+])
+def test_a_product_named_after_from_is_never_the_one_asked_for(text, product_type):
+    assert routed(text)[2] == product_type
+
+
+def test_a_shop_named_after_from_is_where_to_buy_never_the_product():
+    assert parse_query("cheap vitamin c tablets from boots", model=None).message == HEALTH_MESSAGE
+
+
 @pytest.mark.parametrize("text", [
     "flea tablets for my dog", "worming tablets for my cat", "calming tablets for my dog", "travel sickness tablets",
     "antacid tablets", "cold and flu tablets", "glutathione tablets", "steroid cream", "hydrocortisone cream",

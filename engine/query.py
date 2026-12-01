@@ -921,7 +921,8 @@ def classify(text: str) -> Routing:
         for m in doses:
             aside = aside[:m.start()] + " " * (m.end() - m.start()) + aside[m.end():]
         aside = _TREATMENT.sub(lambda m: " " * len(m.group(0)), aside)
-    context = _context_ranges(aside)
+    froms, onto = _from_ranges(aside)
+    context = [r for r in _context_ranges(aside) if r[0] not in onto] + froms
     every_name = _find_matches(aside, strong=True)
     owners = [(s, e) for s, e, _ in every_name if _accessory_after(aside, e)]  # "ipad" in "ipad case"
     named = [m for m in every_name if (m[0], m[1]) not in owners]
@@ -1400,10 +1401,39 @@ def _context_ranges(lowered: str) -> list[tuple[int, int]]:
             after = re.match(r"[a-z']+", lowered[m.end():])
             if (before and before[-1] in _SEEKING) or (after and after.group(0) in _SEEKING_AFTER):
                 continue
-        stop = _CLAUSE_BREAK.search(lowered, m.end())
-        words = list(re.finditer(r"\S+", lowered[m.end():stop.start() if stop else len(lowered)]))[:CONTEXT_WORDS + 1]
-        ranges.append((m.end(), m.end() + words[-1].end() if words else m.end()))
+        ranges.append(_stretch(lowered, m.end()))
     return ranges
+
+
+def _stretch(lowered: str, start: int) -> tuple[int, int]:
+    """The stretch of the text from `start` to the end of its clause, CONTEXT_WORDS + 1 words at most."""
+    stop = _CLAUSE_BREAK.search(lowered, start)
+    words = list(re.finditer(r"\S+", lowered[start:stop.start() if stop else len(lowered)]))[:CONTEXT_WORDS + 1]
+    return start, start + words[-1].end() if words else start
+
+
+# Where something comes from, or where to buy it (the re-review of 1 Dec 2026, items 3 and 8): a product named after
+# "from" is never the one asked for ("a sleep mask that blocks blue light from my phone", "vitamin c tablets from
+# boots", "a moisturiser from boots"), and in "from X to Y" Y is ("upgrading from my old macbook to a new laptop").
+# Read by classify only: to the needs (engine.needs) a brand after "from" is still the brand to buy. Chosen by Claude,
+# reported to Noemi.
+_FROM = re.compile(r"\bfrom\s+(?:(?:my|our|your|his|her|their|a|an|the)\s+)?")
+_FROM_TO = re.compile(r"\bto\s+(?:(?:my|our|your|his|her|their|a|an|the)\s+)?")
+
+
+def _from_ranges(lowered: str) -> tuple[list[tuple[int, int]], set[int]]:
+    """The stretches of the text that say where something comes from (_FROM), each ending at its clause's end or at
+    "to", and where what follows such a "to" starts (no context, though "to a" marks one elsewhere)."""
+    ranges, onto = [], set()
+    for m in _FROM.finditer(lowered):
+        start, end = _stretch(lowered, m.end())
+        stop = _CLAUSE_BREAK.search(lowered, start)
+        to = _FROM_TO.search(lowered, start, stop.start() if stop else len(lowered))
+        if to:
+            onto.add(to.end())
+            end = min(end, to.start())
+        ranges.append((start, end))
+    return ranges, onto
 
 
 def _in_context(match: tuple[int, int, ProductType], ranges: list[tuple[int, int]]) -> bool:
