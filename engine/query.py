@@ -1999,7 +1999,8 @@ trailer trailing train trained trans trap traps tread tret trial trick trickers 
 truck trucking trucks tumbled tuning types unlike vanish wager waist waited waiting waking walled warmed washed
 washes wasted wasting watched water watery wedged weigh weighed weighs welding wether while whine whisk whose
 wicker wider widow winner wipe wiped wipes wires wishing witch wives woolen wright write
-""".split())
+""".split()) | {"biker", "bikers", "googled", "runnier"}  # and, by the same count, those REAL_WORDS_FILE has kept since
+# the re-review of 1 Dec 2026 (item 6) no longer holds
 
 
 @cache
@@ -2067,19 +2068,20 @@ def _doubles_its_last_letter(word: str) -> bool:
     return (len(word) >= 3 and word[-1] not in "aeiouwxy" and word[-2] in "aeiou" and word[-3] not in "aeiou")
 
 
+def _plurals(word: str) -> set[str]:
+    """A word's plural (or its -s form), written the regular way ("bakes", "boxes", "berries", "potatoes")."""
+    if word.endswith(("s", "x", "z", "ch", "sh")):
+        return {word + "es"}
+    if word.endswith("y") and len(word) > 1 and word[-2] not in "aeiou":
+        return {word[:-1] + "ies"}
+    return {word + "s", word + "es"} if word.endswith("o") else {word + "s"}
+
+
 def _regular_forms(word: str) -> set[str]:
     """A word with its plural and its -ed, -ing and -er forms, and their plurals, written the regular way ("bake",
     "bakes", "baked", "baking", "baker", "bakers", "bakings")."""
-    forms = {word}
+    forms = {word} | _plurals(word)
     consonant_y = word.endswith("y") and len(word) > 1 and word[-2] not in "aeiou"
-    if word.endswith(("s", "x", "z", "ch", "sh")):
-        forms.add(word + "es")
-    elif consonant_y:
-        forms.add(word[:-1] + "ies")
-    else:
-        forms.add(word + "s")
-        if word.endswith("o"):
-            forms.add(word + "es")
     for ending in ("ed", "er"):
         if word.endswith("e"):
             forms.add(word + ending[1:])
@@ -2096,6 +2098,38 @@ def _regular_forms(word: str) -> set[str]:
         if _doubles_its_last_letter(word):
             forms.add(word + word[-1] + "ing")
     return forms | {form + "s" for form in forms if form.endswith(("er", "ing"))}
+
+
+def _a_real_form(word: str, plain: set[str]) -> bool:
+    """Whether a word is a real one by a dictionary's and the kinds' names' words (`plain`): one of them, a plural of
+    one, the -ed or -ing form of one that `plain` shows inflected, with a regular form of its own ("cleaned": "clean"
+    has "cleaner" and "cleaning"), or the -er form of an adjective, which `plain` shows by its -ly or -ness ("larger",
+    "sweeter", "stickier"). Never another -er form it doesn't hold itself (the re-review of 1 Dec 2026, item 6:
+    "claner", "heter" and "traners" had been made real words of "clan", "het" and "tran")."""
+    for stem in _plain_forms_of(word):
+        if stem not in plain:
+            continue
+        if word == stem or word in _plurals(stem):
+            return True
+        forms = _regular_forms(stem) - {stem} - _plurals(stem)
+        if word in {f for f in forms if f.endswith(("er", "ers"))}:
+            adverbs = {stem[:-1] + "ily", stem[:-1] + "iness"} if stem.endswith("y") else {stem + "ly", stem + "ness"}
+            if (adverbs | ({stem[:-2] + "ly"} if stem.endswith("le") else set())) & plain:
+                return True
+        elif word in forms and any(f in plain for f in forms) and _twin(word, stem) not in plain:
+            return True
+    return False
+
+
+def _twin(word: str, stem: str) -> str:
+    """The other spelling of a stem's -ed or -ing form, its last letter doubled or not ("cuting" and "cutting"): when
+    the dictionary holds one, the other is a typo of it."""
+    for ending in ("ings", "ing", "ed"):
+        if word == stem + ending:
+            return stem + stem[-1] + ending
+        if word == stem + stem[-1] + ending:
+            return stem + ending
+    return ""
 
 
 _ENDINGS_OF_FORMS = ("s", "es", "ies", "d", "ed", "ied", "r", "er", "ier", "ing", "rs", "ers", "iers", "ings")
@@ -2190,8 +2224,7 @@ def real_words_near_names(dictionary: Iterable[str]) -> list[str]:
         for word in near - found:
             # A word near this target is a mend of it (_mend_candidates) unless one is the other's plural.
             if (word != target and (not _plural_of(word, target) or (target == word + "s" and word.endswith("s")))
-                    and any(word in _regular_forms(p) for p in _plain_forms_of(word) if p in plain)
-                    and not _known_word(word)):
+                    and _a_real_form(word, plain) and not _known_word(word)):
                 found.add(word)
     return sorted(found)
 
@@ -2200,8 +2233,9 @@ def real_words_file_text(dictionary: Iterable[str]) -> str:
     """REAL_WORDS_FILE's text, made from a dictionary's words (/usr/share/dict/web2): a note, then a word a line."""
     note = ("# Real words the second typo pass never mends (engine/query.py, REAL_WORDS_FILE): the words of Webster's "
             "Second\n# International Dictionary (1934, public domain; /usr/share/dict/web2) and of the kinds' names, "
-            "with their\n# plurals and -ed, -ing and -er forms, one letter or one swap away from a long word of a "
-            "kind's names.\n# Made by engine.query.real_words_file_text; engine/tests/test_query_8020.py checks it.\n")
+            "with their\n# plurals, and the -ed and -ing forms of those it shows inflected, one letter or one swap "
+            "away from a long\n# word of a kind's names. Made by engine.query.real_words_file_text; "
+            "engine/tests/test_query_8020.py checks it.\n")
     return note + "".join(word + "\n" for word in real_words_near_names(dictionary))
 
 

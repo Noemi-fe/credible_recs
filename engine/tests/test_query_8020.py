@@ -524,6 +524,17 @@ def test_nor_a_real_words_plurals_or_its_ed_ing_and_er_forms():
     assert _mends_again("deterrent deterrents tuner tuners compute computed computes") == []
 
 
+# The re-review of 1 Dec 2026 (item 6): the list had made a real word of a typo by adding -er to any dictionary word
+# ("claner" from "clan", "heter" from "het", "traners" from "tran"), so these were no longer mended (as built they were).
+# An -er form counts only when the dictionary holds it, -ed and -ing forms only of a word it shows inflected.
+@pytest.mark.parametrize("text, product_type", [
+    ("claner for my oven", "oven cleaner"), ("heter for the garage", "space heater"),
+    ("traners for running", "running shoes"),
+])
+def test_a_typo_that_is_only_a_made_up_er_form_is_still_mended(text, product_type):
+    assert routed(text)[2] == product_type
+
+
 def test_nor_a_word_the_first_pass_protects_or_any_word_of_a_kinds_names():
     from engine.query import _mends_again
 
