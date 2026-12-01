@@ -1782,8 +1782,8 @@ details[open] > summary .icon { transform: rotate(180deg); }
       return [errorNotice("offline", request)];  // no reply at all: the server isn't running
     }
     const data = await response.json().catch(() => ({}));
-    // F1 (1 Dec 2026): still being checked, or Hosting's 502 (too busy for its 60 s), or busy after: asked again
-    if (data.code === "checking" || !data.code && response.status > 500 || since && data.code === "busy") {
+    // F1 (1 Dec 2026): still being checked, Hosting's or Cloud Run's own error (too busy), or busy after: asked again
+    if (data.code === "checking" || !data.code && response.status >= 429 || since && data.code === "busy") {
       since = since || Date.now();
       const wait = 1000 * (Number(response.headers.get("Retry-After")) || 5);
       if (Date.now() - since + wait < CHECK_FOR_MS) {

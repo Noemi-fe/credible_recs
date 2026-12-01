@@ -517,9 +517,10 @@ def test_the_page_asks_again_after_the_servers_retry_after_for_up_to_three_minut
 def test_the_page_asks_again_when_hosting_gave_up_on_a_busy_site():
     # On 1 Dec 2026 Cloud Run held the site's other requests while one answer kept its one processor busy (a ping 56 s,
     # an answer 26 s) and Hosting gives up on a request after 60 s with its own error page, which isn't the site's JSON:
-    # the page asks again quietly, as for "checking", instead of saying something went wrong.
+    # the page asks again quietly, as for "checking", instead of saying something went wrong. So too for a 429 from Cloud
+    # Run itself, should it give up on a request it held (the site's own 429 says "too_many_requests" and is shown).
     script = page_script()
-    assert "!data.code && response.status > 500" in script
+    assert "!data.code && response.status >= 429" in script
 
 
 # --- Acceptance: no visitor's reply over 50 s, whatever the fakes do (1 Dec 2026, F1) ---
