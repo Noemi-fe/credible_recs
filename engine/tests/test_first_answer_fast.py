@@ -375,6 +375,30 @@ def test_the_checks_stop_at_the_finish_and_the_next_try_starts_afresh(tmp_path, 
     assert all(live.checked_at(link) is not None for link in shown_links(data))
 
 
+def test_an_answer_ended_without_its_picks_checked_says_checking_and_to_ask_again_in_20_seconds(tmp_path, monkeypatch):
+    # Another visitor waits for a turn, so this answer stops at its deadline, its picks not all checked, before its
+    # visitor's reply time: nothing goes on for them. They are told "checking" all the same, so the page asks again by
+    # itself, but with a 503 and BUSY_RETRY_AFTER_SECONDS (20 s), not 5: each try is a whole answer worked out again, and
+    # tries 5 s apart while Reddit's allowance is spent would keep the site's one processor busy for nothing.
+    monkeypatch.setattr(web, "PUBLIC_HOST", "127.0.0.1")  # the tests never open a port to the network
+    library = kettle_library(tmp_path)
+    short_deadline(monkeypatch)
+    reddit, _ = slow_reddit(tmp_path, monkeypatch, library, 1.0)  # a read is back after 1 s: past the 0.6 s deadline
+    monkeypatch.setattr(web, "_visitors_waiting", 1)
+    server = start(web.make_server(port=0, library_dir=library, site=PUBLIC))
+    began = time.monotonic()
+    try:
+        status, headers, data = public_send(server, "/api/answer", {"request": REQUEST},
+                                            headers={"Content-Type": "application/json"})
+    finally:
+        stop(server)
+    assert time.monotonic() - began < 0.9 + 0.4
+    assert status == 503 and data["code"] == "checking" and data["error"]
+    assert headers["Retry-After"] == str(web.BUSY_RETRY_AFTER_SECONDS) == "20"
+    no_answer_under_way()
+    wait_until(lambda: reddit.read)  # the read given up on came back after all, and was kept
+
+
 # --- The page asks again by itself, with a quiet line, never an error (mechanism 4) ---
 
 def page_script() -> str:

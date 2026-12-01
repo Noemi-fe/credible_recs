@@ -39,7 +39,8 @@ Public mode (`--public`, for the Hugging Face Space; Noemi's decision of 11 Oct 
   is replied to by ANSWER_DEADLINE_SECONDS + ANSWER_REPLY_SLACK_SECONDS whatever the engine does: with the answer, or
   202 "checking" while it goes on being worked out for their next try (the page asks again by itself). An answer whose
   picks couldn't all be checked by the deadline is "checking" too, no longer "busy": its picks' checks go on, up to
-  ANSWER_FINISH_SECONDS, while no other visitor waits for a turn.
+  ANSWER_FINISH_SECONDS, while no other visitor waits for a turn; one that ended without them is 503 "checking", asked
+  again after BUSY_RETRY_AFTER_SECONDS.
 Local mode is exactly as before: none of this applies to it (one visitor, nothing in front of it to cut a request).
 
 Visit counts (11 Oct 2026, either mode): when CREDIBLE_RECS_GOATCOUNTER holds Noemi's GoatCounter site code (letters,
@@ -306,6 +307,9 @@ An error is {"error": "<plain words>", "code": "<one word for programs>"}:
                           (ANSWER_DEADLINE_SECONDS + ANSWER_REPLY_SLACK_SECONDS after the request came in) and goes on
                           being worked out; asked again (Retry-After, CHECKING_RETRY_SECONDS), it is there when ready, or
                           the same request waits for it. Not an error, though it has the same shape
+    503 checking          POST /api/answer, public mode only (1 Dec 2026): the answer ended without its picks' quotes all
+                          checked (another visitor waited for the turn, or Reddit's allowance was spent); the checks made
+                          are kept. Asked again after its Retry-After (BUSY_RETRY_AFTER_SECONDS), which the page does
     503 busy              POST /api/answer, public mode only (3 Nov 2026): the site has no room for this answer just now,
                           because the queue for fresh answers is full or the visitor's turn didn't come in time (until 1 Dec
                           2026 also when the answer's picks couldn't be checked before its deadline: now "checking"). Always
@@ -467,6 +471,11 @@ BUSY = ("busy", "The site is busy answering other visitors just now. Please try 
 # Words for programs; the page shows its own (PROPOSED).
 CHECKING = ("checking", "Your answer is still being worked out and its quotes checked on Reddit. Please ask again in "
                         "{seconds} seconds.")
+# The same code with a 503 when the answer ended without its picks all checked (another visitor waited for the turn, or
+# Reddit's allowance was spent): nothing goes on for it, so it is asked again later, after BUSY_RETRY_AFTER_SECONDS.
+# Words for programs (1 Dec 2026, F1; PROPOSED).
+CHECKING_LATER = ("checking", "Your answer's quotes couldn't all be checked on Reddit in time. Please ask again in "
+                              "{seconds} seconds.")
 # Asking for an answer (Noemi's decision 5 of 16 Oct 2026): the request comes in a POST's JSON body, never in the address,
 # so no log of addresses (Google Cloud Run keeps one for 30 days) holds what people type. The feedback's checks, in
 # words about the request. Every message goes through str.format (_error), so a brace that is a word is doubled.
@@ -700,7 +709,8 @@ def answer_response(request: str, library_dir: Path, quiet: bool = False,
     the request came in, on _clock; now when not given), queue time included (_TimedChecker). A remembered answer is
     never refused. Since 1 Dec 2026 (F1) a guarded visitor is also replied to by ANSWER_DEADLINE_SECONDS +
     ANSWER_REPLY_SLACK_SECONDS after `arrived`, whatever the engine and Reddit do (_answer_in_time): with the answer if
-    it is ready by then, else 202 "checking", while it goes on being worked out for their next try."""
+    it is ready by then, else 202 "checking", while it goes on being worked out for their next try (503 "checking"
+    when it ended without its picks all checked)."""
     arrived = _clock() if arrived is None else arrived
     request = request.strip()
     if not request:
@@ -764,8 +774,9 @@ class _AnswerJob:
         self.finished_at: float | None = None  # on _clock
 
     def reply(self, reply_by: float) -> tuple[int, str, bytes]:
-        """What a visitor is sent: the answer if it was ready by `reply_by` (on _clock), else "checking": it goes on
-        being worked out, and is remembered (when whole) for their next try."""
+        """What a visitor is sent: what the job ended with if it ended by `reply_by` (on _clock): the answer, or
+        "checking" in 20 s (_checking_later); else "checking" in 5 s: it goes on being worked out, and is remembered
+        (when whole) for their next try."""
         self.done.wait(max(0.0, reply_by - _clock()))
         if self.done.is_set() and self.finished_at <= reply_by and self.response is not None:
             return self.response
@@ -806,13 +817,13 @@ def _answer_in_time(request: str, library_dir: Path, quiet: bool, region: str, k
 def _run_job(job: _AnswerJob, key: tuple, request: str, library_dir: Path, quiet: bool, region: str,
              deadline: float, finish_by: float) -> None:
     """The job's thread: the answer worked out (_work_out), then the turn given back, then the job marked done, so
-    whoever it wakes finds the turn free. An answer whose picks couldn't be checked in time ends with nothing (None):
-    its visitor is told "checking", never "busy" (1 Dec 2026), and their next try starts afresh, finding the checks made."""
+    whoever it wakes finds the turn free. An answer whose picks couldn't be checked in time ends with "checking" in 20 s
+    (_checking_later), never "busy" (1 Dec 2026): its visitor's next try starts afresh, finding the checks made."""
     response = None
     try:
         response = _work_out(request, library_dir, quiet, region, key, deadline, finish_by)
     finally:
-        job.response, job.finished_at = response, _clock()
+        job.response, job.finished_at = response or _checking_later(), _clock()
         with _jobs_lock:
             if _jobs.get(key) is job:
                 del _jobs[key]
@@ -829,6 +840,13 @@ def _checking() -> tuple[int, str, bytes]:
     """The reply to a visitor whose answer isn't ready by its reply time (1 Dec 2026, F1): 202, it is still being worked
     out; the handler adds Retry-After (CHECKING_RETRY_SECONDS), when the page asks again."""
     return _error(202, CHECKING, seconds=CHECKING_RETRY_SECONDS)
+
+
+def _checking_later() -> tuple[int, str, bytes]:
+    """The reply to a visitor whose answer ended without its picks all checked (1 Dec 2026, F1): "checking" too, so the
+    page asks again by itself, but with a 503, so the handler's Retry-After is BUSY_RETRY_AFTER_SECONDS: nothing goes on
+    for this answer, and each try works it out again, so tries come 20 s apart, not 5 (Reddit's allowance may be spent)."""
+    return _error(503, CHECKING_LATER, seconds=BUSY_RETRY_AFTER_SECONDS)
 
 
 class AnswerCutShort(Exception):
@@ -859,7 +877,7 @@ class _TimedChecker:
     only then, and a read waited for past the deadline gives way at once to a visitor who starts waiting
     (engine.live_check's give_up). So on a quiet site an answer whose picks Reddit was slow to let through is finished
     for its visitor's next try (they are told "checking" by their reply time), and on a busy one it ends at the deadline
-    as before. The extras' checks keep the deadline."""
+    as before (503 "checking", asked again in 20 s). The extras' checks keep the deadline."""
 
     def __init__(self, checker, deadline: float | None = None, finish_by: float | None = None):
         self._checker = checker
@@ -1506,8 +1524,9 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             response = handle_answer(self.headers.get("Content-Type"), self.headers.get("Content-Length"),
                                      self.rfile.read, self.server.library_dir, self.server.site)
-            # An answer's only 503 is "busy" (3 Nov 2026): when to try again, for programs (the page asks for a minute).
-            # Its only 202 is "checking" (1 Dec 2026): when to ask again, which the page does by itself.
+            # An answer's 503 is "busy" (3 Nov 2026): when to try again, for programs (the page asks for a minute), or
+            # since 1 Dec 2026 "checking", ended without its picks checked; its only 202 is "checking", still being
+            # worked out. The page asks again by itself after a "checking" (F1).
             retry = {503: BUSY_RETRY_AFTER_SECONDS, 202: CHECKING_RETRY_SECONDS}.get(response[0])
             return self._send(*response, extra={"Retry-After": str(retry)} if retry is not None else None)
         if path not in (FEEDBACK_PATH, TEST_RESPONSE_PATH):

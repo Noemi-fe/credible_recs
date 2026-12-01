@@ -386,11 +386,11 @@ def test_past_the_deadline_with_a_visitor_waiting_the_picks_are_put_off_and_the_
                                                                                                       monkeypatch):
     # The live site reads LIVE_CHECK_PARALLEL comments at once: the cut crosses its threads, and none is left behind.
     # With another visitor waiting for a turn the answer doesn't go on past its deadline: no read after it, as before,
-    # and its visitor is told "checking" (until 1 Dec 2026, "busy"), the page asking again by itself.
+    # and its visitor is told "checking" with a 503 (until 1 Dec 2026, "busy"), the page asking again by itself in 20 s.
     scene = Scene(tmp_path, monkeypatch, parallel=8, engine_takes=46.0)
     monkeypatch.setattr(web, "_visitors_waiting", 1)
     response = scene.ask(PUBLIC)
-    assert response[0] == 202 and code_of(response) == "checking" and scene.read == []
+    assert response[0] == 503 and code_of(response) == "checking" and scene.read == []
     assert not web._answers and not web._answers_lock.locked()
 
 
@@ -415,7 +415,7 @@ def test_the_deadline_falling_in_the_middle_of_the_checks_stops_them_there_while
     scene = Scene(tmp_path, monkeypatch, burst=1, refill=10)
     monkeypatch.setattr(web, "_visitors_waiting", 1)
     response = scene.ask(PUBLIC)
-    assert response[0] == 202 and code_of(response) == "checking"  # until 1 Dec 2026, "busy"
+    assert response[0] == 503 and code_of(response) == "checking"  # until 1 Dec 2026, "busy"
     assert len(scene.read) == 5
     assert scene.saved_checks() == 5  # what was read is kept: the visitor's next try finds it checked
     assert not web._answers
@@ -434,7 +434,7 @@ def test_time_queued_counts_toward_the_deadline(tmp_path, monkeypatch):
     scene = Scene(tmp_path, monkeypatch, burst=1, refill=10)
     monkeypatch.setattr(web, "_visitors_waiting", 1)
     response = web.answer_response(REQUEST, scene.library, quiet=True, guarded=True, arrived=web._clock() - 40)
-    assert response[0] == 202 and code_of(response) == "checking"
+    assert response[0] == 503 and code_of(response) == "checking"
     assert len(scene.read) == 1
 
 
