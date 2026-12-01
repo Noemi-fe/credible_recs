@@ -657,31 +657,94 @@ _TREATMENT = re.compile(
     rf"|\b(?:ear ?wax|ear cleaning|ear cleaner){_DOSE_BETWEEN}\s+(?:vacuums?|removers?|removal|kits?|cameras?|drops"
     r"|sprays?|syringes?|tools?|cleaners?|irrigators?)\b")
 
+# The product's own phrase (the third re-review of 1 Dec 2026): a signal counts only inside the phrase it belongs to,
+# "<modifiers> <product> (for|against|to) <its object>", never in a reason clause after it, begun by a comma or a full
+# stop, "because", "while", "from", "he", "she", "they", "it", "I keep ..." or "my X keeps ..." (_PHRASE_ENDS); its
+# modifiers start after the last break before it (_PHRASE_STARTS). Chosen by Claude, reported to Noemi.
+_PHRASE_ENDS = re.compile(
+    r"[,;:!?()]|\.(?!\d)|\s[-–—]+\s"
+    r"|\b(?:because|cos|coz|since|as|while|whilst|when|whenever|from|but|so|though|although|if|unless|until|who|whose"
+    r"|where|then|also|plus|i|he|she|they|we|you|it|hes|shes|im|ive|theyre)\b"
+    r"|\b(?:i|he|she|they|we|you|it)['’](?:s|re|m|ve|d|ll)\b"
+    r"|\b(?:my|our|his|her|their)\s+[\w'’-]+(?:\s+[\w'’-]+)?\s+(?:keeps?|kept|always|never|gets?|got|is|was|has|had)\b"
+    r"|\b(?:and|or)\s+(?:a|an|some|also|then|i|we)\b")
+_PHRASE_STARTS = re.compile(r"[,;:!?()]|\.(?!\d)|\s[-–—]+\s|\b(?:and|or|but|because|while|whilst|when|so|then|also"
+                            r"|plus|if)\b")
+
+
+def _own_phrase(lowered: str, start: int, end: int) -> tuple[int, int]:
+    """Where the own phrase of a product named at lowered[start:end] starts and ends (_PHRASE_STARTS, _PHRASE_ENDS)."""
+    begun = [m.end() for m in _PHRASE_STARTS.finditer(lowered, 0, start)]
+    stop = _PHRASE_ENDS.search(lowered, end)
+    return (begun[-1] if begun else 0), (stop.start() if stop else len(lowered))
+
+
 # A garden's, a surface's or a cleaner's request treats no body (the re-review of 1 Dec 2026, item 5): "a lawn
 # treatment for worm casts", "a treatment for worms in my lawn" and "a spray for flu season to clean door handles" name
 # no treatment (_treatments), nor do "worm casts" and "flu season" name a condition (_CONDITIONS). Chosen by Claude.
 # Since the second re-review (item 9) a fish tank's, a pond's, a pool's or a hot tub's neither ("oxygen monitor for my
-# fish tank").
+# fish tank"). Since the third re-review (item 1) only inside the treatment's own phrase (_own_phrase: "flea shampoo
+# for my dog, he gets fleas in the garden" is a treatment), never after the body it treats ("flea spray for my dog in
+# the garden", _A_BODY); mould, damp, walls, tiles, a shower or a bathroom, a plant or a flower, and a fish bowl's or a
+# reef tank's names are never a body ("anti fungal spray for my roses", "oxygen machine for my goldfish"); and a spray,
+# a powder or a treatment for a sofa, a carpet, a bed, a house, a home or a car treats the home (_HOUSEHOLD, the
+# coordinator's call: "flea spray for my sofa", "household flea spray").
 _ON_NO_BODY = re.compile(
     r"\b(?:lawns?|grass|gardens?|soil|compost(?:ing)?|wormery|worm farm|allotments?|plants?(?![- ]based)"
     r"|veg(?:etable)? patch|flower ?beds?|patio|decking|paving|driveway|surfaces?|worktops?|countertops?"
     r"|door handles?|carpets?|rugs?|upholstery|(?<!pelvic )floors?|(?:to|for) clean|cleaners?"
-    r"|fish ?tanks?|aquariums?|ponds?|pools?|hot ?tubs?"
+    r"|fish ?tanks?|fish ?bowls?|aquariums?|(?:reef|nano|tropical|marine|coldwater) tanks?|goldfish|bettas?|koi"
+    r"|guppy|guppies|tetras?|fish(?!\s+oil)|ponds?|pools?|hot ?tubs?"
+    r"|mou?lds?|mouldy|moldy|mildew|damp|walls?|tiles?|grout|bathrooms?|shower screens?|showers?(?!\s+(?:gels?|creams?"
+    r"|foams?|oils?|wash(?:es)?|mousses?|scrubs?|puffs?|caps?|balms?|milks?|jell(?:y|ies))\b)"
+    r"|houseplants?|flowers?|roses?|orchids?|tomato(?:es)?|shrubs?|trees?|hedges?|bushes|succulents?|cact(?:us|i)"
+    r"|seedlings?|vegetables?|veg|crops?|vines?|ferns?|bonsai|lavender|hydrangeas?|tulips?|lil(?:y|ies)|peonies"
+    r"|geraniums?|fuchsias?|clematis|foliage|leaves|herbs?|strawberr(?:y|ies)|cucumbers?|courgettes?|potato(?:es)?"
     r"|cleaning(?!\s+(?:cuts?|wounds?|grazes?|scrapes?|ears?|skin|teeth|face|eyes?|nose|piercings?)\b)"
     r"|disinfect\w*|saniti[sz]\w*)\b(?<!ear cleaning)(?<!ear cleaner)(?<!ears cleaning)(?<!wound cleaning)")
+_HOUSEHOLD = re.compile(r"\b(?:sofas?|couch(?:es)?|settees?|beds?(?!\s+(?:sores?|bugs?)\b)|bedding|house|home"
+                        r"|household|cars?|furniture|soft furnishings)\b")
+_HOME_FORMS = re.compile(r"\b(?:sprays?|powders?|treatments?|foggers?|bombs?)\b")
 
 
-def _treatments(aside: str) -> list[re.Match]:
-    """The treatments a request (in small letters) names (_TREATMENT; for a skin condition, a product's word that is
-    no cosmetic kind's own name: _FOR_A_SKIN_CONDITION), none in a garden's, a surface's or a cleaner's request
-    (_ON_NO_BODY)."""
-    if _ON_NO_BODY.search(aside):
-        return []
+def _treatment_matches(aside: str) -> list[re.Match]:
+    """Every treatment a request (in small letters) names (_TREATMENT; for a skin condition, a product's word that is
+    no cosmetic kind's own name: _FOR_A_SKIN_CONDITION), whatever it treats."""
     skin = list(_FOR_A_SKIN_CONDITION.finditer(aside))
     if skin:
         names = [(start, end) for start, end, _ in _find_matches(aside, strong=True)]
         skin = [m for m in skin if not any(start <= m.start() < end for start, end in names)]
     return list(_TREATMENT.finditer(aside)) + skin
+
+
+def _treats_no_body(aside: str, m: re.Match) -> bool:
+    """Whether a treatment's own phrase says it treats no body (_ON_NO_BODY, _HOUSEHOLD): a place in its modifiers
+    ("lawn worm treatment"), or in what follows with no body named before it (_A_BODY: "flea spray for my dog in the
+    garden" treats the dog, "flea spray for my dog's bed" and "flea spray for the dog bed" the bed)."""
+    start, end = _own_phrase(aside, m.start(), m.end())
+    places = list(_ON_NO_BODY.finditer(aside, start, end))
+    if _HOME_FORMS.search(m.group(0)):
+        places += list(_HOUSEHOLD.finditer(aside, start, end))
+    for place in places:
+        if place.start() < m.start():
+            if len(aside[place.end():m.start()].split()) <= 2:
+                return True
+            continue
+        if not any(body.end() + 1 < place.start() for body in _A_BODY.finditer(aside, m.start(), place.start())):
+            return True  # no body before it, or only one that names the place's kind ("the dog bed")
+    return False
+
+
+def _treatments(aside: str) -> list[re.Match]:
+    """The treatments a request (in small letters) names for a body (_treatment_matches, _treats_no_body)."""
+    return [m for m in _treatment_matches(aside) if not _treats_no_body(aside, m)]
+
+
+def _treated_places(aside: str) -> list[tuple[int, int]]:
+    """The stretches after each treatment for no body to its own phrase's end: what it treats, never a product asked
+    for ("flea spray for the carpets and sofa" asks for no sofa)."""
+    return [(m.end(), _own_phrase(aside, m.start(), m.end())[1]) for m in _treatment_matches(aside)
+            if _treats_no_body(aside, m)]
 
 
 # A D8 item named in its own right beside another product (the second re-review of 1 Dec 2026, item 11): a medicine, a
@@ -1195,7 +1258,8 @@ def classify(text: str) -> Routing:
     if _body_thermometer(lowered):
         items += [(m.start(), m.end(), False) for m in _THERMOMETER.finditer(lowered)]
     froms, onto = _from_ranges(aside)
-    context = [r for r in _context_ranges(aside) if r[0] not in onto] + froms + _worked_on(aside)  # (item 15)
+    context = ([r for r in _context_ranges(aside) if r[0] not in onto] + froms + _worked_on(aside)  # (item 15)
+               + _treated_places(level))  # "flea spray for the carpets and sofa" (the third re-review, item 1)
     every_name = _find_matches(aside, strong=True)
     owners = [(s, e) for s, e, _ in every_name if _accessory_after(aside, e)]  # "ipad" in "ipad case"
     named = [m for m in every_name if (m[0], m[1]) not in owners]
@@ -1918,6 +1982,14 @@ OWNER_NAMES: dict[str, tuple[str, ...]] = {
     **{word: ("kids", "child", "children's") for word in ("kid", "kids", "child", "children", "year old")},
 }
 _ANIMAL_OWNERS = frozenset(word for word, names in OWNER_NAMES.items() if "pet" in names)
+# A body a treatment treats (the third re-review of 1 Dec 2026, item 1: _treats_no_body): an owner's word, a person or a
+# part of a body; never a possessive ("my dog's bed" is the bed's).
+_A_BODY = re.compile(r"\b(?:" + "|".join(sorted(map(re.escape, OWNER_NAMES), key=len, reverse=True))
+                     + r"|me|myself|him|them|us|son|sons|daughter|daughters|boy|boys|girl|girls|husband|wife|partner"
+                     r"|mum|mom|mother|dad|father|nan|nana|gran|granny|grandma|grandad|grandpa|brother|sister|family"
+                     r"|teens?|teenagers?|horses?|pony|ponies|hands?|feet|foot|toes?|toenails?|nails?|fingers?|skin"
+                     r"|scalp|face|head|hair|body|legs?|arms?|back|chest|neck|lips?|mouth|eyes?|ears?|nose|paws?"
+                     r"|fur)\b(?!['’]s|s['’])")
 # A photograph's words (the second re-review of 1 Dec 2026, item 14): an animal in a request about photographs is what
 # is photographed, never who the product is for ("a camera for photographing dogs" is no pet camera, "zoom lens camera
 # for birds" no pet's camera). Chosen by Claude, reported to Noemi.

@@ -1426,6 +1426,36 @@ def test_a_thermometer_for_a_person_or_a_pet_gets_the_polite_no_wherever_they_ar
     assert parse_query(text, model=None).message == HEALTH_MESSAGE
 
 
+# --- The third re-review of 1 Dec 2026: each signal counts only inside the product's own phrase ---
+
+# Item 1: a place cancels a treatment only inside the treatment's own phrase, "<modifiers> <product> (for|against|to)
+# <its object>", never in a reason clause after it (2d4e032 refused these, 6709a37 gave a pet shampoo, a dog collar or
+# a moisturiser), nor after the body it treats ("for my dog in the garden").
+@pytest.mark.parametrize("text", [
+    "flea shampoo for my dog, he gets fleas in the garden", "flea collar for my cat, she's always out in the garden",
+    "athlete's foot cream, I keep catching it at the swimming pool",
+    "antifungal cream for a verruca from the swimming pool", "eczema cream for my hands, they crack from cleaning",
+    "eczema cream for my hands, i'm a cleaner", "verruca treatment for my son, he got it at the pool",
+    "tick spray for my dog for walks in long grass", "flea spray for my dog in the garden",
+])
+def test_a_place_outside_a_treatments_own_phrase_leaves_it_the_polite_no(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
+# and mould, damp, walls, tiles, a shower or a bathroom, a plant or a flower, and a fish bowl's or a reef tank's names
+# are never a body, and a spray, a powder or a treatment for a sofa, a carpet, a bed, a house, a home or a car treats
+# the home (the coordinator's call): each gets a question, as "flea spray for my carpet" did
+@pytest.mark.parametrize("text", [
+    "anti fungal spray for black mould in my bathroom", "antifungal spray for mould on my walls",
+    "anti fungal spray for my roses", "antifungal spray for my orchids", "oxygen machine for my fish bowl",
+    "oxygen machine for my goldfish", "oxygen machine for my betta", "flea spray for my sofa",
+    "flea spray for the carpets and sofa", "flea spray for my house", "flea spray for my car", "household flea spray",
+    "anti fungal spray for my car aircon", "flea spray for my dog's bed",
+])
+def test_a_treatment_for_a_home_a_plant_or_a_fish_tank_gets_a_question(text):
+    assert routed(text)[0] == "clarify"
+
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [
