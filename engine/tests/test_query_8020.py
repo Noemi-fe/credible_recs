@@ -86,7 +86,7 @@ def test_each_new_kind_sits_in_a_department_she_has_and_reads_only_communities_s
     ("car seat covers for leather", "car seat cover"),
     ("windscreen wipers that dont streak", "wiper blades"),
     ("car battery charger", "car battery charger"),
-    ("floor mats for a tesla model 3", "car floor mats"),
+    ("car mats for a tesla model 3", "car floor mats"),
     ("best car cover", "car cover"),
     ("engine oil 5w30", "engine oil"),
     ("laptop stand", "laptop stand"),
@@ -148,6 +148,12 @@ def test_the_broader_kinds_keep_their_own_names(text, product_type):
 ])
 def test_a_look_alike_of_a_new_kind_isnt_that_kind(text, not_this):
     assert routed(text)[2] != not_this
+
+
+def test_bare_floor_mats_are_asked_about_even_for_a_car():
+    # Changed on purpose 1 Dec 2026 (the review's finding 14): bare "floor mats" is no name of the car floor mats any
+    # more, so "floor mats for a tesla model 3" (car floor mats in the test above until then) is asked about.
+    assert routed("floor mats for a tesla model 3")[0] == "clarify"
 
 
 def test_coffee_pods_are_still_food_not_the_machine():

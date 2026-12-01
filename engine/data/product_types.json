@@ -202,7 +202,6 @@
     "knife steel",
     "oil stone",
     "water stone",
-    "waterstone",
     "sharpening block"
    ],
    "title_words": [
@@ -323,13 +322,11 @@
    ],
    "request_names": [
     "mocha pot",
-    "mokka",
     "mokka pot",
     "italian coffee pot",
     "italian coffee maker",
     "italian espresso maker",
     "caffettiera",
-    "cafetera",
     "cuban coffee maker"
    ],
    "title_words": [
@@ -1996,7 +1993,6 @@
     "dyson vacuum"
    ],
    "request_names": [
-    "vac",
     "stick vac",
     "cordless vac",
     "handheld vac",
@@ -2017,7 +2013,8 @@
     "vacuum storage",
     "vacuum pump",
     "vacuum tube",
-    "vacuum chamber"
+    "vacuum chamber",
+    "window vacuum"
    ]
   },
   {
@@ -2252,7 +2249,6 @@
     "winter duvet"
    ],
    "request_names": [
-    "doona",
     "eiderdown",
     "eider down"
    ],
@@ -2410,8 +2406,7 @@
     "lounge suite",
     "three piece suite",
     "3 piece suite",
-    "corner suite",
-    "davenport"
+    "corner suite"
    ],
    "title_words": [
     "sofa",
@@ -3125,8 +3120,7 @@
     "airconditioner",
     "air-conditioning",
     "split system",
-    "split unit",
-    "cooling unit"
+    "split unit"
    ],
    "title_words": [
     "air conditioner",
@@ -3266,7 +3260,8 @@
     "micathermic heater",
     "tower heater",
     "portable radiator",
-    "ptc heater"
+    "ptc heater",
+    "greenhouse heater"
    ],
    "hints": [
     "heater"
@@ -4452,8 +4447,6 @@
    "keywords": [
     "paper shredder",
     "paper shredders",
-    "shredder",
-    "shredders",
     "cross cut shredder",
     "cross-cut shredder",
     "micro cut shredder",
@@ -4461,16 +4454,12 @@
     "document shredder"
    ],
    "title_words": [
-    "shredder"
+    "paper shredder",
+    "document shredder"
    ],
    "subreddits": [
     "BuyItForLife",
     "Frugal"
-   ],
-   "lookalikes": [
-    "garden shredder",
-    "leaf shredder",
-    "wood shredder"
    ]
   },
   {
@@ -5109,7 +5098,7 @@
     "digital to analog converter",
     "digital to analogue converter",
     "headphone preamp",
-    "portable amp",
+    "portable headphone amp",
     "headphone booster"
    ],
    "title_words": [
@@ -5682,8 +5671,6 @@
     "360 camera"
    ],
    "request_names": [
-    "sports camera",
-    "sports cam",
     "helmet camera",
     "helmet cam",
     "pov camera",
@@ -5720,7 +5707,8 @@
     "video call camera",
     "conference camera",
     "meeting camera",
-    "zoom camera",
+    "zoom webcam",
+    "zoom call camera",
     "stream camera",
     "desktop camera",
     "laptop camera"
@@ -5784,11 +5772,6 @@
     "mono laser printer"
    ],
    "request_names": [
-    "ink jet",
-    "inkjet",
-    "ink-jet",
-    "copier",
-    "photocopier",
     "printing machine",
     "mfp",
     "multifunction device",
@@ -6087,8 +6070,7 @@
    "request_names": [
     "games system",
     "gaming system",
-    "video game system",
-    "ps4"
+    "video game system"
    ],
    "title_words": [
     "console",
@@ -6124,7 +6106,6 @@
     "game pad",
     "joypad",
     "joy pad",
-    "gaming pad",
     "console pad"
    ],
    "title_words": [
@@ -6335,7 +6316,11 @@
     "mortgage calculator",
     "calorie calculator",
     "tax calculator",
-    "loan calculator"
+    "loan calculator",
+    "bmi calculator",
+    "pension calculator",
+    "online calculator",
+    "calculator app"
    ]
   },
   {
@@ -7264,14 +7249,10 @@
     "camping burner",
     "camp burner",
     "backpacking burner",
-    "multi fuel stove",
-    "multifuel stove",
     "pocket stove",
     "hexamine stove",
     "esbit stove",
-    "camping hob",
-    "outdoor stove",
-    "outdoor cooker"
+    "camping hob"
    ],
    "title_words": [
     "camping stove"
@@ -7320,7 +7301,6 @@
     "hiking cookware",
     "trekking cookware",
     "outdoor cookware",
-    "outdoor pot",
     "campfire cookware",
     "billy pot",
     "camping saucepan"
@@ -7401,9 +7381,7 @@
     "camp stool",
     "camping stool",
     "portable chair",
-    "portable seat",
     "chair in a bag",
-    "sports chair",
     "event chair"
    ],
    "title_words": [
@@ -7490,9 +7468,6 @@
    "request_names": [
     "water filter straw",
     "filter straw",
-    "pump filter",
-    "gravity filter",
-    "gravity water filter",
     "squeeze filter",
     "trail water filter",
     "trekking water filter",
@@ -8138,7 +8113,6 @@
     "knit top",
     "knitted top",
     "chunky knit",
-    "aran",
     "fair isle"
    ],
    "title_words": [
@@ -8344,10 +8318,8 @@
     "undies",
     "underpants",
     "panties",
-    "panty",
     "y fronts",
     "y-fronts",
-    "smalls",
     "undergarments",
     "undergarment"
    ],
@@ -8561,9 +8533,6 @@
     "swimming shorts",
     "swim costume",
     "swim briefs",
-    "swimmers",
-    "bathers",
-    "togs",
     "cossie",
     "cozzie",
     "tankini",
@@ -8612,8 +8581,7 @@
     "long underwear",
     "thermal set",
     "thermal wear",
-    "thermalwear",
-    "first layer"
+    "thermalwear"
    ],
    "title_words": [
     "base layer"
@@ -8720,7 +8688,6 @@
     "silk scarf"
    ],
    "request_names": [
-    "muffler",
     "snood",
     "neck warmer",
     "neckwarmer",
@@ -8728,8 +8695,10 @@
     "neck tube",
     "pashmina",
     "shawl",
-    "stole",
-    "cowl"
+    "wool stole",
+    "silk stole",
+    "cashmere stole",
+    "cowl scarf"
    ],
    "title_words": [
     "scarf"
@@ -8761,7 +8730,6 @@
     "skate shoes"
    ],
    "request_names": [
-    "kicks",
     "sand shoes",
     "sandshoes",
     "tennis shoes",
@@ -8993,8 +8961,6 @@
     "slipper boots"
    ],
    "request_names": [
-    "indoor shoes",
-    "indoor footwear",
     "house footwear",
     "home shoes"
    ],
@@ -9464,7 +9430,6 @@
     "child car restraint",
     "backless booster",
     "booster cushion",
-    "car booster",
     "i-size seat",
     "isize seat",
     "group 1 seat",
@@ -9590,7 +9555,6 @@
     "cosleeper",
     "bedside sleeper",
     "play yard",
-    "cradle",
     "baby cradle",
     "baby basket"
    ],
@@ -9728,7 +9692,6 @@
     "baby wipes"
    ],
    "request_names": [
-    "training pants",
     "pull up pants",
     "pull-up pants",
     "bedwetting pants"
@@ -9833,7 +9796,6 @@
    "request_names": [
     "baby mat",
     "baby floor mat",
-    "puzzle mat",
     "crawling mat",
     "crawl mat",
     "tummy mat",
@@ -9976,11 +9938,8 @@
     "childrens bicycle",
     "kids cycle",
     "junior bike",
-    "boys bike",
-    "girls bike",
     "12 inch bike",
-    "14 inch bike",
-    "16 inch bike"
+    "14 inch bike"
    ],
    "title_words": [
     "balance bike"
@@ -10195,7 +10154,6 @@
     "baby bath",
     "baby baths",
     "baby bath seat",
-    "bath seat",
     "baby bathtub",
     "baby bath tub",
     "infant bath",
@@ -10203,7 +10161,7 @@
    ],
    "title_words": [
     "baby bath",
-    "bath seat",
+    "baby bath seat",
     "bathtub"
    ],
    "subreddits": [
@@ -10261,8 +10219,7 @@
     "escape-proof harness",
     "anti pull harness",
     "dog seat belt harness",
-    "dog car harness",
-    "chest harness"
+    "dog car harness"
    ],
    "hints": [
     "harness"
@@ -10308,10 +10265,7 @@
     "bungee lead",
     "rope lead",
     "leather lead",
-    "long lead",
     "traffic lead",
-    "double ended lead",
-    "short lead",
     "reflective lead",
     "check cord"
    ],
@@ -10437,7 +10391,6 @@
     "dog transport box",
     "car crate",
     "boot crate",
-    "folding crate",
     "collapsible crate",
     "exercise pen",
     "ex pen"
@@ -10530,8 +10483,7 @@
     "pet feeding bowl",
     "dog food dish",
     "puppy bowl",
-    "puppy dish",
-    "food dish"
+    "puppy dish"
    ],
    "title_words": [
     "bowl"
@@ -11097,7 +11049,7 @@
     "seat covers for dogs"
    ],
    "title_words": [
-    "seat cover",
+    "dog seat cover",
     "dog hammock"
    ],
    "subreddits": [
@@ -11318,7 +11270,6 @@
    "request_names": [
     "barbell plates",
     "gym plates",
-    "standard plates",
     "rubber plates",
     "rubber coated plates",
     "competition plates",
@@ -11888,7 +11839,6 @@
     "uppercut bag",
     "double end bag",
     "double-end bag",
-    "speedball",
     "punching dummy"
    ],
    "title_words": [
@@ -12402,9 +12352,7 @@
     "125mm grinder",
     "230mm grinder",
     "side grinder",
-    "sidegrinder",
-    "battery grinder",
-    "cordless grinder"
+    "sidegrinder"
    ],
    "title_words": [
     "angle grinder"
@@ -13667,6 +13615,21 @@
    "subreddits": [
     "gardening",
     "BuyItForLife"
+   ],
+   "lookalikes": [
+    "greenhouse thermometer",
+    "greenhouse staging",
+    "greenhouse shelving",
+    "greenhouse shelves",
+    "greenhouse fan",
+    "greenhouse blinds",
+    "greenhouse paint",
+    "greenhouse gas",
+    "greenhouse gases",
+    "greenhouse effect",
+    "greenhouse clips",
+    "greenhouse glass",
+    "greenhouse base"
    ]
   },
   {
@@ -14224,11 +14187,7 @@
    ],
    "request_names": [
     "edt",
-    "edc",
-    "fragrance spray",
-    "scent spray",
     "fragrance mist",
-    "spray fragrance",
     "mens fragrance",
     "womens fragrance",
     "attar"
@@ -15207,7 +15166,7 @@
     "home piano",
     "starter piano",
     "beginner piano",
-    "beginner keyboard",
+    "beginner piano keyboard",
     "first piano",
     "stage keyboard",
     "arranger keyboard"
@@ -15350,7 +15309,6 @@
     "fineliner",
     "fine liner",
     "ball point",
-    "roller ball",
     "writing instrument",
     "writing implement"
    ],
@@ -15625,6 +15583,13 @@
     "fountainpens",
     "pens",
     "BuyItForLife"
+   ],
+   "lookalikes": [
+    "wedding planner",
+    "financial planner",
+    "event planner",
+    "party planner",
+    "travel planner"
    ]
   },
   {
@@ -15693,12 +15658,40 @@
    ],
    "title_words": [
     "cricut",
-    "cutting machine",
     "silhouette cameo"
    ],
    "subreddits": [
     "BuyItForLife",
     "Frugal"
+   ],
+   "lookalikes": [
+    "cricut vinyl",
+    "cricut supplies",
+    "cricut mat",
+    "cricut pen",
+    "cricut blade",
+    "cricut tool",
+    "cricut accessory",
+    "cricut accessories",
+    "cricut project",
+    "cricut design space",
+    "tile cutting machine",
+    "cutting machine for tile",
+    "metal cutting machine",
+    "cutting machine for metal",
+    "wood cutting machine",
+    "cutting machine for wood",
+    "laser cutting machine",
+    "plasma cutting machine",
+    "cnc cutting machine",
+    "glass cutting machine",
+    "stone cutting machine",
+    "pipe cutting machine",
+    "grass cutting machine",
+    "vegetable cutting machine",
+    "meat cutting machine",
+    "key cutting machine",
+    "foam cutting machine"
    ]
   },
   {
@@ -15720,7 +15713,12 @@
    ],
    "lookalikes": [
     "lego storage",
-    "lego table"
+    "lego table",
+    "lego display case",
+    "lego display",
+    "lego lights",
+    "lego light kit",
+    "lego led lights"
    ]
   },
   {
@@ -15953,7 +15951,6 @@
     "car cradle",
     "car phone cradle",
     "car phone clip",
-    "vent clip",
     "vent holder",
     "air vent holder",
     "air vent mount",
@@ -15986,12 +15983,8 @@
    ],
    "request_names": [
     "auto wax",
-    "carnauba wax",
-    "carnauba",
     "paintwork polish",
-    "paint wax",
     "car sealant",
-    "nano coating",
     "graphene coating",
     "detailing spray",
     "car shine"
@@ -16177,23 +16170,16 @@
     "car seat cover",
     "car seat covers",
     "seat covers for car",
-    "leather seat covers",
-    "seat cover",
-    "seat covers"
+    "leather seat covers"
    ],
    "title_words": [
-    "seat cover",
-    "seat covers"
+    "car seat cover",
+    "car seat covers"
    ],
    "subreddits": [
     "cars",
     "AutoDetailing",
     "BuyItForLife"
-   ],
-   "lookalikes": [
-    "toilet seat cover",
-    "bike seat cover",
-    "chair seat cover"
    ]
   },
   {
@@ -16285,30 +16271,19 @@
     "car floor mats",
     "car floor mat",
     "car mats",
-    "car mat",
     "floor mats for car",
     "floor mats for my car",
     "all weather floor mats",
-    "rubber car mats",
-    "floor mats",
-    "floor mat"
+    "rubber car mats"
    ],
    "title_words": [
-    "floor mats",
+    "car floor mats",
     "car mats"
    ],
    "subreddits": [
     "cars",
     "AutoDetailing",
     "BuyItForLife"
-   ],
-   "lookalikes": [
-    "kitchen floor mat",
-    "bathroom floor mat",
-    "anti fatigue floor mat",
-    "play floor mat",
-    "exercise floor mat",
-    "yoga floor mat"
    ]
   },
   {

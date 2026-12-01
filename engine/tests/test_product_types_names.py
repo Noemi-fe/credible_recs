@@ -15,7 +15,7 @@ import re
 import pytest
 
 from engine.answer import _type_words
-from engine.query import FIRST_PRODUCT_TYPES, NAMES_ADDED_30_NOV, PRODUCT_TYPES, parse_query
+from engine.query import FIRST_PRODUCT_TYPES, NAMES_ADDED_30_NOV, PRODUCT_TYPES, TITLE_WORDS, parse_query
 
 
 def routed(text):
@@ -132,6 +132,38 @@ def test_a_name_people_use_finds_its_kind(text, kind):
     # insurance box
     ("exfoliant", "dead skin remover"), ("serum", "skin booster"), ("eye cream", "eye treatment"),
     ("lip balm", "lip treatment"), ("razor", "shaving blade"), ("razor", "wet shaver"), ("dash cam", "car black box"),
+    # the review of 1 Dec 2026 (findings 3, 14 and 16): names that are mostly something else
+    ("webcam", "zoom camera"), ("headphone amp", "portable amp"), ("digital piano", "beginner keyboard"),
+    ("cot", "cradle"), ("scarf", "stole"), ("scarf", "muffler"), ("scarf", "cowl"), ("car seat cover", "seat cover"),
+    ("car seat cover", "seat covers"), ("car floor mats", "floor mat"), ("car floor mats", "floor mats"),
+    ("baby bath", "bath seat"), ("paper shredder", "shredder"), ("paper shredder", "shredders"), ("perfume", "edc"), ("vacuum cleaner", "vac"),
+    ("dog harness", "chest harness"),
+    # and Claude's second look at every name added on 30 Nov for a common other meaning (1 Dec 2026): a bookshop, a
+    # car, a pram, a yarn, a sanitary liner, an ear infection, a verb, a drug, a desk, a jump starter, a fish tank's
+    # chiller, a planter, a living room stove, a storage crate, a mouse mat, futsal shoes, dinner plates, an air
+    # freshener, a cable, an oil roller, gym trousers, a serving dish, a jigsaw mat, a camera for sports, a shower seat,
+    # a 3d printer's first layer, a frame size, an exhaust part
+    ("knife sharpener", "waterstone"), ("moka pot", "mokka"), ("moka pot", "cafetera"), ("duvet", "doona"),
+    ("sofa", "davenport"), ("jumper", "aran"), ("underwear", "panty"), ("underwear", "smalls"),
+    ("swimwear", "swimmers"), ("swimwear", "bathers"), ("swimwear", "togs"), ("sneakers", "kicks"),
+    ("punching bag", "speedball"), ("car wax", "carnauba"), ("car wax", "carnauba wax"), ("car wax", "paint wax"),
+    ("car wax", "nano coating"), ("car seat", "car booster"),
+    ("air conditioner", "cooling unit"), ("camping cookware", "outdoor pot"), ("camping stove", "multifuel stove"),
+    ("camping stove", "multi fuel stove"), ("camping stove", "outdoor cooker"), ("camping stove", "outdoor stove"),
+    ("dog crate", "folding crate"), ("game controller", "gaming pad"), ("slippers", "indoor shoes"),
+    ("slippers", "indoor footwear"), ("weight plates", "standard plates"), ("car phone mount", "vent clip"),
+    ("dog lead", "long lead"), ("dog lead", "short lead"), ("dog lead", "double ended lead"),
+    ("fountain pen", "roller ball"), ("nappies", "training pants"), ("pet bowl", "food dish"),
+    ("play mat", "puzzle mat"), ("action camera", "sports camera"), ("action camera", "sports cam"),
+    ("camping chair", "portable seat"), ("camping chair", "sports chair"), ("base layer", "first layer"),
+    ("angle grinder", "cordless grinder"), ("angle grinder", "battery grinder"), ("balance bike", "boys bike"),
+    ("balance bike", "girls bike"), ("balance bike", "16 inch bike"), ("perfume", "fragrance spray"),
+    ("perfume", "scent spray"), ("perfume", "spray fragrance"), ("car floor mats", "car mat"),
+    ("camping water filter", "pump filter"), ("camping water filter", "gravity filter"),
+    ("camping water filter", "gravity water filter"), ("printer", "inkjet"), ("printer", "ink jet"),
+    ("printer", "ink-jet"), ("printer", "copier"), ("printer", "photocopier"),
+    # a dated console's name comes mostly with its games and controllers ("ps4 games" is a game, as "ps3" and "wii" were)
+    ("gaming console", "ps4"),
 ])
 def test_a_name_for_another_product_was_left_out(kind, name):
     assert name not in _names(_kind(kind))
@@ -141,3 +173,66 @@ def test_a_left_out_name_doesnt_take_over_a_longer_one():
     # "smart watch" stays the product asked for: "watch for running" isn't a name (see the module's note)
     assert routed("smart watch for running with gps") == ("ok", "smartwatch")
     assert routed("gym bags for women") == ("ok", "duffel bag")
+
+
+@pytest.mark.parametrize("text, never", [
+    # The review of 1 Dec 2026 (findings 3, 14 and 16), each as a reviewer typed it.
+    ("best zoom camera for wildlife photography", "webcam"), ("travel zoom camera", "webcam"),
+    ("portable amp for my guitar", "headphone amp"), ("keyboard for a beginner programmer", "digital piano"),
+    ("a phone cradle for my desk", "cot"), ("greenhouse heater", "greenhouse"), ("car muffler", "scarf"),
+    ("muffler for my exhaust", "scarf"), ("seat covers for my dining chairs", "car seat cover"),
+    ("seat covers for my sofa", "car seat cover"), ("floor mats for my hallway", "car floor mats"),
+    ("rubber floor mat for the gym", "car floor mats"), ("bath seat for my elderly mum", "baby bath"),
+    ("cutting machine for tiles", "cutting machine"), ("hair cutting machine", "cutting machine"),
+    ("tile cutting machine", "cutting machine"), ("metal cutting machine", "cutting machine"),
+    ("garden shredder", "paper shredder"), ("edc pouch", "perfume"), ("edc kit", "perfume"), ("edc gear", "perfume"),
+    ("edc keychain", "perfume"), ("best edc", "perfume"), ("window vac", "vacuum cleaner"),
+    ("karcher window vac", "vacuum cleaner"), ("window vac for condensation", "vacuum cleaner"),
+    ("pool vac", "vacuum cleaner"), ("gopro chest harness", "dog harness"),
+    # and the look-alikes Claude found in the second look (1 Dec 2026)
+    ("greenhouse staging", "greenhouse"), ("greenhouse shelving", "greenhouse"),
+    ("greenhouse gas emissions", "greenhouse"), ("chimney cowl", "scarf"), ("car mat for my toddler", "car floor mats"),
+    ("cricut vinyl", "cutting machine"), ("cricut supplies", "cutting machine"), ("window vacuum", "vacuum cleaner"),
+    ("ps4 games", "gaming console"), ("lego display case", "lego set"), ("lego lights", "lego set"),
+    ("inkjet cartridges", "printer"), ("copier paper", "printer"), ("wedding planner", "planner"),
+    ("financial planner", "planner"), ("bmi calculator", "calculator"), ("calculator app", "calculator"),
+    ("waterstones gift card", "knife sharpener"), ("vauxhall mokka roof bars", "moka pot"), ("cafetera", "moka pot"),
+    ("aran yarn", "jumper"), ("swimmers ear drops", "swimwear"), ("football togs", "swimwear"),
+    ("kicks for my baby", "sneakers"), ("speedball", "punching bag"), ("carnauba wax for furniture", "car wax"),
+    ("cooling unit for my fish tank", "air conditioner"), ("outdoor pot for plants", "camping cookware"),
+    ("multifuel stove for the living room", "camping stove"), ("outdoor cooker for the garden", "camping stove"),
+    ("car booster for a flat battery", "car seat"), ("gaming pad for my mouse", "game controller"),
+    ("indoor shoes for futsal", "slippers"), ("standard plates for dinner", "weight plates"),
+    ("vent clip air freshener", "car phone mount"), ("long lead for my phone charger", "dog lead"),
+    ("roller ball essential oil", "fountain pen"), ("training pants for the gym", "nappies"),
+    ("food dish for a buffet", "pet bowl"), ("puzzle mat for jigsaws", "play mat"),
+    ("sports camera for football photography", "action camera"), ("portable seat for the shower", "camping chair"),
+    ("first layer adhesion 3d printer", "base layer"), ("paint wax for chalk painted furniture", "car wax"),
+    ("nano coating for my phone screen", "car wax"),
+])
+def test_a_name_that_is_mostly_something_else_finds_no_kind_of_its_own(text, never):
+    assert routed(text)[1] != never
+
+
+@pytest.mark.parametrize("text, kind", [
+    ("someone stole my phone so i need a new one", "phone"), ("they stole my bike, need a new one", "bicycle"),
+    ("cowl neck jumper", "jumper"), ("silk stole for a wedding", "scarf"), ("greenhouse heater", "space heater"),
+    ("zoom webcam for my laptop", "webcam"), ("portable headphone amp for my iems", "headphone amp"),
+    ("beginner piano keyboard", "digital piano"), ("baby cradle", "cot"), ("car mats for a tesla model 3", "car floor mats"),
+    ("baby bath seat", "baby bath"), ("cross cut shredder for home", "paper shredder"),
+    ("stick vac for pet hair", "vacuum cleaner"), ("chest harness for my dog", "dog harness"),
+    ("gopro chest harness", "action camera"), ("cricut or silhouette", "cutting machine"),
+    ("cutting machine for vinyl stickers", "cutting machine"),
+])
+def test_a_lengthened_name_still_finds_its_kind(text, kind):
+    assert routed(text) == ("ok", kind)
+
+
+@pytest.mark.parametrize("kind, word", [
+    ("car seat cover", "seat cover"), ("car seat cover", "seat covers"), ("dog car seat cover", "seat cover"),
+    ("car floor mats", "floor mats"), ("baby bath", "bath seat"), ("cutting machine", "cutting machine"),
+    ("paper shredder", "shredder"),
+])
+def test_a_title_word_that_is_mostly_something_else_was_left_out(kind, word):
+    # The reader and the grouping find a kind's threads by these words, in communities as broad as BuyItForLife.
+    assert word not in TITLE_WORDS[kind]
