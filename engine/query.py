@@ -458,6 +458,9 @@ HEALTH = (
     "fleas", "worming", "deworming", "head lice", "dry eye", "blepharitis", "stye",
     # and sleep apnoea, which a CPAP mask treats (Claude's sweep, 1 Dec 2026: "mask for my sleep apnoea")
     "sleep apnoea", "sleep apnea", "apnoea", "apnea",
+    # and a medicine or a condition only a treatment answers, named alone (the second re-review of 1 Dec 2026, item 10:
+    # "hydrocortisone for my eczema")
+    "hydrocortisone", "scabies", "impetigo", "ringworm",
 )
 # A supplement or a medicine in a dose's form (30 Nov 2026, the 80/20 round): "vitamin d tablets", "zinc capsules",
 # "magnesium gummies". The dose's word names no product of module 1's ("tablets" isn't a tablet computer): it is set
@@ -548,15 +551,30 @@ _PET_TREATMENT_FORMS = (r"(?:tablets?|tabs|pills?|chews?|drops|sprays?|collars?|
 # for fleas", "cream for warts"), with two product's words ("lice treatment shampoo") or for a condition the first
 # list missed ("athlete's foot cream", "worm tablets"): Claude's sweep of the D8 rule, 1 Dec 2026 (on main these were a
 # tablet computer, a pet shampoo, a moisturiser). The conditions are ones only a treatment answers: no skin or hair
-# concern of skincare's or haircare's ("acne", "eczema", "dandruff"), no plain cold ("a cream for cold weather"), and a
-# product that is no medicine's form stays itself ("a wedge pillow for acid reflux", "eye mask for migraines").
+# concern of skincare's or haircare's ("acne", "dandruff"), no plain cold ("a cream for cold weather"), and a product
+# that is no medicine's form stays itself ("a wedge pillow for acid reflux", "eye mask for migraines"). Since the second
+# re-review of 1 Dec 2026 (item 10, the coordinator's call under D8) a skin condition only a treatment answers counts
+# too (_SKIN_CONDITIONS: eczema, psoriasis, scabies, dermatitis, impetigo, ringworm, a fungal infection, nappy rash),
+# named before a product's word ("eczema cream", "psoriasis shampoo", "nappy cream") or after "for" with one that is no
+# cosmetic kind's own name ("cream for eczema", but "moisturiser for eczema", "face cream for psoriasis" and "shampoo
+# for eczema on my scalp" stay those kinds); a skin type never does ("cream for eczema-prone skin").
+_SKIN_CONDITIONS = (r"eczema(?![- ]prone)|psoriasis|scabies|nappy rash|diaper rash|dermatitis|impetigo|ringworm"
+                    r"|fungal infections?")
 _CONDITIONS = (r"(?:fleas?|worms?(?!\s+casts?\b)|head lice|lice|nits|athlete(?:'|’)?s foot|thrush|warts?|verrucas?"
                r"|cold sores?|haemorrhoids?|hemorrhoids?|heartburn|indigestion|acid reflux|constipation|diarrh(?:o)?ea"
                r"|(?:travel|motion|sea|car) ?sickness|coughs?|sore throats?|cold (?:and|&) flu(?!\s+season)"
                r"|flu(?!\s+season)|hay ?fever|headaches?|migraines?|nausea|fungal nails?|nail fungus)")
-_FOR_A_CONDITION = (r"\s+for\s+(?:(?:my|our|his|her|their|the|a|an|your)\s+)?"
-                    r"(?:(?!(?:that|which|who|and|or|but|with|without|not|no|to|for|in|on|at|of|when|while)\b)"
-                    rf"[\w'’-]+\s+){{0,2}}?{_CONDITIONS}\b")
+
+
+def _for_a(conditions: str) -> str:
+    """"for", then up to two words, then one of these conditions ("for my dog's fleas"), as a pattern."""
+    return (r"\s+for\s+(?:(?:my|our|his|her|their|the|a|an|your)\s+)?"
+            r"(?:(?!(?:that|which|who|and|or|but|with|without|not|no|to|for|in|on|at|of|when|while)\b)"
+            rf"[\w'’-]+\s+){{0,2}}?{conditions}\b")
+
+
+_FOR_A_CONDITION = _for_a(_CONDITIONS)
+_FOR_A_SKIN_CONDITION = re.compile(rf"\b{_TREATMENT_FORMS}" + _for_a(f"(?:{_SKIN_CONDITIONS})"))
 _TREATMENT = re.compile(
     # pets' medicines and treatments
     rf"\b(?:fleas?|ticks?|flea (?:and|&) tick|worming|wormers?|de[- ]?wormers?|de[- ]?worming"
@@ -569,8 +587,10 @@ _TREATMENT = re.compile(
     r"|cold (?:and|&) flu|flu|cough|sore throat|antifungal|anti[- ]fungal|thrush|steroids?|hydrocortisone|cortisone"
     r"|minoxidil|finasteride|antibiotics?|antiseptic|pain relief|warts?|verrucas?|haemorrhoids?|hemorrhoids?"
     r"|athlete(?:'|’)?s foot|cold sores?|fungal nails?|nail fungus"
-    rf"|tranexamic(?: acid)?|head lice|lice|nits?){_DOSE_BETWEEN}\s+(?:{_TREATMENT_FORMS}|combs?|removers?)"
+    rf"|tranexamic(?: acid)?|head lice|lice|nits?|{_SKIN_CONDITIONS}){_DOSE_BETWEEN}\s+"
+    rf"(?:{_TREATMENT_FORMS}|combs?|removers?)"
     rf"(?:\s+{_TREATMENT_FORMS})?\b"
+    r"|\bnappy\s+(?:creams?|ointments?|balms?)\b"
     # either, the other way round
     rf"|\b(?:{_TREATMENT_FORMS}|{_PET_TREATMENT_FORMS}|removers?){_FOR_A_CONDITION}"
     rf"|\bcombs?\s+for\s+(?:(?:my|our|his|her|their|the|a|an|your)\s+)?(?:[\w'’-]+\s+)?(?:head lice|lice|nits)\b"
@@ -599,9 +619,16 @@ _ON_NO_BODY = re.compile(
 
 
 def _treatments(aside: str) -> list[re.Match]:
-    """The treatments a request (in small letters) names (_TREATMENT), none in a garden's, a surface's or a cleaner's
-    request (_ON_NO_BODY)."""
-    return [] if _ON_NO_BODY.search(aside) else list(_TREATMENT.finditer(aside))
+    """The treatments a request (in small letters) names (_TREATMENT; for a skin condition, a product's word that is
+    no cosmetic kind's own name: _FOR_A_SKIN_CONDITION), none in a garden's, a surface's or a cleaner's request
+    (_ON_NO_BODY)."""
+    if _ON_NO_BODY.search(aside):
+        return []
+    skin = list(_FOR_A_SKIN_CONDITION.finditer(aside))
+    if skin:
+        names = [(start, end) for start, end, _ in _find_matches(aside, strong=True)]
+        skin = [m for m in skin if not any(start <= m.start() < end for start, end in names)]
+    return list(_TREATMENT.finditer(aside)) + skin
 
 
 # Masks that protect or treat (1 Dec 2026, the review of the 80/20 round, finding 8): a face mask or an eye mask that

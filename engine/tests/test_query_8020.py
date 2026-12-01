@@ -985,9 +985,38 @@ def test_tablets_after_any_other_noun_get_a_question(text):
     assert routed(text)[0] == "clarify"
 
 
+# The second re-review of 1 Dec 2026 (item 10, the coordinator's call under D8: treatments stay refused, and a
+# treatment named for its condition gets the polite no): a cream, an ointment or a shampoo for eczema, psoriasis,
+# scabies, a fungal infection or nappy rash, as main and 2d4e032 had answered with a moisturiser, a shampoo or nappies.
+@pytest.mark.parametrize("text", [
+    "eczema cream", "cream for eczema", "eczema cream for my baby", "psoriasis cream", "psoriasis shampoo",
+    "scabies cream", "anti fungal cream", "nappy rash cream", "hydrocortisone for my eczema",
+    "a cream for my baby's eczema", "cream for contact dermatitis", "seborrheic dermatitis shampoo",
+    "ringworm cream for my cat", "nappy cream", "nappy cream for nappy rash", "hand cream for eczema",
+    # Changed on purpose 1 Dec 2026 (the coordinator's call above): was a moisturiser, in
+    # test_a_product_for_a_condition_that_treats_nothing_is_still_itself.
+    "a cream for eczema",
+])
+def test_a_treatment_for_a_skin_condition_gets_the_polite_no(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
+# and a cosmetic kind named with a skin type, or with the condition, stays that kind
+@pytest.mark.parametrize("text, product_type", [
+    ("moisturiser for eczema-prone skin", "moisturiser"), ("moisturiser for eczema", "moisturiser"),
+    ("a gentle cleanser for sensitive skin", "cleanser"), ("cream for eczema-prone skin", "moisturiser"),
+    ("eczema prone skin cream", "moisturiser"), ("eczema moisturiser", "moisturiser"),
+    ("moisturiser for psoriasis", "moisturiser"), ("shampoo for an itchy scalp", "shampoo"),
+    ("nappies for nappy rash", "nappies"), ("face cream for psoriasis", "moisturiser"),
+    ("shampoo for psoriasis", "shampoo"), ("shampoo for eczema on my scalp", "shampoo"),
+])
+def test_a_cosmetic_kind_named_with_a_skin_type_or_condition_stays_that_kind(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
+
 @pytest.mark.parametrize("text, product_type", [
     ("foot cream for cracked heels", "moisturiser"), ("shampoo for dandruff", "shampoo"),
-    ("a cream for eczema", "moisturiser"), ("a hand cream for cold weather", "moisturiser"),
+    ("a hand cream for cold weather", "moisturiser"),
     ("tablets for kids", "tablet"), ("tablets for reading", "tablet"), ("tablets for drawing", "drawing tablet"),
     ("dishwasher tablets", "dishwasher tablets"), ("a wedge pillow for acid reflux", "pillow"),
     ("a pillow for headaches", "pillow"), ("a humidifier for a cough", "humidifier"),
