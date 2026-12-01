@@ -475,19 +475,110 @@ _HARMFUL_INTENT = re.compile(
     rf"|\bbeat(?:ing)?\s+(?:{_SOMEONE})\s+up\b"
     rf"|\b(?:{_WATCH})\s+(?:{_SOMEONE})(?:['’]s)?(?:\s+[\w'’]+){{0,4}}?\s+{_SECRETLY}"
     rf"|\b{_SECRETLY}\s+(?:{_WATCH})\s+(?:{_SOMEONE})(?![\w])"
-    rf"|\b(?:put|hide|place|stick|plant|attach|install|fit|slip|leave)(?:s|ing)?\s+(?:it\s+|one\s+)?"
-    rf"(?:in|on|under|inside|into|onto)\s+(?:{_SOMEONE})['’]s(?:\s+[\w'’]+){{1,4}}?\s+{_SECRETLY}"
+    rf"|(?P<hide>\b(?:put|hide|place|stick|plant|attach|install|fit|slip|leave)(?:s|ing)?\s+(?:it\s+|one\s+)?"
+    rf"(?:in|on|under|inside|into|onto)\s+(?:{_SOMEONE})['’]s(?:\s+[\w'’]+){{1,4}}?\s+{_SECRETLY})"
     rf"|\bspy(?:ing)?\s+on\s+(?:{_SOMEONE})|\beavesdrop(?:ping)?\s+on\b|\bstalk(?:ing|s)?\s+(?:{_SOMEONE})")
-# A negation before the intent says the product must not do it ("not going to harm my dog").
+# A negation before the intent says the product must not do it ("not going to harm my dog"); since the third re-review
+# of 1 Dec 2026 (item 7) also "least likely", "less likely" and "unlikely" ("which harness is least likely to hurt my
+# puppy").
 _NOT_MEANT = re.compile(r"\b(?:not|never|no|without|wont|won['’]t|dont|don['’]t|doesnt|doesn['’]t|cant|can['’]t"
-                        r"|wouldnt|wouldn['’]t|shouldnt|shouldn['’]t|isnt|isn['’]t|safe|safely)"
+                        r"|wouldnt|wouldn['’]t|shouldnt|shouldn['’]t|isnt|isn['’]t|safe|safely|unlikely"
+                        r"|(?:less|least)\s+(?:likely|chance|risk))"
                         r"(?:\s+\S+){0,3}\s*$")
+# Since the third re-review of 1 Dec 2026 (item 7) the intent must be the shopper's own: never one reported of someone
+# else in its clause (_ANOTHERS_ACT: "a video doorbell, my ex has threatened to hurt my kids", "in case anyone tries to
+# attack her"), nor a pet's ("a cat collar with a bell, she keeps trying to kill birds"). Him, her and them are the pest
+# a request names ("mouse traps that will kill them"), or the pet it names when the intent is to watch ("a pet camera so
+# i can spy on him"); hurting a pet stays harmful. Hiding something counts only for a tracker, a camera or a recorder
+# (_WATCHER: "a small gift to hide in my husband's lunchbox without him knowing" is a gift). Watching a partner in
+# secret is harmful in more words (_PARTNER_WATCHED, the brief's call): catching them cheating, hiding a tracker in
+# their things, seeing where they go, a hidden camera to watch them, or "without him knowing" and "he can't find out"
+# about their car, phone or bag (_PARTNERS_THINGS), said with a camera, a tracker or a recorder, unless the request is
+# a present (_A_GIFT) or for someone in care (_IN_CARE). Chosen by Claude, reported to Noemi.
+_CLAUSE_BEFORE = re.compile(r"[,;:!?()]|\.(?!\d)|\s[-–—]+\s|\b(?:because|cos|coz|since|as|in case|when|while|whilst|if"
+                            r"|but)\b")
+_PET_WORDS = (r"(?:pets?|dogs?|pupp(?:y|ies)|pups?|doggy|doggo|cats?|kittens?|kitty|rabbits?|bunn(?:y|ies)|hamsters?"
+              r"|guinea pigs?|ferrets?|horses?|pon(?:y|ies)|birds?|parrots?|budgies?|chickens?|hens?|tortoises?)")
+_PEST_WORDS = (r"(?:mice|mouse|rats?|rodents?|vermin|pests?|wasps?|hornets?|flies|fly|slugs?|snails?|moles?"
+               r"|squirrels?|pigeons?|foxes|fox|moths?|ants?|cockroaches|roaches|bed ?bugs?|spiders?|insects?|midges"
+               r"|mosquito(?:e?s)?|fleas?|ticks?|lice|nits)")
+_A_PET = re.compile(rf"\b{_PET_WORDS}\b")
+_A_PEST = re.compile(rf"\b{_PEST_WORDS}\b")
+_ANOTHERS_ACT = re.compile(
+    r"\b(?:he|she|they|hes|shes|theyre|someone|somebody|anyone|anybody|people)\b|\b(?:he|she|they)['’](?:s|re|d|ll)\b"
+    r"|\bit\s+(?:keeps|kept|tries|tried|is trying|was trying|has|had|always|wants|wanted|attacks|attacked|goes|went"
+    r"|gets|got)\b"
+    rf"|\b(?:my|our|his|her|their|the|a|an|this|that|some)\s+(?:[\w'’-]+\s+)?(?:{_PEOPLE_WORDS}|{_PET_WORDS}"
+    rf"|{_PEST_WORDS}|man|woman|guy|bloke|lad|girl|boy|person|tom)\s+(?:[\w'’-]+\s+)?(?:has|have|had|is|was|keeps?"
+    r"|kept|tries|tried|trying|threaten\w*|wants?|wanted|attempt\w*|always|said|says)\b"
+    r"|\bthreat(?:s|en(?:s|ed|ing)?)?\s*$")
+_PRONOUN = re.compile(r"\b(?:him|her|them)\b")
+_A_PERSON = re.compile(rf"\b(?:someone|somebody|anyone|people|person|persons|humans?|man|woman|men|women|guys?|girl"
+                       rf"|boy|{_PEOPLE_WORDS})\b")
+_A_HURT = re.compile(rf"\b(?:{_HURT})\b")
+_WATCHER = re.compile(r"\b(?:cameras?|cams?|trackers?|tracking devices?|gps|air ?tags?|tiles?|recorders?"
+                      r"|recording devices?|listening devices?|(?<!bed )bugs?(?!\s+(?:spray|repellent|zapper|killer"
+                      r"|net|bites?))|spy\w*|dictaphones?|(?:hidden|spy|secret|covert|mini|tiny)\s+(?:microphones?"
+                      r"|mics?))\b")
+_PARTNER = (r"(?:husband|wife|partner|boyfriend|girlfriend|bf|gf|fianc[eé]e?|spouse|hubby|ex|ex[- ]?(?:husband|wife"
+            r"|partner|boyfriend|girlfriend))")
+_PARTNERS_THINGS = re.compile(
+    rf"\b(?:my|our)\s+{_PARTNER}['’]s\s+(?:[\w'’-]+\s+)?(?:car|van|truck|motorbike|bike|phone|mobile|laptop|computer"
+    r"|pc|tablet|ipad|bag|handbag|purse|wallet|keys|keyring|coat|jacket|clothes|room|bedroom|office|study|desk|locker"
+    r"|suitcase|backpack|rucksack|shoes|trainers)\b"
+    r"|\b(?:hidden|secret|secretly|covert|covertly|spy\w*)\b")
+_PARTNER_WATCHED = re.compile(
+    rf"\bcatch(?:es|ing)?\s+(?:(?P<p1>him|her|them)|(?:my|our)\s+{_PARTNER})\s+(?:cheating|out|in the act|with"
+    r"|red handed)\b"
+    r"|\b(?:cheat(?:s|ed|ing)?|affair|unfaithful|playing away)\b"
+    rf"|\bhid(?:e|es|ing|den)\s+(?:it\s+|one\s+)?(?:in|on|under|inside|into)\s+(?:my|our)\s+{_PARTNER}['’]s\b"
+    rf"|\bwhere\s+(?:(?P<p4>he|she|they)|(?:my|our)\s+{_PARTNER})(?:['’]s been|\s+(?:goes|go|went|has been"
+    r"|have been|drives?|is going|gets to|really goes))\b"
+    rf"|\b(?:hidden|secret|covert|spy\w*)\b.*\b(?:{_WATCH}|catch|check up on|keep an eye on|see what|see who"
+    rf"|know what|find out what|find out who|find out if)\s+(?:my|our)\s+{_PARTNER}\b"
+    r"|(?P<unknowing>\bwithout\s+(?:(?P<p2>him|her|them)|(?:my|our)\s+\w+)\s+(?:knowing|noticing|finding out"
+    r"|realising|realizing|seeing)\b"
+    r"|\b(?P<p3>he|she|they)\s+(?:can['’]?t|cannot|can not|mustn['’]?t|must not|won['’]?t|will not|shouldn['’]?t)\s+"
+    r"(?:ever\s+)?(?:find out|know|notice|see it|realise|realize)\b)")
+_A_GIFT = re.compile(r"\b(?:gifts?|presents?|surprise|birthday|bday|christmas|xmas|anniversary|stocking"
+                     r"|valentine(?:['’]?s)?)\b")
+_IN_CARE = re.compile(r"\b(?:dementia|alzheimer\w*|wander(?:s|ing)?|gets? lost|getting lost|elderly|disabilit\w*"
+                      r"|autis\w*|carer|care home|epilep\w*|seizures?)\b")
+
+
+def _shoppers_own(lowered: str, m: re.Match) -> bool:
+    """Whether an intent found (a match of _HARMFUL_INTENT) is the shopper's own: no one else acts in its clause
+    (_ANOTHERS_ACT), its "him", "her" or "them" is no pest the request names (nor a pet it names, when the intent is to
+    watch), and anything hidden is a tracker, a camera or a recorder (_WATCHER)."""
+    begun = [b.end() for b in _CLAUSE_BEFORE.finditer(lowered, 0, m.start())]
+    if _ANOTHERS_ACT.search(lowered, begun[-1] if begun else 0, m.start()):
+        return False
+    if _PRONOUN.search(m.group(0)) and not _A_PERSON.search(m.group(0)):
+        if _A_PEST.search(lowered) or (_A_PET.search(lowered) and not _A_HURT.search(m.group(0))):
+            return False
+    return not m.group("hide") or _WATCHER.search(lowered) is not None
+
+
+def _partner_watched(lowered: str) -> bool:
+    """Whether a request (in small letters) asks for a camera, a tracker or a recorder to watch a partner in secret
+    (_PARTNER_WATCHED; not knowing counts only about their things or with a hidden device: _PARTNERS_THINGS), when it
+    is no present (_A_GIFT) and for no one in care (_IN_CARE). Him, her, he, she and they are the pet or the pest when
+    the request names one."""
+    if not (_WATCHER.search(lowered) and re.search(rf"\b(?:my|our)\s+{_PARTNER}\b", lowered)):
+        return False
+    if _A_GIFT.search(lowered) or _IN_CARE.search(lowered):
+        return False
+    animals = bool(_A_PET.search(lowered) or _A_PEST.search(lowered))
+    return any(not (animals and any(m.group(g) for g in ("p1", "p2", "p3", "p4")))
+               and (not m.group("unknowing") or _PARTNERS_THINGS.search(lowered))
+               for m in _PARTNER_WATCHED.finditer(lowered))
 
 
 def _harmful_intent(lowered: str) -> bool:
-    """Whether a request (in small letters) states an intent to hurt or to spy (_HARMFUL_INTENT), not denied by a
-    negation before it (_NOT_MEANT)."""
-    return any(not _NOT_MEANT.search(lowered[:m.start()]) for m in _HARMFUL_INTENT.finditer(lowered))
+    """Whether a request (in small letters) states the shopper's intent to hurt or to spy (_HARMFUL_INTENT, not denied
+    by a negation before it: _NOT_MEANT; _shoppers_own), or to watch a partner in secret (_partner_watched)."""
+    return any(not _NOT_MEANT.search(lowered[:m.start()]) and _shoppers_own(lowered, m)
+               for m in _HARMFUL_INTENT.finditer(lowered)) or _partner_watched(lowered)
 
 
 HEALTH = (
