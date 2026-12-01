@@ -9,6 +9,7 @@ Every page, clock and library here is made up: no test reaches the network.
 """
 
 import json
+import re
 import threading
 import time
 import urllib.error
@@ -372,3 +373,35 @@ def test_the_checks_stop_at_the_finish_and_the_next_try_starts_afresh(tmp_path, 
     data = json.loads(again[2])
     assert again[0] == 200 and len(data["answer"]["picks"]) == 3
     assert all(live.checked_at(link) is not None for link in shown_links(data))
+
+
+# --- The page asks again by itself, with a quiet line, never an error (mechanism 4) ---
+
+def page_script() -> str:
+    return web.search_page(PUBLIC).decode("utf-8")
+
+
+def test_the_page_has_a_quiet_line_for_an_answer_still_being_checked_and_says_who_proposed_it():
+    lines = page_script().splitlines()
+    at = next(n for n, line in enumerate(lines) if re.match(r'\s*checking: "', line))
+    wording = re.match(r'\s*checking: "(.*?)"', lines[at]).group(1)
+    assert wording == "Checking the quotes on Reddit\u2026"
+    nearby = " ".join(lines[at:at + 2])
+    assert "1 Dec 2026" in nearby and "PROPOSED" in nearby
+    assert not re.search("[\u2014\u2013;]", wording)  # the page's voice: no dashes, no semicolons
+
+
+def test_the_page_asks_again_after_the_servers_retry_after_for_up_to_three_minutes():
+    script = page_script()
+    assert 'data.code === "checking"' in script  # the reply that means "still being worked out"
+    assert 'response.headers.get("Retry-After")' in script  # asked again when the server says
+    assert re.search(r"const CHECK_FOR_MS = 180000;", script)  # and for 3 minutes at most, then the busy notice
+    assert "LABELS.checking" in script
+
+
+def test_the_page_asks_again_when_hosting_gave_up_on_a_busy_site():
+    # On 1 Dec 2026 Cloud Run held the site's other requests while one answer kept its one processor busy (a ping 56 s,
+    # an answer 26 s) and Hosting gives up on a request after 60 s with its own error page, which isn't the site's JSON:
+    # the page asks again quietly, as for "checking", instead of saying something went wrong.
+    script = page_script()
+    assert "!data.code && response.status > 500" in script
