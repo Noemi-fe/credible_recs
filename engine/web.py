@@ -297,9 +297,9 @@ POST /api/reading (E10 read-while-you-wait, 1 Dec 2026; handle_reading) takes th
 QUICK_READ_POLL_SECONDS how the reading goes (engine.on_demand.SiteReader.follow): the answer's "on_demand" fields, with
 a quick first read's "stage" ("starting", "in_line", "searching", "reading", "checking", "loading", "ready", or "none"),
 and the threads chosen and read so far; {"state": "unknown"} for a request this server didn't queue; 503 unreachable
-(with a Retry-After header) when the queue can't be read just now; 404 not_reading without on-demand reading. At "ready" the page
-asks for the answer again: by then the library has been read again with the new threads and the request answered once
-ahead (no live check, thrown away), so the answer it asks for is quick.
+(with a Retry-After header) when the queue can't be read just now; 404 not_reading without on-demand reading. At
+"ready" the page asks for the answer again: by then the library has been read again with the new threads and the
+request answered once ahead (no live check, thrown away), so the answer it asks for is quick.
 
 An error is {"error": "<plain words>", "code": "<one word for programs>"}:
     400 empty_request, request_too_long (over WEB_MAX_REQUEST_CHARS characters); bad_length, bad_json, bad_feedback,
