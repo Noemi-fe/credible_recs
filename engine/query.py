@@ -2660,10 +2660,17 @@ _GENERAL_LOOKALIKES = tuple(phrase for entry in MORE_PRODUCT_TYPES for phrase in
 # module 1 knows as a look-alike, names included, is still another product than the type whose word it holds
 # (LOOKALIKE_PHRASES: advice about it is no advice for that type, engine.answer), as an immersion blender is for a
 # blender, now that it is a type of its own (14 Oct 2026, the routing audit).
-_KEYWORDS = frozenset(k for product in PRODUCT_TYPES for k in product.keywords + product.request_names)
 LOOKALIKE_PHRASES = tuple(dict.fromkeys(FIRST_LOOKALIKES + _GENERAL_LOOKALIKES))
-LOOKALIKES = tuple(phrase for phrase in LOOKALIKE_PHRASES
-                   if phrase not in _KEYWORDS and phrase.removesuffix("s") not in _KEYWORDS)
+
+
+def _lookalikes() -> tuple[str, ...]:
+    """The look-alike phrases that are no product's own name. The set of names is made here and let go (module 1, 2
+    Dec 2026: kept for good it held half a megabyte of the site's memory for this one check)."""
+    names = frozenset(k for product in PRODUCT_TYPES for k in product.keywords + product.request_names)
+    return tuple(phrase for phrase in LOOKALIKE_PHRASES if phrase not in names and phrase.removesuffix("s") not in names)
+
+
+LOOKALIKES = _lookalikes()
 
 # Sun protection for the lips is a lip balm (Noemi's decision 2 of 15 Oct 2026: lips are an exception to her 9 Oct rule
 # "sun protection wins over the form"; extraction instructions v14 type such products as lip balms). A phrase asking for
@@ -3402,9 +3409,9 @@ _WORD_EDGE = re.compile(r"\b")
 def _name_forms(name: str) -> tuple[str, tuple[str, ...]]:
     """A name as name_pattern reads it: the letters all its forms start with, and its endings in the order tried
     ("potty": "pott", then "y" or "ies"; "brush": "brush", then "es" or none; "kettle": then "s" or none)."""
-    if re.search(r"[^aeiou]y$", name):
+    if len(name) > 1 and name[-1] == "y" and name[-2] not in "aeiou":
         return name[:-1], ("y", "ies")
-    return name, ("es", "") if re.search(r"(?:s|x|z|ch|sh)$", name) else ("s", "")
+    return name, ("es", "") if name.endswith(("s", "x", "z", "ch", "sh")) else ("s", "")
 
 
 class _NameFinder:
@@ -3412,22 +3419,25 @@ class _NameFinder:
     ending (name_pattern). One pattern of all the names did this until 30 Nov 2026; with the names people use added
     (the 80/20 round) it took about 15 MB to compile when the site starts, and was slow to try at every word. The names
     are looked up by their first word instead (a one-word name by each of its forms): the same places are found, about
-    50 times faster, with a table of about 1 MB."""
+    50 times faster. The table keeps each first word's names alone, their forms worked out as they are tried (module
+    1, 2 Dec 2026: kept with their forms, it held about 0.6 MB more of the site's memory)."""
 
     def __init__(self, names: Iterable[str]):
-        self._by_first_word: dict[str, list[tuple[str, tuple[str, ...]]]] = {}
+        by_first_word: dict[str, list[str]] = {}
         for name in sorted(names, key=len, reverse=True):  # the longest first, as the one pattern tried them
             letters, endings = _name_forms(name)
             first = _WORD.match(letters).group()  # every name starts with a letter or a digit (test_query_8020)
             words = [letters + ending for ending in endings] if first == letters else [first]
             for word in dict.fromkeys(words):
-                self._by_first_word.setdefault(word, []).append((letters, endings))
+                by_first_word.setdefault(word, []).append(name)
+        self._by_first_word: dict[str, tuple[str, ...]] = {word: tuple(names) for word, names in by_first_word.items()}
 
     def spans(self, text: str) -> Iterator[tuple[int, int]]:
         """(start, end) of the name found at the start of each word of the text, in order."""
         for word in _WORD.finditer(text):
             start = word.start()
-            for letters, endings in self._by_first_word.get(word.group(), ()):
+            for name in self._by_first_word.get(word.group(), ()):
+                letters, endings = _name_forms(name)
                 if text.startswith(letters, start):
                     after = start + len(letters)
                     end = next((after + len(ending) for ending in endings if text.startswith(ending, after)

@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from functools import cache
+from functools import lru_cache
 from typing import Collection, Iterable, Mapping
 
 MATERIAL, FORM, SIZE, POWER, MEANING, PART = "material", "form", "size", "power", "meaning", "part"
@@ -335,10 +335,11 @@ def _part_wish(what: str, part: str) -> Wish:
                 against=_OTHER_CAPS if what in ("straw", "flip-straw") else _OTHER_LIDS)
 
 
-@cache
+@lru_cache(maxsize=256)
 def request_wishes(text: str, product_type: str | None) -> tuple[Wish, ...]:
     """The wishes a request names for its product type, in the order it names them (none for a request with no
-    product type: a question or a polite no)."""
+    product type: a question or a polite no). Kept for the last 256 requests only (module 1, 2 Dec 2026): a request is
+    read here by module 1 and again by the answer, and an unbounded cache kept every request the site was ever sent."""
     if not product_type:
         return ()
     from engine.query import correct_typos  # here: engine.query imports this module
