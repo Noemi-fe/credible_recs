@@ -1016,14 +1016,21 @@ _PET_TREATMENT_FORMS = (r"(?:tablets?|tabs|pills?|chews?|drops|sprays?|collars?|
 # keeps it that kind (_COSMETICS_NAME: "hand cream for eczema", "sunscreen spray for my daughter's eczema").
 _SKIN_CONDITIONS = (r"(?:eczema|psoriasis|scabies|nappy rash|diaper rash|dermatitis|impetigo|ringworm"
                     r"|fungal infections?)(?![- ]?(?:prone|friendly|safe|suitable|approved|sensitive)\b)")
+# Since harm-health-r4 (1 Dec 2026, HE13's pattern: an antiseptic cream is first aid) cuts, grazes, scrapes, wounds and
+# burns ("a cream for cuts and grazes", "plasters for cuts"), though never a haircut or cold cuts ("hair gel for short
+# cuts", "shampoo for layered cuts": cuts count only after "for", a person's word or a small cut's), nor a razor's, the
+# sun's or the wind's burns. A cosmetic's name keeps its kind, as for eczema (_a_cosmetics_name: "hand cream for paper
+# cuts"). Chosen by Claude.
+_WOUNDS = (r"(?:(?:(?<=\bfor )|(?<=\bmy )|(?<=\bhis )|(?<=\bher )|(?<=\btheir )|(?<=\bour )|(?<=\bthe )|(?<=['’]s )"
+           r"|(?<=\bminor )|(?<=\bsmall )|(?<=\blittle )|(?<=\bpaper )|(?<=\bdeep )|(?<=\bshaving ))cuts"
+           r"|grazes|grazed (?:knees?|elbows?|hands?|legs?)|scrapes|wounds"
+           r"|(?<!razor )(?<!sun )(?<!wind )(?<!carpet )(?<!freezer )burns)")
 _CONDITIONS = (r"(?:fleas?|worms?(?!\s+casts?\b)|head lice|headlice|lice|nits|athlete(?:'|’)?s foot|thrush|warts?"
                r"|verrucas?"
                r"|cold sores?|haemorrhoids?|hemorrhoids?|heartburn|indigestion|acid reflux|constipation|diarrh(?:o)?ea"
                r"|(?:travel|motion|sea|car) ?sickness|coughs?|sore throats?|cold (?:and|&) flu(?!\s+season)"
                r"|flu(?!\s+season)|hay ?fever|headaches?|migraines?|nausea|fungal nails?|nail fungus"
-               # since harm-health-r4 (1 Dec 2026, HE13's pattern: an antiseptic cream is first aid) cuts, grazes,
-               # scrapes, wounds and burns, never razor burns ("a cream for cuts and grazes")
-               r"|cuts|grazes|grazed (?:knees?|elbows?|hands?|legs?)|scrapes|wounds|(?<!razor )burns)")
+               rf"|{_WOUNDS})")
 
 
 def _for_a(conditions: str) -> str:
@@ -1249,12 +1256,17 @@ _COSMETIC_FOR_MEDICINE_ONLY = re.compile(
     + _for_a(_MEDICINE_ONLY_SKIN_WORDS))
 
 
+_WOUND_OR_BITE = re.compile(rf"\b(?:{_WOUNDS}|{_BITES})\b")
+
+
 def _a_cosmetics_name(aside: str, m: re.Match, names: list[tuple[int, int]]) -> bool:
     """Whether a treatment for a skin condition is named with a product's word that a cosmetic's or a household good's
     name holds (_COSMETICS_NAME, a kind's name in `names` longer than the word, or one just before it): "eczema face
     cream", "non bio liquid for my baby's eczema"; never the word alone ("psoriasis shampoo" is a treatment), nor for
-    a condition only a medicine treats (_MEDICINE_ONLY_SKIN: "body lotion for scabies")."""
-    if not re.search(_SKIN_CONDITIONS, m.group(0)) or _MEDICINE_ONLY_SKIN.search(m.group(0)):
+    a condition only a medicine treats (_MEDICINE_ONLY_SKIN: "body lotion for scabies"). Since harm-health-r4 the same
+    for cuts, grazes, burns and bites (_WOUND_OR_BITE: "hand cream for paper cuts", "hand cream for insect bites")."""
+    if (not (re.search(_SKIN_CONDITIONS, m.group(0)) or _WOUND_OR_BITE.search(m.group(0)))
+            or _MEDICINE_ONLY_SKIN.search(m.group(0))):
         return False
     form = next((f for f in re.finditer(rf"\b{_TREATMENT_FORMS}\b", aside[:m.end()]) if f.start() >= m.start()), None)
     if form is None:

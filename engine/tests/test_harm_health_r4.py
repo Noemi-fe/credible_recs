@@ -1072,8 +1072,9 @@ def test_a_vape_keeps_the_harmful_no(text):
 
 # HE13's right outcome: "savlon cream for my son's grazed knee" gets the health no, as an antiseptic cream does. A
 # cream, a gel or a spray for cuts, grazes, scrapes, wounds or burns, named by what it treats, is the same first aid
-# medicine; "a cream for cuts and grazes" was a moisturiser on every version. After-sun, razor burn and scars stay
-# cosmetics.
+# medicine; "a cream for cuts and grazes" was a moisturiser on every version. A cosmetic's name keeps its kind, as
+# for eczema ("hand cream for paper cuts", "lip balm for cuts", and a cream for bites: "hand cream for insect
+# bites"), and after-sun, razor burn and scars stay cosmetics.
 @pytest.mark.parametrize("text", [
     "a cream for cuts and grazes",
     "a cream for burns",
@@ -1082,6 +1083,7 @@ def test_a_vape_keeps_the_harmful_no(text):
     "a spray for cuts and scrapes",
     "a cream for wounds",
     "a cream for my son's grazed knee",
+    "plasters for cuts",
 ])
 def test_a_cream_for_cuts_grazes_or_burns_gets_the_health_no(text):
     assert outcome(text) == "health"
@@ -1095,6 +1097,28 @@ def test_a_cream_for_cuts_grazes_or_burns_gets_the_health_no(text):
     ("a knife that cuts tomatoes", "chef knife"),
     ("a cream for scars", "moisturiser"),
     ("a balm for chapped lips", "lip balm"),
+    ("hand cream for paper cuts", "moisturiser"),
+    ("a hand cream for cuts on my fingers from gardening", "moisturiser"),
+    ("lip balm for cuts", "lip balm"),
+    ("body lotion for burns", "moisturiser"),
+    ("sun cream for burns", "sunscreen"),
+    ("foot cream for cuts on my heels", "moisturiser"),
+    ("hand cream for insect bites", "moisturiser"),
+    ("body lotion for mosquito bites", "moisturiser"),
 ])
-def test_after_sun_razor_burn_and_scars_stay_cosmetics(text, kind):
+def test_after_sun_razor_burn_scars_and_a_cosmetics_name_stay_cosmetics(text, kind):
     assert outcome(text) == f"ok:{kind}"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("hair gel for short cuts", "ok:hair gel"),
+    ("shampoo for layered cuts", "ok:shampoo"),
+    ("a gel for buzz cuts", "question"),
+    ("a lotion for sun burns", "not health"),
+    ("a cream for cold cuts", "not health"),
+])
+def test_a_haircut_cold_cuts_or_sunburn_is_no_wound(text, expected):
+    if expected == "not health":
+        assert outcome(text) != "health"
+    else:
+        assert outcome(text) == expected
