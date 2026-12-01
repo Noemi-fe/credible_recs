@@ -2533,7 +2533,10 @@ ON_DEMAND_GUARD_BACKFILL_REST_HOURS = 24
 # ON_DEMAND_READ_THREADS threads, then the everyday 300's thin kinds (engine/data/backfill_priority.json: kind names and
 # need words only) with fewer, each counted with the threads it already has (its reads, or the daily pre-check's count
 # of the library's: fix round, 1 Dec 2026), then the daily plan's thin list, as before; never a kind read or waiting in
-# the last ON_DEMAND_READ_AGAIN_DAYS.
+# the last ON_DEMAND_READ_AGAIN_DAYS. The kinds visitors asked about follow the rule for thin answers (1 Dec 2026, "even
+# more if possible"): after those under ON_DEMAND_READ_THREADS, those the pre-check still finds thin are read again
+# while under ON_DEMAND_THIN_MOST_THREADS, before the everyday 300's, ON_DEMAND_THIN_AGAIN_DAYS after a reading of the
+# kind that added threads. PROPOSED.
 # D2, still open (Noemi's, 30 Nov 2026): with ON_DEMAND_KEEP_UNTIL_BAKED, threads read on demand keep their text past
 # ARCHIVE_TEXT_KEPT_DAYS until a deploy bakes them in (the job's bundle, the site's folder and the bucket's 37-day rule
 # all keep them; their quotes are still checked live before they are shown). Off: today's behaviour, every one let go

@@ -6,11 +6,15 @@
    while it holds fewer than 24 (PROPOSED), 7 days (PROPOSED) after a reading that found threads, never while another
    request of its kind waits or is inside its wait, and never ahead of a visitor's kind not read yet: in the job's
    order, Gemini's, the told waits and a full queue, and only while the day's calls leave room for 10 visitors' reads.
+3. Backfill's first source, the kinds visitors asked about, follows the same rule: after those under 8 threads, the
+   ones the daily pre-check still finds thin are read again while under 24, 7 days after a reading that added threads,
+   each counted by the most of its records and the pre-check's count; the priority and plan lists keep their 30 days.
 
 Every text is made up; every service is a stand-in (engine/tests/on_demand_fakes.py, fake_google.py): no test reaches
 the network.
 """
 
+import json
 import types
 from datetime import timedelta
 
@@ -22,9 +26,10 @@ from engine.on_demand import Bundle, Entry, Item, JobStarter, Outcome, Queue, Qu
 from engine.pipeline import answer_request
 from engine.query import parse_query
 from engine.tests.fake_google import FakeGoogle
-from engine.tests.on_demand_fakes import NOW, FakeArchive, Ticks
+from engine.tests.on_demand_fakes import NOW, FakeArchive, FakeGemini, Ticks, archive, gemini
 from engine.tests.test_on_demand_8020 import many_teapots, runs_started
-from engine.tests.test_on_demand_job import NAME, bucket, queued, run, the_queue
+from engine.tests.test_on_demand_backfill import FakeGuard, made_up, with_candidates
+from engine.tests.test_on_demand_job import NAME, bucket, queued, run, the_library, the_queue
 from engine.tests.test_on_demand_trigger import mixed_library
 from engine.tests.test_pipeline import REQUEST
 
@@ -375,3 +380,107 @@ def test_the_marks_are_saved_and_the_status_names_a_re_read():
     del without["more"], without["added"]
     assert (Entry.from_json(without).more, Entry.from_json(without).added) == (False, 0)
     assert "teapot (again)" in on_demand.status_text(Queue(entries=[entry]), NOW)
+
+
+# --- 3. Backfill's first source, the kinds visitors asked about, follows the same rule ---
+
+@pytest.fixture
+def priority(monkeypatch, tmp_path):
+    """A made-up priority list of one kind."""
+    path = tmp_path / "backfill_priority.json"
+    path.write_text(json.dumps({"about": "made up", "kinds": [{"kind": "toaster", "needs": []}]}), encoding="utf-8")
+    monkeypatch.setattr(on_demand, "PRIORITY_PATH", path)
+    on_demand._priority_entries.cache_clear()
+    yield path
+    on_demand._priority_entries.cache_clear()
+
+
+def visitors_kind(request: str, had: int, found: int, days_ago: float, added: int | None = None) -> Entry:
+    """A visitor's thin request, read `days_ago` days ago."""
+    entry = entry_for(parse_query(request), had=had, thin=True)
+    entry.finish(NOW - timedelta(days=days_ago), found=found, added=added)
+    return entry
+
+
+def listed(request: str, had: int) -> Entry:
+    """The daily pre-check's thin list's entry for a kind: its answer shows fewer than 3 picks, with `had` threads."""
+    return Entry.waiting_for(parse_query(request), had=had, backfill=True)
+
+
+def test_backfill_reads_a_visitors_kind_the_precheck_finds_thin_again_7_days_after_a_reading_that_added_threads(
+        priority):
+    queue = with_candidates(Queue(), [listed("teapot", had=10)])
+    teapot = visitors_kind(TEAPOT, had=6, found=4, days_ago=8)  # 10 threads
+    queue.entries.append(teapot)
+    due = on_demand.backfill_due(queue, NOW)
+    assert due.key == teapot.key and (due.backfill, due.thin, due.more, due.had) == (True, True, True, 10)
+    teapot.done_at = (NOW - timedelta(days=6)).isoformat()  # read 6 days ago: the priority list's kind instead
+    assert on_demand.backfill_due(queue, NOW).product_type == "toaster"
+
+
+def test_backfills_re_reads_come_after_the_visitors_kinds_under_8_and_before_the_priority_list(priority):
+    queue = with_candidates(Queue(), [listed("teapot", had=10), listed("blender", had=4)])
+    teapot = visitors_kind(TEAPOT, had=6, found=4, days_ago=8)
+    blender = visitors_kind("blender for smoothies", had=2, found=2, days_ago=8)
+    queue.entries += [teapot, blender]
+    assert [e.product_type for e in on_demand.visitors_thin_kinds(queue)] == ["blender", "teapot"]
+    first = on_demand.backfill_due(queue, NOW)
+    assert (first.product_type, first.more, first.thin, first.had) == ("blender", False, True, 4)
+    blender.done_at = NOW.isoformat()
+    assert on_demand.backfill_due(queue, NOW).product_type == "teapot"
+    teapot.done_at = NOW.isoformat()
+    assert on_demand.backfill_due(queue, NOW).product_type == "toaster"
+
+
+@pytest.mark.parametrize("candidates", [[], [listed("teapot", had=24)]])
+def test_a_visitors_kind_at_8_the_precheck_doesnt_find_thin_or_at_24_is_left_alone(priority, candidates):
+    queue = with_candidates(Queue(), candidates)
+    queue.entries.append(visitors_kind(TEAPOT, had=6, found=4, days_ago=40))
+    assert on_demand.backfill_due(queue, NOW).product_type == "toaster"
+
+
+def test_backfill_counts_a_visitors_kind_by_the_most_of_its_records_and_the_prechecks_count(priority):
+    queue = with_candidates(Queue(), [listed("teapot", had=9)])
+    queue.entries.append(visitors_kind(TEAPOT, had=2, found=3, days_ago=40))  # its records show 5
+    due = on_demand.backfill_due(queue, NOW)
+    assert (due.product_type, due.had, due.more) == ("teapot", 9, True)
+
+
+def test_a_visitors_kind_whose_last_reading_added_nothing_waits_its_30_days(priority):
+    queue = with_candidates(Queue(), [listed("teapot", had=10)])
+    queue.entries.append(visitors_kind(TEAPOT, had=6, found=4, days_ago=8, added=0))
+    assert on_demand.backfill_due(queue, NOW).product_type == "toaster"
+    assert on_demand.backfill_due(queue, NOW + timedelta(days=25)).product_type == "teapot"  # 33 days after
+
+
+def test_a_visitors_kind_under_8_waits_7_days_when_the_precheck_finds_it_thin_and_30_when_not(priority):
+    teapot = visitors_kind(TEAPOT, had=2, found=3, days_ago=8)
+    thin = with_candidates(Queue(entries=[teapot]), [listed("teapot", had=5)])
+    assert on_demand.backfill_due(thin, NOW).product_type == "teapot"
+    assert on_demand.backfill_due(with_candidates(Queue(entries=[teapot]), []), NOW).product_type == "toaster"
+
+
+def test_the_priority_and_plan_lists_still_wait_30_days(priority):
+    toaster = Entry(key="kitchen/toaster/", category="kitchen", product_type="toaster", subreddits=["BuyItForLife"],
+                    had=0, backfill=True)
+    toaster.finish(NOW - timedelta(days=8), found=3)  # the priority list's kind, read 8 days ago: 3 threads
+    queue = with_candidates(Queue(entries=[toaster]), [made_up("made-up thing"), listed("toaster", had=3)])
+    assert on_demand.backfill_due(queue, NOW).product_type == "made-up thing"
+
+
+def test_a_backfill_re_read_of_a_visitors_kind_reads_up_to_8_more_threads(tmp_path, monkeypatch, priority):
+    every = many_teapots(monkeypatch, 10)
+    google = FakeGoogle()
+    queue_thin(google, had=6)
+    run(tmp_path, google, FakeArchive(threads=every[:3]))  # the visitor's request: 3 read, 9 in all
+    at = NOW + timedelta(days=8)
+    QueueStore(bucket(google)).change(lambda queue: with_candidates(queue, [listed("teapot", had=9)]) and None)
+    due = on_demand.backfill_due(the_queue(google), at)
+    assert (due.product_type, due.more, due.had) == ("teapot", True, 9)
+    QueueStore(bucket(google)).change(lambda queue: queue.add(due) and None)
+    report = on_demand.run_job(bucket(google), the_library(tmp_path), archive(tmp_path / "b", FakeArchive(threads=every)),
+                               gemini(FakeGemini()), now=lambda: at, clock=Ticks(), work_dir=tmp_path / "work-b",
+                               guard=FakeGuard(yes=True))
+    [record] = the_queue(google).entries
+    assert report.threads_read == 8 and report.backfill and report.backfill[0]["product_type"] == "teapot"
+    assert (record.status, record.had, record.found, record.added, record.asked) == ("done", 9, 8, 8, True)

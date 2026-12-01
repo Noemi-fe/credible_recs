@@ -115,16 +115,18 @@ def test_thin_products_come_in_an_order_seeded_by_the_day(monkeypatch):
     assert backfill_due(queue, NOW).key == chosen.key  # the same all day
 
 
-def test_a_product_read_in_the_last_30_days_or_waiting_is_never_backfilled(monkeypatch):
+def test_a_visitors_thin_kind_read_in_the_last_7_days_or_waiting_is_never_backfilled(monkeypatch):
     without_priority_kinds(monkeypatch)  # they come first since 1 Dec 2026: this is the plan's list
     first, second = backfill_order([made_up("made-up kettle"), made_up("made-up teapot")], "2026-10-09")
     queue = with_candidates(Queue(), [first, second])
     read = Entry(key="kitchen/" + first.product_type + "/handle", category="kitchen", product_type=first.product_type,
                  subreddits=["tea"])
-    read.finish(NOW - timedelta(days=29), found=4)  # read for a visitor, other need words: the same product
+    # Read for a visitor, other need words: the same product, its answer still thin (the plan's list has it). A reading
+    # that added threads holds it 7 days since 1 Dec 2026 (Noemi's "even more if possible"; 30 until then).
+    read.finish(NOW - timedelta(days=6), found=4)
     queue.entries.append(read)
     assert backfill_due(queue, NOW).product_type == second.product_type
-    assert backfill_due(queue, NOW + timedelta(days=2)).product_type == first.product_type  # its 30 days are over
+    assert backfill_due(queue, NOW + timedelta(days=2)).product_type == first.product_type  # its 7 days are over
 
 
 @pytest.mark.parametrize("state", ["visitor waiting", "backfill waiting", "queue resting", "backfill resting"])

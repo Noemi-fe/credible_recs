@@ -54,7 +54,8 @@ How it works, in four parts:
 5. Backfill (6 Nov 2026, Noemi's doubling: "do it with random products if people don't research any"): when no
    request waits, the job reads a product nobody asked for, one whose answer the daily pre-check found thin, after
    every visitor's request and within backfill's own limits (see "Backfill" below). Since 1 Dec 2026 (the 80/20
-   round): most of the month, the kinds visitors asked about still under 8 threads first, then the everyday 300's thin
+   round): most of the month, the kinds visitors asked about still under 8 threads first, then (her "even more if
+   possible") those the pre-check still finds thin, under ON_DEMAND_THIN_MOST_THREADS, then the everyday 300's thin
    kinds, then the daily plan's.
 
 Free tiers only (the sums are in deploy/cloudrun/DEPLOY.md): no scheduler of its own (the site starts the job, and the
@@ -719,7 +720,10 @@ def next_gemini_reset(now: datetime) -> datetime:
 # the guard past the month's first ON_DEMAND_GUARD_FREE_SECONDS, fix round, 1 Dec 2026), reads up to 8 threads within
 # 30 calls like a visitor's read (D5 (a)), gets one more try when a busy archive cuts its round short, and reads in a
 # new order: the kinds visitors asked about still under 8 threads, then the everyday 300's thin kinds
-# (engine/data/backfill_priority.json), then the daily plan's thin list.
+# (engine/data/backfill_priority.json), then the daily plan's thin list. The same day (Noemi: "yes on the 8 plus threads
+# (even more if possible)"), the kinds visitors asked about follow the site's rule for thin answers: after those under 8
+# threads, those the daily pre-check still finds thin are read again while under ON_DEMAND_THIN_MOST_THREADS, before the
+# everyday 300's, and a kind it finds thin is read again ON_DEMAND_THIN_AGAIN_DAYS after a reading that added threads.
 
 _BACKFILL_FIELDS = ("key", "category", "product_type", "subreddits", "needs", "ingredient_led", "had")
 
@@ -834,11 +838,13 @@ def backfill_stop(queue: Queue, now: datetime, run_seconds: float = 0.0, run_bac
 def backfill_due(queue: Queue, now: datetime) -> Entry | None:
     """The backfill entry to queue now, or None: nothing waits, reading and backfill don't rest, backfill has room
     (backfill_stop), and a product hasn't been read (or queued) in the last ON_DEMAND_READ_AGAIN_DAYS: the first such in
-    backfill's order (1 Dec 2026, WS-3): the kinds visitors asked about whose records show fewer than
-    ON_DEMAND_READ_THREADS threads (fewest first), then the everyday 300's thin kinds (priority_candidates) with fewer,
-    each starting from the threads it already has (priority_had: its records, or the pre-check's count of the library's,
-    fix round, 1 Dec 2026), then the daily plan's thin list in the day's order, as before. The queue is left as it
-    is."""
+    backfill's order (1 Dec 2026, WS-3): the kinds visitors asked about with fewer than ON_DEMAND_READ_THREADS threads
+    (fewest first), then those the daily pre-check still finds thin with fewer than ON_DEMAND_THIN_MOST_THREADS (fewest
+    first, re-reads: visitors_thin_kinds), then the everyday 300's thin kinds (priority_candidates) with fewer than
+    ON_DEMAND_READ_THREADS, each starting from the threads it already has (priority_had: its records, or the pre-check's
+    count of the library's, fix round, 1 Dec 2026), then the daily plan's thin list in the day's order, as before. A kind
+    the pre-check finds thin may be read again ON_DEMAND_THIN_AGAIN_DAYS after a reading that added threads (type_taken).
+    The queue is left as it is."""
     if queue.waiting() or queue.resting(now) or queue.backfill_resting(now) or backfill_stop(queue, now) is not None:
         return None
     day = str((queue.backfill or {}).get("day") or now.date().isoformat())
@@ -848,7 +854,7 @@ def backfill_due(queue: Queue, now: datetime) -> Entry | None:
         entry.had = priority_had(entry, queue, listed)
         if entry.had < ON_DEMAND_READ_THREADS:
             priority.append(entry)
-    for entry in [*visitors_thin_kinds(queue), *priority, *backfill_order(listed, day)]:
+    for entry in [*visitors_thin_kinds(queue, listed), *priority, *backfill_order(listed, day)]:
         if type_taken(queue, entry, now):
             continue
         return entry
@@ -876,9 +882,18 @@ def threads_shown(queue: Queue) -> dict[tuple[str, str], int]:
     return shown
 
 
-def visitors_thin_kinds(queue: Queue) -> list[Entry]:
-    """The kinds visitors asked about whose records show fewer than ON_DEMAND_READ_THREADS threads, fewest first, each
-    as a backfill of its best-read request (its key and need words), counting what it has so far."""
+def visitors_thin_kinds(queue: Queue, listed: list[Entry] | None = None) -> list[Entry]:
+    """The kinds visitors asked about that backfill reads, each as a backfill of its best-read request (its key and need
+    words) counting the threads it has so far (the most of what its records show and the daily pre-check's count of
+    the library's, when it finds the kind thin: `listed`, its list, the queue's by default): first those with fewer than
+    ON_DEMAND_READ_THREADS, fewest first; then (1 Dec 2026, Noemi's "even more if possible") those the pre-check still
+    finds thin with fewer than ON_DEMAND_THIN_MOST_THREADS, fewest first, as re-reads (Entry.more). A kind the
+    pre-check finds thin is marked so (Entry.thin): backfill may read it again ON_DEMAND_THIN_AGAIN_DAYS after a reading
+    that added threads (type_taken), as the site queues a visitor's thin answer."""
+    counted: dict[tuple[str, str], int] = {}
+    for other in backfill_candidates(queue) if listed is None else listed:
+        kind = (other.category, other.product_type)
+        counted[kind] = max(counted.get(kind, 0), other.had)
     best: dict[tuple[str, str], Entry] = {}
     for entry in queue.entries:
         if entry.status != "done" or not entry.visitors():
@@ -886,22 +901,30 @@ def visitors_thin_kinds(queue: Queue) -> list[Entry]:
         kind = (entry.category, entry.product_type)
         if kind not in best or entry.had + entry.found > best[kind].had + best[kind].found:
             best[kind] = entry
-    thin = [entry for entry in best.values() if entry.had + entry.found < ON_DEMAND_READ_THREADS]
-    out = []
-    for entry in sorted(thin, key=lambda e: e.had + e.found):
+    under, more = [], []
+    for kind, entry in best.items():
         again = _as_backfill(entry)
-        again.had = entry.had + entry.found
-        out.append(again)
-    return out
+        again.had, again.thin = max(entry.had + entry.found, counted.get(kind, 0)), kind in counted
+        if again.had < ON_DEMAND_READ_THREADS:
+            under.append(again)
+        elif again.thin and again.had < ON_DEMAND_THIN_MOST_THREADS:
+            again.more = True
+            more.append(again)
+    return sorted(under, key=lambda e: e.had) + sorted(more, key=lambda e: e.had)
 
 
 def type_taken(queue: Queue, entry: Entry, now: datetime) -> bool:
     """Whether another entry for the same product type (whatever its need words; the same request read before
     included) waits, or was read in the last ON_DEMAND_READ_AGAIN_DAYS, or its readings failed lately
-    (Entry.backfill_rests): backfill leaves that type alone."""
+    (Entry.backfill_rests): backfill leaves that type alone. For a visitors' kind the daily pre-check finds thin
+    (Entry.thin, visitors_thin_kinds: 1 Dec 2026), a reading that added threads holds it ON_DEMAND_THIN_AGAIN_DAYS
+    (Entry.thin_due), as the site holds a visitor's thin answer."""
+    def lately(other: Entry) -> bool:
+        return not (other.thin_due(now) if entry.thin else other.due_again(now))
+
     return any(other is not entry and other.category == entry.category
                and other.product_type == entry.product_type
-               and (other.status == "waiting" or not other.due_again(now) or other.backfill_rests(now))
+               and (other.status == "waiting" or lately(other) or other.backfill_rests(now))
                for other in queue.entries)
 
 
