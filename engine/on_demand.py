@@ -1894,7 +1894,9 @@ def _rest(queues: QueueStore, until: datetime, why: str, report: RunReport) -> N
 def _finish_complete(queues: QueueStore, now, report: RunReport) -> bool:
     """Marks done every waiting request whose threads were read and are all in the bundle with their extraction (a
     thread let go after failing counts for nothing, and so does one of Noemi's removed threads, config.REMOVED_THREADS:
-    round 3's fixer, 6 Nov 2026); whether any was."""
+    round 3's fixer, 6 Nov 2026); whether any was. One whose threads were all let go before Gemini extracted any (a
+    busy Gemini, or failed tries) closes as failed (second fix round, 1 Dec 2026: it closed as read with nothing found,
+    held ON_DEMAND_READ_AGAIN_DAYS though only Gemini had failed): read again after ON_DEMAND_RETRY_DAYS."""
     bundle_found = BundleStore(queues.bucket).read()
     if bundle_found is None:
         return False
@@ -1908,7 +1910,10 @@ def _finish_complete(queues: QueueStore, now, report: RunReport) -> bool:
                 continue
             mine = [tid for tid, item in bundle.threads.items()
                     if item.entry == entry.key and tid not in REMOVED_THREADS]
-            if all(bundle.threads[tid].extraction is not None for tid in mine):
+            if not mine:  # it read threads (mark: none read closes it at once), all let go since
+                entry.finish(now(), found=0, failed=True, note="its threads were let go before Gemini extracted any")
+                done.append(entry.product_type)
+            elif all(bundle.threads[tid].extraction is not None for tid in mine):
                 entry.finish(now(), found=len(mine), note=f"{len(mine)} threads read and extracted")
                 done.append(entry.product_type)
         if not done:

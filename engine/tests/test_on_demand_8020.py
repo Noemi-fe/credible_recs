@@ -1201,6 +1201,36 @@ def test_once_gemini_has_been_busy_2_hours_its_waiting_threads_are_let_go_and_th
     assert queue.gemini_busy_until == (moment["now"] + timedelta(minutes=240)).isoformat()
 
 
+def test_a_request_whose_threads_were_all_let_go_closes_as_failed_and_a_visitor_asking_a_day_later_is_queued(
+        tmp_path):
+    # The re-review's money finding 3 (the second fix round of 1 Dec 2026): all([]) is true, so a request whose threads
+    # were all let go before Gemini extracted any closed as read with nothing found, held 30 days, though only Gemini
+    # had failed. It closes as failed now: read again after a day when a visitor asks, and backfill's back-off applies.
+    import types
+
+    google, moment = FakeGoogle(), {"now": NOW}
+    queued(google, TEAPOT)
+    fake = BusyUntil(moment, None, status=500)
+    for minutes in (0, 15, 45):  # Gemini busy at its one thread in 3 runs: let go
+        moment["now"] = NOW + timedelta(minutes=minutes)
+        report = a_run(tmp_path, google, moment, fake, ("1tea001",), f"run{minutes}")
+    [entry] = the_queue(google).entries
+    assert the_bundle(google).threads == {} and report.requests_done == ["teapot"]
+    assert entry.status == "done" and entry.found == 0 and entry.failed_reads == 1
+    assert entry.note == "its threads were let go before Gemini extracted any"
+    assert entry.read_again_after == (moment["now"] + timedelta(days=config.ON_DEMAND_RETRY_DAYS)).isoformat()
+    site = SiteReader(bucket(google), tmp_path / "site", job=JobStarter(JOB, bucket(google), request=google),
+                      clock=Ticks(), now=lambda: moment["now"])
+    answer = types.SimpleNamespace(query=parse_query(TEAPOT), threads_available=0, own_threads_available=0,
+                                   newest_own_thread=None)
+    moment["now"] += timedelta(hours=23)
+    site.after_answer(answer)
+    assert the_queue(google).entries[0].status == "done"  # within the day: the library's answer, nothing queued
+    moment["now"] += timedelta(hours=1)
+    site.after_answer(answer)
+    assert the_queue(google).entries[0].status == "waiting"  # held 30 days before
+
+
 MAKEUP = ("blush", "bronzer", "highlighter", "eyeliner", "concealer", "mascara", "lipstick", "foundation")
 EVERY_3_HOURS = tuple((n * 3 * 3600, kind) for n, kind in enumerate(MAKEUP))
 
