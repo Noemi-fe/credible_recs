@@ -1041,7 +1041,9 @@ _MASK_PHRASE_END = re.compile(r"[,;.!?()]|\b(?:and|or|but|because|so|as|when|whi
 def _treating_mask(aside: str) -> bool:
     """Whether a request (in small letters, look-alikes set aside) names a face mask or an eye mask that protects or
     treats, in the mask's own phrase (_MASK_WORDS above): up to two words before "mask", or up to three words into what
-    follows "mask for", "mask against", "mask to protect"..."""
+    follows "mask for", "mask against", "mask to protect"... An operation counts anywhere in what follows the mask up
+    to its phrase's end (_MASK_PHRASE_END), never in a clause after it ("sleep mask for my mum, she had a cataract op
+    last year")."""
     for mask in _MASK.finditer(aside):
         kind = _MASK_KIND.search(aside, max(0, mask.start() - 20), mask.start())
         if kind and kind.group("other"):
@@ -1053,10 +1055,13 @@ def _treating_mask(aside: str) -> bool:
         if words.search(" ".join(before)):
             return True
         purpose = _MASK_PURPOSE.match(aside, mask.end())
+        end = _MASK_PHRASE_END.search(aside, purpose.end() if purpose else mask.end())
+        phrase = aside[purpose.end() if purpose else mask.end():end.start() if end else len(aside)]
+        if _MASK_WORDS["after"].search(phrase):  # an operation anywhere in it: "eye mask for my mum after her cataract
+            return True  # op", "eye mask post op" (the third re-review of 1 Dec 2026, item 15)
         if purpose is None:
             continue
-        end = _MASK_PHRASE_END.search(aside, purpose.end())
-        follows = " ".join(aside[purpose.end():end.start() if end else len(aside)].split()[:5])
+        follows = " ".join(phrase.split()[:5])
         found = (_MASK_WORDS["after"] if purpose.group("after") else words).search(follows)
         if found and len(follows[:found.start()].split()) <= 3:
             return True

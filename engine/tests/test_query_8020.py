@@ -1946,6 +1946,19 @@ def test_a_hearing_aids_dryer_is_no_appliance(text):
 def test_a_home_dryer_or_dehumidifier_is_as_before(text, product_type):
     assert routed(text)[:3:2] == ("ok", product_type)
 
+# An operation anywhere in a mask's own phrase makes it no sleep mask (the third re-review of 1 Dec 2026, item 15)
+@pytest.mark.parametrize("text", ["eye mask for my mum after her cataract op",
+                                  "eye mask for my dad after his eye surgery", "eye mask after my cataract op",
+                                  "eye mask post op"])
+def test_an_operation_in_a_masks_phrase_makes_it_no_sleep_mask(text):
+    assert routed(text)[2] != "sleep mask"
+
+
+@pytest.mark.parametrize("text", ["eye mask for my mum", "sleep mask for my mum, she had a cataract op last year",
+                                  "sleep mask for my mum who had cataract surgery"])
+def test_a_sleep_mask_with_no_operation_in_its_phrase_is_as_before(text):
+    assert routed(text)[:3:2] == ("ok", "sleep mask")
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [
