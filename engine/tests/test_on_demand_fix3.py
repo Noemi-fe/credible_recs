@@ -23,6 +23,9 @@
    spell at first, and its requests close as failed 2 hours into it; it then doesn't rest as if busy.
 10. A run's extraction asks the free-tier guard as reading does: runs started only for threads waiting for Gemini
     never asked it, and the reviewers' worst month of them billed 22,680 seconds, 24.7% of the month's 92,000.
+11. The guard's projection never has the reader spend more than its month's time: visitors' first 15,000 seconds,
+    spent in a day, had it project the rest of the month at that day's pace, past 90%, so it said no to visitors for
+    days in a month that really ended near 76%.
 
 Every text is made up; every service is a stand-in (engine/tests/on_demand_fakes.py, fake_google.py): no test reaches
 the network.
@@ -31,19 +34,20 @@ the network.
 import importlib.util
 import json
 import re
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
-from engine import config, gemini_extract, on_demand
+from engine import config, free_tier, gemini_extract, on_demand
+from engine.free_tier import Use
 from engine.gemini_extract import GeminiClient, GeminiError
 from engine.on_demand import BundleStore, Entry, Item, Outcome, Queue, QueueStore, entry_for
 from engine.query import parse_query
 from engine.tests.fake_google import FakeGoogle
 from engine.tests.on_demand_fakes import NOW, FakeArchive, FakeGemini, Ticks
 from engine.tests.test_on_demand_8020 import a_run as gemini_run
-from engine.tests.test_on_demand_8020 import many_teapots, runs_started
+from engine.tests.test_on_demand_8020 import READ_SECONDS, many_teapots, runs_started, simulate_month
 from engine.tests.test_on_demand_backfill import PRODUCT_SECONDS, FakeGuard, with_candidates
 from engine.tests.test_on_demand_backfill import run as guarded
 from engine.tests.test_on_demand_job import (NAME, QUEUE, THREADS, bucket, more_teapots, queued, run, the_bundle,
@@ -833,3 +837,69 @@ def test_a_run_whose_reading_asked_the_guard_extracts_its_threads_without_asking
     queue_thin(google, had=10, more=True)  # a visitor's re-read: its read asks the guard, as backfill's does
     report = guarded(tmp_path, google, guard)
     assert report.extracted == 3 and len(guard.asked) == 1
+
+
+# --- 11. The guard's projection never has the reader spend more than its month's time ---
+#
+# The reviewers' harsh month (60 thin kinds asked every 3 days, two bursts of 20 new kinds, a 2-day Gemini outage,
+# Arctic Shift busy half the time) was projected at 95% to 100.4% at its highest in every variant, with re-reads or
+# without, and really ended near 76.5%: visitors' first 15,000 seconds, which never ask the guard, went in about a day,
+# and the guard projected the days left at that week's pace, far past the 92,000 seconds the reading job may run in a
+# month, so it said no to visitors' reads for up to 18 days in all. The reader's days left are now projected at most at
+# what is left of its month's time, plus any seconds Cloud Monitoring billed that the queue never counted (a run that
+# stopped before writing its seconds, say) at their own pace so far. The site's and the pre-check's are as before.
+
+READER = ("cloud_run_job", config.CLOUD_RUN_READER)
+DECEMBER_4 = datetime(2026, 12, 4, 8, 0, tzinfo=UTC)  # 3 days into December's billing month, 28 left
+
+
+def reader_dollars(seconds: float) -> tuple[float, float]:
+    """`seconds` of the reading job at its size, in dollars of each part (CPU, memory)."""
+    job = config.CLOUD_RUN_PRICES["job"]
+    _, vcpus, gib = config.CLOUD_RUN_SIZES[config.CLOUD_RUN_READER]
+    return seconds * vcpus * job["cpu"], seconds * gib * job["memory"]
+
+
+@pytest.mark.parametrize("week, billed, month", [
+    (30_000, 30_000, 92_000),  # a burst: 28 days at its pace would be 120,000 more, and only 62,000 are left
+    (7_000, 30_000, 30_000 + 28_000),  # a steady week: 28,000 more, inside what is left, as before
+    (30_000, 33_000, 33_000 + 62_000 + 28_000),  # 3,000 billed in 3 days that the queue never counted: 1,000 a day
+])
+def test_the_readers_projected_month_never_passes_what_is_left_of_its_months_time(week, billed, month):
+    so_far, lately = {READER: Use(billed, billed, billed)}, {READER: Use(week, week, week)}
+    projected = free_tier.project(so_far, lately, DECEMBER_4, 0.0, reader_seconds=30_000)
+    assert projected == pytest.approx(reader_dollars(month))
+
+
+def test_with_its_months_time_used_the_reader_is_projected_at_what_it_spent():
+    so_far, lately = {READER: Use(92_500, 92_500, 92_500)}, {READER: Use(40_000, 40_000, 40_000)}
+    projected = free_tier.project(so_far, lately, datetime(2026, 12, 20, 8, 0, tzinfo=UTC), 0.0, reader_seconds=92_500)
+    assert projected == pytest.approx(reader_dollars(92_500))
+
+
+def test_only_the_reader_is_held_to_its_month_the_site_and_the_pre_check_keep_their_weeks_pace():
+    site, plan = ("cloud_run_revision", config.CLOUD_RUN_SITE), ("cloud_run_job", config.CLOUD_RUN_PRECHECK)
+    so_far = {site: Use(20_000, 21_000, 60_000), plan: Use(9_000, 9_000, 18_000)}
+    lately = {site: Use(40_000, 42_000, 120_000), plan: Use(14_000, 14_000, 28_000)}  # a busy week for both
+    alone = free_tier.project(so_far, lately, DECEMBER_4, 0.0)
+    with_reader = free_tier.project({**so_far, READER: Use(30_000, 30_000, 30_000)},
+                                    {**lately, READER: Use(30_000, 30_000, 30_000)}, DECEMBER_4, 0.0,
+                                    reader_seconds=30_000)
+    assert with_reader == pytest.approx(tuple(a + r for a, r in zip(alone, reader_dollars(92_000))))
+
+
+def burst(day: int, hours: int) -> range:
+    return range(day * 24, day * 24 + hours)
+
+
+def test_a_month_whose_visitors_spend_their_first_15000_seconds_on_its_first_day_stays_under_90_percent():
+    # The harsh month's visitors in the suite's simulated month (engine/tests/test_on_demand_8020.py): one asks every
+    # hour of the month's first day and of two bursts of 20 hours (days 9 and 26), and one every 8 hours in between.
+    # Before, the guard projected 101.4% at its highest and said no 74 times, while the month ended at 76.2%.
+    due = sorted({*burst(0, 24), *burst(9, 20), *burst(26, 20), *range(0, 31 * 24, 8)})
+    kinds, highest, actual, visitors = simulate_month(visitors_due=tuple(due))
+    assert highest["cpu"] < config.FREE_TIER_SHARE and highest["memory"] < config.FREE_TIER_SHARE
+    assert actual["cpu"] < config.FREE_TIER_SHARE and actual["memory"] < config.FREE_TIER_SHARE
+    assert visitors["asked"] > 0 and visitors["refused"] == 0  # no only for a month that would pass 90%
+    ran = READ_SECONDS + config.ON_DEMAND_START_SECONDS
+    assert visitors["read"] + kinds == config.ON_DEMAND_MONTH_SECONDS // ran  # the month's time, all of it read

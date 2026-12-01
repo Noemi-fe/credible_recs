@@ -20,10 +20,14 @@ used so far from Cloud Monitoring and projects the month:
    or a job (instance-billed) at Tier 1.
 3. The projection. The spent so far, plus the days left in the month at the last 7 days' pace at today's sizes (so a
    service that has just stepped down in memory counts its old size for the days it ran at it, and its new size from
-   now), plus the read about to start (its told minutes at the reader's size). For a backfill read the job adds what
-   is left of visitors' reservation this month to that read (fix round, 6 Nov 2026; since 1 Dec 2026 the reservation
-   is engine.on_demand.visitors_reservation): their first seconds never ask the guard, and past them their reads would
-   find the room gone, so the month must have room for them too.
+   now), plus the read about to start (its told minutes at the reader's size). The reader's days left are never
+   projected past what is left of its month's time (ON_DEMAND_MONTH_SECONDS less the queue's count), plus any seconds
+   Cloud Monitoring billed that the queue never counted, at their own pace so far (third fix round, 1 Dec 2026: the
+   reviewers' harsh month spent visitors' first 15,000 seconds in about a day, the guard projected the month at that
+   pace, up to 100.4%, and said no to visitors for days in a month that really ended near 76.5%). For a backfill read
+   the job adds what is left of visitors' reservation this month to that read (fix round, 6 Nov 2026; since 1 Dec 2026
+   the reservation is engine.on_demand.visitors_reservation): their first seconds never ask the guard, and past them
+   their reads would find the room gone, so the month must have room for them too.
 4. The answer: yes only while each part's projection stays under FREE_TIER_SHARE (90%) of the free dollars. No on any
    failure (fail closed): no project, no token, an HTTP error, an answer that isn't JSON, more than one page, a unit or a
    kind of value it doesn't expect, a series without points, a value that isn't a number of 0 or more (NaN, infinity,
@@ -50,7 +54,7 @@ from urllib.parse import urlencode
 from engine.config import (BILLING_MONTH_CUT_HOUR_UTC, CLOUD_RUN_PRECHECK, CLOUD_RUN_PRICES, CLOUD_RUN_READER,
                            CLOUD_RUN_SITE, CLOUD_RUN_SIZES, FREE_TIER_DOLLARS, FREE_TIER_MONTH_HOURS,
                            FREE_TIER_PACE_DAYS, FREE_TIER_PRECHECK_MONTH_HOURS, FREE_TIER_READING_SECONDS,
-                           FREE_TIER_SHARE, ON_DEMAND_PRODUCT_MINUTES)
+                           FREE_TIER_SHARE, ON_DEMAND_MONTH_SECONDS, ON_DEMAND_PRODUCT_MINUTES)
 from engine.live_check import BUCKET_TIMEOUT, _http_request
 
 PROJECT_VAR = "CREDIBLE_RECS_GCP_PROJECT"  # the project whose Cloud Run use is read (the reading job's settings)
@@ -262,6 +266,7 @@ def project(month: Reading, week: Reading, now: datetime, extra_seconds: float =
             reader_seconds: float = 0.0) -> tuple[float, float]:
     """The month's projected dollars of each part (CPU, memory): see the module's docstring, points 2 and 3."""
     days_left = (next_month(now) - now).total_seconds() / 86_400
+    days_gone = max((now - month_start(now)).total_seconds() / 86_400, 1 / 24)
     reader_key = ("cloud_run_job", CLOUD_RUN_READER)
     cpu = memory = 0.0
     for key in dict.fromkeys([*month, *week, reader_key]):
@@ -275,6 +280,12 @@ def project(month: Reading, week: Reading, now: datetime, extra_seconds: float =
             spent = (max(so_far.cpu, billable * vcpus), max(so_far.memory, billable * gib))
             pace = (max(lately.cpu, lately.billable * vcpus) / FREE_TIER_PACE_DAYS,
                     lately.billable * gib / FREE_TIER_PACE_DAYS)
+            if key == reader_key:  # never past what is left of its month's time, uncounted seconds at their pace
+                ahead = days_left * lately.billable / FREE_TIER_PACE_DAYS
+                left = (max(0.0, ON_DEMAND_MONTH_SECONDS - reader_seconds)
+                        + max(0.0, so_far.billable - reader_seconds) / days_gone * days_left)
+                if ahead > left:
+                    pace = (pace[0] * left / ahead, pace[1] * left / ahead)
         else:  # not one of ours: as Cloud Monitoring says it was allocated
             spent = (so_far.cpu, so_far.memory)
             pace = (lately.cpu / FREE_TIER_PACE_DAYS, lately.memory / FREE_TIER_PACE_DAYS)
