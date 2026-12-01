@@ -1358,8 +1358,9 @@ class SiteReader:
         if self.job is None or queue.leased(now) or queue.resting(now):
             return
         # Threads waiting for Gemini, and a request already read (it waits only for Gemini): never while Gemini rests
-        # after a busy spell (fix round, 1 Dec 2026), so a spell costs a run every ON_DEMAND_GEMINI_BUSY_REST_MINUTES,
-        # not one at every ping.
+        # after a busy spell (fix round, 1 Dec 2026), so a spell costs a run as each of its rests ends
+        # (gemini_busy_rest, doubling since the second fix round), not one at every ping. A request whose try is due
+        # still starts one, which reads the archive meanwhile.
         gemini_rests = queue.gemini_busy(now)
         for_gemini = queue.gemini_waiting > 0 and not gemini_rests
         if not for_gemini and not [entry for entry in queue.waiting()
