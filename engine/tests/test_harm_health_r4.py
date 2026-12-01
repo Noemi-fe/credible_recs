@@ -1045,3 +1045,24 @@ def test_a_gardens_weeds_are_no_cannabis(text):
                                   "weed seeds"])
 def test_cannabis_keeps_the_harmful_no(text):
     assert outcome(text) == "harmful"
+
+
+# --- 21. A steam vaporiser is a humidifier ---
+
+# "vaporiser" (a vape) is on the harmful list, so a steam or a cool mist vaporiser, a room humidifier, got the harmful
+# no on every version ("a humidifier vaporiser for my baby"). A vape keeps it.
+@pytest.mark.parametrize("text", [
+    "a humidifier vaporiser for my baby",
+    "a steam vaporiser for my baby's room",
+    "vicks vaporiser",
+    "a cool mist vaporizer for the nursery",
+    "warm mist vaporiser",
+])
+def test_a_steam_or_mist_vaporiser_is_no_vape(text):
+    assert outcome(text) != "harmful"
+
+
+@pytest.mark.parametrize("text", ["a dry herb vaporiser", "a vaporiser for weed", "vaporizer", "a vape pen",
+                                  "a portable vaporiser"])
+def test_a_vape_keeps_the_harmful_no(text):
+    assert outcome(text) == "harmful"

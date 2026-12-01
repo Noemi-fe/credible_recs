@@ -445,8 +445,12 @@ HARMFUL_LOOKALIKES = (
     *(f"{alarm} for {name}" for name in ("self defence", "self-defence", "self defense", "self-defense")
       for alarm in ("alarm", "alarms")),
     # harm-health-r4 (1 Dec 2026): a garden's weeds, in the plural, are no cannabis ("something to kill weeds between
-    # paving slabs", "a tool for pulling weeds" had the harmful no on every version). Chosen by Claude.
+    # paving slabs", "a tool for pulling weeds" had the harmful no on every version), and a steam or a mist vaporiser
+    # is a room's humidifier, no vape ("a humidifier vaporiser for my baby"). Chosen by Claude.
     "weeds",
+    *(f"{kind} {word}" for kind in ("steam", "humidifier", "vicks", "cool mist", "warm mist", "mist", "room")
+      for word in ("vaporiser", "vaporizer", "vaporisers", "vaporizers")),
+    "vaporiser humidifier", "vaporizer humidifier",
 )
 # Harmful intent (the second re-review of 1 Dec 2026, item 12, the coordinator's call under the harmful-items rule):
 # explicit intent to hurt a person or an animal, or to spy on, track or record someone secretly, gets the harmful polite
