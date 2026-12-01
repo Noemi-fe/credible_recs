@@ -698,9 +698,13 @@ _TREATMENT = re.compile(
     rf"|\bcombs?\s+for\s+(?:(?:my|our|his|her|their|the|a|an|your)\s+)?(?:[\w'’-]+\s+)?(?:head lice|lice|nits)\b"
     # devices that measure or treat a condition; since the second re-review of 1 Dec 2026 (item 9) a body's oxygen,
     # breathing or heart too ("oxygen monitor for my fingertip", "apnea monitor for my baby", "heart monitor for my
-    # dog"), never a heart rate monitor for sport
-    r"|\b(?:oxygen|o2|spo2|blood oxygen|apnoea|apnea|heart(?!\s+rate)|cardiac|seizure|epilepsy)"
+    # dog"), never a heart rate monitor for sport; since the third re-review (item 15) a heartbeat or a pulse too, and a
+    # monitor for or to check a body's heart, pulse or breathing ("a monitor for my dad's heart"), though a heart or a
+    # pulse monitor for sport is a heart rate monitor (item 4, _for_sport)
+    r"|\b(?:oxygen|o2|spo2|blood oxygen|apnoea|apnea|heart(?!\s+rate)|heartbeat|pulse|cardiac|seizure|epilepsy)"
     r"(?:\s+(?:saturation|levels?|rhythm|beat|health))?\s+(?:monitors?|meters?|machines?|alarms?)\b"
+    r"|\bmonitors?\s+(?:for|to\s+(?:check|track|measure|watch))\s+(?:(?:my|our|his|her|their|the|a|an|your)\s+)?"
+    r"(?:[\w'’-]+\s+){0,2}?(?:heart(?!\s+rate)|heartbeat|pulse|breathing|blood oxygen|oxygen levels?)\b"
     # and a CPAP machine by its name (Claude's sweep for item 11: "machine" had made "cpap" a thing made for it)
     r"|\b(?:cpap|bipap|apap)\s+(?:machines?|devices?|units?)\b"
     rf"|\b(?:bp|blood pressure|ecg|ekg|glucose|blood sugar|blood glucose|ketone|cholesterol){_DOSE_BETWEEN}\s+"
@@ -778,13 +782,31 @@ def _a_cosmetics_name(aside: str, m: re.Match, names: list[tuple[int, int]]) -> 
             or _COSMETICS_NAME.search(aside[:form.start()]) is not None)
 
 
+# A heart or a pulse monitor for sport (the third re-review of 1 Dec 2026, item 4): with running, cycling, the gym,
+# workouts or spin in its own phrase it is a heart rate monitor ("heart monitor for running"), never D8's device.
+_SPORT = re.compile(r"\b(?:run|runs|running|runners?|jog|jogs|jogging|cycl(?:e|es|ing|ists?)|bikes?|biking|spin"
+                    r"|spinning|gym|workouts?|training|exercis(?:e|es|ing)|fitness|sports?|marathons?|triathlons?"
+                    r"|swim(?:s|ming)?|rowing|hiit|crossfit|peloton|zwift|garmin|strava|wahoo|chest straps?"
+                    r"|armbands?)\b")
+
+
+def _for_sport(aside: str, m: re.Match) -> bool:
+    """Whether a treatment is a heart or a pulse monitor whose own phrase says it is for sport (_SPORT)."""
+    if not re.search(r"\b(?:heart|heartbeat|pulse)\b", m.group(0)):
+        return False
+    start, end = _own_phrase(aside, m.start(), m.end())
+    return _SPORT.search(aside, start, end) is not None
+
+
 def _treatment_matches(aside: str) -> list[re.Match]:
     """Every treatment a request (in small letters) names (_TREATMENT; for a skin condition, a product's word that is
-    no cosmetic kind's own name: _FOR_A_SKIN_CONDITION, _a_cosmetics_name), whatever it treats."""
+    no cosmetic kind's own name: _FOR_A_SKIN_CONDITION, _a_cosmetics_name; never a monitor for sport: _for_sport),
+    whatever it treats."""
     names = [(start, end) for start, end, _ in _find_matches(aside, strong=True)]
     skin = [m for m in _FOR_A_SKIN_CONDITION.finditer(aside)
             if not any(start <= m.start() < end for start, end in names)]
-    return [m for m in list(_TREATMENT.finditer(aside)) + skin if not _a_cosmetics_name(aside, m, names)]
+    return [m for m in list(_TREATMENT.finditer(aside)) + skin
+            if not _a_cosmetics_name(aside, m, names) and not _for_sport(aside, m)]
 
 
 def _treats_no_body(aside: str, m: re.Match) -> bool:

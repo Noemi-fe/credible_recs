@@ -1541,6 +1541,28 @@ def test_tablets_for_cleaning_get_a_question_whatever_their_form(text):
     assert routed(text)[0] == "clarify"
 
 
+# Item 4: with running, cycling, the gym, workouts or spin a heart monitor is the sport kind (main gave a computer
+# monitor, 6709a37 the polite no); for a person or a pet with no sport word it keeps the no.
+@pytest.mark.parametrize("text", [
+    "heart monitor for running", "heart monitor for cycling", "heart monitor for the gym",
+    "a heart monitor for my workouts", "heart monitor armband for spin", "wrist heart monitor for running",
+    "pulse monitor for running",
+])
+def test_a_heart_monitor_for_sport_is_a_heart_rate_monitor(text):
+    assert routed(text)[:3:2] == ("ok", "heart rate monitor")
+
+
+# Item 15 (D8): a heartbeat or a pulse monitor, and a monitor for or to check a body's heart, pulse or breathing, get
+# the polite no (all three versions gave a monitor or a baby monitor)
+@pytest.mark.parametrize("text", [
+    "heartbeat monitor for my baby bump", "baby heartbeat monitor", "a monitor for my dad's heart",
+    "a monitor to check my heart rhythm at home", "pulse monitor for my nan", "heart monitor for my dad",
+    "heart monitor", "a monitor for my baby's breathing",
+])
+def test_a_heartbeat_or_pulse_monitor_for_a_body_gets_the_polite_no(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [
