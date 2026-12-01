@@ -1056,9 +1056,46 @@ _OPERATION_MASK = (
     r"(?:(?!(?:she|he|i|they|we|it|who|but|because|so|and|had|has|have|was)\b)[\w'’-]+\s+){0,4}?"
     r"(?:after|post|following|for)\s+(?:(?:my|her|his|their|our|your|the|an?|recent|upcoming|next)\s+)*"
     rf"{_AN_OPERATION}\b")
+# A device that checks a body's blood pressure, blood sugar, ketones or cholesterol (the round 3 re-review of 1 Dec
+# 2026, harm-health-r4, WS-1's open items) is a medical device: a monitor, a watch or another device asked for to check
+# them ("a watch to monitor my blood pressure", "a monitor for checking my blood pressure", "a smartwatch for my dad to
+# keep an eye on his blood pressure"), a monitor or a device that checks them or is for them ("a monitor that reads my
+# blood pressure", "a monitor for my blood sugar"), a watch or a tracker that checks someone's ("a watch that can check
+# my blood sugar"), or one said before a clause that says so (_measured_later: "a monitor, my nan needs to check her
+# blood pressure"). One that only lists them among its features stays itself ("a blood pressure smartwatch", "a
+# smartwatch with blood pressure monitoring", "a fitness tracker that measures blood pressure"; the coordinator's call:
+# the head noun decides). Chosen by Claude.
+_MEASURED = (r"(?:blood pressure|bp|blood sugars?|blood glucose|glucose(?:\s+levels?)?|(?:blood\s+)?sugar\s+levels?"
+             r"|ketones?|cholesterol)")
+_A_DEVICE = r"(?:monitors?|meters?|machines?|devices?|gadgets?|cuffs?|kits?|testers?)"
+_A_WEARABLE = (r"(?:(?:smart|fitness|health)\s?watch(?:es)?|watch(?:es)?|(?:fitness|activity|health)\s+trackers?"
+               r"|trackers?|(?:fitness|smart)\s+bands?|(?:smart|oura)\s+rings?|wearables?|fitbits?"
+               r"|whoop(?:\s+bands?)?)")
+_SOMEONES = r"(?:my|his|her|their|our|your|[a-z]+['’]s)"
+_FOR_SOMEONE = rf"(?:\s+for\s+(?:me|him|her|them|us|myself|{_SOMEONES}(?:\s+[\w'’-]+){{1,2}}?))?"
+_MEASURE = (r"(?:check(?:s|ing)?|monitor(?:s|ing)?|measur(?:e|es|ing)|track(?:s|ing)?|read(?:s|ing)?|tak(?:e|es|ing)"
+            r"|record(?:s|ing)?|log(?:s|ging)?|test(?:s|ing)?|watch(?:es|ing)?"
+            r"|keep(?:s|ing)?\s+(?:an eye on|track of|tabs on))")
+_MEASURE_WAY = (r"(?:(?:can|could|will|would|also|easily|regularly|help|helps|let|lets|me|him|her|them|us|is|are"
+                r"|able)\s+)*")
+# "to monitor" and "to watch" are set aside (LOOKALIKES) before a treatment is read, so a gap of eight spaces or more
+# stands for them ("a watch to monitor my blood pressure").
+_MEASURING = rf"(?:{_MEASURE_WAY}{_MEASURE}|{_MEASURE_WAY}\s{{7,}})"
+_ITS_MEASURE = rf"\s+(?:(?:{_SOMEONES}|the|a|an)\s+)?(?:[\w'’-]+\s+)?{_MEASURED}\b"
+_ONES_MEASURE = rf"\s+{_SOMEONES}\s+(?:[\w'’-]+\s+)?{_MEASURED}\b"
+_TO_MEASURE = (r"(?:\s+(?:to|for|so\s+(?:that\s+)?(?:i|he|she|they|we|you|(?:my|our|his|her|their)\s+[\w'’-]+)"
+               r"\s+(?:can|could))\s+|(?=\s{8}))")
+_DEVICE_TO_MEASURE = (
+    rf"\b(?:{_A_DEVICE}|{_A_WEARABLE}){_FOR_SOMEONE}{_TO_MEASURE}{_MEASURING}{_ITS_MEASURE}"
+    rf"|\b{_A_DEVICE}{_FOR_SOMEONE}\s+(?:that|which)\s+{_MEASURING}{_ITS_MEASURE}"
+    rf"|\b{_A_WEARABLE}{_FOR_SOMEONE}\s+(?:that|which)\s+{_MEASURING}{_ONES_MEASURE}"
+    rf"|\b{_A_DEVICE}\s+for{_ITS_MEASURE}"
+    rf"|\b{_A_WEARABLE}\s+for{_ONES_MEASURE}")
 _TREATMENT = re.compile(
     # an eye mask or a shield after an operation
     rf"{_OPERATION_MASK}|"
+    # a device to check a body's blood pressure or blood sugar
+    rf"{_DEVICE_TO_MEASURE}|"
     # medicines by their brand or drug's name
     rf"\b{_PET_BRANDS}(?:{_DOSE_BETWEEN}\s+{_PET_TREATMENT_FORMS})?\b"
     rf"|\b{_PEOPLES_BRANDS}(?:{_DOSE_BETWEEN}\s+{_TREATMENT_FORMS})?\b"
@@ -1318,16 +1355,64 @@ def _said_later(aside: str, names: list[tuple[int, int]]) -> list[re.Match]:
     return found
 
 
+# A device word said before a clause that says it checks a body's blood pressure or blood sugar (_measured_later; see
+# _MEASURED): a monitor, a watch, a smartwatch, a fitness tracker or a smart ring, though never another kind's name
+# ("a coffee machine, my doctor says i need to watch my blood pressure", "a gaming monitor"), a monitor for a desk or a
+# computer (_ANOTHER_MONITOR), the verb "watch", a clause that denies it ("i don't need it to check my blood pressure")
+# or one about another device ("my dad already has a monitor to check his blood pressure"). A bare monitor, meter,
+# machine or device said before a clause that names high blood pressure or diabetes checks it too ("a monitor, my dad
+# has high blood pressure"), while a watch stays a watch ("a smartwatch for my dad, he has high blood pressure": a
+# condition is no product). Chosen by Claude.
+_DEVICE_WORD = re.compile(rf"\b(?:{_A_DEVICE}|{_A_WEARABLE})\b")
+_MEASURED_SAID = re.compile(rf"(?:\b{_MEASURE}|\s{{7,}}){_ITS_MEASURE}"
+                            r"|\b(?P<condition>(?:high|low)\s+(?:blood pressure|bp|blood sugars?|cholesterol)"
+                            r"|hypertension|diabet(?:es|ic)|type [12] diabet\w*|(?:is|am|are|being)\s+type [12])\b")
+_WEARABLE_KINDS = frozenset({"smartwatch", "sports watch", "fitness tracker", "smart ring"})
+_ANOTHER_MONITOR = re.compile(r"\b(?:computer|pc|gaming|desk|laptop|mac|macbook|office|screen|inch(?:es)?|hz|4k"
+                              r"|ultrawide|curved|oled|baby|video|security|pet|dog|cat|plant|soil|air|co2|humidity"
+                              r"|energy|electricity|tyres?|tires?|gps)\b")
+_MEASURE_DENIED = re.compile(r"\b(?:don['’]?t|doesn['’]?t|didn['’]?t|not|never|no need|without|isn['’]?t|won['’]?t"
+                             r"|already)\b")
+_A_VERB_BEFORE = re.compile(r"\b(?:to|can|could|will|would|i|we|you|he|she|they|and|or)\s+$")
+
+
+def _measured_later(aside: str, matches: list) -> list[re.Match]:
+    """The device words (_DEVICE_WORD) a request (in small letters) names before a clause that says it checks a body's
+    blood pressure, blood sugar, ketones or cholesterol (_MEASURED_SAID; see above). `matches`: the kinds' names."""
+    found = []
+    for device in _DEVICE_WORD.finditer(aside):
+        if device.group(0).startswith("watch") and _A_VERB_BEFORE.search(aside, 0, device.start()):
+            continue  # "so i can watch my blood pressure"
+        if any(start <= device.start() < end and kind.name not in _WEARABLE_KINDS and (start, end) != device.span()
+               for start, end, kind in matches):
+            continue  # "a coffee machine", "a gaming monitor", "a baby monitor"
+        start, end = _own_phrase(aside, device.start(), device.end())
+        if _ANOTHER_MONITOR.search(aside, start, end):
+            continue  # "a monitor for my desk"
+        for said in _MEASURED_SAID.finditer(aside, end):
+            begun = max((m.end() for m in _PHRASE_STARTS.finditer(aside, 0, said.start())), default=end)
+            if _MEASURE_DENIED.search(aside, begun, said.start()) or _DEVICE_WORD.search(aside, device.end(),
+                                                                                          said.start()):
+                continue
+            if said.group("condition") and not re.fullmatch(_A_DEVICE, device.group(0)):
+                continue  # "a smartwatch for my dad, he has high blood pressure"
+            found.append(device)
+            break
+    return found
+
+
 def _treatment_matches(aside: str) -> list[re.Match]:
     """Every treatment a request (in small letters) names (_TREATMENT; for a skin condition, a product's word that is
     no cosmetic kind's own name: _FOR_A_SKIN_CONDITION, _a_cosmetics_name, unless only a medicine treats it:
-    _MEDICINE_ONLY_SKIN, _COSMETIC_FOR_MEDICINE_ONLY; never a monitor for sport: _for_sport), whatever it treats."""
-    names = [(start, end) for start, end, _ in _find_matches(aside, strong=True)]
+    _MEDICINE_ONLY_SKIN, _COSMETIC_FOR_MEDICINE_ONLY; a device said before a clause that says it checks a body's blood
+    pressure: _measured_later; never a monitor for sport: _for_sport), whatever it treats."""
+    matches = _find_matches(aside, strong=True)
+    names = [(start, end) for start, end, _ in matches]
     skin = [m for m in _FOR_A_SKIN_CONDITION.finditer(aside)
             if not any(start <= m.start() < end for start, end in names) or _MEDICINE_ONLY_SKIN.search(m.group(0))]
     skin += list(_COSMETIC_FOR_MEDICINE_ONLY.finditer(aside))  # "face cream for impetigo", "moisturiser for scabies"
     return [m for m in list(_TREATMENT.finditer(aside)) + skin + _said_later(aside, names)
-            if not _a_cosmetics_name(aside, m, names) and not _for_sport(aside, m)]
+            + _measured_later(aside, matches) if not _a_cosmetics_name(aside, m, names) and not _for_sport(aside, m)]
 
 
 def _treats_no_body(aside: str, m: re.Match) -> bool:

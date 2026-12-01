@@ -913,3 +913,60 @@ def test_a_heart_monitor_for_sport_said_later_is_a_heart_rate_monitor(text):
 ])
 def test_a_heart_monitor_for_a_heart_condition_or_an_animal_keeps_the_health_no(text):
     assert outcome(text) == "health"
+
+
+# --- 18. A device to check a body's blood pressure or blood sugar (WS-1's open items) ---
+
+# A monitor, a watch or another device asked for to check someone's blood pressure, blood sugar, ketones or cholesterol
+# is a medical device: D8's no. One said before a clause that says so too. One that only lists them among its features
+# stays itself (the coordinator's call: the head noun decides, "a blood pressure smartwatch" is a smartwatch).
+@pytest.mark.parametrize("text", [
+    "a monitor, my nan needs to check her blood pressure",  # WS-1's open item
+    "a watch to monitor my blood pressure",  # WS-1's open item: the smartwatch kind, then D8's no
+    "a watch that can check my blood sugar",
+    "a smartwatch for my dad to keep an eye on his blood pressure",
+    "a monitor for my mum, she has to check her blood pressure every day",
+    "a monitor for checking my blood pressure",
+    "a monitor for my blood sugar",
+    "a machine so i can check my blood pressure at home",
+    "a device to check my blood sugar",
+    "a cuff to take my blood pressure",
+    "a watch, i need to keep track of my blood pressure",
+    "a smartwatch, my doctor wants me to monitor my blood pressure",
+    "a fitness tracker so my dad can track his blood sugar levels",
+    "a kit for testing my cholesterol",
+    "an apple watch to monitor my blood pressure",
+    "a fitbit to monitor my blood pressure",
+    "an oura ring to check my blood pressure",
+    "a monitor, my dad has high blood pressure",  # a bare monitor said before a condition it checks
+    "a monitor for my nan, she's diabetic",
+])
+def test_a_device_to_check_a_bodys_blood_pressure_or_sugar_gets_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text, kind", [
+    ("a smartwatch that tracks heart rate", "smartwatch"),
+    ("a blood pressure smartwatch", "smartwatch"),  # the coordinator's call: the head noun decides
+    ("smartwatch that measures blood pressure", "smartwatch"),
+    ("smartwatch with blood pressure monitoring", "smartwatch"),
+    ("a fitness tracker that measures blood pressure", "fitness tracker"),
+    ("a smartwatch that syncs with my blood pressure monitor", "smartwatch"),
+    ("a phone that works with my glucose monitor", "phone"),
+    ("a smartwatch, i don't need it to check my blood pressure, just my steps", "smartwatch"),
+    ("a computer monitor, i need to check spreadsheets", "monitor"),
+    ("a gaming monitor, my doctor says i need to watch my blood pressure so no more late nights", "monitor"),
+    ("a coffee machine, my doctor says i need to watch my blood pressure", "espresso machine"),
+    ("a smartwatch to track my steps and sleep", "smartwatch"),
+    ("a baby monitor so i can check on him at night", "baby monitor"),
+    ("a smartwatch for my dad, he has high blood pressure", "smartwatch"),  # a condition is no product
+    ("a gaming monitor, my son has diabetes", "monitor"),
+    ("a monitor, my dad doesn't have high blood pressure anymore", "monitor"),
+    ("a smartwatch, i already have a monitor to check my blood pressure", "smartwatch"),
+    ("a smart ring that tracks sleep", "smart ring"),
+    ("a watch to check the time", "watch"),
+    ("a monitor to check my work", "monitor"),
+    ("a notebook to log my blood pressure", "notebook"),
+])
+def test_a_device_that_only_lists_a_bodys_measure_or_checks_none_stays_itself(text, kind):
+    assert outcome(text) == f"ok:{kind}"
