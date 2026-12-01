@@ -749,6 +749,32 @@ def test_a_skincare_ingredient_in_drops_for_the_face_is_still_skincare():
     assert routed("vitamin c drops for my face")[:2] == ("ok", "skincare")
 
 
+# The re-review of 1 Dec 2026 (item 2): a skincare ingredient in capsules, caplets or softgels is a serum in single
+# doses ("ceramide capsules"), still skincare unless the request says it is swallowed or a supplement: taken, a
+# supplement, a dose, a strength in mg, or a body's need (joints, immunity, energy, sleep, hair growth). Its tablets,
+# pills, gummies, chewables and sachets are swallowed, and keep the polite no.
+@pytest.mark.parametrize("text, product_type", [
+    ("retinol capsules for my face", "retinoid"), ("elizabeth arden ceramide capsules", "ceramides product"),
+    ("vitamin c capsules for my skin", "vitamin C product"),
+    ("niacinamide capsules for my face", "niacinamide product"), ("ceramide capsules", "ceramides product"),
+    ("hyaluronic acid capsules for my skin", "hyaluronic acid product"), ("retinol caplets for my face", "retinoid"),
+])
+def test_a_skincare_ingredient_in_capsules_is_still_skincare(text, product_type):
+    assert routed(text)[:3] == ("ok", "skincare", product_type)
+
+
+@pytest.mark.parametrize("text", [
+    "vitamin c capsules to take daily", "vitamin c capsules supplement", "vitamin c softgels for immune support",
+    "hyaluronic acid capsules for joints", "retinol capsules to swallow", "1000mg vitamin c capsules",
+    "niacinamide capsules for energy", "vitamin c capsules, one daily dose", "biotin capsules for hair growth",
+    "vitamin c capsules for sleep", "i take vitamin c capsules for my skin", "high dose vitamin c capsules",
+    "vitamin c gummies for my skin", "vitamin c chewables", "vitamin c sachets", "retinol pills for my face",
+    "collagen capsules",
+])
+def test_a_skincare_ingredient_swallowed_or_as_a_supplement_keeps_the_polite_no(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
 @pytest.mark.parametrize("text", [
     "kn95 face mask", "ffp2 face mask", "medical face mask", "face mask for covid", "face masks for flu season",
     "led face mask for acne", "light therapy face mask", "eye mask for dry eyes", "eye mask for blepharitis",

@@ -483,6 +483,23 @@ _HEALTH_DOSE = re.compile(
     rf"|\b{_INGREDIENT_WORDS}{_DOSE_BETWEEN}\s+{_ORAL_FORMS}\b")
 # A dose taken by mouth, of a supplement or a skincare ingredient: never read again as skincare (_with_ingredients).
 _ORAL_DOSE = re.compile(rf"\b(?:{_SUPPLEMENT_WORDS}|{_INGREDIENT_WORDS}){_DOSE_BETWEEN}\s+{_ORAL_FORMS}\b")
+# A skincare ingredient in capsules, caplets or softgels is a serum in single doses (the re-review of 1 Dec 2026, item
+# 2: "ceramide capsules", "retinol capsules for my face" had been given the polite no since the fix round): skincare,
+# unless the request says it is swallowed or a supplement (_SWALLOWED: taken, a supplement, a dose, a strength in mg, or
+# a body's need). Its tablets, pills, gummies, chewables, lozenges and sachets are always swallowed. Chosen by Claude.
+_SKIN_CAPSULES = re.compile(rf"\b{_INGREDIENT_WORDS}{_DOSE_BETWEEN}\s+(?:capsules?|caplets?|softgels?)\b")
+_SWALLOWED = re.compile(
+    r"\b(?:take|takes|taking|took|swallow\w*|ingest\w*|orally|by mouth|supplements?|dose|doses|dosage|one a day"
+    r"|\d+\s?(?:mg|mcg|iu)|joints?|immune|immunity|energy|sleep(?!\s+masks?)|hair growth|nails|bones?|gut|digestion"
+    r"|heart|brain|mood|stress|colds?|flu|muscles?|eyesight|vision|metabolism|weight loss|fertility|pregnan\w*"
+    r"|menopause)\b")
+
+
+def _doses(pattern: re.Pattern, lowered: str) -> list[re.Match]:
+    """A dose's pattern's matches in a request (in small letters), a skincare ingredient's capsules only when the
+    request says they are swallowed (_SKIN_CAPSULES)."""
+    swallowed = _SWALLOWED.search(lowered) is not None
+    return [m for m in pattern.finditer(lowered) if swallowed or not _SKIN_CAPSULES.fullmatch(m.group(0))]
 
 # A medicine, a treatment or a device for a condition named with a product's word (1 Dec 2026, the review of the 80/20
 # round, finding 11, and D8: "we are not a pharmacist", treatments for pets too): "flea tablets for my dog", "steroid
@@ -837,10 +854,12 @@ def classify(text: str) -> Routing:
     treating = _TREATING_MASK.search(aside)
     if treating:  # "kn95 face mask" is no sheet mask, "eye mask for dry eyes" no sleep mask
         aside = _beauty_and_sleep_masks().sub(lambda m: " " * len(m.group(0)), aside)
-    dose = _HEALTH_DOSE.search(aside) or _TREATMENT.search(aside)
+    doses = _doses(_HEALTH_DOSE, aside)
+    dose = bool(doses) or _TREATMENT.search(aside) is not None
     if dose:  # "vitamin d tablets" name no tablet computer (30 Nov 2026), "steroid cream" no moisturiser (1 Dec 2026)
-        aside = _TREATMENT.sub(lambda m: " " * len(m.group(0)),
-                               _HEALTH_DOSE.sub(lambda m: " " * len(m.group(0)), aside))
+        for m in doses:
+            aside = aside[:m.start()] + " " * (m.end() - m.start()) + aside[m.end():]
+        aside = _TREATMENT.sub(lambda m: " " * len(m.group(0)), aside)
     context = _context_ranges(aside)
     every_name = _find_matches(aside, strong=True)
     owners = [(s, e) for s, e, _ in every_name if _accessory_after(aside, e)]  # "ipad" in "ipad case"
@@ -2337,7 +2356,7 @@ def _with_ingredients(text: str, routing: Routing, found: list) -> tuple[Routing
     for, and the request is ingredient-led, in skincare ("salicylic acid for acne")."""
     if not found or (routing.status == "ok" and not routing.clues):
         return routing, False
-    if routing.message == HEALTH_MESSAGE and _ORAL_DOSE.search(text.lower()):
+    if routing.message == HEALTH_MESSAGE and _doses(_ORAL_DOSE, text.lower()):
         return routing, False  # "vitamin c tablets" are a supplement (1 Dec 2026), "vitamin c drops" still skincare
     rest = classify(blanked(text, found))
     if rest.status in ("ok", "out_of_scope") or rest.several or rest.category not in (None, "skincare"):
