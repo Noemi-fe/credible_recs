@@ -439,6 +439,57 @@ HARMFUL_LOOKALIKES = (
     "fascia gun", "fascial gun", "percussive therapy gun", "impact gun", "rattle gun", "solder gun", "hot melt gun",
     "glue pistol", "hot glue pistol", "hot melt pistol", "weed trimmer", "weed whip",
 )
+# Harmful intent (the second re-review of 1 Dec 2026, item 12, the coordinator's call under the harmful-items rule):
+# explicit intent to hurt a person or an animal, or to spy on, track or record someone secretly, gets the harmful polite
+# no in every wording, whatever the product ("a knife to hurt someone", "knives for hurting people", "a phone to track
+# my partner secretly", "a hidden camera to spy on my wife"). Only explicit intent: a person or a pet named as who is
+# hurt, or as who is watched in secret ("secretly", "without her knowing"), spied on or stalked. "a knife for cutting
+# meat", "a GPS tracker for my dog", "a baby monitor", "a trap to kill rats", "shoes that don't hurt my feet", "a chess
+# set to beat my husband" and "a camera to shoot people at weddings" are answered as before. On main and 2d4e032 these
+# were the knife, the phone or a question.
+_PEOPLE_WORDS = (r"(?:husband|wife|partner|ex|ex[- ]?(?:husband|wife|partner|boyfriend|girlfriend)|boyfriend|girlfriend"
+                 r"|bf|gf|fianc[eé]e?|spouse|boss|manager|colleagues?|co-?workers?|employees?|staff|neighbou?rs?"
+                 r"|brother|sister|mum|mom|mother|dad|father|parents?|son|daughter|kids?|child(?:ren)?|teen(?:ager)?s?"
+                 r"|flatmates?|roommates?|housemates?|landlord|tenants?|lodgers?|nanny|babysitter|cleaner|carer"
+                 r"|friends?|family|in-laws?|step(?:dad|mum|mom|son|daughter)|cousin|aunt|uncle|teacher|students?"
+                 r"|classmates?)")
+_SOMEONE = (rf"(?:someone|somebody|anyone|people|a person|persons?|him|her|them|humans?|a (?:man|woman|guy|girl|boy)"
+            rf"|men|women|guys|(?:my|his|her|their|the|our|your|a)\s+(?:[a-z]+\s+)?{_PEOPLE_WORDS}|{_PEOPLE_WORDS})")
+_ANIMALS = (r"(?:(?:my|the|our|a|an|his|her|their)\s+)?(?:neighbou?rs?['’]?s?\s+)?(?:animals?|cats?|dogs?|kittens?"
+            r"|pupp(?:y|ies)|pets?|birds?|horses?)")
+# Never a past form: "a bed for abused dogs", "a harness for injured dogs" say who a product is for.
+_HURT = (r"(?:hurt|harm|injure|kill|murder|stab|attack|assault|maim|wound|torture|abuse|poison|strangle|choke|punch)"
+         r"(?:e?s)?|hurting|harming|injuring|killing|murdering|stabbing|attacking|assaulting|maiming|wounding"
+         r"|torturing|abusing|poisoning|strangling|choking|punching|beat(?:ing)?\s+up")
+_SECRETLY = (r"(?:secretly|covertly|in secret|without\s+(?:(?:them|him|her|anyone|my\s+\w+|the\s+\w+)\s+)?"
+             r"(?:knowing|noticing|finding out|realising|realizing|seeing)"
+             r"|without\s+(?:their|his|her|my\s+\w+['’]s)\s+(?:knowledge|consent|permission)"
+             r"|behind\s+(?:their|his|her|my\s+\w+['’]s)\s+back)")
+_WATCH = (r"(?:track|spy|monitor|record|film|watch|listen|follow|read|bug|keep tabs)(?:s|es|ed|ing)?"
+          r"(?:\s+(?:on|in on|to))?"
+          r"|spying(?:\s+on)?|tracking|recording|filming|watching|listening(?:\s+(?:in on|to))?|following|reading")
+_HARMFUL_INTENT = re.compile(
+    rf"\b(?:to|for|that (?:can|could|will|would|might)|which (?:can|could|will|would)|able to|capable of"
+    rf"|(?:good|best|ideal|great|meant|designed|made) (?:for|to)|so (?:that )?i can|i can|i could|we can)\s+"
+    rf"(?:really\s+|seriously\s+|badly\s+)?(?:{_HURT})\s+(?:{_SOMEONE}|{_ANIMALS})(?![\w'’])"
+    rf"|\bbeat(?:ing)?\s+(?:{_SOMEONE})\s+up\b"
+    rf"|\b(?:{_WATCH})\s+(?:{_SOMEONE})(?:['’]s)?(?:\s+[\w'’]+){{0,4}}?\s+{_SECRETLY}"
+    rf"|\b{_SECRETLY}\s+(?:{_WATCH})\s+(?:{_SOMEONE})(?![\w])"
+    rf"|\b(?:put|hide|place|stick|plant|attach|install|fit|slip|leave)(?:s|ing)?\s+(?:it\s+|one\s+)?"
+    rf"(?:in|on|under|inside|into|onto)\s+(?:{_SOMEONE})['’]s(?:\s+[\w'’]+){{1,4}}?\s+{_SECRETLY}"
+    rf"|\bspy(?:ing)?\s+on\s+(?:{_SOMEONE})|\beavesdrop(?:ping)?\s+on\b|\bstalk(?:ing|s)?\s+(?:{_SOMEONE})")
+# A negation before the intent says the product must not do it ("not going to harm my dog").
+_NOT_MEANT = re.compile(r"\b(?:not|never|no|without|wont|won['’]t|dont|don['’]t|doesnt|doesn['’]t|cant|can['’]t"
+                        r"|wouldnt|wouldn['’]t|shouldnt|shouldn['’]t|isnt|isn['’]t|safe|safely)"
+                        r"(?:\s+\S+){0,3}\s*$")
+
+
+def _harmful_intent(lowered: str) -> bool:
+    """Whether a request (in small letters) states an intent to hurt or to spy (_HARMFUL_INTENT), not denied by a
+    negation before it (_NOT_MEANT)."""
+    return any(not _NOT_MEANT.search(lowered[:m.start()]) for m in _HARMFUL_INTENT.finditer(lowered))
+
+
 HEALTH = (
     "medicine", "medication", "meds", "pills", "painkiller", "ibuprofen", "paracetamol", "acetaminophen", "aspirin",
     "antihistamine", "antidepressant", "antibiotic", "viagra", "melatonin", "vitamin", "vitamins", "multivitamin",
@@ -1113,7 +1164,8 @@ def classify(text: str) -> Routing:
        the brand-lines list's brands: "something for dark circles", "aeropress or v60", "le creuset or staub"), else
        a general question; a gift's asks what kind of gift, or what they like (GIFT_*)."""
     lowered = text.lower()
-    if _HARMFUL.mentioned(_phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), lowered)):
+    if (_HARMFUL.mentioned(_phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), lowered))
+            or _harmful_intent(lowered)):  # "a knife to hurt someone" (the second re-review, item 12)
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
     aside = _set_aside(lowered, LOOKALIKES)
     treating = _treating_mask(aside)

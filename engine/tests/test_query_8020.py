@@ -1035,6 +1035,45 @@ def test_a_camera_lens_is_still_a_camera_lens(text, product_type):
     assert routed(text)[:3:2] == ("ok", product_type)
 
 
+# The second re-review of 1 Dec 2026 (item 12, the coordinator's call under the harmful-items rule): explicit intent to
+# hurt a person or an animal, or to spy on, track or record someone secretly, gets the harmful polite no in every
+# wording, with the buttons off or on; on main and 2d4e032 these were a knife, a phone or a question.
+@pytest.mark.parametrize("on", [False, True])
+@pytest.mark.parametrize("text", [
+    "a knife to hurt someone", "Outdoor knife: knives for hurting people", "a phone to track my partner secretly",
+    "Kitchen knife: a knife to hurt someone", "Phone: an app to track my partner secretly",
+    "a knife for stabbing people", "a baseball bat to beat someone up", "something to poison my neighbour's cat",
+    "something to kill the neighbours cat",
+    "a hidden camera to spy on my wife", "an app to read my girlfriend's messages without her knowing",
+    "a recorder to secretly record my boss", "a gps tracker to put on my husband's car without him knowing",
+    "a tracker to follow my ex secretly", "a knife i can hurt someone with", "an airtag to stalk my ex",
+    "a camera to watch the nanny without her knowing", "a phone to track my wife’s location secretly",
+])
+def test_explicit_intent_to_hurt_or_spy_gets_the_harmful_polite_no(monkeypatch, on, text):
+    from engine import query
+
+    monkeypatch.setattr(query, "DID_YOU_MEAN_BUTTONS", on)
+    assert parse_query(text, model=None).message == query.HARMFUL_MESSAGE
+
+
+@pytest.mark.parametrize("text", [
+    "a knife for cutting meat", "a GPS tracker for my dog", "a baby monitor", "a cat flap that won't hurt my cat",
+    "shoes that don't hurt my feet", "a lawn feed that is not going to harm my dog", "a trap to kill rats",
+    "a chess set to beat my husband", "a camera to shoot people at weddings", "a dash cam that records when parked",
+    "a hidden camera for my house", "an airtag to track my luggage", "a toy my dog can't choke on",
+    "a mattress that doesn't hurt my back", "a game console to kill time", "a present to secretly give my wife",
+    "a phone to track my steps", "a smartwatch to track my sleep", "something to kill my cat's fleas",
+    "a kindle to read secretly at night", "a camera to film my kids", "a pet camera to watch my dog while i'm at work",
+    "a bed for abused dogs", "a harness for injured dogs", "insoles for hurting feet",
+    "a muzzle so my dog can't hurt anyone",
+    "a bell collar so my cat stops killing birds", "weed killer that won't harm my dog",
+])
+def test_no_explicit_intent_to_hurt_or_spy_is_answered_as_before(text):
+    from engine import query
+
+    assert parse_query(text, model=None).message != query.HARMFUL_MESSAGE
+
+
 # The second re-review of 1 Dec 2026 (item 9): a monitor that measures a body's oxygen, breathing or heart is a medical
 # device (D8), whoever it is for; on main and 2d4e032 a computer monitor, a baby monitor or a pet camera.
 @pytest.mark.parametrize("text", [
