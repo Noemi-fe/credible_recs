@@ -1713,10 +1713,10 @@ _REAL_WORDS_AGAIN = frozenset("""
 accept adapted aeon aero aire alex america americas ample analogy angel angle angled ankle anole apply apron
 ascent auction babied back backing backs baggy bakes balanced band bands bangs banks bans bashing basin basis
 bath bathe batters batting battle beach beaches bead beaker bear beard bears beast beaten beats beech beets
-bells belly bench bending bends bent benton beside beta bets better betty bill bills bind birks bitch bites
+bells belly bench bending bends bent benton beside beta bets better betty bill bills bind birks bites
 bitter black bladed blame bland blank blanks blaze bleach bleeding blend blends blinding blink block blush
-blushers boar board boats boils bolster bolts bonding bonds bones boobs books boos boost boosted boosts boot
-boots booty boring borrow bottled bounce bounced bounces bowers boxer brad braid brain brake brakes bran brands
+blushers boar board boats boils bolster bolts bonding bonds bones books boos boost boosted boosts boot
+boots boring borrow bottled bounce bounced bounces bowers boxer brad braid brain brake brakes bran brands
 braze break breasted breed brewed brittle broad bronze bronzed brush brushed budge build bully bumble bummer
 bunch bunches burger burned burrow burton bush bushes buster buttery caddy cages cakes calibrate calling camber
 came camel camp cane canon cares caring carried carries cats causes cellar certain chai chain chains chair champ
@@ -1774,7 +1774,7 @@ strop structure stuck stuffed stumble styled suave sucks suffer suite suites swa
 sweated sweats sweep sweeping sweet swell swing table tack tail tale tales talks tangled tangly tasks tasted
 tees tended tends tens tensor tenth tents term tested tests texts textured thanks them there thermo thorough
 though threw thrown tied tiers ties tiles tilted tilts time timer times tinder tines tingle tinned tints tired
-tires titles tits tommy tone toned toner tones tons topped touch touches towel tower toying trace tracked
+tires titles tommy tone toned toner tones tons topped touch touches towel tower toying trace tracked
 trailer trailing train trained trans trap traps tread tret trial trick trickers tries trimmed trip trips trough
 truck trucking trucks tumbled tuning types unlike vanish wager waist waited waiting waking walled warmed washed
 washes wasted wasting watched water watery wedged weigh weighed weighs welding wether while whine whisk whose

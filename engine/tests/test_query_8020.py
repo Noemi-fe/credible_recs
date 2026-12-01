@@ -524,6 +524,97 @@ def test_the_real_words_list_is_todays_dictionary_words_near_the_kinds_names():
     assert REAL_WORDS_FILE.read_text(encoding="utf-8") == real_words_file_text(WEB2.read_text().split())
 
 
+# Swearing, slurs and words for body parts that a public repository doesn't spell out (1 Dec 2026, the coordinator: the
+# repo is public and part of her job search), written here as the SHA-256 of each word, so this file holds none either.
+BLOCKLIST = frozenset("""
+d75a838dc758ba17f28bd8dbac605cb70c35465263d5733164521de2f7ef7926
+5a9d9dcefb56e593cbb6c58eb83a5a112d277053dacf9ffef31449c48bc578bd
+cbbd0f71af28b3bf363e4382bb5cf80fdd92ef595e3fc6a745d07b897c066f56
+13a465fc6616da8d2afacaf00a8276aa841662820f9337de127f815ee71cc55d
+1600725e92dc8cb0f0e19b982de5054c4cf2bd885ea84a1eeb2b68ae2ead25e8
+05b71b9303ad6c74e6237a2756c95f83ec887ed9cc9a2f71d6d66d60d392ec42
+e99d55248f67be7623332be8dabcd143ce2495eb923860b4ed0d963621ece901
+7e85c676fd97d370e2309003a5681bc4388306979b7db04c37c6fb0672891b6a
+c6c48631228774bb4a65f0b553aa404a75c56616ab27c7fe37896ab698a38ccf
+6ac3c336e4094835293a3fed8a4b5fedde1b5e2626d9838fed50693bba00af0e
+31506a8448a761a448a08aa69d9116ea8a6cb1c6b3f4244b3043051f69c9cc3c
+bb61ef40814ce34c1edf0edb609854be9793198a8f60b67d9fb26643c32281d3
+85fc17f7069acd39a5c636cd0a6530651096128da447959f5e250824857dc559
+986c99004163a6c5155bbd2bfadc37bee9e279b73c669211f432910425b8e6dd
+566f532d486c947709d3d0e6b7575af8380248db66dada211d58eb00ad585297
+517ae3f73216da641d8d3187ca354fec7ffae8fd5f41feb40b3395fb40cb4bef
+dd92623b0a4b255f87cc4aaee7990ee182d91db49189df6229ce65b5e9d960da
+89133bc00e9b3eb8698d9b7660f45f0eb060a8d7272db6c99af712699bfcc71f
+bdb1cc258d6976aafd3a0c3399dfff42a486e63a6948d8bc2e10e7c36fab7611
+c2c3b68b48832afd9a4dbdd474c1b6c81c8baecdb71446f9947dac72dd0fe93d
+11cf8376a1575fdcbe1c9f16d01460a2d98623c91c44d82dc72da03379849f0e
+9ae315a94e428a7ee3b5e48adae6541965d93b86acf10ffa1c45b93b6fe577b4
+937d56e49744d20669ab8471994827776059110e1d4f576bf41a39fcd15e9bcc
+120f6e5b4ea32f65bda68452fcfaaef06b0136e1d0e4a6f60bc3771fa0936dd6
+08a841e996781e9e77d30a4e4420a8f501a280b00624e6d1224bf54aaff73eba
+8f5083e3e5c7dc8932f2bf58212f963f3a44752618c96297f82623f736c52738
+9915ba2d822280f22c283df4e76584a40e0119fc58f73c5f84d4fdb04d04fa6f
+158869a97379229b7681efae9d7f9c9214134e836d649ba53477c0c111414d59
+bd331fb1d24298f52943034a243a341877957b895f4372b11babb87262904ed6
+0f28c4960d96647e77e7ab6d13b85bd16c7ca56f45df802cdc763a5e5c0c7863
+ad505b0be8a49b89273e307106fa42133cbd804456724c5e7635bd953215d92a
+796e43a5a8cdb73b92b5f59eb50610cea3efa8ce229cd7f0557983091b2b4552
+8c5c04391361cbf4afd74c5ed8101ea4af881c4ee3b3df1d5b3716a19b1a834d
+""".split())
+# The words module 1 keeps that are one of them: never mended by the second typo pass, and spelled out nowhere.
+UNSPOKEN_HERE = frozenset("""
+d75a838dc758ba17f28bd8dbac605cb70c35465263d5733164521de2f7ef7926
+cbbd0f71af28b3bf363e4382bb5cf80fdd92ef595e3fc6a745d07b897c066f56
+e99d55248f67be7623332be8dabcd143ce2495eb923860b4ed0d963621ece901
+c6c48631228774bb4a65f0b553aa404a75c56616ab27c7fe37896ab698a38ccf
+""".split())
+
+
+def _module_1s_word_lists():
+    """Every word in the lists module 1 reads: the data files, the real words list and query.py's own collections."""
+    import json
+
+    import engine.query as query
+
+    def strings(value):
+        if isinstance(value, str):
+            yield value
+        elif isinstance(value, dict):
+            for key, item in value.items():
+                yield from strings(key)
+                yield from strings(item)
+        elif isinstance(value, (list, tuple, set, frozenset)):
+            for item in value:
+                yield from strings(item)
+
+    data = Path(query.__file__).resolve().parent / "data"
+    texts = [text for path in sorted(data.glob("*.json")) for text in strings(json.loads(path.read_text("utf-8")))]
+    texts.append(query.REAL_WORDS_FILE.read_text(encoding="utf-8"))
+    texts += [text for name, value in vars(query).items() if name.isupper() or name.startswith("_")
+              if isinstance(value, (dict, list, tuple, set, frozenset)) for text in strings(value)]
+    return {word for text in texts for word in re.findall(r"[a-z]+", text.lower())}
+
+
+def test_no_word_list_of_module_1_holds_a_blocked_word():
+    import hashlib
+
+    words = _module_1s_word_lists()
+    assert len(words) > 10_000  # the lists were read
+    assert not [w for w in words if hashlib.sha256(w.encode()).hexdigest() in BLOCKLIST]
+
+
+def test_a_blocked_word_the_second_pass_must_leave_is_unspoken(monkeypatch):
+    import hashlib
+
+    import engine.query as query
+
+    assert UNSPOKEN_HERE <= query._UNSPOKEN
+    # and an unspoken word is left alone in its plural and -ing forms (a made-up word, so the test spells out none)
+    monkeypatch.setattr(query, "_UNSPOKEN", frozenset({hashlib.sha256(b"zorbex").hexdigest()}))
+    assert query._unspoken("zorbex") and query._unspoken("zorbexes") and query._unspoken("zorbexing")
+    assert not query._unspoken("zorbix")
+
+
 def test_the_real_words_list_is_small_sorted_and_read_whole():
     from engine.query import REAL_WORDS_FILE, _real_word_near_names
 
