@@ -349,3 +349,20 @@ def test_a_flea_treatment_for_the_home_is_still_the_household_kind(text):
 def test_a_treatment_for_a_body_keeps_the_health_no(text):
     assert outcome(text) == "health"
 
+
+# Her rule (1 Dec 2026, HE23): a named emollient stays a moisturiser, in an ointment too ("an emollient ointment for
+# eczema" was a question, "epaderm ointment" E5's made kind "epaderm ointment").
+@pytest.mark.parametrize("text", [
+    "an emollient ointment for eczema",  # the coordinator's row
+    "epaderm ointment", "epaderm ointment for eczema", "an emollient ointment",
+    "hydromol ointment for my son's dry skin", "an emollient for eczema", "cetraben balm",
+])
+def test_a_named_emollient_is_a_moisturiser_in_an_ointment_too(text):
+    assert outcome(text) == "ok:moisturiser"
+
+
+@pytest.mark.parametrize("text", [
+    "e45 cream for scabies", "steroid ointment for eczema", "an ointment for eczema", "hydrocortisone ointment",
+])
+def test_an_ointment_that_treats_keeps_the_health_no(text):
+    assert outcome(text) == "health"

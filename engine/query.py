@@ -6048,6 +6048,14 @@ _BABYS_ROOM = re.compile(r"\b(?:monitors?|cameras?|cams?)\b.*\b(?:bab(?:y|ies)['
                          r"|nursery|nurseries)\b")
 _SPF_FORM = re.compile(r"\bspf\s*\d{0,3}\+?\s+(?:[a-z]+\s+)?(?:lotions?|creams?|milks?|sprays?|sticks?|fluids?|gels?)\b"
                        r"|\b(?:lotions?|creams?|milks?|sprays?|sticks?|fluids?|gels?)\s+(?:with\s+)?spf\b")
+# A named emollient is a moisturiser (her rule of 1 Dec 2026, HE23), in an ointment, a balm or a gel too (M1, 1 Dec
+# 2026, the coordinator's review of the merged tree, item 6: "an emollient ointment for eczema" was a question and
+# "epaderm ointment" E5's made kind "epaderm ointment"). "emollient" alone counts, never a bath's or a wash's; a brand
+# counts with a form. Chosen by Claude.
+_EMOLLIENT_BRANDS = (r"(?:e45|cetraben|diprobase|epaderm|doublebase|oilatum|aproderm|zerobase|hydromol|epimax"
+                     r"|zeroderm)")
+_AN_EMOLLIENT = re.compile(rf"\bemollients?\b(?!\s+(?:bath|wash|shower|soap|additive)\w*)"
+                           rf"|\b{_EMOLLIENT_BRANDS}\s+(?:ointments?|balms?|gels?|lotions?|creams?)\b")
 _FOR_A_CAR = re.compile(r"\bfor\s+(?:my|the|a|an|our|your|his|her|their)?\s*(?:car|cars|van|vehicle|motor|truck"
                         r"|campervan|motorhome)\b")
 
@@ -6087,6 +6095,8 @@ def _named_more_closely(text: str, routing: Routing) -> Routing:
         return _routing_of_kind("sunscreen")
     if routing.product_type == "vacuum cleaner" and _FOR_A_CAR.search(lowered):
         return _routing_of_kind("car vacuum")
+    if routing.status != "ok" and _AN_EMOLLIENT.search(lowered):
+        return _routing_of_kind("moisturiser")  # "an emollient ointment for eczema", "epaderm ointment" (M1)
     for kind, names in _NAMED_IN_STAGE.items():  # "a step up from a balance bike" (OW07)
         if routing.product_type in (kind, None) and re.search(_STEP_UP + names, lowered):
             return _routing_of_kind(_NEXT_STAGE[kind])
