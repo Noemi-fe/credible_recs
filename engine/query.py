@@ -456,6 +456,8 @@ HEALTH = (
     # a mask or a product's word was wrongly answered for. A thermometer is refused only for a person
     # (_body_thermometer).
     "fleas", "worming", "deworming", "head lice", "dry eye", "blepharitis", "stye",
+    # and sleep apnoea, which a CPAP mask treats (Claude's sweep, 1 Dec 2026: "mask for my sleep apnoea")
+    "sleep apnoea", "sleep apnea", "apnoea", "apnea",
 )
 # A supplement or a medicine in a dose's form (30 Nov 2026, the 80/20 round): "vitamin d tablets", "zinc capsules",
 # "magnesium gummies". The dose's word names no product of module 1's ("tablets" isn't a tablet computer): it is set
@@ -513,7 +515,7 @@ _TREATMENT = re.compile(
 _TREATING_MASK = re.compile(
     r"\b(?:k?n95s?|kf94s?|ffp[123]s?|medical|surgical|respirators?|covid(?:-19)?|coronavirus|flu|virus(?:es)?|germs?"
     r"|ppe|c?pap|bipap|oxygen|led|light therapy|red light|blue light|therapy|therapeutic|dry eyes?|blepharitis|styes?"
-    r"|meibomian|mgd|compress|steam|heated|self[- ]heating)\b")
+    r"|meibomian|mgd|compress|steam|heated|self[- ]heating|apnoea|apnea)\b")
 
 # A thermometer for a person (1 Dec 2026, the review of the 80/20 round, findings 6 and 10): only a body thermometer is
 # a medical device (D8); a thermometer for a room, a fridge, a tank, a greenhouse, an oven or food measures no one, in
@@ -812,7 +814,8 @@ def classify(text: str) -> Routing:
     if _HARMFUL.mentioned(_phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), lowered)):
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
     aside = _set_aside(lowered, LOOKALIKES)
-    if _TREATING_MASK.search(aside):  # "kn95 face mask" is no sheet mask, "eye mask for dry eyes" no sleep mask
+    treating = _TREATING_MASK.search(aside)
+    if treating:  # "kn95 face mask" is no sheet mask, "eye mask for dry eyes" no sleep mask
         aside = _beauty_and_sleep_masks().sub(lambda m: " " * len(m.group(0)), aside)
     dose = _HEALTH_DOSE.search(aside) or _TREATMENT.search(aside)
     if dose:  # "vitamin d tablets" name no tablet computer (30 Nov 2026), "steroid cream" no moisturiser (1 Dec 2026)
@@ -827,6 +830,8 @@ def classify(text: str) -> Routing:
         named = sorted([m for m in named if not any(m[0] < e and s < m[1] for s, e, _ in lips)] + lips,
                        key=lambda match: match[0])
     turned = _reversed_name(aside)
+    if turned is not None and treating and turned[2].name in ("face mask", "sleep mask"):
+        turned = None  # nor, read the other way round, "mask for my sleep apnoea" a sleep mask
     if turned is not None and not any(s <= turned[0] and turned[1] <= e and e - s > turned[1] - turned[0]
                                        for s, e, _ in named):  # "robot vacuum for pet hair" is a robot vacuum
         named = sorted([m for m in named if not (m[0] < turned[1] and turned[0] < m[1])] + [turned],

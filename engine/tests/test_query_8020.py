@@ -791,6 +791,18 @@ def test_a_thermometer_for_a_place_or_food_is_no_medical_device(text):
     assert parse_query(text, model=None).message != HEALTH_MESSAGE
 
 
+@pytest.mark.parametrize("text", ["cpap mask for my sleep apnoea", "a mask for sleep apnoea",
+                                  "mask for my sleep apnea"])
+def test_a_mask_for_sleep_apnoea_is_no_sleep_mask_but_the_polite_no(text):
+    # Claude's sweep of 1 Dec 2026: "mask for my sleep apnoea" had been read the other way round, a "sleep mask"; a mask
+    # for sleep apnoea is a CPAP mask, a medical device (D8), as on main.
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
+def test_a_mask_for_sleep_is_still_a_sleep_mask():
+    assert routed("mask for my sleep")[2] == "sleep mask"
+
+
 @pytest.mark.parametrize("text", [
     "ear thermometer", "forehead thermometer for my baby", "thermometer to take my temperature", "fever thermometer",
     "digital thermometer for kids", "thermometer for my baby", "oral thermometer", "a thermometer for when I'm ill",
