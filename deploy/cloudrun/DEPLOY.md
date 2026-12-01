@@ -442,13 +442,16 @@ if people don't research any), but make sure my claude usage for this week and i
 below), so the month's 92,000 seconds were chosen to keep 10% of each part in hand on the measured use (17 Oct to 5 Nov
 2026, scaled to a month), and the hard caps alone can't promise it. So:
 
-- Visitors' reservation, their first seconds of reading a month, works exactly as before: before any visitor read past
-  it, the job asks the free-tier guard (engine/free_tier.py). It was 50,000 seconds until 30 Nov 2026 (the month before
-  the doubling) and 15,000 from then (config ON_DEMAND_GUARD_FREE_SECONDS). Since 1 Dec 2026 it is twice what visitors
-  read the month before, never less than 15,000 (config ON_DEMAND_RESERVATION_TIMES and
-  engine.on_demand.visitors_reservation), counted from the queue's own record of the last billing month and fixed for
-  the month, so visitors' own reading this month never raises the seconds that never ask the guard. Visitors had read
-  5,852 seconds of November's billing month by 1 Dec 2026, so December keeps 15,000.
+- Visitors' first seconds of reading a month work exactly as before: before any visitor read past them, the job asks
+  the free-tier guard (engine/free_tier.py). They were 50,000 seconds until 30 Nov 2026 (the month before the
+  doubling) and 15,000 from then (config ON_DEMAND_GUARD_FREE_SECONDS). Since 1 Dec 2026 visitors also have a
+  reservation, the seconds backfill keeps for them: twice what they read the month before, never less than 15,000
+  (config ON_DEMAND_RESERVATION_TIMES and engine.on_demand.visitors_reservation), counted from the queue's own record of
+  the last billing month and fixed for the month. It sizes backfill's share and what backfill keeps aside when it asks
+  the guard, and nothing else: a visitor's read past the month's first 15,000 seconds asks the guard whatever the
+  reservation (the fix round of 1 Dec 2026: after a 46,000-second month the reservation is the whole month, and
+  visitors' reads would never have asked it). Visitors had read 5,852 seconds of November's billing month by 1 Dec
+  2026, so December keeps 15,000.
 - A month is Google's billing month (6 Nov 2026, from the second cost review). Google's month runs on US Pacific time
   (Cloud Billing reports start a day at midnight US and Canadian Pacific Time), so it ends at 08:00 UTC on the 1st in
   winter and 07:00 in summer. The queue's month, its month and guard rests, backfill's pacing and the guard's month
@@ -462,7 +465,7 @@ below), so the month's 92,000 seconds were chosen to keep 10% of each part in ha
   sizes and the read about to start, and says yes only while each part's projection stays under 90%. Anything it can't
   read or can't trust (no token, an HTTP error, a missing series or one without points, a service in some of the three
   metrics only, an unknown unit, a value that isn't a number of 0 or more) is a no. A no, or a reading that failed,
-  rests reading past visitors' reservation for 6 hours (never past the month's end at 08:00 UTC on the 1st) and
+  rests reading past visitors' first 15,000 seconds for 6 hours (never past the month's end at 08:00 UTC on the 1st) and
   backfill for a day: each try starts the paid job, and a run that asks the guard or does backfill counts at least the
   minute Google bills a job's run. It keeps a reading 10 minutes: twelve small calls, well inside Cloud Monitoring's
   free million time series a month. The site's month series is required once the month is 6 hours old, the pre-check's
@@ -483,11 +486,12 @@ below), so the month's 92,000 seconds were chosen to keep 10% of each part in ha
   holds 340 threads or more not baked in (the bundle's limit less every waiting visitor's read; 150 until 1 Dec 2026),
   never a type a visitor waits for or had read in the last 30 days, from Arctic Shift only, and only after the guard's
   yes. A backfill read takes up to 8 threads within 30 calls, as a visitor's does. The guard is asked about the read
-  together with what is left of visitors' reservation this month (they never ask it, so nothing could stop them later):
-  backfill only reads in a month with room for both. Its threads go through every
-  usual check (each quote word for word, and live on Reddit before it is shown), and the job's report logs each backfill
-  read (product type, minutes, Gemini calls) beside the visitors' reads. `python -m engine.on_demand status` shows
-  backfill's hours of the month, its share and visitors' reservation, and its list.
+  together with what is left of visitors' reservation this month (their first 15,000 seconds never ask it, and past
+  them their reads would find the room gone): backfill only reads in a month with room for both. Its threads go
+  through every usual check (each quote word for word, and live on Reddit before it is shown), and the job's report
+  logs each backfill read (product type, minutes, Gemini calls) beside the visitors' reads.
+  `python -m engine.on_demand status` shows backfill's hours of the month, its share and visitors' reservation, and its
+  list.
 **Keeping threads read on demand until a deploy bakes them in** (D2, still open: built 1 Dec 2026 behind a switch that is
 off, config ON_DEMAND_KEEP_UNTIL_BAKED, PROPOSED). Off, as today: a thread the job read from the archive is let go at 37
 days (the library's keeping time for archive text not read live) by the job, the site and the bucket's age rule. On: the
@@ -924,10 +928,9 @@ busier (90,325 s, so 92,000 is 90.7% there) and the last 7 a little quieter (95,
 round of 6 Nov 2026 this table took October's sums, where the pre-check ran only 19 days: 89.6%, 79.6% and 65.0%.) The
 pre-check's daily time is growing (about 1,100 s a day in late October, about 1,700 in early November), and a busier
 month (the last 30 days, 7 Oct to 6 Nov, with their deploys, would leave the reader about 65,650 s) is the free-tier
-guard's to catch (On-demand reading, above): past visitors' reservation (twice what they read the month before, at
-least 15,000 seconds, since 1 Dec 2026; 15,000 from 30 Nov 2026; 50,000 until then, when visitors had used about 3,300
-a month and the 50,000 held back from the guard's projection blocked December's backfill), and for every backfill
-read, it reads
+guard's to catch (On-demand reading, above): past visitors' first 15,000 seconds of a month (from 30 Nov 2026; 50,000
+until then, when visitors had used about 3,300 a month and the 50,000 held back from the guard's projection blocked
+December's backfill), and for every backfill read, it reads
 the month so far and stops reading while the projection is at 90% of either part. Nothing caps the site's own answers,
 as before the doubling: a month with the site's traffic tripled for its last 10 days would pass the free tier with or
 without on-demand reading. The guard sees this project only; the billing account

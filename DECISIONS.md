@@ -2751,12 +2751,14 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   take stay 21 and the first in line is still told about 25. What visitors see changes in one place (3f, PROPOSED until
   she approves it before the deploy): "our free reading allowance covers about 30 a day" becomes "about 15 a day", the
   day's 450 calls over a request's 30, worked out by the code (products_a_day).
-  Claude's calls, PLAN 2.2. (1) Visitors' reservation, the seconds a month that never ask the guard, is twice what
-  visitors read the month before, never less than 15,000 (ON_DEMAND_RESERVATION_TIMES, visitors_reservation). Read as
-  the billing month before, fixed for the month: the queue keeps that count when its month turns (usage's
-  visitors_before). Counted over the last 30 days instead, visitors' own reading would raise the seconds that never ask
-  the guard as fast as they read them. November's 5,852 seconds keep December at 15,000, and the live queue's month
-  turns before this deploy under the old code, which keeps no such count, so the first month it can move is January. (2)
+  Claude's calls, PLAN 2.2. (1) Visitors' reservation, the seconds a month backfill keeps for them, is twice what
+  visitors read the month before, never less than 15,000 (ON_DEMAND_RESERVATION_TIMES, visitors_reservation). Their own
+  reads still ask the guard past the month's first 15,000 seconds (corrected in the fix round below: as first built,
+  the reservation also spared their reads the guard, all month after a 46,000-second month). Read as the billing month
+  before, fixed for the month: the queue keeps that count when its month turns (usage's visitors_before). Counted over
+  the last 30 days instead, visitors' own reading would raise it as fast as they read. November's 5,852 seconds keep
+  December at 15,000, and the live queue's month turns before this deploy under the old code, which keeps no such
+  count, so the first month it can move is January. (2)
   Backfill's share is the month less visitors' reservation, 77,000 of the 92,000 seconds at the least reservation (half
   the month, 46,000, until now). The month's cap stays 92,000, so "up to 73 a month" stays true, and backfill still
   never takes a visitor's place in line. It keeps the day's calls for 10 visitors' reads of up to 30 calls (20 of 15
@@ -2810,4 +2812,5 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   test_on_demand_job.py, test_on_demand_backfill.py, test_on_demand_site.py, test_on_demand_end_to_end.py and
   test_cloudrun.py for the new values and order; 41 new tests (64 with their cases) in
   engine/tests/test_on_demand_8020.py.
-  Left: deploy.sh's comment "visitors' first 15,000 seconds of the month" (WS-2's file) should say their reservation.
+  Left: nothing in deploy.sh (WS-2's file): its comment "visitors' first 15,000 seconds of the month" is right again
+  since the fix round below.

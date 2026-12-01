@@ -2323,11 +2323,11 @@ ON_DEMAND_EXTRACT_TRIES = 3
 # requests a month at 21 minutes, where 50,000 read 39 (fix round, 6 Nov 2026: the builder had taken the pre-check's 19
 # days of October as its month, so it said 89.6% and "the most to the thousand"). The hard caps alone can't keep that
 # margin, so a busier month is the free-tier guard's to catch (engine/free_tier.py): visitors' first seconds a month
-# (their reservation, at least ON_DEMAND_GUARD_FREE_SECONDS: see "Backfill" below) read as before, and any reading past
-# them, and every backfill read, starts only while the guard projects the month under FREE_TIER_SHARE of each part.
+# (ON_DEMAND_GUARD_FREE_SECONDS: see "Backfill" below) read as before, and any reading past them, and every backfill
+# read, starts only while the guard projects the month under FREE_TIER_SHARE of each part.
 # A run that asks the guard, or does anything for backfill, counts at least ON_DEMAND_RUN_BILLED_SECONDS: Cloud Run
 # bills a job's instance "for the entire lifetime of any instance started, with a minimum of 1 minute"
-# (https://cloud.google.com/run/pricing, read 6 Nov 2026). A visitor's run within their reservation counts as before.
+# (https://cloud.google.com/run/pricing, read 6 Nov 2026). A visitor's run within their first seconds counts as before.
 ON_DEMAND_NEW_READING_SECONDS = 15 * 60
 ON_DEMAND_MONTH_SECONDS = 92_000
 ON_DEMAND_START_SECONDS = 30
@@ -2426,10 +2426,13 @@ ON_DEMAND_QUEUE_FRESH_SECONDS = 60
 # picks: the daily pre-check lists them, at most ON_DEMAND_BACKFILL_CANDIDATES product types), in an order seeded by the
 # day they were listed, never one read in the last ON_DEMAND_READ_AGAIN_DAYS. Visitors always come first, and backfill
 # never takes what they need:
-# - visitors' reservation, their first seconds of the month (ON_DEMAND_GUARD_FREE_SECONDS until 1 Dec 2026, and until
-#   30 Nov 2026 the month's time before the doubling), never waits for the free-tier guard, and backfill's seconds
-#   never count against it. Since 1 Dec 2026 (WS-3, PLAN 2.2) it is ON_DEMAND_RESERVATION_TIMES what visitors read the
-#   month before, never less than ON_DEMAND_GUARD_FREE_SECONDS (engine.on_demand.visitors_reservation);
+# - visitors' first seconds of the month (ON_DEMAND_GUARD_FREE_SECONDS, and until 30 Nov 2026 the month's time before
+#   the doubling) never wait for the free-tier guard, and backfill's seconds never count against them. Since 1 Dec 2026
+#   (WS-3, PLAN 2.2) visitors' reservation, the seconds backfill keeps for them, is ON_DEMAND_RESERVATION_TIMES what
+#   they read the month before, never less than ON_DEMAND_GUARD_FREE_SECONDS (engine.on_demand.visitors_reservation):
+#   it sizes backfill's share and what backfill keeps aside when it asks the guard, never visitors' own reads, which
+#   ask the guard past their first ON_DEMAND_GUARD_FREE_SECONDS whatever it is (fix round, 1 Dec 2026: after a
+#   46,000-second month it is the whole month, and visitors' reads would never have asked);
 # - backfill reads for at most its share of the month, the month less visitors' reservation (ON_DEMAND_BACKFILL_SECONDS
 #   at the least reservation; never into the reservation: its last read starts only while a whole run,
 #   ON_DEMAND_LEASE_MINUTES, still fits), paced evenly: never more than its share of the days gone, so a busy end of
@@ -2439,7 +2442,7 @@ ON_DEMAND_QUEUE_FRESH_SECONDS = 60
 # - it stops while the bundle holds ON_DEMAND_BACKFILL_BUNDLE_THREADS threads or more not baked in yet (the bundle's
 #   room, ON_DEMAND_BUNDLE_MAX_THREADS, less every waiting visitor's read);
 # - every backfill read asks the free-tier guard first, about the read and the rest of visitors' reservation this month
-#   together (they never ask it, so backfill must leave their room).
+#   together (their first seconds never ask it, and past them their reads would find the room gone).
 # The site's keep-warm ping looks at most every ON_DEMAND_BACKFILL_EVERY_SECONDS whether one is due, and queues it (no
 # Cloud Scheduler job of its own); the daily pre-check, which lists the thin products, may queue one too. A guard that
 # says no, or can't read Cloud Monitoring, rests backfill for ON_DEMAND_GUARD_BACKFILL_REST_HOURS and, past visitors'
@@ -2456,7 +2459,8 @@ ON_DEMAND_QUEUE_FRESH_SECONDS = 60
 # ON_DEMAND_RESERVATION_TIMES what they read the month before (Google's billing month: counted from what the queue
 # kept, so their own reading this month never raises the seconds that don't ask the guard), and backfill's share is the
 # rest of the month, 77,000 at the least reservation (half the month until then): the month's cap stays 92,000, so "up
-# to 73 a month" stays true. In November visitors read 5,852 seconds: December keeps 15,000. Each read is up to 30
+# to 73 a month" stays true. In November visitors read 5,852 seconds: December keeps 15,000. Visitors' reads past
+# the month's first 15,000 seconds ask the guard whatever the reservation (fix round, 1 Dec 2026). Each read is up to 30
 # Gemini calls since D5 (a), so backfill keeps the day's calls for 10 visitors' reads (20 at 15 calls until then):
 # backfill may start while 120 of the day's 450 are used, about 150 a day at most. The bundle's share for backfill is
 # its room less every waiting visitor's read (150 until then, half of 300). PROPOSED.

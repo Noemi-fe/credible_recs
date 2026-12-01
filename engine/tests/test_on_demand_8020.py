@@ -4,8 +4,10 @@
 1. D5 (a), measured first (November's reads, read only): a read takes up to 8 threads within 30 Gemini calls, and the
    told wait stays "about 25 minutes" by counting the half minute a call took at most (about 10 seconds in November,
    up to about 20), where it counted a whole minute; the day's line says "about 15 a day" (the day's 450 calls over 30).
-2. Visitors' reservation: twice what visitors read the month before, at least 15,000 seconds, fixed for the month; their
-   reads inside it never ask the free-tier guard, and backfill's share of the month is the rest of the 92,000 seconds.
+2. Visitors' reservation: twice what visitors read the month before, at least 15,000 seconds, fixed for the month;
+   backfill's share of the month is the rest of the 92,000 seconds, and backfill asks the free-tier guard with what is
+   left of the reservation kept aside. Visitors' own reads ask the guard past the month's first 15,000 seconds,
+   whatever the reservation (the fix round of 1 Dec 2026).
 3. Backfill's order: the kinds visitors asked about that are still under 8 threads, then the everyday 300's thin kinds
    (engine/data/backfill_priority.json, kind names and need words only), then the daily plan's thin list as before.
 4. A backfill read cut short by a busy archive is tried once more, an hour later, asking the guard again; the site never
@@ -270,31 +272,53 @@ def test_backfill_keeps_the_days_calls_for_10_visitors_reads():
     assert backfill_stop(queue, noon)[0] == "gemini"
 
 
-def test_visitors_inside_a_busy_months_reservation_are_read_without_the_guard(tmp_path):
-    # A busy month before (visitors read 20,000 seconds): this month they keep 40,000, and at 30,000 a visitor's read
-    # still never asks the guard, though it says no.
-    google, guard = FakeGoogle(), FakeGuard(yes=False)
+def a_visitors_read_after(tmp_path, visitors_before: float, this_month: float, guard) -> tuple:
+    """A visitor's request waits, visitors read `visitors_before` seconds in September (NOW is 9 Oct 2026) and
+    `this_month` so far in October; one run with `guard`. Returns (the run's report, the queue after it)."""
+    google = FakeGoogle()
 
-    def busy(queue: Queue):
-        queue.usage.update(month="2026-09", seconds=30_000.0, backfill_seconds=10_000.0)
-        queue.usage_now(NOW).update(seconds=30_000.0, backfill_seconds=0.0)
+    def setup(queue: Queue):
+        queue.usage.update(month="2026-09", seconds=visitors_before, backfill_seconds=0.0)
+        queue.usage_now(NOW).update(seconds=this_month, backfill_seconds=0.0)
         queue.add(entry_for(parse_query(TEAPOT), had=0))
 
-    QueueStore(bucket(google)).change(lambda queue: busy(queue) and None)
-    report = run_job(bucket(google), the_library(tmp_path), archive(tmp_path, FakeArchive()), gemini(FakeGemini()),
-                     now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "work", guard=guard)
-    assert guard.asked == [] and report.threads_read == 3
-    # Past its 40,000, the guard's no rests reading.
-    google, guard = FakeGoogle(), FakeGuard(yes=False)
+    QueueStore(bucket(google)).change(lambda queue: setup(queue) and None)
+    where = tmp_path / f"{visitors_before:.0f}-{this_month:.0f}"
+    report = run_job(bucket(google), the_library(where), archive(where, FakeArchive()), gemini(FakeGemini()),
+                     now=lambda: NOW, clock=Ticks(), work_dir=where / "work", guard=guard)
+    return report, the_queue(google)
 
-    def past(queue: Queue):
-        busy(queue)
-        queue.usage.update(seconds=40_000.0)
 
-    QueueStore(bucket(google)).change(lambda queue: past(queue) and None)
-    run_job(bucket(google), the_library(tmp_path), archive(tmp_path, FakeArchive()), gemini(FakeGemini()),
-            now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "work2", guard=guard)
-    assert len(guard.asked) == 1 and the_queue(google).resting_why == "guard"
+@pytest.mark.parametrize("cannot_read", [False, True])
+def test_a_visitors_read_past_the_months_first_15000_seconds_asks_the_guard_whatever_the_reservation(tmp_path,
+                                                                                                    cannot_read):
+    # Fix round (1 Dec 2026, the review's free-tier finding 1): after a 46,000-second visitors' month the reservation
+    # is the whole month, 92,000, and visitors' reads never asked the guard. The reservation only sizes backfill's room
+    # and what backfill keeps aside: past the month's first 15,000 seconds of visitors' reading, a visitor's read asks
+    # the guard as on main, and its no (or a guard that can't read Cloud Monitoring) rests reading.
+    assert config.ON_DEMAND_GUARD_FREE_SECONDS == 15_000
+    for this_month, asks in ((14_000.0, False), (15_000.0, True), (45_000.0, True), (85_000.0, True)):
+        guard = FakeGuard(yes=False, failed=cannot_read)
+        report, queue = a_visitors_read_after(tmp_path, 46_000.0, this_month, guard)
+        assert on_demand.visitors_reservation(queue, NOW) == config.ON_DEMAND_MONTH_SECONDS
+        assert on_demand.backfill_share(queue, NOW) == 0
+        if asks:
+            assert len(guard.asked) == 1 and report.threads_read == 0
+            assert queue.resting_why == "guard" and queue.entries[0].status == "waiting"
+            assert any("Past visitors' first 15,000 seconds this month" in note for note in report.notes)
+        else:
+            assert guard.asked == [] and report.threads_read == 3 and queue.resting_why is None
+
+
+def test_after_a_quiet_month_visitors_reads_ask_the_guard_past_15000_seconds_as_before(tmp_path):
+    # November's 5,852 seconds: the reservation is its least, 15,000, and nothing changes. A guard's yes reads.
+    for this_month, asks in ((14_000.0, False), (15_000.0, True)):
+        report, queue = a_visitors_read_after(tmp_path, 5_852.0, this_month, FakeGuard(yes=False))
+        assert on_demand.visitors_reservation(queue, NOW) == 15_000
+        assert (queue.resting_why == "guard", report.threads_read) == ((True, 0) if asks else (False, 3))
+    guard = FakeGuard(yes=True)
+    report, queue = a_visitors_read_after(tmp_path / "yes", 5_852.0, 20_000.0, guard)
+    assert len(guard.asked) == 1 and report.threads_read == 3 and queue.entries[0].status == "done"
 
 
 def test_a_backfill_asks_the_guard_to_keep_visitors_whole_reservation(tmp_path):
@@ -318,7 +342,8 @@ def test_the_real_guard_keeps_visitors_whole_reservation_out_of_backfills_room(t
     # A made-up month (9 Oct at noon), Cloud Monitoring read by the real guard: one backfill read with visitors' least
     # 15,000 seconds kept projects the CPU part at 87.5%, under the 90% line, so backfill reads. After a busy month
     # (visitors read 20,000 seconds, so they keep 40,000 now) the same read with their 40,000 kept projects 98%: no
-    # backfill, though visitors have read nothing yet this month, and their own reads never ask the guard.
+    # backfill, though visitors have read nothing yet this month (their own reads ask the guard only past their first
+    # 15,000 seconds).
     from engine.free_tier import Guard
     from engine.tests.test_free_tier import PROJECT, FakeMonitoring
 
@@ -822,11 +847,17 @@ READ_SECONDS, READ_CALLS, READ_THREADS, VISITOR_READS = 1_100, 30, 8, 6
 DEPLOY_EVERY_DAYS = 14  # a data-only deploy every two weeks takes the bundle in (D6)
 
 
-def simulate_month(start=datetime(2026, 12, 1, 8, 0, tzinfo=UTC)):
+def simulate_month(start=datetime(2026, 12, 1, 8, 0, tzinfo=UTC), visitors_before: float = 0.0,
+                   visitors_due: tuple[int, ...] = tuple(n * 5 * 24 + 15 for n in range(VISITOR_READS))):
     """December 2026 (31 days of Google's billing month), hour by hour: the site, the plan job and the reader in Cloud
     Monitoring's sums, visitors' reads, and a backfill read whenever the job's own rules (backfill_stop) and the
-    free-tier guard's projection (engine.free_tier.project, visitors' reservation kept) allow one. Returns the kinds
-    backfill read and the highest share of each part the month was projected at, and its actual share at the end."""
+    free-tier guard's projection (engine.free_tier.project, visitors' reservation kept) allow one. A visitor asks at
+    each hour of `visitors_due` (a visitor's read every five days, by default) and is read in the first hour the queue
+    doesn't rest; past the month's first ON_DEMAND_GUARD_FREE_SECONDS of visitors' reading the read asks the guard,
+    whose no rests all reading ON_DEMAND_GUARD_REST_HOURS (fix round, 1 Dec 2026). `visitors_before`: what visitors
+    read in November (their reservation is twice that, at least 15,000). Returns the kinds backfill read, the highest
+    share of each part the month was projected at, its actual share at the end, and visitors' reads, the guard's
+    questions about them and its noes."""
     prices = config.CLOUD_RUN_PRICES
     site_cpu = SITE_CPU_A_DAY - SITE_SAVED["cpu"] / 31 / prices["service"]["cpu"]
     site_memory = SITE_MEMORY_A_DAY - SITE_SAVED["memory"] / 31 / prices["service"]["memory"]
@@ -868,10 +899,13 @@ def simulate_month(start=datetime(2026, 12, 1, 8, 0, tzinfo=UTC)):
         hours.append(hour)
     before = len(hours)
     queue = Queue()
+    queue.usage.update(month="2026-11", seconds=visitors_before, backfill_seconds=0.0, day="2026-11-30",
+                       gemini_calls=0)
     queue.usage_now(start)
-    bundle, kinds, visitors_read = 0, 0, 0
+    bundle, kinds, waiting = 0, 0, 0
+    visitors = {"read": 0, "asked": 0, "refused": 0}
     highest = {"cpu": 0.0, "memory": 0.0}
-    resting_until = None
+    resting_until = backfill_resting_until = None
     limit = free_tier.limits()
     for h in range(31 * 24):
         now = start + timedelta(hours=h)
@@ -891,22 +925,36 @@ def simulate_month(start=datetime(2026, 12, 1, 8, 0, tzinfo=UTC)):
         highest = {"cpu": max(highest["cpu"], cpu / config.FREE_TIER_DOLLARS["cpu"]),
                    "memory": max(highest["memory"], memory / config.FREE_TIER_DOLLARS["memory"])}
         ran = READ_SECONDS + config.ON_DEMAND_START_SECONDS
-        if visitors_read < VISITOR_READS and h == visitors_read * 5 * 24 + 15:  # a visitor's read every five days
-            visitors_read += 1
+        waiting += h in visitors_due
+        if resting_until is not None and now < resting_until:
+            continue
+        if float(usage["seconds"]) + ran >= config.ON_DEMAND_MONTH_SECONDS:
+            continue  # the month's time is up
+        visitors_seconds = float(usage["seconds"]) - float(usage["backfill_seconds"])
+        if waiting and usage["gemini_calls"] + READ_CALLS <= config.ON_DEMAND_GEMINI_CALLS_A_DAY:
+            if visitors_seconds + config.ON_DEMAND_START_SECONDS >= config.ON_DEMAND_GUARD_FREE_SECONDS:
+                visitors["asked"] += 1
+                cpu, memory = free_tier.project(month, week, now, PRODUCT_SECONDS, float(usage["seconds"]))
+                if cpu >= limit["cpu"] or memory >= limit["memory"]:
+                    visitors["refused"] += 1
+                    resting_until = min(now + timedelta(hours=config.ON_DEMAND_GUARD_REST_HOURS),
+                                        free_tier.next_month(now))
+                    continue
+            waiting -= 1
+            visitors["read"] += 1
             usage["seconds"] += ran
             usage["gemini_calls"] += READ_CALLS
             bundle += READ_THREADS
             add(hour, read(ran))
             continue
-        if resting_until is not None and now < resting_until:
+        if backfill_resting_until is not None and now < backfill_resting_until:
             continue
         if backfill_stop(queue, now, bundle_threads=bundle) is not None:
             continue
-        visitors = float(usage["seconds"]) - float(usage["backfill_seconds"])
-        kept = max(0.0, on_demand.visitors_reservation(queue, now) - visitors)
+        kept = max(0.0, on_demand.visitors_reservation(queue, now) - visitors_seconds)
         cpu, memory = free_tier.project(month, week, now, PRODUCT_SECONDS + kept, float(usage["seconds"]))
         if cpu >= limit["cpu"] or memory >= limit["memory"]:
-            resting_until = now + timedelta(hours=config.ON_DEMAND_GUARD_BACKFILL_REST_HOURS)
+            backfill_resting_until = now + timedelta(hours=config.ON_DEMAND_GUARD_BACKFILL_REST_HOURS)
             continue
         kinds += 1
         usage["seconds"] += ran
@@ -918,11 +966,26 @@ def simulate_month(start=datetime(2026, 12, 1, 8, 0, tzinfo=UTC)):
     end = start + timedelta(days=31) - timedelta(seconds=1)
     actual = free_tier.project(month, reading(hours[-7 * 24:]), end, 0.0, 0.0)
     return kinds, highest, {"cpu": actual[0] / config.FREE_TIER_DOLLARS["cpu"],
-                            "memory": actual[1] / config.FREE_TIER_DOLLARS["memory"]}
+                            "memory": actual[1] / config.FREE_TIER_DOLLARS["memory"]}, visitors
 
 
 def test_a_simulated_month_reads_about_60_to_70_kinds_and_never_projects_over_90_percent():
-    kinds, highest, actual = simulate_month()
+    kinds, highest, actual, visitors = simulate_month()
     assert 60 <= kinds <= 70
+    assert highest["cpu"] < config.FREE_TIER_SHARE and highest["memory"] < config.FREE_TIER_SHARE
+    assert actual["cpu"] < config.FREE_TIER_SHARE and actual["memory"] < config.FREE_TIER_SHARE
+    assert visitors == {"read": VISITOR_READS, "asked": 0, "refused": 0}
+
+
+def test_a_simulated_month_after_a_46000_second_visitors_month_asks_the_guard_past_their_first_15000_seconds():
+    # Fix round (1 Dec 2026, the review's free-tier finding 1): visitors read 46,000 seconds in November and ask for 3
+    # kinds a day in December. They keep the whole month, so backfill reads nothing, and every read past their first
+    # 15,000 seconds asks the guard (here 67 of 81 reads, at November's pace, all of them yes, till the month's time is
+    # used); the month stays under the 90% line.
+    kinds, highest, actual, visitors = simulate_month(visitors_before=46_000, visitors_due=tuple(range(3, 31 * 24, 8)))
+    ran = READ_SECONDS + config.ON_DEMAND_START_SECONDS
+    free = -(-config.ON_DEMAND_GUARD_FREE_SECONDS // ran)  # the reads that start under 15,000 seconds: 14
+    assert kinds == 0 and visitors["read"] == config.ON_DEMAND_MONTH_SECONDS // ran == 81
+    assert visitors["asked"] == visitors["read"] - free == 67 and visitors["refused"] == 0
     assert highest["cpu"] < config.FREE_TIER_SHARE and highest["memory"] < config.FREE_TIER_SHARE
     assert actual["cpu"] < config.FREE_TIER_SHARE and actual["memory"] < config.FREE_TIER_SHARE

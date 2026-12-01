@@ -56,10 +56,11 @@ keep-warm ping starts it again when a start failed), the job's runs at most ON_D
 since the doubling of 6 Nov 2026: 73 requests at 21 minutes), Gemini's free allowance only, two small objects in the
 bucket. A month is Google's billing month, which runs on US Pacific time: it turns at 08:00 UTC on the 1st, never
 earlier than Google's (config.BILLING_MONTH_CUT_HOUR_UTC, midnight UTC until 6 Nov 2026). Google's free allowance is one
-pot shared with the site, so every backfill read, and every visitor read past visitors' reservation this month (twice
-what they read the month before, at least ON_DEMAND_GUARD_FREE_SECONDS: visitors_reservation), asks the free-tier guard
-first (engine/free_tier.py), which answers no when the month is projected at 90% of either part or when it can't read
-Cloud Monitoring.
+pot shared with the site, so every backfill read, and every visitor read past the month's first
+ON_DEMAND_GUARD_FREE_SECONDS of visitors' reading, asks the free-tier guard first (engine/free_tier.py), which answers
+no when the month is projected at 90% of either part or when it can't read Cloud Monitoring. Visitors' reservation
+(twice what they read the month before, at least ON_DEMAND_GUARD_FREE_SECONDS: visitors_reservation, 1 Dec 2026) only
+sizes backfill's share of the month and what backfill keeps aside for them when it asks the guard.
 
     python -m engine.on_demand run       the reading job (on Google Cloud: CREDIBLE_RECS_ON_DEMAND_BUCKET, GEM_API_KEY)
     python -m engine.on_demand status    the queue, in counts and product types (on Noemi's computer, through gcloud)
@@ -481,8 +482,9 @@ def capacity_text(place: int, queue: Queue, now: datetime) -> str:
     on Gemini 3.1 Flash-Lite): "about 30 a day" while Gemini's calls decide when the place is reached, "up to 73 a
     month" (39 until the doubling of 6 Nov 2026) once the job's time for the month does. Flash-Lite's 450 calls a day
     could read 30 requests, but the month's job time reads about 73: "30 a day" beside "check back on 1 November" would
-    not be true. "Up to" since 6 Nov 2026 (Noemi: "say up to 73"): past visitors' reservation (their first 50,000
-    seconds until 30 Nov 2026) the free-tier guard may stop the reading sooner in a busy month (engine/free_tier.py).
+    not be true. "Up to" since 6 Nov 2026 (Noemi: "say up to 73"): past visitors' first seconds of the month
+    (ON_DEMAND_GUARD_FREE_SECONDS, 50,000 until 30 Nov 2026) the free-tier guard may stop the reading sooner in a busy
+    month (engine/free_tier.py).
     "About 15 a day" since 1 Dec 2026 (D5 (a): a read takes up to 30 calls, where it took 15)."""
     # A rest for the free-tier guard (6 Nov 2026) is the month's allowance too: Google's, shared with the site.
     month_limits = (queue.resting_why in ("month", "guard")) if queue.resting(now) \
@@ -552,7 +554,8 @@ def next_gemini_reset(now: datetime) -> datetime:
 # Cloud Scheduler job of its own.
 #
 # 1 Dec 2026 (the 80/20 round, WS-3, PLAN 2.2): backfill gets most of the month (the month less visitors' reservation,
-# which is twice what they read the month before, at least ON_DEMAND_GUARD_FREE_SECONDS), reads up to 8 threads within
+# which is twice what they read the month before, at least ON_DEMAND_GUARD_FREE_SECONDS; visitors' own reads still ask
+# the guard past the month's first ON_DEMAND_GUARD_FREE_SECONDS, fix round, 1 Dec 2026), reads up to 8 threads within
 # 30 calls like a visitor's read (D5 (a)), gets one more try when a busy archive cuts its round short, and reads in a
 # new order: the kinds visitors asked about still under 8 threads, then the everyday 300's thin kinds
 # (engine/data/backfill_priority.json), then the daily plan's thin list.
@@ -568,10 +571,13 @@ def _as_backfill(entry: Entry) -> Entry:
 
 
 def visitors_reservation(queue: Queue, now: datetime) -> float:
-    """Visitors' seconds this month that never ask the free-tier guard, and that backfill keeps for them (1 Dec 2026):
-    ON_DEMAND_RESERVATION_TIMES what they read the month before, never less than ON_DEMAND_GUARD_FREE_SECONDS nor more
-    than the month. Fixed for the month (the queue keeps last month's count when its month turns, Queue.usage_now):
-    counted from this month too, their own reading would raise it as fast as they read and they would never reach it."""
+    """Visitors' seconds this month that backfill keeps for them (1 Dec 2026): ON_DEMAND_RESERVATION_TIMES what they
+    read the month before, never less than ON_DEMAND_GUARD_FREE_SECONDS nor more than the month. Backfill's share is the
+    month less this (backfill_share), and backfill asks the guard with what is left of it kept aside. Fixed for the
+    month (the queue keeps last month's count when its month turns, Queue.usage_now): counted from this month too, it
+    would grow as fast as visitors read. It never spares visitors' own reads the guard: past the month's first
+    ON_DEMAND_GUARD_FREE_SECONDS they ask it, whatever this is (fix round, 1 Dec 2026: a reservation grown to the whole
+    month after a busy one had let visitors read a whole month without it)."""
     usage = Queue(usage=dict(queue.usage)).usage_now(now)
     twice = ON_DEMAND_RESERVATION_TIMES * _number(usage.get("visitors_before"))
     return float(max(ON_DEMAND_GUARD_FREE_SECONDS, min(ON_DEMAND_MONTH_SECONDS, twice)))
@@ -1478,9 +1484,9 @@ def run_job(bucket: Bucket, library_dir: Path, archive, gemini, now=_now, clock=
     engine.gemini_extract.GeminiClient; `now` (datetimes) and `clock` (seconds) can be fakes.
 
     Visitors first (6 Nov 2026): their requests are read, and their threads extracted, before any backfill. `guard`, the
-    free-tier guard (engine.free_tier.Guard), is asked before every backfill read and before any visitor read past
-    visitors' reservation this month (visitors_reservation, at least ON_DEMAND_GUARD_FREE_SECONDS); without one, it is
-    a no. No thread's extraction starts unless its calls, at the worst a call can take, end by
+    free-tier guard (engine.free_tier.Guard), is asked before every backfill read and before any visitor read past the
+    month's first ON_DEMAND_GUARD_FREE_SECONDS of visitors' reading, whatever their reservation (fix round, 1 Dec
+    2026); without one, it is a no. No thread's extraction starts unless its calls, at the worst a call can take, end by
     ON_DEMAND_RUN_LIMIT_SECONDS (1 Dec 2026): the rest wait for the next run."""
     report = RunReport()
     started = clock()
@@ -1524,7 +1530,7 @@ def run_job(bucket: Bucket, library_dir: Path, archive, gemini, now=_now, clock=
             ran = report.seconds + ON_DEMAND_START_SECONDS
             # A run that asked the free-tier guard, or did anything for backfill, counts at least the minute Google
             # bills a job's run (fix round, 6 Nov 2026: a start only to be refused is spent too, and Cloud Monitoring
-            # hardly shows a run that short). A visitor's run within their reservation counts as before.
+            # hardly shows a run that short). A visitor's run within their first seconds of the month counts as before.
             if report.guard_asked or report.backfill_work:
                 ran = max(ran, ON_DEMAND_RUN_BILLED_SECONDS)
             usage["seconds"] = round(float(usage.get("seconds", 0.0)) + ran, 1)
@@ -1601,7 +1607,9 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
                 refused.add(entry.key)
                 continue
             _change_entry(queues, entry.key, lambda e: setattr(e, "started_at", moment.isoformat()))
-        elif _visitors_seconds(usage, ran, report) >= (reservation := visitors_reservation(queue, moment)):
+        elif _visitors_seconds(usage, ran, report) >= ON_DEMAND_GUARD_FREE_SECONDS:
+            # Past the month's first 15,000 seconds of visitors' reading, whatever their reservation (fix round, 1 Dec
+            # 2026: a reservation grown to the whole month after a busy one never asked the guard all month).
             verdict = _ask(guard, moment, float(usage.get("seconds", 0.0)) + ran, report)
             if not verdict.yes:
                 report.visitor_work = True
@@ -1609,7 +1617,7 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
                 # reading started the paid job again every hour), never past the month's end.
                 _rest(queues, min(moment + timedelta(hours=ON_DEMAND_GUARD_REST_HOURS), next_month(moment)), "guard",
                       report)
-                report.notes.append(f"Past visitors' reservation of {reservation:,.0f} seconds this month, the "
+                report.notes.append(f"Past visitors' first {ON_DEMAND_GUARD_FREE_SECONDS:,} seconds this month, the "
                                     f"free-tier guard said no ({verdict.why}): reading rests.")
                 return
         _read_entry(entry, queue, bundle, queues, bundles, library_dir, archive, now, work, report)
@@ -1660,11 +1668,12 @@ def _backfill_may_start(entry: Entry, queue: Queue, queues: QueueStore, moment: 
     (backfill_stop, this run's seconds counted), then the free-tier guard. When any says no, the backfill is taken off
     the queue (a later hour queues one again) and, but for its type, backfill rests; visitors' reading goes on.
 
-    The guard is asked about the read and about what visitors may still read without asking it (fix round, 6 Nov 2026,
-    from the code and cost reviews): the rest of their reservation this month (visitors_reservation, at least
-    ON_DEMAND_GUARD_FREE_SECONDS), at the reader's size, so backfill never takes the room those seconds need later in
-    the month. A no, or a reading that failed, rests backfill for ON_DEMAND_GUARD_BACKFILL_REST_HOURS (a day: each try
-    starts the paid job)."""
+    The guard is asked about the read and about the rest of visitors' reservation this month (fix round, 6 Nov 2026,
+    from the code and cost reviews; visitors_reservation, at least ON_DEMAND_GUARD_FREE_SECONDS, since 1 Dec 2026), at
+    the reader's size, so backfill never takes the room visitors' reads need later in the month: their first
+    ON_DEMAND_GUARD_FREE_SECONDS never ask the guard, and past them their reads would find the room gone. A no, or a
+    reading that failed, rests backfill for ON_DEMAND_GUARD_BACKFILL_REST_HOURS (a day: each try starts the paid
+    job)."""
     usage = queue.usage_now(moment)
     if type_taken(queue, entry, moment):
         why, until = None, None
