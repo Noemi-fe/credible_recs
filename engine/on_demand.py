@@ -1921,8 +1921,11 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
     except ValueError:
         _change_entry(queues, key, lambda e: e.finish(moment, found=0, failed=True, note="no longer fits module 1"))
         return
-    # Noemi's removed threads never count among its threads (round 3, 6 Nov 2026, from the rules review of fix 2).
-    extracted = [tid for tid in bundle.extracted(entry.product_type) if tid not in REMOVED_THREADS]
+    # Noemi's removed threads never count among its threads (round 3, 6 Nov 2026, from the rules review of fix 2), and
+    # neither do its own, read on an earlier try (fix round, 1 Dec 2026): since D5 (a) a read takes up to 8 threads, and
+    # a try cut short with 6 was closed at its next as "enough threads about it already", unread and found 0.
+    extracted = [tid for tid in bundle.extracted(entry.product_type)
+                 if tid not in REMOVED_THREADS and bundle.threads[tid].entry != key]
     # A backfill (6 Nov 2026) is for an answer with fewer than 3 picks, whatever its threads: it is read all the same.
     if not entry.refresh and not entry.backfill and entry.had + len(extracted) >= ON_DEMAND_MIN_THREADS:
         _change_entry(queues, key, lambda e: e.finish(moment, found=0, note="enough threads about it already"))

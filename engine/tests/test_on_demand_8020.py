@@ -878,6 +878,36 @@ def test_slow_thread_reads_stop_at_the_runs_limit_and_the_read_keeps_what_it_rea
     assert entry.status == "waiting" and entry.tries == 1 and entry.read_at is None
 
 
+def test_a_try_cut_short_with_6_of_a_reads_8_threads_reads_the_rest_at_its_next_try(tmp_path):
+    # Found with the test above (fix round, 1 Dec 2026): a visitor's request is queued under the library's 6 threads,
+    # and since D5 (a) a read takes up to 8. A try cut short with 6 of its own waited an hour for its next try, which
+    # closed it as "enough threads about it already", its own threads counted as the library's: nothing more read, and
+    # its record said it found none. Only threads read for other requests count so now: the next try reads the rest.
+    ticks, google = Ticks(), FakeGoogle()
+    queued(google, "blush")
+    a_busy_read(tmp_path, google, BusyArchive(crowded_blush_world(), ticks, reading=300), ticks, "busy")
+    first = set(the_bundle(google).threads)
+    later = run_job(bucket(google), the_library(tmp_path), archive(tmp_path / "calm", MakeupArchive(
+        crowded_blush_world())), gemini(FakeGemini()), now=lambda: NOW + timedelta(minutes=61), clock=Ticks(),
+                    work_dir=tmp_path / "work-calm")
+    [entry] = the_queue(google).entries
+    assert len(first) == 6 and later.threads_read == 2
+    assert entry.status == "done" and entry.found == 8 and first < set(the_bundle(google).threads)
+
+
+def test_threads_read_for_another_request_of_the_kind_still_close_a_request_as_enough(tmp_path):
+    google = FakeGoogle()
+    queued(google, TEAPOT)
+    run_job(bucket(google), the_library(tmp_path), archive(tmp_path, FakeArchive()), gemini(FakeGemini()),
+            now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "work")
+    assert the_queue(google).entries[0].found == 3
+    queued(google, "teapot that pours well", had=3)  # the same kind, its own words: 3 baked and 3 read for the other
+    report = run_job(bucket(google), the_library(tmp_path), archive(tmp_path / "b", FakeArchive()),
+                     gemini(FakeGemini()), now=lambda: NOW, clock=Ticks(), work_dir=tmp_path / "work2")
+    entry = the_queue(google).entries[-1]
+    assert report.threads_read == 0 and entry.status == "done" and entry.note == "enough threads about it already"
+
+
 # --- 5. Gemini's time limits for the reader ---
 
 def test_the_readers_client_has_short_time_limits_and_the_command_lines_keep_theirs(monkeypatch):
