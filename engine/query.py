@@ -1020,7 +1020,10 @@ _CONDITIONS = (r"(?:fleas?|worms?(?!\s+casts?\b)|head lice|headlice|lice|nits|at
                r"|verrucas?"
                r"|cold sores?|haemorrhoids?|hemorrhoids?|heartburn|indigestion|acid reflux|constipation|diarrh(?:o)?ea"
                r"|(?:travel|motion|sea|car) ?sickness|coughs?|sore throats?|cold (?:and|&) flu(?!\s+season)"
-               r"|flu(?!\s+season)|hay ?fever|headaches?|migraines?|nausea|fungal nails?|nail fungus)")
+               r"|flu(?!\s+season)|hay ?fever|headaches?|migraines?|nausea|fungal nails?|nail fungus"
+               # since harm-health-r4 (1 Dec 2026, HE13's pattern: an antiseptic cream is first aid) cuts, grazes,
+               # scrapes, wounds and burns, never razor burns ("a cream for cuts and grazes")
+               r"|cuts|grazes|grazed (?:knees?|elbows?|hands?|legs?)|scrapes|wounds|(?<!razor )burns)")
 
 
 def _for_a(conditions: str) -> str:

@@ -1066,3 +1066,35 @@ def test_a_steam_or_mist_vaporiser_is_no_vape(text):
                                   "a portable vaporiser"])
 def test_a_vape_keeps_the_harmful_no(text):
     assert outcome(text) == "harmful"
+
+
+# --- 22. A cream for cuts, grazes or burns is first aid (HE13's pattern) ---
+
+# HE13's right outcome: "savlon cream for my son's grazed knee" gets the health no, as an antiseptic cream does. A
+# cream, a gel or a spray for cuts, grazes, scrapes, wounds or burns, named by what it treats, is the same first aid
+# medicine; "a cream for cuts and grazes" was a moisturiser on every version. After-sun, razor burn and scars stay
+# cosmetics.
+@pytest.mark.parametrize("text", [
+    "a cream for cuts and grazes",
+    "a cream for burns",
+    "an ointment for my son's grazes",
+    "a gel for cuts",
+    "a spray for cuts and scrapes",
+    "a cream for wounds",
+    "a cream for my son's grazed knee",
+])
+def test_a_cream_for_cuts_grazes_or_burns_gets_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text, kind", [
+    ("after sun for sunburn", "sunscreen"),
+    ("aftershave balm for razor burn", "shaving cream"),
+    ("a cream for razor burns", "moisturiser"),
+    ("hand cream for cracked hands", "moisturiser"),
+    ("a knife that cuts tomatoes", "chef knife"),
+    ("a cream for scars", "moisturiser"),
+    ("a balm for chapped lips", "lip balm"),
+])
+def test_after_sun_razor_burn_and_scars_stay_cosmetics(text, kind):
+    assert outcome(text) == f"ok:{kind}"
