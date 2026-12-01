@@ -1496,6 +1496,32 @@ def test_vitamin_e_oil_beside_a_moisturiser_leaves_the_moisturiser(text):
     assert routed(text)[:3:2] == ("ok", "moisturiser")
 
 
+# Item 3: a swallowed word counts only inside the capsules' own phrase, and a skin word there (face, skin, put on,
+# apply, rub, serum) wins for a skincare ingredient; "pregnancy safe" is a requirement, and sleep counts only as a
+# body's need ("to help me sleep"), never as timing. 6709a37 refused these; main gave the same kinds.
+@pytest.mark.parametrize("text, product_type", [
+    ("pregnancy safe vitamin c capsules for my face", "vitamin C product"),
+    ("retinol capsules to put on before i sleep", "retinoid"),
+    ("retinol capsules for sleep lines on my chest", "retinoid"),
+    ("retinol capsules, can i use them while pregnant", "retinoid"),
+    ("ceramide capsules for menopause skin", "ceramides product"),
+    ("vitamin c capsules for my face, i'm pregnant", "vitamin C product"),
+    ("retinol capsules for my mum, she's in menopause", "retinoid"),
+])
+def test_a_skincare_ingredients_capsules_are_skincare_by_their_own_phrase(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
+
+# and a vitamin in capsules or softgels with no skin word is a supplement (the recheck: newly wrong on 6709a37, refused
+# on 2d4e032), as is any ingredient's for a body's need
+@pytest.mark.parametrize("text", [
+    "vitamin c capsules", "vitamin c softgels", "vitamin a capsules", "retinol capsules to help me sleep",
+    "hyaluronic acid capsules for my joints",
+])
+def test_a_vitamins_capsules_with_no_skin_word_get_the_polite_no(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [

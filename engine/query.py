@@ -574,19 +574,45 @@ _ORAL_DOSE = re.compile(rf"\b(?:{_SUPPLEMENT_WORDS}|{_INGREDIENT_WORDS}){_DOSE_B
 # 2: "ceramide capsules", "retinol capsules for my face" had been given the polite no since the fix round): skincare,
 # unless the request says it is swallowed or a supplement (_SWALLOWED: taken, a supplement, a dose, a strength in mg, or
 # a body's need). Its tablets, pills, gummies, chewables, lozenges and sachets are always swallowed. Chosen by Claude.
+# Since the third re-review of 1 Dec 2026 (item 3) read only inside the capsules' own phrase (_own_phrase), in this
+# order: a word that says they are swallowed (_SWALLOWED: "i take vitamin c capsules for my skin"), then a skin word
+# (_ON_THE_SKIN: "pregnancy safe vitamin c capsules for my face", "retinol capsules to put on before i sleep"), then a
+# body's need (_A_BODYS_NEED: "hyaluronic acid capsules for my joints"; sleep only as a need, "retinol capsules to help
+# me sleep", never as timing); with none, a vitamin is a supplement ("vitamin c capsules", as on 2d4e032) and another
+# ingredient skincare ("retinol capsules"). Pregnancy and menopause are no longer read: "pregnancy safe" is a
+# requirement.
 _SKIN_CAPSULES = re.compile(rf"\b{_INGREDIENT_WORDS}{_DOSE_BETWEEN}\s+(?:capsules?|caplets?|softgels?)\b")
-_SWALLOWED = re.compile(
-    r"\b(?:take|takes|taking|took|swallow\w*|ingest\w*|orally|by mouth|supplements?|dose|doses|dosage|one a day"
-    r"|\d+\s?(?:mg|mcg|iu)|joints?|immune|immunity|energy|sleep(?!\s+masks?)|hair growth|nails|bones?|gut|digestion"
-    r"|heart|brain|mood|stress|colds?|flu|muscles?|eyesight|vision|metabolism|weight loss|fertility|pregnan\w*"
-    r"|menopause)\b")
+_SWALLOWED = re.compile(r"\b(?:take|takes|taking|took|swallow\w*|ingest\w*|orally|by mouth|supplements?|dose|doses"
+                        r"|dosage|one a day|\d+\s?(?:mg|mcg|iu))\b")
+_ON_THE_SKIN = re.compile(r"\b(?:face|facial|skin|complexion|put (?:it |them )?on|apply\w*|applied|rub\w*|massag\w*"
+                          r"|serums?|topical\w*|neck|chest|d[eé]collet[eé]|cheeks?|forehead|under[- ]eyes?|wrinkles?"
+                          r"|lines|pores|spots|scars?|pigmentation|hands|lips)\b")
+_A_BODYS_NEED = re.compile(r"\b(?:joints?|immune|immunity|energy|hair growth|nails|bones?|gut|digestion|heart|brain"
+                           r"|mood|stress|colds?|flu|muscles?|eyesight|vision|metabolism|weight loss|fertility)\b"
+                           r"|\bfor\s+(?:(?:better|deep|good|more)\s+)?sleep(?:ing)?\b"
+                           r"|\bhelp\w*\s+(?:(?:me|you|him|her|them|us)\s+)?(?:to\s+)?sleep\b")
+_A_VITAMIN = re.compile(r"(?:vitamins?|vit|ascorbic)\b")
+
+
+def _swallowed(lowered: str, capsules: re.Match, dose: re.Match) -> bool:
+    """Whether a skincare ingredient's capsules (a match of _SKIN_CAPSULES) are swallowed, by their own phrase; read
+    by another dose's pattern ("capsules for menopause"), unless a skin word says otherwise."""
+    start, end = _own_phrase(lowered, capsules.start(), capsules.end())
+    phrase = lowered[start:end]
+    if _SWALLOWED.search(phrase):
+        return True
+    if _ON_THE_SKIN.search(phrase):
+        return False
+    return (dose.span() != capsules.span() or _A_BODYS_NEED.search(phrase) is not None
+            or _A_VITAMIN.match(capsules.group(0)) is not None)
 
 
 def _doses(pattern: re.Pattern, lowered: str) -> list[re.Match]:
-    """A dose's pattern's matches in a request (in small letters), a skincare ingredient's capsules only when the
-    request says they are swallowed (_SKIN_CAPSULES)."""
-    swallowed = _SWALLOWED.search(lowered) is not None
-    return [m for m in pattern.finditer(lowered) if swallowed or not _SKIN_CAPSULES.fullmatch(m.group(0))]
+    """A dose's pattern's matches in a request (in small letters), a skincare ingredient's capsules only when they are
+    swallowed (_SKIN_CAPSULES, _swallowed): each match holding their word is read as they are."""
+    capsules = [(m, m.start() + m.group(0).rindex(" ") + 1) for m in _SKIN_CAPSULES.finditer(lowered)]
+    return [m for m in pattern.finditer(lowered)
+            if all(_swallowed(lowered, c, m) for c, word in capsules if m.start() <= word < m.end())]
 
 # A medicine, a treatment or a device for a condition named with a product's word (1 Dec 2026, the review of the 80/20
 # round, finding 11, and D8: "we are not a pharmacist", treatments for pets too): "flea tablets for my dog", "steroid
@@ -3092,6 +3118,9 @@ def _with_ingredients(text: str, routing: Routing, found: list) -> tuple[Routing
     if routing.message == HEALTH_MESSAGE and _doses(_ORAL_DOSE, text.lower().replace("-", " ")):
         return routing, False  # "vitamin c tablets" are a supplement (1 Dec 2026), "vitamin c drops" still skincare
     rest = classify(blanked(text, found))
+    level = text.lower().replace("-", " ")
+    if rest.message == HEALTH_MESSAGE and _SKIN_CAPSULES.search(level) and not _doses(_HEALTH_DOSE, level):
+        rest = routing  # capsules read as skincare with their ingredient ("ceramide capsules for menopause skin")
     if rest.status in ("ok", "out_of_scope") or rest.several or rest.category not in (None, "skincare"):
         return rest, False
     keys = [f.ingredient for f in found]
