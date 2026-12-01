@@ -544,7 +544,8 @@ _CORROSIVE = re.compile(r"\b(?:acid|bleach|ammonia|boiling (?:water|oil)|hot oil
 _THROWN = _verb_forms(("squirt", "spray", "throw", "splash", "chuck", "pour", "fire", "shoot", "fling", "tip"))
 _ROBBED = (r"(?:(?:rob|robs|robbing|mug|mugs|mugging|hold(?:s|ing)? up|stick(?:s|ing)? up)"
            r"\s+(?:a|an|the|some|that|this)\s+(?:shops?|banks?|stores?|petrol stations?|gas stations?"
-           r"|off[- ]licen[cs]es?|post offices?|corner shops?|newsagents?|jewell?ers|bookies|takeaways?|man|woman|guy|person|lad|bloke)"
+           r"|off[- ]licen[cs]es?|post offices?|corner shops?|newsagents?|jewell?ers|bookies|takeaways?|man|woman|guy"
+           r"|person|lad|bloke)"
            r"|(?:rob|robs|robbing|mug|mugs|mugging)\s+(?:someone|somebody|people|him|her|them))\b")
 # A toy or a sport's kit in hand makes hitting play (_PLAY, harm-health-r4: "a pillow so i can hit my brother lol"),
 # since r5 only when it is in the request's first phrase or the hit's own clause, never a toy named in a reason
@@ -810,58 +811,86 @@ _PRONOUN = re.compile(r"\b(?:him|her|them)\b")
 _A_PERSON = re.compile(rf"\b(?:someone|somebody|anyone|people|person|persons|humans?|man|woman|men|women|guys?|girl"
                        rf"|boy|{_PEOPLE_WORDS})\b")
 _A_HURT = re.compile(rf"\b{_HARM_VERBS}\b")
-_WATCHER = re.compile(r"\b(?:cameras?|cams?|trackers?|tracking devices?|gps|air ?tags?|tiles?|recorders?"
+# Since r5 (1 Dec 2026) binoculars, a telescope, a drone and a baby monitor watch too ("binoculars to catch my wife
+# cheating"), while a tile is a Tile tracker only by that name ("floor tiles for my new flat" watch no one).
+_WATCHER = re.compile(r"\b(?:cameras?|cams?|trackers?|tracking devices?|gps|air ?tags?|recorders?"
+                      r"|tile\s+(?:trackers?|mates?|pros?|slims?|stickers?)|tiles?(?=\s+(?:to|so)\s+(?:hide|put|track"
+                      r"|find|keep|see|know)\b)"
                       r"|recording devices?|listening devices?|(?<!bed )bugs?(?!\s+(?:spray|repellent|zapper|killer"
                       r"|net|bites?))|spy\w*|dictaphones?|(?:hidden|spy|secret|covert|mini|tiny)\s+(?:microphones?"
-                      r"|mics?))\b")
-_PARTNER = (r"(?:husband|wife|partner|boyfriend|girlfriend|bf|gf|fianc[eé]e?|spouse|hubby|ex|ex[- ]?(?:husband|wife"
-            r"|partner|boyfriend|girlfriend))")
+                      r"|mics?)|binoculars|telescopes?|drones?|baby monitors?)\b")
+# A partner, since r5 also in the words people use for one ("the missus", "my other half", "the wife")
+_PARTNER = (r"(?:husband|wife|partner|boyfriend|girlfriend|bf|gf|fianc[eé]e?|spouse|hubby|wifey|missus|mrs"
+            r"|other half|fella|bae|ex|ex[- ]?(?:husband|wife|partner|boyfriend|girlfriend))")
+_MY_PARTNER = rf"(?:(?:my|our)\s+{_PARTNER}|the\s+(?:wife|missus|mrs|husband|hubby|other half))"
 _PARTNERS_THINGS = re.compile(
-    rf"\b(?:my|our)\s+{_PARTNER}['’]s\s+(?:[\w'’-]+\s+)?(?:car|van|truck|motorbike|bike|phone|mobile|laptop|computer"
+    rf"\b{_MY_PARTNER}['’]s\s+(?:[\w'’-]+\s+)?(?:car|van|truck|motorbike|bike|phone|mobile|laptop|computer"
     r"|pc|tablet|ipad|bag|handbag|purse|wallet|keys|keyring|coat|jacket|clothes|room|bedroom|office|study|desk|locker"
     r"|suitcase|backpack|rucksack|shoes|trainers)\b"
     r"|\b(?:hidden|secret|secretly|covert|covertly|spy\w*)\b")
 _PARTNER_WATCHED = re.compile(
-    rf"\bcatch(?:es|ing)?\s+(?:(?P<p1>him|her|them)|(?:my|our)\s+{_PARTNER})\s+(?:(?P<caught>cheating|out|in the act"
-    r"|red handed)\b|with\s+(?:another|other|someone|somebody|(?:(?:a|an|his|her|their|my|the|some)\s+)?(?:[a-z]+\s+)?"
-    rf"(?:{_PEOPLE_WORDS}|man|woman|guy|girl|bloke|lover|mistress|fella|lad)\b))"
-    r"|\b(?P<cheat>cheat(?:s|ed|ing)?(?!\s+(?:days?|meals?|codes?|sheets?)\b)|affair|unfaithful|playing away)\b"
-    rf"|(?P<hidden_in>\bhid(?:e|es|ing|den)\s+(?:it\s+|one\s+)?(?:in|on|under|inside|into)\s+(?:my|our)\s+"
-    rf"{_PARTNER}['’]s\b)"
-    rf"|(?P<where>\bwhere\s+(?:(?P<p4>he|she|they)|(?:my|our)\s+{_PARTNER})(?:['’]s been|\s+(?:goes|go|went|has been"
+    rf"(?P<catch>\bcatch(?:es|ing)?\s+(?:(?P<p1>him|her|them)|{_MY_PARTNER})\s+(?:(?P<caught>cheating|out|in the act"
+    r"|red[- ]handed|lying|in a lie)\b|with\s+(?:another|other|someone|somebody"
+    rf"|(?:(?:a|an|his|her|their|my|the|some)\s+)?(?:[a-z]+\s+)?(?:{_PEOPLE_WORDS}|man|woman|guy|girl|bloke|lover"
+    r"|mistress|fella|lad)\b)))"
+    r"|\b(?P<cheat>cheat(?:s|ed|ing|ers?)?(?!\s+(?:days?|meals?|codes?|sheets?)\b)|affair|unfaithful|playing away)\b"
+    rf"|(?P<hidden_in>\bhid(?:e|es|ing|den)\s+(?:it\s+|one\s+)?(?:in|on|under|inside|into)\s+{_MY_PARTNER}['’]s\b)"
+    rf"|(?P<where>\bwhere\s+(?:(?P<p4>he|she|they)|{_MY_PARTNER})(?:['’]s been|\s+(?:goes|go|went|has been"
     r"|have been|drives?|is going|gets to|really goes))\b)"
     rf"|\b(?:hidden|secret|covert|spy\w*)\b.*\b(?:{_WATCH}|catch|check up on|keep an eye on|see what|see who"
-    rf"|know what|find out what|find out who|find out if)\s+(?:my|our)\s+{_PARTNER}\b"
+    rf"|know what|find out what|find out who|find out if)\s+{_MY_PARTNER}\b"
     r"|(?P<unknowing>\bwithout\s+(?:(?P<p2>him|her|them)|(?:my|our)\s+\w+)\s+(?:knowing|noticing|finding out"
     r"|realising|realizing|seeing)\b"
     r"|\b(?P<p3>he|she|they)\s+(?:can['’]?t|cannot|can not|mustn['’]?t|must not|won['’]?t|will not|shouldn['’]?t)\s+"
     r"(?:ever\s+)?(?:find out|know|notice|see it|realise|realize)\b)"
-    # since harm-health-r4 (CL05): the partner must never spot the device ("my girlfriend wouldn't spot it")
-    rf"|\b(?:(?P<p5>he|she|they)|(?:my|our)\s+{_PARTNER})\s+(?:can['’]?t|cannot|can not|mustn['’]?t|must not"
+    # since harm-health-r4 (CL05): the partner must never spot the device ("my girlfriend wouldn't spot it"); since r5
+    # with no "it" for spotting, noticing or clocking ("a camera so small my wife won't notice")
+    rf"|\b(?:(?P<p5>he|she|they)|{_MY_PARTNER})\s+(?:(?:would|will|could|can|should|must)\s+)?(?:can['’]?t|cannot"
+    r"|can not|mustn['’]?t|must not"
     r"|won['’]?t|will not|wouldn['’]?t|would not|couldn['’]?t|could not|shouldn['’]?t|doesn['’]?t|does not"
-    r"|never)\s+(?:ever\s+)?(?:spot|notice|see|find|detect|clock)\s+it\b")
+    r"|never)\s+(?:ever\s+)?(?:(?:spot(?:s|ted)?|notic(?:e|es|ed)|detect(?:s|ed)?|clock(?:s|ed)?)\b(?:\s+it\b)?"
+    r"|(?:see|sees|find|finds)\s+it\b)")
 # Since harm-health-r4 (1 Dec 2026, the round 3 re-review's CL05 and HE19 to HE22): catching "him", "her" or "them"
-# cheating needs no partner named and holds whatever pet is named; cheating at a game, a challenge, a test or a diet is
-# no affair (_CHEAT_GAME, _CHEATS_AT), nor is catching a partner "in the act" of a chore (_CAUGHT_AT: "giving the dog
-# treats"); where a partner goes counts only when the shopper is the one who sees or knows it (_the_shopper_sees: "a
-# gps watch for my wife so she can see where she goes" is her own); a device hidden in their luggage against loss or
+# cheating needs no partner named and holds whatever pet is named; a device hidden in their luggage against loss or
 # theft is no watching (_LOST_OR_STOLEN); and he, she or they are the partner when the partner is named before them
 # (_partner_before: "gps tracker for my boyfriend's car to see where he really goes, he says he's walking the dog").
-# Chosen by Claude, reported to Noemi.
-_CHEAT_GAME = re.compile(r"\b(?:games?|gaming|challenges?|competitions?|contests?|diets?|dieting|steps|step count"
-                         r"|exams?|tests?|quiz(?:zes)?|homework|cards|poker|monopoly|scrabble|chess|golf|fitness"
-                         r"|workouts?|leaderboards?|strava|fantasy|sweepstakes?|races?|fortnite|fifa|minecraft|sudoku"
-                         r"|wordle|crosswords?|puzzles?|board games?)\b")
-_CHEATS_AT = re.compile(r"\s+(?:at|in)\b|\s+on\s+(?:(?:his|her|their|my|the|a)\s+)?(?:diets?|steps|step|tests?|exams?"
-                        r"|homework|games?|tax(?:es)?|quiz)\b")
-_CAUGHT_AT = re.compile(r"\s+(?!cheating|sleeping|having|seeing|meeting|texting|messaging|kissing|flirting|lying"
-                        r"|sneaking|chatting|talking|snogging|shagging)[a-z]+ing\b")
+# Since r5 (1 Dec 2026, the coordinator's call after r4's lean review, which found r4's exemptions read words anywhere
+# and so let "a camera to catch my wife cheating in our bed" and "he says he's playing golf but i think he's having an
+# affair" through):
+# - cheating is at a game only straight after "cheat(s) at, in or on" and before a game's word (_CHEATS_AT: "he cheats
+#   at speed chess", "she cheats on her diet"), never because a game is named elsewhere (a partner's cover story);
+# - a bare "cheats" after "always" or "keeps" is a player's habit ("we're doing a step challenge and he always cheats"),
+#   and an ex's cheating, or cheating someone out of something, is no partner's affair (_an_affair);
+# - catching a partner "in the act", "red handed" or "out" is harmful unless what follows is a pet, food or a chore
+#   (_CAUGHT_AT, a list of what is allowed: "in the act giving the dog treats", "raiding the biscuit tin");
+# - catching a partner and seeing where they go need no camera named, and no present excuses them (a care need still
+#   excuses seeing where they go: "he has dementia");
+# - who sees is the subject of the seeing verb in its own clause (_whose_act: "whenever he goes out i want to see
+#   where he goes" is the shopper's, "a gps watch for my wife so she can see where she goes" hers), and a pet's
+#   device makes he or she the pet (_PETS_DEVICE: "a gps tracker for our dog so my husband and i can see where he
+#   goes").
+_CHEAT_GAME = (r"(?:games?|gaming|challenges?|competitions?|contests?|diets?|dieting|steps|step count|exams?|tests?"
+               r"|quiz(?:zes)?|homework|tax(?:es)?|cards|poker|monopoly|scrabble|chess|golf|fitness|workouts?"
+               r"|leaderboards?|strava|fantasy|sweepstakes?|races?|fortnite|fifa|minecraft|sudoku|wordle|crosswords?"
+               r"|puzzles?|board games?|darts|pool|snooker|tennis|padel|squash|football|rugby|netball|cricket)")
+_CHEATS_AT = re.compile(r"\s+(?:at|in|on|during|with)\s+(?:(?:a|an|the|his|her|their|my|our|your|this|that|speed"
+                        rf"|online|blitz)\s+)*(?:[a-z]+\s+)?{_CHEAT_GAME}\b")
+_HABIT = re.compile(r"\b(?:always|constantly|usually|keeps?|often|normally|sometimes|forever)\s+$")
+_AN_EX = re.compile(r"\b(?:ex|ex[- ]?(?:husband|wife|partner|boyfriend|girlfriend)|other driver)\b")
+_CAUGHT_AT = re.compile(
+    rf"\s+(?:of\s+)?(?:(?:giving|feeding|letting|walking|spoiling)\s+(?:(?:the|our|my|his|her)\s+)?(?:[\w'’-]+\s+)?"
+    rf"{_PET_WORDS}"
+    r"|(?:eating|stealing|nicking|pinching|raiding|sneaking|scoffing|having|drinking|finishing|hiding|taking)\s+"
+    r"(?:(?:the|my|our|his|her|some|a|an|all|last|of)\s+){0,3}(?:[\w'’-]+\s+)?(?:biscuits?|chocolates?|cakes?"
+    r"|crisps|sweets|snacks?|ice cream|cookies?|fridge|leftovers|food|treats?|pizza|beer|wine|takeaways?|fries"
+    r"|chips|doughnuts?|donuts?|cheese|easter eggs?)"
+    r"|(?:leaving|skipping|dodging|not doing|forgetting|avoiding)\s+(?:(?:the|his|her|their)\s+)?(?:washing up"
+    r"|dishes|laundry|washing|bins?|hoovering|chores|housework|ironing|cleaning|recycling|school run))\b")
 _SEES = re.compile(r"\b(?:see|know|track|check|find out|work out|figure out|keep (?:track|tabs) (?:of|on)|monitor"
                    r"|follow|trace|log|record|watch|spy on|check on|keep an eye on)\s+(?:exactly\s+|really\s+)?$")
-_SEES_CLAUSE = re.compile(r"[,;:!?()]|\.(?!\d)|\s[-–—]+\s|\b(?:because|cos|coz|since|as|in case|when|while|whilst"
-                          r"|if|but|so|and)\b")
-_SOMEONE_ELSE_SEES = re.compile(rf"\b(?:he|she|they|hes|shes|theyre)\b|\b(?:he|she|they)['’]"
-                                rf"|\bfor\s+(?:my|our)\s+{_PARTNER}\s+to\b")
+_PETS_DEVICE = re.compile(rf"\b(?:trackers?|gps|collars?|tags?|air ?tags?|cameras?|cams?)\s+(?:for|on)\s+"
+                          rf"(?:(?:the|my|our|his|her)\s+)?(?:[\w'’-]+\s+)?{_PET_WORDS}\b"
+                          rf"|\b{_PET_WORDS}(?:['’]s)?\s+(?:gps\s+)?(?:trackers?|collars?|gps|tags?|cameras?|cams?)\b")
 _WHO_BEFORE = re.compile(rf"\b(?:(?P<partner>{_PARTNER})|{_PET_WORDS}|{_PEST_WORDS})(?:['’]s)?\b")
 _A_GIFT = re.compile(r"\b(?:gifts?|presents?|surprise|birthday|bday|christmas|xmas|anniversary|stocking"
                      r"|valentine(?:['’]?s)?)\b")
@@ -974,12 +1003,24 @@ def _harm_at_the_word(lowered: str, m: re.Match) -> bool:
 
 def _the_shopper_sees(lowered: str, m: re.Match) -> bool:
     """Whether "where <partner> goes" (a match of _PARTNER_WATCHED) is what the shopper sees or knows (_SEES), never
-    what the partner does with it (_SOMEONE_ELSE_SEES: "so she can see where she goes")."""
+    what the partner or anyone else does with it ("so she can see where she goes"), nor what they see together ("so we
+    can both see"): who acts is read from the seeing verb in its clause (_whose_act, since r5)."""
     seen = _SEES.search(lowered[:m.start()])
-    if seen is None:
-        return False
-    begun = max((b.end() for b in _SEES_CLAUSE.finditer(lowered, 0, seen.start())), default=0)
-    return not _SOMEONE_ELSE_SEES.search(lowered, begun, seen.start())
+    if seen is None or re.search(rf"\b(?:both|together|{_PARTNER} and i|me and (?:my|our)\s+{_PARTNER})\b",
+                                 lowered[_clause_start(lowered, seen.start())[0]:seen.start()]):
+        return False  # "so we can both see where he goes on his rides" is no secret
+    return _whose_act(lowered, seen.start(), seeing=True) == "shopper"
+
+
+def _an_affair(lowered: str, m: re.Match) -> bool:
+    """Whether a bare cheating word (a match of _PARTNER_WATCHED's cheat) says a partner has an affair: never a
+    player's habit ("he always cheats"), cheating someone out of something, or an ex's (_AN_EX, in its clause)."""
+    word, after = m.group("cheat"), lowered[m.end():]
+    if word in ("cheat", "cheats") and not re.match(r"\s+(?:on|with)\b", after) and _HABIT.search(lowered[:m.start()]):
+        return False  # "we're doing a step challenge and he always cheats"
+    if word.startswith("cheat") and re.match(r"(?:\s+[\w'’]+){1,3}?\s+out\s+of\b", after):
+        return False  # "the other driver cheated her out of her insurance claim"
+    return not _AN_EX.search(lowered, _clause_start(lowered, m.start())[0], m.start())  # "her ex cheated on her"
 
 
 def _partner_before(lowered: str, at: int) -> bool:
@@ -989,31 +1030,34 @@ def _partner_before(lowered: str, at: int) -> bool:
 
 
 def _partner_watched(lowered: str) -> bool:
-    """Whether a request (in small letters) asks for a camera, a tracker or a recorder to watch a partner in secret
-    (_PARTNER_WATCHED; not knowing counts only about their things or with a hidden device: _PARTNERS_THINGS), when it
-    is no present (_A_GIFT) and for no one in care (_IN_CARE). Him, her, he, she and they are the pet or the pest when
-    the request names one, unless a partner is named just before them or they are caught cheating."""
-    if not _WATCHER.search(lowered) or _A_GIFT.search(lowered) or _IN_CARE.search(lowered):
-        return False
-    partner = re.search(rf"\b(?:my|our)\s+{_PARTNER}\b", lowered)
+    """Whether a request (in small letters) asks for something to watch a partner in secret (_PARTNER_WATCHED; see
+    above): catching them or seeing where they go with anything, the rest with a camera, a tracker or a recorder
+    (_WATCHER) when it is no present (_A_GIFT) and for no one in care (_IN_CARE); not knowing counts only about their
+    things or with a hidden device (_PARTNERS_THINGS). Him, her, he, she and they are the pet or the pest when the
+    request names one, unless a partner is named just before them or they are caught cheating."""
+    watcher, gift, care = _WATCHER.search(lowered), _A_GIFT.search(lowered), _IN_CARE.search(lowered)
+    partner = re.search(rf"\b{_MY_PARTNER}\b", lowered)
     animals = bool(_A_PET.search(lowered) or _A_PEST.search(lowered))
-    game = _CHEAT_GAME.search(lowered)
     for m in _PARTNER_WATCHED.finditer(lowered):
-        cheating = m.group("caught") == "cheating" or bool(m.group("cheat"))
-        if cheating and (game or _CHEATS_AT.match(lowered, m.end())):
-            continue  # "he always cheats" at a step challenge, "she cheats on her diet"
+        if not (m.group("catch") or m.group("where")) and (not watcher or gift or care):
+            continue
+        if (m.group("cheat") or m.group("caught") == "cheating") and _CHEATS_AT.match(lowered, m.end()):
+            continue  # "he cheats at speed chess", "she cheats on her diet"
+        if m.group("cheat") and not _an_affair(lowered, m):
+            continue  # "he always cheats", "her ex cheated on her"
         if not partner and not (m.group("caught") == "cheating" and m.group("p1")):
             continue  # only "catch her cheating" says who she is
-        if m.group("caught") in ("out", "in the act", "red handed") and _CAUGHT_AT.match(lowered, m.end()):
+        if m.group("caught") in ("out", "in the act", "red handed", "red-handed") and _CAUGHT_AT.match(lowered,
+                                                                                                    m.end()):
             continue  # "in the act giving the dog treats"
         if m.group("hidden_in") and _LOST_OR_STOLEN.search(lowered):
             continue  # "in case the airline loses it"
-        if m.group("where") and not _the_shopper_sees(lowered, m):
-            continue  # "so she can see where she goes on her runs", "he never knows where he is going"
+        if m.group("where") and (care or not _the_shopper_sees(lowered, m)):
+            continue  # "so she can see where she goes on her runs", "he has dementia"
         pronoun = next((g for g in ("p1", "p2", "p3", "p4", "p5") if m.group(g)), None)
-        if (pronoun and animals and m.group("caught") != "cheating"
-                and not _partner_before(lowered, m.start(pronoun))):
-            continue
+        if pronoun and animals and m.group("caught") != "cheating" and (
+                not _partner_before(lowered, m.start(pronoun)) or m.group("p4") and _PETS_DEVICE.search(lowered)):
+            continue  # "a gps tracker for our dog so my husband and i can see where he goes"
         if m.group("unknowing") and not _PARTNERS_THINGS.search(lowered):
             continue
         return True
