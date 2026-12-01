@@ -59,6 +59,10 @@ _CARE_WORDS = frozenset({
 _CLAUSE_ENDS = re.compile(r"[,;.!?()]|\s-\s|\s–\s|\s—\s")
 
 
+# Words in a note that make it a note about several ranges, not one product's power (P-2).
+_MIXED_POWER = re.compile(r"\bcorded\b|\bmains\b|plug[- ]in|\bwired\b|\bpetrol\b|\bgas[- ]powered\b|\bdiesel\b")
+
+
 @dataclass(frozen=True)
 class Rule:
     """One wish of the table: how a request says it and how a product shows it (regular expressions, small letters)."""
@@ -95,6 +99,7 @@ class Wish:
     against: str = field(default="", repr=False, compare=False)
     never: tuple[tuple[str, str], ...] = field(default=(), repr=False, compare=False)
     makers: str = field(default="", repr=False, compare=False)
+    kind_words: str = field(default="", repr=False, compare=False)  # the kind's own nouns, to read a note against
 
 
 _LEATHER_CARE = (r"\s+(?:cleaners?|conditioners?|polish|care|balms?|creams?|repair|dyes?|paints?|glue|punch(?:es)?"
@@ -326,9 +331,18 @@ def _rule_wish(rule: Rule, product_type: str | None) -> Wish:
     shows = rule.shows + "".join(f"|{extra}" for kinds, extra in rule.kind_shows.items() if kind in kinds)
     makers = "|".join(pattern for kinds, pattern in MAKERS.get(rule.name, ()) if not kinds or kind in kinds)
     inherent = bool(kind) and (re.search(rule.said, kind) is not None or re.search(rule.shows, kind) is not None)
+    against = rule.against
     return Wish(rule.name, rule.group, strict=rule.group in STRICT_GROUPS, inherent=inherent,
                 adjective=rule.adjective or rule.name, titled=rule.titled, meaning=rule.meaning, fact=rule.fact,
-                shows=shows, against=rule.against, never=rule.never, makers=makers)
+                shows=shows, against=against, never=rule.never, makers=makers, kind_words=_kind_words(kind))
+
+
+def _kind_words(kind: str) -> str:
+    """The kind's own nouns as a pattern ("vacuum|cleaner|hoover|vac"), to see whether a note speaks of the kind."""
+    words = [w for w in re.findall(r"[a-z]+", kind.lower()) if len(w) >= 3 and w not in ("and", "for", "the")]
+    if "vacuum" in words:
+        words += ["hoover", "vac"]
+    return "|".join(sorted(set(words)))
 
 
 def _part_wish(what: str, part: str) -> Wish:
@@ -401,6 +415,17 @@ def _shown_in_note(wish: Wish, note: str) -> bool | None:
     return said
 
 
+def _speaks_for_the_kind(wish: Wish, note: str) -> bool:
+    """Whether a note that shows a power says it of the product's own kind (P-2): it names no other power ("corded",
+    "petrol"), and, if it is a note of more than a name's few words, the power stands within four words before the
+    kind's noun ("cordless lawn mower"), not once among other ranges ("Domestic = cordless, uprights, cylinders")."""
+    if _MIXED_POWER.search(note):
+        return False
+    if not wish.kind_words or len(note.split()) <= 8:
+        return True
+    return re.search(rf"(?:{wish.shows})(?:\W+[a-z0-9+\-]+){{0,4}}?\W+(?:{wish.kind_words})(?:s|es)?\b", note) is not None
+
+
 def judge(wish: Wish, names: Iterable[str], links: Iterable[str], notes: Iterable[str],
           facts: Collection[str] = ()) -> bool | None:
     """Whether a product has a wish, by what it is: True, False (it is said to be something else), None (unknown).
@@ -423,6 +448,8 @@ def judge(wish: Wish, names: Iterable[str], links: Iterable[str], notes: Iterabl
     if any(_found(wish.makers, text) for text in names):
         return True
     verdicts = [_shown_in_note(wish, note) for note in notes]
+    if wish.group == POWER:  # a power said among other ranges, or of another power, confirms nothing (P-2)
+        verdicts = [None if v and not _speaks_for_the_kind(wish, note) else v for v, note in zip(verdicts, notes)]
     if False in verdicts:
         return False
     return True if True in verdicts else None

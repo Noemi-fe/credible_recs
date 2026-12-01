@@ -905,29 +905,49 @@ class _WishEvidence:
         self.facts = facts or {}
 
     def __call__(self, key: str, name: str) -> tuple[list[str], list[str], list[str], frozenset[str]]:
+        # PW, 2 Dec 2026 (review 1202, the coordinator's rules 1 and 2): only evidence about the product itself.
+        # A line page (a product named "... line") found for a model is shared by the line's models, so it says
+        # nothing of this one; and a line pick (it has a range entry) is not what its cheapest model is: that
+        # model's name, price link and "from price" words are left out.
         names, links, notes = [name, self.models.get(key)], [], list(self.product_notes.get(key, []))
-        keys = [key]
         lead = self.leading.get(key)
+        is_line = key in self.ranges or _plain_name(name).endswith(" line")
+        keys = [(key, is_line and lead is None)]
+        own_names = {_plain_name(n) for n in names if n}
         if lead is not None:
             names.append(lead.product.name)
-            keys.append(lead.product.key)
-        for each in keys:
+            keys.append((lead.product.key, False))
+            own_names.add(_plain_name(lead.product.name))
+        for each, its_own_line in keys:
             check = self.prices.get(each)
-            for price in (check.price, check.availability) if check is not None else ():
+            for price in (check.price, check.availability) if check is not None and not (is_line and each == key) else ():
                 if price is not None:
                     names.append(price.product)
                     links.append(price.url)
             page = self.pages.get(each)
-            if page is not None:
+            if page is not None and (its_own_line or _plain_name(page.product) in own_names
+                                     or not _plain_name(page.product).endswith(" line")):
                 names.append(page.product)
                 links += [page.page, page.image, page.image_page]
-                notes += [page.note, *page.also_called]
+                said = [page.note, *page.also_called]
+                notes += [_without_from_price(n) for n in said] if is_line else said
         line = self.ranges.get(key)
         if line is not None:
-            links += [line.range_page, line.from_price_url]
+            links += [] if lead is not None else [line.range_page]
             notes += [line.brand, *line.also_called]
         return ([n for n in names if n], [link for link in links if link], [n for n in notes if n],
                 self.facts.get(key, frozenset()))
+
+
+def _plain_name(name: str | None) -> str:
+    return " ".join((name or "").lower().replace("\u2019", "'").split())
+
+
+def _without_from_price(note: str | None) -> str | None:
+    """A line's note less the sentences about its from-price (cheapest) model, which is not the line (P-3)."""
+    if not note:
+        return note
+    return " ".join(part for part in re.split(r"(?<=[.;])\s+", note) if not re.search(r"\bfrom[- ]price\b|\bcheapest\b", part, re.I))
 
 
 def _facts_confirmed(ranking: RankingResult, asks: tuple[str, ...],
