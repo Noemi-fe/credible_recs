@@ -816,6 +816,68 @@ def test_threads_waiting_for_gemini_start_no_run_while_gemini_rests(tmp_path):
     assert runs_started(google) == 1
 
 
+# The archive part of a read had no limit of its own (the builder's open item, fix round of 1 Dec 2026): a read starts
+# up to 15 minutes into a run, and a busy Arctic Shift could keep it searching and reading until Cloud Run stops the
+# task at 45 minutes, its seconds uncounted and the queue held. Now no search or thread's read starts that could end
+# past the run's limit at the worst one can take, and the read is cut short and tried again later, keeping what it read.
+
+class BusyArchive(PacedArchive):
+    """Arctic Shift busy, on the job's clock: with `failing`, two in three searches fail after that many seconds each (a
+    busy archive's answers trickling in until they time out); each thread's read takes `reading` seconds; the rest at
+    November's pace."""
+
+    def __init__(self, posts, ticks, failing: float = 0, reading: float = 31):
+        super().__init__(posts, ticks)
+        self.failing, self.reading, self.searches = failing, reading, 0
+
+    def __call__(self, url, headers):
+        if "/posts/search" in url and self.failing:
+            self.searches += 1
+            if self.searches % 3:
+                self.ticks.now += self.failing
+                return 522, b"Cloudflare: the origin didn't answer"
+        if "/comments/tree" in url:
+            self.ticks.now += self.reading - 31  # PacedArchive adds its own 31
+        return super().__call__(url, headers)
+
+
+def a_busy_read(tmp_path, google, fake, ticks, name):
+    return run_job(bucket(google), the_library(tmp_path), archive(tmp_path / name, fake), gemini(FakeGemini()),
+                   now=lambda: NOW, clock=ticks, work_dir=tmp_path / f"work-{name}")
+
+
+def test_slow_failed_searches_stop_at_the_runs_limit_and_the_read_is_tried_again_an_hour_later(tmp_path):
+    # The worst a search or a thread's read can take: two calls, each the client's 10-second pace, its 60-second
+    # timeout, its 30-second pause when busy and its timeout again.
+    from engine.arctic_shift import RETRY_PAUSE, ArcticShiftClient
+
+    assert ArcticShiftClient(cache_dir=tmp_path / "pace").min_interval == 10 and RETRY_PAUSE == 30
+    assert on_demand.worst_archive_seconds() == 2 * (10 + 60 + 30 + 60) == 320
+    ticks, google = Ticks(), FakeGoogle()
+    queued(google, "blush")
+    report = a_busy_read(tmp_path, google, BusyArchive(crowded_blush_world(), ticks, failing=300), ticks, "busy")
+    assert report.seconds <= config.ON_DEMAND_RUN_LIMIT_SECONDS  # 58.8 minutes before the fix round
+    assert "This run's time for the archive is up: blush is tried again later." in report.notes
+    [entry] = the_queue(google).entries
+    assert entry.status == "waiting" and entry.tries == 1 and entry.read_at is None
+    later = run_job(bucket(google), the_library(tmp_path), archive(tmp_path / "calm", MakeupArchive(
+        crowded_blush_world())), gemini(FakeGemini()), now=lambda: NOW + timedelta(minutes=61), clock=Ticks(),
+                    work_dir=tmp_path / "work-calm")
+    [entry] = the_queue(google).entries
+    assert later.threads_read == 8 and entry.status == "done" and entry.found == 8
+
+
+def test_slow_thread_reads_stop_at_the_runs_limit_and_the_read_keeps_what_it_read_for_its_next_try(tmp_path):
+    ticks, google = Ticks(), FakeGoogle()
+    queued(google, "blush")
+    report = a_busy_read(tmp_path, google, BusyArchive(crowded_blush_world(), ticks, reading=300), ticks, "busy")
+    assert report.seconds <= config.ON_DEMAND_RUN_LIMIT_SECONDS  # 47.2 minutes before the fix round
+    assert report.threads_read == 6 and len(the_bundle(google).threads) == 6
+    assert "This run's time for the archive is up: blush is tried again later." in report.notes
+    [entry] = the_queue(google).entries
+    assert entry.status == "waiting" and entry.tries == 1 and entry.read_at is None
+
+
 # --- 5. Gemini's time limits for the reader ---
 
 def test_the_readers_client_has_short_time_limits_and_the_command_lines_keep_theirs(monkeypatch):

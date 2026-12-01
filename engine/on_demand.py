@@ -487,6 +487,45 @@ def worst_call_seconds() -> float:
     return 60 / ON_DEMAND_GEMINI_CALLS_A_MINUTE + sum(pauses) + (1 + len(pauses)) * ON_DEMAND_GEMINI_TIMEOUT_SECONDS
 
 
+def worst_archive_seconds() -> float:
+    """The longest one step of a read's archive part can take (fix round, 1 Dec 2026): a thread's read, its post and its
+    comments (engine.arctic_shift.ArcticShiftClient.get_thread), each call waiting for the client's 10-second pace, its
+    60-second timeout, and once busy the client's pause (RETRY_PAUSE) and its timeout again; a search is one such call.
+    A read starts no search or thread's read that could end past ON_DEMAND_RUN_LIMIT_SECONDS even so."""
+    from engine.arctic_shift import RETRY_PAUSE
+
+    pace, timeout = 10.0, 60.0
+    return 2 * (pace + timeout + RETRY_PAUSE + timeout)
+
+
+class _ArchiveWithinRun:
+    """The archive client for one read, inside the run's time (fix round, 1 Dec 2026): a search or a thread's read that
+    could end past ON_DEMAND_RUN_LIMIT_SECONDS at its worst (worst_archive_seconds) is never asked; it fails as a busy
+    archive's does (ArcticShiftError, never a timeout, so it is not asked again in halves), and `stopped` says so.
+    Whatever needs no call (the 48-hour cache's answers) is the client's own."""
+
+    def __init__(self, archive, clock, started: float):
+        self.archive, self.clock, self.started, self.stopped = archive, clock, started, False
+
+    def _within(self) -> None:
+        from engine.arctic_shift import ArcticShiftError
+
+        if self.clock() - self.started + worst_archive_seconds() > ON_DEMAND_RUN_LIMIT_SECONDS:
+            self.stopped = True
+            raise ArcticShiftError("the run's time for the archive is up")
+
+    def search_posts(self, *args, **kwargs):
+        self._within()
+        return self.archive.search_posts(*args, **kwargs)
+
+    def get_thread(self, *args, **kwargs):
+        self._within()
+        return self.archive.get_thread(*args, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self.archive, name)
+
+
 def products_a_day() -> int:
     """Requests a day's Gemini calls can read: the calls the job may make a day, over the calls one request takes."""
     return max(1, ON_DEMAND_GEMINI_CALLS_A_DAY // ON_DEMAND_CALLS_PER_PRODUCT)
@@ -1542,7 +1581,8 @@ def run_job(bucket: Bucket, library_dir: Path, archive, gemini, now=_now, clock=
     free-tier guard (engine.free_tier.Guard), is asked before every backfill read and before any visitor read past the
     month's first ON_DEMAND_GUARD_FREE_SECONDS of visitors' reading, whatever their reservation (fix round, 1 Dec
     2026); without one, it is a no. No thread's extraction starts unless its calls, at the worst a call can take, end by
-    ON_DEMAND_RUN_LIMIT_SECONDS (1 Dec 2026): the rest wait for the next run."""
+    ON_DEMAND_RUN_LIMIT_SECONDS (1 Dec 2026): the rest wait for the next run. Nor does any search or thread's read from
+    the archive (fix round, 1 Dec 2026): the read is cut short, keeping what it read, and tried again later."""
     report = RunReport()
     started = clock()
     queues, bundles = QueueStore(bucket), BundleStore(bucket)
@@ -1686,7 +1726,8 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
                 report.notes.append(f"Past visitors' first {ON_DEMAND_GUARD_FREE_SECONDS:,} seconds this month, the "
                                     f"free-tier guard said no ({verdict.why}): reading rests.")
                 return
-        _read_entry(entry, queue, bundle, queues, bundles, library_dir, archive, now, work, report)
+        _read_entry(entry, queue, bundle, queues, bundles, library_dir, _ArchiveWithinRun(archive, clock, started), now,
+                    work, report)
         _count_step(report, entry.key, entry.product_type, entry.backfill, clock() - step)
 
 
@@ -1866,7 +1907,8 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
     threads read already, which keep their places in it when the searches find them again; after ON_DEMAND_MAX_TRIES it
     is closed with what it has. A backfill gets ON_DEMAND_BACKFILL_TRIES (1 Dec 2026, the coordinator's call: it had
     none), its next try asking backfill's limits and the free-tier guard again (_backfill_may_start); so does an
-    archive that couldn't be searched at all."""
+    archive that couldn't be searched at all. A read whose archive part reached the run's limit (`archive` an
+    _ArchiveWithinRun that stopped: fix round, 1 Dec 2026) is cut short too, keeping what it read."""
     from engine.arctic_shift import ArcticShiftError
     from engine.gold import GoldThreadError, unlabelled_gold_ids
     from engine.library import _save
@@ -1898,7 +1940,10 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
                 mine.finish(moment, found=0, failed=True, note="the archive couldn't be searched")
 
         _change_entry(queues, key, failed)
-        report.notes.append(f"Arctic Shift couldn't be searched for {entry.product_type}: tried again later.")
+        if getattr(archive, "stopped", False):
+            report.notes.append(f"This run's time for the archive is up: {entry.product_type} is tried again later.")
+        else:
+            report.notes.append(f"Arctic Shift couldn't be searched for {entry.product_type}: tried again later.")
         return
     saved = {path.stem for path in (library_dir / "threads").glob("*.json")}
     skip = saved | set(bundle.threads) | unlabelled_gold_ids() | set(REMOVED_THREADS)  # Noemi's removed two, 5 Nov 2026
@@ -1933,6 +1978,12 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
         text = (work / "threads" / f"{thread.id}.json").read_text(encoding="utf-8")
         read[thread.id] = Item(thread=text, extraction=None, entry=key, product_type=entry.product_type,
                                added_at=moment.isoformat())
+    # The run's time for the archive ran out (fix round, 1 Dec 2026): cut short when it left the request with fewer
+    # threads than a whole round reads and Gemini calls to spare, whatever the searches found.
+    stopped = getattr(archive, "stopped", False)
+    if stopped:
+        cut_short = len(mine) + len(read) < ON_DEMAND_READ_THREADS and spent < ON_DEMAND_CALLS_PER_PRODUCT
+        again = cut_short and entry.tries + 1 < _tries(entry)
     if read:
         if bundles.change(lambda b: b.threads.update(read)) is None:
             report.notes.append("The bundle couldn't be written: these threads are read again next time.")
@@ -1940,7 +1991,8 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
     report.threads_read += len(read)
     report.requests_read.append(entry.product_type)
     if cut_short:
-        report.notes.append(f"Arctic Shift's searches for {entry.product_type} were cut short: "
+        report.notes.append((f"This run's time for the archive is up: {entry.product_type} is " if stopped else
+                             f"Arctic Shift's searches for {entry.product_type} were cut short: ")
                             + ("tried again later." if again else "closed with what it has."))
 
     def mark(waiting: Entry):

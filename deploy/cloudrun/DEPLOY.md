@@ -408,13 +408,16 @@ stops at 45, and since 1 Dec 2026 it starts no thread's extraction that could en
 can take: each Gemini call waits at most 60 seconds for its answer and a busy answer (503, 429) is asked again after 15
 and then 45 seconds, so a call takes 246 seconds at its worst (config ON_DEMAND_GEMINI_TIMEOUT_SECONDS,
 ON_DEMAND_GEMINI_BUSY_PAUSES and ON_DEMAND_RUN_LIMIT_SECONDS; on 25 Nov 2026 two runs hung on a Gemini call until Cloud
-Run stopped them at 45 minutes, their seconds uncounted and the queue held until the lease ran out). The command line and
-Noemi's quality tests keep engine.gemini_extract's own 600 seconds and pauses of 30, 90 and 240. A call Gemini is still
-busy at after those pauses, or one that times out or can't reach it, uses none of the thread's 3 extraction tries (the
-fix round of 1 Dec 2026: with the short pauses, a 10-minute spell of 503s had let threads go): the run's Gemini step
-ends, the thread waits for a later run, and Gemini rests 15 minutes, in which the site starts no run only for threads
-waiting for it (config ON_DEMAND_GEMINI_BUSY_REST_MINUTES); a thread Gemini has been busy at in 3 runs is let go
-(ON_DEMAND_GEMINI_BUSY_RUNS).
+Run stopped them at 45 minutes, their seconds uncounted and the queue held until the lease ran out). Nor, since the fix
+round of 1 Dec 2026, does a read start an archive search or a thread's read that could end past those 40 minutes at the
+worst one can take (320 seconds: two calls, each the archive client's 10-second pace, 60-second timeout, 30-second pause
+when busy and its timeout again); the read is then cut short, keeping what it read, and tried again an hour later. The
+command line and Noemi's quality tests keep engine.gemini_extract's own 600 seconds and pauses of 30, 90 and 240. A call
+Gemini is still busy at after those pauses, or one that times out or can't reach it, uses none of the thread's 3
+extraction tries (the fix round of 1 Dec 2026: with the short pauses, a 10-minute spell of 503s had let threads go): the
+run's Gemini step ends, the thread waits for a later run, and Gemini rests 15 minutes, in which the site starts no run
+only for threads waiting for it (config ON_DEMAND_GEMINI_BUSY_REST_MINUTES); a thread Gemini has been busy at in 3 runs
+is let go (ON_DEMAND_GEMINI_BUSY_RUNS).
 Its runs read for at most 92,000 seconds a month since 6 Nov 2026 (50,000 before; then the queue rests until
 08:00 UTC on the 1st, Google's billing month, below), which at 21 minutes a request is 73 requests a month (39 before;
 about twice that at the 11 minutes a request actually took on 25 Oct 2026) and is what limits the reading, within the free-tier guard (below); it makes at most 450 Gemini calls a day, at most 10 a minute (18 a day with Gemini 3.8 Flash, whose
