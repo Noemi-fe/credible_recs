@@ -757,3 +757,20 @@ def test_from_x_to_y_asks_for_y_named_the_other_way_round(text, product_type):
 ])
 def test_from_x_to_one_again_keeps_x(text, product_type):
     assert kind_of(text) == product_type
+
+
+# The next stage: a step up from a balance bike is a pedal bike (the coordinator's call for OW07).
+@pytest.mark.parametrize("text", [
+    "a step up from a balance bike for my 4 year old",  # OW07
+    "my son has outgrown his balance bike", "moving on from a balance bike", "the next bike after a balance bike",
+])
+def test_the_step_up_from_a_balance_bike_is_a_bicycle(text):
+    assert kind_of(text) == "bicycle"
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("a step up from my cheap blender", "blender"), ("a step up from my nespresso", "coffee pod machine"),
+    ("a balance bike for my 2 year old", "balance bike"),
+])
+def test_a_step_up_from_anything_else_is_the_same_kind(text, product_type):
+    assert kind_of(text) == product_type

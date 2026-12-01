@@ -4460,6 +4460,16 @@ def _routing_of_kind(name: str) -> Routing:
                    department=kind.department)
 
 
+# The kind a child moves on to from another (E5, 1 Dec 2026, the re-review's KINDS row OW07, the coordinator's call): "a
+# step up from a balance bike for my 4 year old" asks for a pedal bike, though "a step up from my cheap blender" is
+# still a blender (_UPGRADE_FROM). Only these kinds, said by one of their names after the step's words.
+_NEXT_STAGE = {"balance bike": "bicycle"}
+_NAMED_IN_STAGE = {"balance bike": r"(?:balance|first|toddler|running|glide|no pedal|pedal-?less)\s+bikes?\b"}
+_STEP_UP = (r"\b(?:step(?:s|ping)?\s+up|mov(?:e|es|ed|ing)\s+(?:up|on)|graduat(?:e|es|ed|ing)|next\s+(?:step|stage|bike"
+            r"|one|size\s+up)|mov(?:e|es|ed|ing)\s+up\s+a\s+size|outgr(?:ow|own|owing|ew))\s+(?:from\s+|after\s+)?"
+            r"(?:(?:my|our|his|her|their|a|an|the|its|this)\s+)?")
+
+
 def _named_more_closely(text: str, routing: Routing) -> Routing:
     """The routing of a request whose product module 1's first reading names too broadly or not at all (see above)."""
     lowered = text.lower().replace("’", "'")
@@ -4472,6 +4482,9 @@ def _named_more_closely(text: str, routing: Routing) -> Routing:
         return _routing_of_kind("sunscreen")
     if routing.product_type == "vacuum cleaner" and _FOR_A_CAR.search(lowered):
         return _routing_of_kind("car vacuum")
+    for kind, names in _NAMED_IN_STAGE.items():  # "a step up from a balance bike" (OW07)
+        if routing.product_type in (kind, None) and re.search(_STEP_UP + names, lowered):
+            return _routing_of_kind(_NEXT_STAGE[kind])
     m = _AN_OWNERS_CLAUSE.match(lowered)
     if m is not None and not re.search(r"\bfor\s", m["x"]):
         owner = _OWNER_IN_A_CLAUSE.search(m["rest"])  # the clause's first "my X" only ("my neighbour ... my dog")
