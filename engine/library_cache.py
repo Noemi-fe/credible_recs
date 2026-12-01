@@ -161,6 +161,18 @@ def changes_since(threads_dir: Path, through: int) -> list[LibraryChange] | None
     return [change for change in list(follow.changes) if isinstance(change, LibraryChange) and change.serial > through]
 
 
+def release(threads_dir: Path, through: int) -> None:
+    """Whoever asked for the changes (changes_since) has dealt with those up to number `through`: they are let go of (they
+    hold the threads that went, which are big), and changes_since tells none of them again (it answers None to an ask from
+    before them: the changes it can't tell)."""
+    follow = _following.get(str(Path(threads_dir).resolve()))
+    if follow is None:
+        return
+    with _lock:
+        while follow.changes and follow.changes[0].serial <= through:
+            follow.lost = max(follow.lost, follow.changes.popleft().serial)
+
+
 def loaded(threads_dir: Path) -> KeptLibrary:
     """The library whose threads are in `threads_dir` (extractions next to it, in extracted/): read once and kept until
     one of its files changes, then brought up to date in place when the change only added and removed files, and read

@@ -966,3 +966,31 @@ def test_an_index_made_while_its_last_names_went_is_not_kept(monkeypatch):
     go.set()
     builder.join(20)
     assert found["index"] is None and "kitchen" not in kept and kept.get("kitchen") is None
+
+
+def test_changes_dealt_with_are_let_go_of_and_not_told_again(tmp_path):
+    root = settled(library(tmp_path))
+    folder = root / "threads"
+    library_cache.loaded(folder)
+    for i in range(3):
+        write_thread(root, f"1new00{i}")
+        age(root, f"1new00{i}.json")
+        library_cache.loaded(folder)
+    first = library_cache.changes_since(folder, 0)
+    assert [c.serial for c in first] == [1, 2, 3]
+    library_cache.release(folder, 2)
+    assert [c.serial for c in library_cache.changes_since(folder, 2)] == [3]
+    assert library_cache.changes_since(folder, 1) is None  # asked from before what was let go of: not known
+    assert library_cache.changes_since(folder, 0) is None
+    library_cache.release(folder, 3)
+    assert library_cache.changes_since(folder, 3) == [] and library_cache.serial(folder) == 3
+
+
+def test_the_site_lets_go_of_the_changes_it_has_dealt_with(site):
+    root = site
+    ask(root, KETTLE, WALLET)
+    write_thread(root, "9wall01", "wallet", "Secrid wallet", category="general", title="Which leather wallet lasts?")
+    age(root, "9wall01.json")
+    the_site_hears_of_a_change(root)
+    follow = library_cache._following[str((root / "threads").resolve())]
+    assert len(follow.changes) == 0 and follow.serial == 1

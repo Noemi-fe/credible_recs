@@ -1246,6 +1246,7 @@ def _forget_answers_after_a_change(library_dir: Path | None) -> int | None:
             return 0
         changed = _WhatChanged.of(folder, changes, kept)
         gone = _answers.forget_if(lambda key, response: _library_change_alters(key, response, changed))
+        library_cache.release(threads, _answers_through[folder])  # the changes' threads are let go of
         for key in [key for key in _footprints if key not in _answers]:
             del _footprints[key]  # a footprint is kept only while its answer is
         return gone
