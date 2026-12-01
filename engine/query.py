@@ -103,6 +103,9 @@ class ParsedQuery(Record):
     # For a question, up to config.SUGGESTIONS_SHOWN kinds the request may mean (30 Nov 2026, the 80/20 round:
     # suggestions_for), most likely first, for the "did you mean" buttons; [] for any other outcome.
     suggestions: list[str] = []
+    # The words that define the product it names (E5, 1 Dec 2026, Noemi's rule: engine/wishes.py), "leather" in "leather
+    # wallet", never its kind's own ("cast iron" in a cast iron skillet); [] for any other outcome.
+    wishes: list[str] = []
 
     @model_validator(mode="after")
     def _fits_its_outcome(self) -> "ParsedQuery":
@@ -3652,7 +3655,15 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
         subreddits=_condition_subreddits(routing.subreddits, constraints.skin_types, routing.product_type),
         ingredient_led=led,
         department=routing.department,
+        wishes=[] if led else wish_names(original, routing.product_type),
     )
+
+
+def wish_names(text: str, product_type: str | None) -> list[str]:
+    """engine.wishes.wish_names, read here (engine.wishes imports this module for its typo mending)."""
+    from engine.wishes import wish_names as names
+
+    return names(text, product_type)
 
 
 def _with_ingredients(text: str, routing: Routing, found: list) -> tuple[Routing, bool]:

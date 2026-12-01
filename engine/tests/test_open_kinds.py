@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from engine import answer as wording
+from engine import wishes
 from engine.answer import write_answer
 from engine.config import GENERAL_DEPARTMENTS, SUBREDDITS
 from engine.on_demand import Entry
@@ -61,3 +62,135 @@ def test_her_four_kinds_by_the_names_people_use(text, product_type):
                                   "fitness tracker", "an airtag holder for my dog's collar"])
 def test_her_four_kinds_never_take_what_shares_their_words(text):
     assert routed(text)[2] not in {"skirt", "key finder"}
+
+
+# --- The wishes table ---
+
+@pytest.mark.parametrize("text, product_type, expected", [
+    ("leather wallet", "wallet", ["leather"]),
+    ("full grain leather wallet", "wallet", ["leather"]),
+    ("faux leather jacket", "jacket", []),
+    ("vegan leather handbag", "handbag", []),
+    ("leather cleaner for my sofa", None, []),
+    ("car seat covers for leather seats", "car seat cover", []),
+    ("leather seat covers for my van", "car seat cover", ["leather"]),
+    ("bed linen", "bed sheets", []),
+    ("linen bed sheets", "bed sheets", ["linen"]),
+    ("cotton wool pads", None, []),
+    ("steel wool", None, []),
+    ("wool socks", "socks", ["wool"]),
+    ("merino wool socks", "socks", ["merino"]),
+    ("stainless steel water bottle", "water bottle", ["stainless steel"]),
+    ("stainless steel cleaner", None, []),
+    ("wine glass", "wine glass", []),
+    ("glass straws", "reusable straw", ["glass"]),
+    ("glass top stove friendly kettle", "electric kettle", []),
+    ("king size duvet", "duvet", ["king size"]),
+    ("a duvet for a double bed", "duvet", ["double"]),
+    ("non toxic frying pan", "frying pan", ["non toxic"]),
+    ("non toxic moisturiser", "moisturiser", []),
+    ("micellar water", "cleanser", ["micellar"]),
+    ("cordless drill", "drill", ["cordless"]),
+    ("handheld vacuum", "vacuum cleaner", ["handheld"]),
+    ("down jacket", "jacket", ["down"]),
+    ("down alternative pillow", "pillow", []),
+    ("wooden toys", "toy", ["wood"]),
+    ("wood glue", None, []),
+    ("bamboo steamer", "steamer", ["bamboo"]),
+    ("glass food storage containers with bamboo lids", "food storage container", ["glass", "bamboo lids"]),
+    ("stainless steel water bottle with a straw lid", "water bottle", ["stainless steel", "straw lid"]),
+    ("cast iron skillet", "cast iron skillet", []),
+    ("silk pillowcase", "silk pillowcase", []),
+    ("a cutting board for leather", "cutting board", []),
+    ("bean to cup coffee machine", "espresso machine", ["bean to cup"]),
+])
+def test_the_wishes_a_request_names(text, product_type, expected):
+    assert wishes.wish_names(text, product_type) == expected
+
+
+def test_a_wish_the_kinds_own_name_says_is_checked_but_never_said_back():
+    found = wishes.request_wishes("cast iron skillet", "cast iron skillet")
+    assert [(w.name, w.inherent) for w in found] == [("cast iron", True)]
+    assert wishes.wish_names("cast iron skillet", "cast iron skillet") == []
+
+
+# --- Whether a product matches: its name, its links and its maker's page, never Reddit opinion ---
+
+LEATHER = wishes.request_wishes("leather wallet", "wallet")
+MERINO = wishes.request_wishes("merino base layer", "base layer")
+NON_TOXIC = wishes.request_wishes("non toxic frying pan", "frying pan")
+MICELLAR = wishes.request_wishes("micellar water", "cleanser")
+LINEN = wishes.request_wishes("linen bed sheets", "bed sheets")
+BAMBOO = wishes.request_wishes("bamboo bed sheets", "bed sheets")
+CORDLESS = wishes.request_wishes("cordless handheld vacuum for the car", "car vacuum")
+STEEL = wishes.request_wishes("stainless steel water bottle", "water bottle")
+CAST_IRON = wishes.request_wishes("cast iron skillet", "cast iron skillet")
+DOWN = wishes.request_wishes("down sleeping bag for cold nights", "sleeping bag")
+
+
+@pytest.mark.parametrize("found, names, links, notes, expected", [
+    (LEATHER, ["Secrid wallet line"], ["https://secrid.com/en-gb/cardprotector-teal"], [], False),
+    (LEATHER, ["Secrid wallet line"], ["https://secrid.com/en-gb/miniwallet-original-leather-black"], [], True),
+    (LEATHER, ["Saddleback leather wallet line"], [], [], True),
+    (LEATHER, ["Bellroy wallet line"], ["https://www.amazon.co.uk/Bellroy-Mag-Wallet-Leather-Magnetic/dp/B0FN"], [],
+     True),
+    (LEATHER, ["Ridge wallet"], ["https://ridge.com/products/the-ridge-carbon-fiber-wallet"], [], False),
+    (LEATHER, ["Ridge wallet"], [], [], False),  # unknown: not shown
+    (LEATHER, ["Bellroy vegan leather wallet"], [], [], False),
+    (LEATHER, ["Acme wallet"], [], ["A slim wallet in full grain leather."], True),
+    (LEATHER, ["Acme wallet"], [], ["Not leather: a recycled nylon wallet."], False),
+    (MERINO, ["Uniqlo Heattech"], [], [], False),
+    (MERINO, ["Smartwool base layer line"], [], [], True),
+    (MERINO, ["Icebreaker base layer line"], [], [], True),
+    (MERINO, ["Patagonia Capilene Lightweight base layer line"], [], [], False),
+    (NON_TOXIC, ["HexClad"], ["https://hexclad.co.uk/products/20-cm-hexclad-hybrid-pan"], [], False),
+    (NON_TOXIC, ["GreenPan frying pan line"], ["https://greenpan.co.uk/products/memphis-ceramic-nonstick-20cm"], [],
+     True),
+    (NON_TOXIC, ["De Buyer carbon steel pans"], [], [], True),
+    (NON_TOXIC, ["Misen Carbon Nonstick"], [], [], False),
+    (NON_TOXIC, ["Tefal non-stick frying pan"], [], [], False),
+    (NON_TOXIC, ["Acme frying pan"], [], [], False),
+    (MICELLAR, ["Bioderma Sensibio H2O micellar water"], [], [], True),
+    (MICELLAR, ["CeraVe Hydrating Cleanser"], [], [], False),
+    (LINEN, ["L.L.Bean Percale Pima Cotton"], ["https://global.llbean.com/llb/shop/113446.html"], [], False),
+    (LINEN, ["Magic Linen sheets"], ["https://magiclinen.com/products/latte-linen-sheet-set"], [], True),
+    (LINEN, ["John Lewis bed linen"], [], [], False),
+    (BAMBOO, ["Linoto bed sheets line"], ["https://www.linoto.com/products/belgian-eco-linen-fitted-sheet"], [], False),
+    (BAMBOO, ["Cariloha bamboo sheets"], [], [], True),
+    (STEEL, ["Nalgene water bottle line"], ["https://heinnie.com/nalgene-sustain-wide-mouth-1l-bottle"], [], False),
+    (STEEL, ["Hydro Flask water bottle line"], ["https://example.com/hydro-flask-stainless-steel-flip-straw-bottle"],
+     [], True),
+    (STEEL, ["Takeya originals 32 oz insulated water bottle"], [], [], True),
+    # A wish not every product's name says (a power, a size, a wish the kind's name holds): only what says otherwise
+    # is left out.
+    (CORDLESS, ["Dyson V8"], [], [], True),
+    (CORDLESS, ["Shark corded handheld vacuum"], [], [], False),
+    (CAST_IRON, ["Lodge cast iron skillet line"], [], [], True),
+    (CAST_IRON, ["Field cast iron skillet line"], [], [], True),
+    (CAST_IRON, ["Smithey"], [], [], True),
+    (CAST_IRON, ["Made In carbon steel skillet"], [], [], False),
+    # A maker whose every sleeping bag is down, as its own pages say (MAKERS), and one that makes both
+    (DOWN, ["Feathered Friends sleeping bag line"], [], [], True), (DOWN, ["Rab sleeping bag line"], [], [], False),
+])
+def test_a_product_matches_by_what_it_is(found, names, links, notes, expected):
+    assert wishes.matches(found, names, links, notes) is expected
+
+
+def test_the_makers_facts_settle_a_wish_first():
+    # HexClad's facts entry (its own FAQ, checked 18 Oct 2026) says its pans are PFAS-free: with that fact confirmed,
+    # its "hybrid" link no longer rules it out of a non-toxic answer; without it, it still does.
+    link = ["https://hexclad.co.uk/products/20-cm-hexclad-hybrid-pan"]
+    assert wishes.matches(NON_TOXIC, ["HexClad"], link, [], facts={"pfas_free"}) is True
+    assert wishes.matches(NON_TOXIC, ["HexClad"], link, []) is False
+    assert wishes.matches(LEATHER, ["Ridge wallet"], [], [], facts={"pfas_free"}) is False  # only the wish's own fact
+
+
+@pytest.mark.parametrize("found, line, expected", [
+    (LEATHER, "full grain leather wallet", True), (LEATHER, "kangaroo leather bifold wallet", True),
+    (LEATHER, "knock off Ridge wallet", False), (LEATHER, "vegan leather", False),
+    (LINEN, "linen sheets", True), (LINEN, "100% cotton percale", False), (LINEN, "hemp", False),
+    (STEEL, "vacuum insulated bottles", True), (STEEL, "replaceable lids", False),
+    (CAST_IRON, "carbon steel", False), (CAST_IRON, "non-stick pans", False), (CAST_IRON, "pre-seasoned", True),
+])
+def test_a_look_for_line_is_kept_only_when_it_matches(found, line, expected):
+    assert wishes.line_matches(found, line) is expected
