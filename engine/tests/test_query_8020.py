@@ -473,6 +473,29 @@ def test_a_photographs_words_make_the_animal_what_is_photographed(text, product_
     assert routed(text)[0] == "ok" and routed(text)[2] == product_type
 
 
+# The second re-review of 1 Dec 2026 (item 14): kids and children with no age never get a toddler's kind (on 2d4e032
+# "bike for my kids" was a balance bike); an age before an animal is the animal's ("a coat for my 10 year old
+# labrador" had been a winter coat, "a bed for my 13 year old cat" a bed frame); and an age written short is read
+# ("3yo", "2 y/o").
+@pytest.mark.parametrize("text, product_type", [
+    ("bike for my kids", "bicycle"), ("a bike for a kid", "bicycle"), ("bike for my child", "bicycle"),
+    ("bike for children", "bicycle"),
+    ("a coat for my 10 year old labrador", "dog coat"), ("a bed for my 13 year old cat", "dog bed"),
+    ("a bed for my 2 year old dog", "dog bed"), ("a harness for my 1 year old puppy", "dog harness"),
+    ("bike for my 3yo", "balance bike"), ("bike for my 3 yo", "balance bike"), ("bike for my 2yr old", "balance bike"),
+    ("bike for my 2 yrs old", "balance bike"), ("a bike for my 18mo", "balance bike"),
+    ("bike for my 2 y/o", "balance bike"), ("a bike for my 18 months", "balance bike"),
+    ("scooter for my 3yo", "kids scooter"), ("a sleeping bag for my 2yo", "baby sleeping bag"),
+    # and as before
+    ("a bike for my 5 year old", "bicycle"), ("a bike for my 5yo", "bicycle"),
+    ("a bike for my toddler", "balance bike"),
+    ("a sleeping bag for my kids", "sleeping bag"), ("a kids bike", "balance bike"),
+    ("car seat for my 18mo", "car seat"), ("a bike for my 5 year old daughter", "bicycle"),
+])
+def test_an_owners_age_is_read_whoever_it_belongs_to(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
+
 def test_a_clue_word_gives_way_to_an_animal_owner():
     # "bed" alone is only a clue to a bed frame: for a rabbit, it is asked about.
     assert routed("a bed for my rabbit")[0] == "clarify"

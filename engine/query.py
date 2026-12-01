@@ -1330,7 +1330,7 @@ def _bare_tablet(aside: str, named: list[tuple[int, int, ProductType]]) -> str |
         return None  # "samsung tablet", "ipad"
     start = tablets[0][0]
     whose = _REVERSED.match(aside, start)
-    if whose and any(owner in _ANIMAL_OWNERS for owner in _owner_words(whose.group(3).split())):
+    if whose and any(owner in _ANIMAL_OWNERS for owner in _whose(aside, whose)):
         return "health"
     if whose and _TABLET_HOUSEHOLD.search(whose.group(3)):
         return "question"
@@ -1870,9 +1870,11 @@ _ANIMAL_OWNERS = frozenset(word for word, names in OWNER_NAMES.items() if "pet" 
 _PHOTOGRAPHY = re.compile(r"\b(?:photograph(?:y|ing|s|ed|ers?)?|zoom lens(?:es)?|telephoto)\b")
 _AGES = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
          "eleven": 11, "twelve": 12, "eighteen": 18}
-_AGE = r"\b(?P<age>\d{1,2}|" + "|".join(_AGES) + r")[\s-]+"
-_YEAR_OLD = re.compile(_AGE + r"(?:year|yr)s?[\s-]+olds?$")
-_MONTH_OLD = re.compile(_AGE + r"(?:month|mth|mo)s?[\s-]+olds?$")
+# Since the second re-review of 1 Dec 2026 (item 14) also written short: "3yo", "3 yo", "2yr old", "2 y/o", "18mo",
+# "18 months".
+_AGE = r"\b(?P<age>\d{1,2}|" + "|".join(_AGES) + r")(?:[\s-]+|(?<=\d)(?=[a-z]))"
+_YEAR_OLD = re.compile(_AGE + r"(?:(?:year|yr)s?[\s-]+olds?|yo|y/o)$")
+_MONTH_OLD = re.compile(_AGE + r"(?:month|mth|mo)s?(?:[\s-]+olds?)?$")
 TODDLER_AGE = 3  # the oldest a baby's or a toddler's kind is for ("about 3", the coordinator, 1 Dec 2026)
 CHILD_AGE = 12  # the oldest a kids' kind is for; from 13 a child's products are everyone's
 # The baby department's kinds that older children use too; its others are a baby's or a toddler's only.
@@ -1916,6 +1918,24 @@ def _owner_words(words: list[str]) -> list[str]:
     if re.search(r"\blittle ones?$", text):
         return ["little ones" if text.endswith("ones") else "little one"]
     return [phrase[-1]] if phrase and phrase[-1] in OWNER_NAMES else []
+
+
+# Y's words as they are read for its owner: up to six, so an age before an animal is the animal's ("a coat for my 10
+# year old labrador", "a bed for my 13 year old cat": the second re-review of 1 Dec 2026, item 14), and "y/o" whole.
+_OWNER_WINDOW = re.compile(r"[a-z0-9'/-]+(?:\s+[a-z0-9'/-]+){0,5}")
+# Kids and children with no age (item 14): never a baby's or a toddler's kind, as a child's age over TODDLER_AGE
+# ("bike for my kids" is no balance bike).
+_UNAGED_CHILDREN = frozenset({"kid", "kids", "child", "children", "children's", "childrens", "year old"})
+
+
+def _whose(lowered: str, m: re.Match) -> list[str]:
+    """Who X is for in a match of _REVERSED ("X for my Y"), read from up to six of Y's words (_owner_words)."""
+    return _owner_words(_OWNER_WINDOW.match(lowered, m.start(3)).group(0).split())
+
+
+def _toddlers_only(product: ProductType) -> bool:
+    """Whether a kind is a baby's or a toddler's only (the baby department's, but FOR_OLDER_CHILDREN)."""
+    return product.department == "baby" and product.name not in FOR_OLDER_CHILDREN
 
 
 def _name_of(name: str) -> ProductType | None:
@@ -1962,15 +1982,15 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
                 one = words[:-1] + [words[-1][:-1]] if re.search(r"[^s']s$", words[-1]) else words
                 for name in dict.fromkeys(f"{' '.join(w)} {x}{p}" for w in (words, one) for p in ("", plural)):
                     product = None if _loose(name) else _name_of(name)
-                    if product is not None:
-                        return start, m.end(2), product
-        for owner in [] if photographed else _owner_words(others):
+                    if product is not None and not (_toddlers_only(product) and _UNAGED_CHILDREN.intersection(words)):
+                        return start, m.end(2), product  # "bike for my kids" is no kids bike (item 14)
+        for owner in [] if photographed else _whose(lowered, m):
             for start, x in things:
                 for word in OWNER_NAMES[owner]:
                     product = _name_of(f"{word} {x}") or _name_of(f"{word} {x}{plural}")
                     if product is None or (word == "pet" and product.name.split()[0] in ("dog", "cat")):
                         continue
-                    if owner == "year old" and product.department == "baby" and product.name not in FOR_OLDER_CHILDREN:
+                    if owner in _UNAGED_CHILDREN and _toddlers_only(product):
                         continue  # a 5 year old's bike is no balance bike, nor an 8 year old's sleeping bag a baby's
                     return start, m.end(2), product
     return None
@@ -1980,7 +2000,7 @@ def _animal_owner(lowered: str) -> bool:
     """Whether the request says what it asks for is for an animal, "X for my Y" (OWNER_NAMES); never one it photographs
     ("lens for photographing birds" is a camera lens: _PHOTOGRAPHY)."""
     return not _PHOTOGRAPHY.search(lowered) and any(owner in _ANIMAL_OWNERS for m in _REVERSED.finditer(lowered)
-                                                    for owner in _owner_words(m.group(3).split()))
+                                                    for owner in _whose(lowered, m))
 
 
 def _brands_category(lowered: str) -> str | None:
