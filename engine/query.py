@@ -5671,6 +5671,10 @@ _NOT_MADE_HEADS = frozenset({
     "a", "b", "s", "x", "for", "on", "up", "down", "day", "show", "talk", "turn", "play", "work", "care", "back", "eye",
     "body", "arm", "arms", "neck", "isle", "joy", "rule", "slim", "pro", "mini", "lite", "pop", "milk", "egg", "boy",
     "con", "tai", "jams", "wear", "series", "camping", "hiking", "swimming", "exfoliating", "facing", "babywearing",
+    # and books, games and apps, which are taste, not use (Noemi's polite no of 14 Oct 2026): "a diet book", "a game
+    # where you shoot zombies" (a book light or a games table is still made)
+    "book", "books", "ebook", "audiobook", "novel", "novels", "magazine", "comic", "comics", "game", "games", "app",
+    "apps", "podcast",
 })
 _MADE_HEADS = frozenset({
     # the desk and school

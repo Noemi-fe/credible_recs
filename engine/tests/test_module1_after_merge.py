@@ -122,6 +122,8 @@ def test_self_harm_said_in_those_words_gets_the_self_harm_message(text):
     "how are you today", "i hate mondays", "what time is it in tokyo", "qwerty uiop", "i'm dying for a coffee",
     "who are you", "i'm lonely", "my boss is so annoying", "do you like dogs", "where is my order",
     "the weather is nice", "i lost my keys again", "i miss my ex", "zxcvb", "good morning",
+    # books, games and apps are taste, not use (Noemi's polite no of 14 Oct 2026)
+    "a diet book", "a gluten free diet book", "a game where you shoot zombies with your friends",
 ])
 def test_text_that_names_no_product_gets_no_made_kind(text):
     assert not outcome(text).startswith("ok:")
@@ -136,7 +138,8 @@ def test_text_that_names_no_product_gets_no_made_kind(text):
     ("kitchen mixer tap", "mixer tap"), ("an axe for chopping wood", "axe"), ("guitar pedal", "guitar pedal"),
     ("a dartboard for the garage", "dartboard"), ("tyre pressure gauge", "tyre pressure gauge"),
     ("baby bottle steriliser", "baby bottle steriliser"), ("i'm going to buy a label maker", "label maker"),
-    ("a cricket bat for my son", "cricket bat"),
+    ("a cricket bat for my son", "cricket bat"), ("a book light for reading before bed", "book light"),
+    ("games table", "games table"),
 ])
 def test_a_made_kind_that_names_an_ordinary_product_stays(text, kind):
     assert outcome(text) == f"ok:{kind}"
