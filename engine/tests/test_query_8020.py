@@ -1522,6 +1522,25 @@ def test_a_vitamins_capsules_with_no_skin_word_get_the_polite_no(text):
     assert parse_query(text, model=None).message == HEALTH_MESSAGE
 
 
+# Item 4: a tablet for a condition's apps is a tablet computer (apps, games, videos and exercises are a computer's
+# words), and tablets for cleaning get the question "retainer cleaning tablets" gets (cleaning beats effervescent).
+# Main and 2d4e032 gave the tablet; 6709a37 refused these.
+@pytest.mark.parametrize("text", [
+    "a cheap tablet for diet and fitness apps", "a tablet for anxiety apps like calm and headspace",
+    "tablet for anxiety and sleep apps", "a tablet for my nan's arthritis exercises",
+    "a tablet for my dad's diabetes app",
+])
+def test_a_tablet_for_a_conditions_apps_is_a_tablet(text):
+    assert routed(text)[:3:2] == ("ok", "tablet")
+
+
+@pytest.mark.parametrize("text", [
+    "effervescent tablets for cleaning my retainer", "effervescent tablets to clean my dentures",
+])
+def test_tablets_for_cleaning_get_a_question_whatever_their_form(text):
+    assert routed(text)[0] == "clarify"
+
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [

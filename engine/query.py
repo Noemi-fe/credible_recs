@@ -607,12 +607,34 @@ def _swallowed(lowered: str, capsules: re.Match, dose: re.Match) -> bool:
             or _A_VITAMIN.match(capsules.group(0)) is not None)
 
 
+# No dose, by its own phrase (the third re-review of 1 Dec 2026, item 4): a tablet for a condition's apps, games, videos
+# or exercises is a tablet computer ("a cheap tablet for diet and fitness apps", "a tablet for my dad's diabetes app"),
+# and tablets for cleaning are no medicine whatever their form ("effervescent tablets for cleaning my retainer" gets the
+# question "retainer cleaning tablets" gets). Chosen by Claude, reported to Noemi.
+_COMPUTER_USE = re.compile(r"\b(?:apps?|games?|gaming|videos?|exercises?|programmes?|programs?|software|tracking"
+                           r"|trackers?|classes|lessons|streaming|youtube|netflix|facetime|zoom|e-?books?|kindle)\b")
+_CLEANING = re.compile(r"\b(?:clean\w*|descal\w*|steril[iy][sz]\w*|dentures?|retainers?|aligners?|mouth ?guards?"
+                       r"|gum ?shields?|braces|toilets?|cisterns?|loo|dishwashers?|washing machines?|limescale"
+                       r"|bleach\w*|drains?|chlorine|pools?|hot ?tubs?|ponds?|aquariums?)\b")
+
+
+def _no_dose(lowered: str, m: re.Match) -> bool:
+    """Whether a dose's own phrase says it is none (_COMPUTER_USE after a tablet's, _CLEANING anywhere in it)."""
+    start, end = _own_phrase(lowered, m.start(), m.end())
+    if _CLEANING.search(lowered, start, end):
+        return True
+    tablets = re.search(r"\btab(?:let)?s?\b", m.group(0)) is not None
+    return tablets and _COMPUTER_USE.search(lowered, m.end(), end) is not None
+
+
 def _doses(pattern: re.Pattern, lowered: str) -> list[re.Match]:
     """A dose's pattern's matches in a request (in small letters), a skincare ingredient's capsules only when they are
-    swallowed (_SKIN_CAPSULES, _swallowed): each match holding their word is read as they are."""
+    swallowed (_SKIN_CAPSULES, _swallowed): each match holding their word is read as they are; none that is no dose
+    by its own phrase (_no_dose)."""
     capsules = [(m, m.start() + m.group(0).rindex(" ") + 1) for m in _SKIN_CAPSULES.finditer(lowered)]
     return [m for m in pattern.finditer(lowered)
-            if all(_swallowed(lowered, c, m) for c, word in capsules if m.start() <= word < m.end())]
+            if all(_swallowed(lowered, c, m) for c, word in capsules if m.start() <= word < m.end())
+            and not _no_dose(lowered, m)]
 
 # A medicine, a treatment or a device for a condition named with a product's word (1 Dec 2026, the review of the 80/20
 # round, finding 11, and D8: "we are not a pharmacist", treatments for pets too): "flea tablets for my dog", "steroid
