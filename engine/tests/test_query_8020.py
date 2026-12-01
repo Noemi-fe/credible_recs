@@ -837,14 +837,25 @@ def test_a_need_is_read_only_where_the_request_states_it(text, never):
     "anti mould spray for damp in the bathroom", "mould remover for damp walls", "a food steamer to cook rice and veg",
     "window vac for condensation", "condensation absorber for windows", "damp treatment for walls",
     "a sofa cover because my dog chews the cushions", "moisture absorber crystals for damp",
-    "a squeegee for condensation",
+    "a squeegee for condensation", "damp and mould spray for my bathroom",
+    "condensation on my windows, need a window vac",
 ])
 def test_a_product_the_request_names_is_never_replaced_by_a_needs_kind(text):
     assert routed(text)[0] == "clarify" and routed(text)[2] is None
 
 
+# Cleaning mould or damp away is a cleaner's job, never a dehumidifier's (item 15, the same finding's repro).
+@pytest.mark.parametrize("text", [
+    "something to clean mould and damp off my bathroom ceiling", "something to wipe the mould off my damp walls",
+    "what to wash damp and mould off the bathroom walls with",
+])
+def test_cleaning_mould_or_damp_away_is_no_dehumidifiers_job(text):
+    assert routed(text)[2] != "dehumidifier"
+
+
 # Nor is "detangle" a typo of "detangler": the second typo pass had made these a leave-in conditioner (item 15).
-@pytest.mark.parametrize("text", ["a comb to detangle damp curls", "a brush to detangle curls"])
+@pytest.mark.parametrize("text", ["a comb to detangle damp curls", "a comb to detangle curls",
+                                  "a brush to detangle curls"])
 def test_detangle_is_a_word_of_its_own(text):
     assert routed(text)[:3] == ("clarify", "haircare", None)
 

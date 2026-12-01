@@ -1437,7 +1437,9 @@ NEEDS_TO_KINDS: tuple[Need, ...] = (
                   r"(?:condensation|damp|dampness)\b"),
          r"\b(?:hair|curls?|skin|face|body|beard|scalp|meters?|proof(?:ing)?|paint|seal(?:er|ant)?|course|cloths?|"
          r"sponges?|mops?|wipes?|towels?|tent|glasses|goggles|masks?|visor|lens|helmet|headlights?|windscreen|car|"
-         r"bottles?|cups?|pipes?)\b"),
+         r"bottles?|cups?|pipes?)\b"
+         # cleaning mould or damp away is a cleaner's job (the second re-review of 1 Dec 2026, item 15)
+         r"|\b(?:clean(?:s|ed|ing)?|wash(?:es|ed|ing)?|scrub(?:s|bed|bing)?|wip(?:e|es|ed|ing))\b"),
     Need("dog toy",
          (_DOGS,
           r"\bchew(?:s|ing)?\s+(?:up\s+|on\s+|through\s+)?(?:everything|anything|all sorts|things|stuff|it all|"
