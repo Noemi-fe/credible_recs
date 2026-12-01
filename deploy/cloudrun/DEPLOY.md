@@ -451,9 +451,11 @@ backfill reads were cut short and closed with 0 to 5 threads), and backfill leav
 each such reading in a row, 1, 2, 4, 8, 16, then 30 days (the fix round of 1 Dec 2026: the kind came back each day,
 first in backfill's order, though a visitor asking again is queued after a day); a product read once is read again
 only after 30 days, if
-its library is still thin then; and while the bundle holds 500 threads not baked in yet it reads no new request, resting a
-day at a time until a deploy takes them in (config ON_DEMAND_BUNDLE_MAX_THREADS, 300 until 1 Dec 2026: sized by the
-memory of the site and both jobs with the library's 500 largest threads as the bundle, Costs below).
+its library is still thin then (7 days for an answer with fewer than 3 picks after a reading that added threads, since
+1 Dec 2026: Thin answers keep being read, below); and while the bundle holds 500 threads not baked in yet it reads no
+new request, resting a day at a time until a deploy takes them in (config ON_DEMAND_BUNDLE_MAX_THREADS, 300 until
+1 Dec 2026: sized by the memory of the site and both jobs with the library's 500 largest threads as the bundle, Costs
+below).
 
 **What counts and what visitors are told** (25 Oct 2026, from the review of 16 Oct 2026, R1, R2 and R7; wording
 PROPOSED). The bar of 6 threads counts only the threads about the type, never those titled as another type, and a
@@ -471,6 +473,29 @@ because 15 a day beside the 1st of next month would not be true). The wording of
 (D5 (a), PROPOSED until Noemi approves it before the deploy).
 A free-tier guard's no (below) is told like the month's time running out: "our free reading allowance is used
 up for now".
+
+**Thin answers keep being read** (1 Dec 2026, Noemi: "yes on the 8 plus threads (even more if possible)"; config
+ON_DEMAND_THIN_MIN_THREADS, her 8, and ON_DEMAND_THIN_MOST_THREADS and ON_DEMAND_THIN_AGAIN_DAYS, PROPOSED). An answer
+that shows fewer than 3 picks is queued while its kind holds fewer than 8 threads (the library's and those read on
+demand), whatever the bar of 6 says, and the job reads it until the kind holds 8. Until then a kind with 6 threads or
+more was never queued, however thin its answer (after WS-4's reading: tablet, gaming headset, fan, gym bags, weight
+bench). Still thin at 8 or more, it is read again, up to 8 more threads a read, while it holds fewer than 24 (her D5's
+"at least 25 or so"; a read that starts at 23 can end at 31): a re-read. A thin answer's kind may be read again 7 days
+after a reading that added threads, so a visitor isn't held 30 days; after one that added nothing it still waits 30.
+A re-read is never queued while another request of its kind waits or is inside those days, and it comes after every
+visitor's request that isn't a re-read: in the job's order, in Gemini's, in a full queue (it takes one of the 20 places
+only while one is free, and never keeps out a kind not read yet) and in the told waits (an unread kind's wait never
+counts a re-read waiting, only one under way, one place as a backfill read under way is). It starts only while the
+day's Gemini calls leave room for 10 visitors' reads, as a backfill read does, and its own told wait keeps that room:
+with none left it is told "Reading more is on our list, but our free reading allowance is used up for now: check back
+tomorrow." (later today before 8 am UTC). Visitors are told in the existing words, for example "We've read only a
+little on Reddit about tablets so far, so we've started reading more: check back in about 25 minutes." Backfill's
+first source, the kinds visitors asked about, follows the same rule (Backfill, below). The month's 92,000 seconds, the
+day's 450 calls and the guard's 90% line don't change: re-reads take places backfill had. The simulated month
+(engine/tests/test_on_demand_8020.py) reads 66 kinds with or without them, at the same hours and the same projection
+(76.8% of the CPU part at its highest, 68.1% of memory); with the five kinds above it reads each three times, to 30 or
+31 threads, and with all 22 of the everyday 300's thin kinds at 6 to 23 threads it reads every one to 24 threads or
+more, 54 of its 66 reads.
 
 **Doubled, with backfill and a free-tier guard** (6 Nov 2026; Noemi, 5 Nov: "You can double (do it with random products
 if people don't research any), but make sure my claude usage for this week and in general stays under control", then
@@ -509,11 +534,14 @@ below), so the month's 92,000 seconds were chosen to keep 10% of each part in ha
   once it is 22 hours old (it runs at 4 am UK time, before the cut, so its first run in a month is on the 2nd).
 - Backfill: when no visitor's request waits, the job reads a product nobody asked for. Since 1 Dec 2026 (WS-3 of the
   80/20 round) it picks, in this order: the kinds visitors asked about whose records show fewer than 8 threads (fewest
-  first), then the everyday 300's thin kinds (engine/data/backfill_priority.json: 58 kind names with their need words,
-  nothing else) with fewer than 8, each counted with the threads it already has (what its reads found, or the
-  library's own as the daily pre-check counts them; the fix round of 1 Dec 2026: counted from 0 each time, a kind came
-  back every month unless one read found 8), then, as before, the products whose answer the daily pre-check found thin
-  (fewer than 3 picks; it lists them in the queue) in an order seeded by the day; never one read in the last 30 days,
+  first), then (Thin answers keep being read, above) those the daily pre-check still finds thin with fewer than 24,
+  fewest first, each counted with the most of its records and the pre-check's count, then the everyday 300's thin kinds
+  (engine/data/backfill_priority.json: 58 kind names with their need words, nothing else) with fewer than 8, each
+  counted with the threads it already has (what its reads found, or the library's own as the daily pre-check counts
+  them; the fix round of 1 Dec 2026: counted from 0 each time, a kind came back every month unless one read found 8),
+  then, as before, the products whose answer the daily pre-check found thin
+  (fewer than 3 picks; it lists them in the queue) in an order seeded by the day; never one read in the last 30 days
+  (7 days after a reading that added threads for a visitors' kind the pre-check still finds thin, since 1 Dec 2026),
   nor one whose readings failed in a row lately (1 to 30 days, above).
   The keep-warm ping looks at most hourly whether one is due and queues it (the pre-check may queue one
   too): no new Cloud Scheduler job. Visitors always come first: a visitor's request is read before any backfill, a
