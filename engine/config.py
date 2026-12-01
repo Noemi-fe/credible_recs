@@ -2279,6 +2279,11 @@ ON_DEMAND_MIN_THREADS = LIBRARY_THREADS_PER_PRODUCT
 # a library whose newest thread about it is older than this many years is read again for newer ones, which only reads
 # threads posted since (a 2019 laptop is no recommendation; the general category's threads date from 2019 to 2023).
 ON_DEMAND_OLD_YEARS = 2
+# Thin answers keep being read (1 Dec 2026, Noemi: "yes on the 8 plus threads (even more if possible)"). A kind whose
+# answer shows fewer than 3 picks (engine.answer.Answer.needs_more_threads) is queued for a live read while it holds
+# fewer than this many threads (the library's and those read on demand), whatever ON_DEMAND_MIN_THREADS says, and the
+# job reads it until the kind holds that many. Her decision.
+ON_DEMAND_THIN_MIN_THREADS = 8
 # What the queue keeps of a request: its product type, category and subreddits (module 1's), and at most this many of its
 # need words (engine.sources.need_words: its own words less the product's name, filler words and numbers), for a
 # need-led choice of threads. Never the request as typed, never a time or an address (Noemi's rule of 11 Oct 2026).

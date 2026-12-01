@@ -7,13 +7,16 @@ How it works, in four parts:
 1. The site queues (SiteReader.after_answer). When module 1 understands a request but the library holds fewer than
    ON_DEMAND_MIN_THREADS extracted threads about its product (only the threads about the type count, never those titled
    as another type; and a fast-moving type whose newest thread is over ON_DEMAND_OLD_YEARS old is queued too, to be read
-   again for newer ones: 25 Oct 2026), the site adds an entry to the queue, one small object in
-   the private bucket CREDIBLE_RECS_ON_DEMAND_BUCKET (on_demand/queue.json), and starts the reading job at once (Cloud
-   Run's jobs:run, with its service account's token). The answer says so in plain words ("We haven't read Reddit about
-   teapots yet, so we've started: check back in about an hour."; the wait comes from the queue's length and the day's
-   capacity, wait_for), and isn't remembered: the next ask works it out again. An entry holds only what finding threads
-   needs (Noemi's rule of 11 Oct 2026: no access logs of visitors): the product type module 1 understood, its category and subreddits, and at most ON_DEMAND_NEED_WORDS of the request's need
-   words (engine.sources.need_words: its own words less the product's name, filler words and numbers); never the
+   again for newer ones: 25 Oct 2026), or since 1 Dec 2026 its answer shows fewer than 3 picks while the kind holds
+   fewer than ON_DEMAND_THIN_MIN_THREADS (the library's threads and those read on demand, whatever
+   ON_DEMAND_MIN_THREADS says: Noemi's "yes on the 8 plus threads"), the site adds an entry to the queue, one small
+   object in the private bucket CREDIBLE_RECS_ON_DEMAND_BUCKET (on_demand/queue.json), and starts the reading job at
+   once (Cloud Run's jobs:run, with its service account's token). The answer says so in plain words ("We haven't read
+   Reddit about teapots yet, so we've started: check back in about an hour."; the wait comes from the queue's length and
+   the day's capacity, wait_for), and isn't remembered: the next ask works it out again. An entry holds only what
+   finding threads needs (Noemi's rule of 11 Oct 2026: no access logs of visitors): the product type module 1
+   understood, its category and subreddits, and at most ON_DEMAND_NEED_WORDS of the request's need words
+   (engine.sources.need_words: its own words less the product's name, filler words and numbers); never the
    request as typed, never when it was asked (the job's own times say when it read), nothing about who asked. Requests
    with the same product and need words are one entry. The site and the job both write the queue, each only over the version it read (Bucket.put_if), so
    neither loses the other's change.
@@ -139,6 +142,7 @@ from engine.config import (
     ON_DEMAND_SEARCH_CALLS,
     ON_DEMAND_START_EVERY_SECONDS,
     ON_DEMAND_START_SECONDS,
+    ON_DEMAND_THIN_MIN_THREADS,
     REMOVED_THREADS,
 )
 from engine.free_tier import month_key, month_start, next_month
@@ -259,17 +263,22 @@ class Entry:
     # fits module 1. Backfill leaves its kind alone twice as long after each (backfill_rests). A reading that ends any
     # other way sets it back to 0.
     failed_reads: int = 0
+    # True when its answer showed fewer than 3 picks (1 Dec 2026, Noemi: "yes on the 8 plus threads (even more if
+    # possible)"): it is read while its kind holds fewer than ON_DEMAND_THIN_MIN_THREADS threads, whatever
+    # ON_DEMAND_MIN_THREADS says (SiteReader.after_answer, _read_entry).
+    thin: bool = False
 
     @classmethod
-    def waiting_for(cls, query: ParsedQuery, had: int, refresh: bool = False, backfill: bool = False) -> "Entry":
+    def waiting_for(cls, query: ParsedQuery, had: int, refresh: bool = False, backfill: bool = False,
+                    thin: bool = False) -> "Entry":
         """The entry for an understood request (module 1's ParsedQuery), whose library has `had` extracted threads about
         it; `refresh`: its threads are old, so newer ones are wanted; `backfill`: nobody asked for it (a thin answer the
-        daily pre-check found)."""
+        daily pre-check found); `thin`: its answer showed fewer than 3 picks."""
         needs = need_words(query)[:ON_DEMAND_NEED_WORDS]
         return cls(key=key_of(query.category, query.product_type, needs), category=query.category,
                    product_type=query.product_type, subreddits=list(query.subreddits), needs=needs,
                    ingredient_led=query.ingredient_led, had=had, refresh=refresh, backfill=backfill,
-                   asked=not backfill)
+                   asked=not backfill, thin=thin)
 
     def query(self) -> ParsedQuery:
         """The request as module 2 reads it, made again from the entry: its product type, category and subreddits, and
@@ -304,10 +313,10 @@ class Entry:
         after = _time(self.read_again_after)
         return self.status == "done" and (after is None or now >= after)
 
-    def wait_again(self, had: int, refresh: bool = False) -> None:
-        """Queued again, from the start."""
+    def wait_again(self, had: int, refresh: bool = False, thin: bool = False) -> None:
+        """Queued again, from the start, with the new request's marks."""
         self.status, self.had, self.tries, self.tried_at, self.read_at, self.note = "waiting", had, 0, None, None, None
-        self.refresh, self.started_at = refresh, None
+        self.refresh, self.started_at, self.thin = refresh, None, thin
 
     def tried_lately(self, now: datetime) -> bool:
         """Whether its last failed try was under ON_DEMAND_RETRY_MINUTES ago: the next run tries others first."""
@@ -395,12 +404,13 @@ class Queue:
             # (_read_entry), so its record's found would be counted twice.
             had = max(entry.had, found.had + found.found) if entry.backfill else entry.had
             before = found.as_json() if entry.backfill else None
-            found.wait_again(had, entry.refresh)
+            found.wait_again(had, entry.refresh, entry.thin)
             found.backfill, found.before = entry.backfill, before
             self.entries.remove(found)
             self.entries.append(found)
         elif found.backfill and not entry.backfill:
             found.backfill, found.had, found.refresh, found.asked = False, entry.had, entry.refresh, True
+            found.thin = entry.thin
             found.before = None  # the visitor's request now: never backfill's to put back
             self.entries.remove(found)
             self.entries.append(found)
@@ -1211,7 +1221,9 @@ class SiteReader:
 
     def after_answer(self, result) -> Outcome:
         """What on-demand reading adds to an answer (engine.pipeline's PipelineResult). A request module 1 didn't
-        understand, or whose library isn't thin, costs nothing: no call at all."""
+        understand, or whose library isn't thin, costs nothing: no call at all. Thin is fewer than `min_threads`
+        threads about its kind, or since 1 Dec 2026 fewer than ON_DEMAND_THIN_MIN_THREADS for an answer with fewer than
+        3 picks (its `answer`'s needs_more_threads), whatever `min_threads` says."""
         query = result.query
         if query.status != "ok" or not query.product_type:
             return Outcome()
@@ -1220,7 +1232,10 @@ class SiteReader:
         # post. And a fast-moving type whose newest thread is old is read again for newer ones.
         own = result.own_threads_available
         old = threads_are_old(query.product_type, result.newest_own_thread, now)
-        if own >= self.min_threads and not old:
+        # An answer with fewer than 3 picks (1 Dec 2026, Noemi: "yes on the 8 plus threads"): its kind is read while it
+        # holds fewer than ON_DEMAND_THIN_MIN_THREADS threads, the library's and those read on demand.
+        thin = bool(getattr(getattr(result, "answer", None), "needs_more_threads", False))
+        if own >= self.min_threads and not old and not (thin and own < ON_DEMAND_THIN_MIN_THREADS):
             return Outcome()
         with self._lock:
             # What the job counts as the library's (4 Nov 2026): the threads baked into the image only. The ones this
@@ -1228,7 +1243,7 @@ class SiteReader:
             # threads read on demand counted 8 and was closed as "enough threads about it already", unread.
             ids = getattr(result, "own_thread_ids", None)
             baked = own if ids is None else sum(1 for tid in ids if tid not in self._written)
-            entry = Entry.waiting_for(query, had=baked, refresh=own >= self.min_threads)
+            entry = Entry.waiting_for(query, had=baked, refresh=old and own >= self.min_threads, thin=thin)
             queue = self._read_queue(ON_DEMAND_QUEUE_FRESH_SECONDS)
             if queue is None:
                 return Outcome(remember=False)  # the bucket can't be read just now: asked again next time
@@ -2012,7 +2027,9 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
     extracted = [tid for tid in bundle.extracted(entry.product_type)
                  if tid not in REMOVED_THREADS and bundle.threads[tid].entry != key]
     # A backfill (6 Nov 2026) is for an answer with fewer than 3 picks, whatever its threads: it is read all the same.
-    if not entry.refresh and not entry.backfill and entry.had + len(extracted) >= ON_DEMAND_MIN_THREADS:
+    # A visitor's thin answer (1 Dec 2026) is read until its kind holds ON_DEMAND_THIN_MIN_THREADS, whatever the bar.
+    enough = max(ON_DEMAND_MIN_THREADS, ON_DEMAND_THIN_MIN_THREADS) if entry.thin else ON_DEMAND_MIN_THREADS
+    if not entry.refresh and not entry.backfill and entry.had + len(extracted) >= enough:
         _change_entry(queues, key, lambda e: close(e, found=0, note="enough threads about it already"))
         if not own_waiting:
             report.requests_done.append(entry.product_type)
