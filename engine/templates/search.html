@@ -405,6 +405,12 @@ button { font: inherit; color: inherit; }
 .notice.error > .icon { color: var(--bad); }
 /* On-demand reading (14 Oct 2026): a friendly state, in the accent's soft green, with a clock. */
 .notice.reading { background: var(--accent-soft); border-color: transparent; }
+.notice .reading-steps { list-style: none; margin: 10px 0 0; padding: 0; }
+.notice .reading-steps li { display: flex; gap: 8px; align-items: center; color: var(--muted); }
+.notice .reading-steps .done, .notice .reading-steps .now { color: var(--text); }
+.notice .reading-steps .now { font-weight: 600; }
+.notice .reading-steps i { width: .5em; height: .5em; margin: 0 .325em; border-radius: 50%; background: currentColor; flex: none; }
+.notice .reading-steps .icon { color: var(--accent); }
 .button { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border: 1px solid var(--line-strong); border-radius: 10px;
   background: var(--surface); color: var(--text); font-weight: 600; cursor: pointer; }
 .button:hover { border-color: var(--accent); }
@@ -1644,7 +1650,42 @@ details[open] > summary .icon { transform: rotate(180deg); }
     const again = el("button", { type: "button", class: "button" }, icon("retry"), LABELS.onDemandAgain);
     again.addEventListener("click", () => search(request, false));
     box.lastChild.append(el("p", { class: "actions" }, again));
+    if (state.state === "reading" && !["done", "none"].includes(state.stage)) followReading(box, state, request);
     return box;
+  }
+
+  const readyAsked = {};  // E10: request -> times its answer was asked for again on this visit, twice at most
+
+  /** E10 read-while-you-wait (1 Dec 2026): while the site reads Reddit for this request, the page asks how it goes
+      every few seconds (POST /api/reading, the request in the body, never in the address) and shows the server's
+      steps; once the first threads are in, it asks for the answer again. It stops at a newer search, at a reply with
+      no steps (the sentence then says what happens) or after 15 minutes. "Check again" stays. */
+  function followReading(box, state, request) {
+    const mine = latest, began = Date.now(), sentence = box.lastChild.querySelector("p");
+    const list = el("ol", { class: "reading-steps" }), live = el("p", { class: "visually-hidden", "aria-live": "polite" });
+    sentence.after(list, live);
+    const draw = (data) => {
+      list.replaceChildren(...data.steps.map(([words, at]) => el("li", { class: at, "aria-current": at === "now" && "step" },
+        at === "done" ? icon("check") : el("i"), words)));
+      if (live.textContent !== data.step) live.textContent = data.step;
+    };
+    if (state.steps) draw(state);
+    async function look() {
+      let data = { state: "later" };
+      try {
+        const response = await fetch("/api/reading", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ request }) });
+        if (response.ok) data = await response.json();
+        else if (response.status !== 429 && response.status < 500) data = {};
+      } catch (error) { /* no reply this time: looked at again */ }
+      if (mine !== latest) return;
+      if (data.stage === "ready" && (readyAsked[request] = (readyAsked[request] || 0) + 1) <= 2) return search(request, false);
+      if (data.message) sentence.textContent = data.message;
+      if (data.steps) draw(data);
+      if ((data.steps || data.state === "later") && Date.now() - began < 9e5) setTimeout(look, SETTINGS.readingPollSeconds * 1000);
+      else if (!data.steps) list.remove();
+    }
+    setTimeout(look, state.stage ? SETTINGS.readingPollSeconds * 1000 : 0);
   }
 
   /** The quiet zone after an answer: housekeeping, drawn plainly (13 Oct 2026, round two). */

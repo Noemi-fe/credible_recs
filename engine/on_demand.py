@@ -90,6 +90,7 @@ import threading
 import time
 import urllib.error
 import http.client
+from collections import OrderedDict
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import asdict, dataclass, field, fields
 from datetime import UTC, datetime, timedelta
@@ -149,6 +150,20 @@ from engine.config import (
     ON_DEMAND_THIN_AGAIN_DAYS,
     ON_DEMAND_THIN_MIN_THREADS,
     ON_DEMAND_THIN_MOST_THREADS,
+    QUICK_READ_ARCHIVE_PACE_SECONDS,
+    QUICK_READ_BUSY_PAUSE_SECONDS,
+    QUICK_READ_CALLS,
+    QUICK_READ_EACH_MINUTES,
+    QUICK_READ_GEMINI_BUSY_PAUSES,
+    QUICK_READ_GEMINI_PER_MINUTE,
+    QUICK_READ_GEMINI_WORKERS,
+    QUICK_READ_LOOK_SECONDS,
+    QUICK_READ_MINUTES,
+    QUICK_READ_ON,
+    QUICK_READ_START_EVERY_SECONDS,
+    QUICK_READ_STATUS_FRESH_SECONDS,
+    QUICK_READ_THREADS,
+    QUICK_READ_TRIES,
     REMOVED_THREADS,
 )
 from engine.free_tier import month_key, month_start, next_month
@@ -169,7 +184,33 @@ RUN_API = "https://run.googleapis.com/v2/"
 _JOB_NAME = re.compile(r"projects/[a-z][a-z0-9-]{4,28}[a-z0-9]/locations/[a-z0-9-]+"
                        r"/jobs/[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?")
 CHANGE_TRIES = 5  # a write over a version another writer moved on is redone from a fresh read this many times at most
+FOLLOWED_KEPT = 2000  # the requests whose readings pages may follow, kept in the site's memory (E10, SiteReader)
 MONTH_KEY = re.compile(r"\d{4}-\d{2}")  # the queue's month, "2026-11" (engine.free_tier.month_key)
+
+# --- E10 read-while-you-wait (1 Dec 2026): the wording visitors see while a quick first read runs (Claude's wording,
+# PROPOSED: listed old and new for Noemi; the approved sentences below stay as they are and show whenever no quick read
+# is under way) ---
+# {about} as below; {minutes} is "4 minutes", {ahead_text} "1 other request is" or "3 other requests are", {threads} the
+# threads just read that the answer counts as about the kind, {when} as below (check_back_in).
+READING_QUICK = ("We haven’t read Reddit about {about} yet, so we’re reading it now. A first answer should be "
+                 "ready here in about {minutes}.")
+READING_QUICK_IN_LINE = ("We haven’t read Reddit about {about} yet. {ahead_text} being read first, so a first "
+                         "answer should be ready here in about {minutes}.")
+READING_QUICK_MORE = ("We’ve read only a little on Reddit about {about} so far, so we’re reading more now. A fuller "
+                      "answer should be ready here in about {minutes}.")
+READING_QUICK_MORE_IN_LINE = ("We’ve read only a little on Reddit about {about} so far. {ahead_text} being read "
+                              "first, so a fuller answer should be ready here in about {minutes}.")
+FIRST_ANSWER_MORE = ("We’ve just read {threads} about {about} for this answer, and we’re reading more in the "
+                     "background: check back {when} for a fuller answer.")
+QUICK_THREADS = ("1 Reddit thread", "{n} Reddit threads")  # FIRST_ANSWER_MORE's {threads}: one, or more
+QUICK_MINUTES = "{n} minutes"
+# The steps the page shows while it follows a quick read (quick_progress), in order, and the words for one under way
+# before the first: it starts, or waits its turn.
+QUICK_STEPS = (("searching", "Searching Reddit"), ("reading", "Reading the threads"),
+               ("checking", "Checking every quote word for word"), ("loading", "Drawing your answer"))
+QUICK_STEP_THREADS = ("Reading 1 thread", "Reading {n} threads")  # once the threads are chosen
+QUICK_STEP_STARTING = "Getting ready to read"
+QUICK_STEP_IN_LINE = "Waiting for its turn"
 
 # --- Wording visitors see (Claude's wording of 14 and 25 Oct 2026, approved by Noemi, 25 Oct 2026) ---
 # The answer says what is happening in the page's own style; {about} is the product type's plural ("teapots").
@@ -282,6 +323,13 @@ class Entry:
     # after a reading that added some (thin_due). For a visitor's request queued again, `found` also counts its earlier
     # readings' threads still in the bundle (Queue.add), so it can't tell.
     added: int = 0
+    # Its quick first read (E10, 1 Dec 2026), for a request a visitor waits for on the page: None when none is wanted;
+    # else {"stage": "wanted"} as the site queues it, then as the job moves it on "searching", "reading", "checking",
+    # and "done" (its threads in the bundle with their extractions) or "none" (no first answer quickly: nothing found,
+    # or a limit; the normal read goes on), with "threads" (chosen), "read" (read so far), "found" (in the bundle),
+    # "tries" (runs that began it) and "at" (when the job last moved it on, UTC: the job's own time, never the
+    # visitor's).
+    quick: dict | None = None
 
     @classmethod
     def waiting_for(cls, query: ParsedQuery, had: int, refresh: bool = False, backfill: bool = False,
@@ -339,11 +387,13 @@ class Entry:
         return self.due_again(now) or (self.status == "done" and self.added > 0 and done is not None
                                        and now >= done + timedelta(days=ON_DEMAND_THIN_AGAIN_DAYS))
 
-    def wait_again(self, had: int, refresh: bool = False, thin: bool = False, more: bool = False) -> None:
-        """Queued again, from the start, with the new request's marks. Its done_at stays until its reading is done
-        again: the threads read since then are this reading's (_since_queued)."""
+    def wait_again(self, had: int, refresh: bool = False, thin: bool = False, more: bool = False,
+                   quick: dict | None = None) -> None:
+        """Queued again, from the start, with the new request's marks (a quick first read's too: E10). Its done_at stays
+        until its reading is done again: the threads read since then are this reading's (_since_queued)."""
         self.status, self.had, self.tries, self.tried_at, self.read_at, self.note = "waiting", had, 0, None, None, None
         self.refresh, self.started_at, self.thin, self.more = refresh, None, thin, more
+        self.quick = dict(quick) if quick else None
 
     def tried_lately(self, now: datetime) -> bool:
         """Whether its last failed try was under ON_DEMAND_RETRY_MINUTES ago: the next run tries others first."""
@@ -369,6 +419,46 @@ class Entry:
 
 
 entry_for = Entry.waiting_for
+
+# A quick first read's stages (Entry.quick, E10): wanted (the site's mark), under way, then done or none.
+QUICK_WANTED, QUICK_DONE, QUICK_NONE = "wanted", "done", "none"
+QUICK_UNDER_WAY = ("searching", "reading", "checking")
+
+
+def quick_due(entry: Entry) -> bool:
+    """Whether a waiting request wants its quick first read now (E10): a visitor's, the site marked it (they wait on the
+    page), and not read yet."""
+    return (entry.status == "waiting" and not entry.backfill and entry.read_at is None
+            and isinstance(entry.quick, dict) and entry.quick.get("stage") == QUICK_WANTED)
+
+
+def quick_wanted(entry: Entry) -> dict | None:
+    """The mark the site gives a request it queues (E10, QUICK_READ_ON): a quick first read for a kind not read yet
+    (never a re-read of a thin kind, Entry.more, nor newer threads for an old library, Entry.refresh: those have an
+    answer already); None for the others."""
+    if not QUICK_READ_ON or entry.backfill or entry.more or entry.refresh:
+        return None
+    return {"stage": QUICK_WANTED}
+
+
+def quick_progress(stage: str | None, threads: int | None = None) -> dict:
+    """A quick read's steps as the page shows them (E10, 1 Dec 2026): "steps", each step's words and whether it is
+    "done", under way ("now") or to come ("next"), and "step", the words of the one under way (read out by screen
+    readers as it changes). Before the first step, while it starts or waits its turn, every step is to come."""
+    names = [name for name, _ in QUICK_STEPS]
+    at = names.index(stage) if stage in names else -1
+    steps = []
+    for n, (name, words) in enumerate(QUICK_STEPS):
+        if name == "reading" and threads:
+            words = QUICK_STEP_THREADS[0] if threads == 1 else QUICK_STEP_THREADS[1].format(n=threads)
+        steps.append([words, "next" if at < 0 or n > at else "done" if n < at else "now"])
+    step = steps[at][0] if at >= 0 else QUICK_STEP_IN_LINE if stage == "in_line" else QUICK_STEP_STARTING
+    return {"steps": steps, "step": step}
+
+
+def _plain_request(text: str) -> str:
+    """A request as typed, the same however it is spaced or capitalised (the site's memory of followed requests)."""
+    return " ".join(str(text or "").split()).casefold()
 
 
 @dataclass
@@ -436,13 +526,15 @@ class Queue:
             # (_read_entry), so its record's found would be counted twice.
             had = max(entry.had, found.had + found.found) if entry.backfill else entry.had
             before = found.as_json() if entry.backfill else None
-            found.wait_again(had, entry.refresh, entry.thin, entry.more)
+            found.wait_again(had, entry.refresh, entry.thin, entry.more, entry.quick)
             found.backfill, found.before = entry.backfill, before
             self.entries.remove(found)
             self.entries.append(found)
         elif found.backfill and not entry.backfill:
             found.backfill, found.had, found.refresh, found.asked = False, entry.had, entry.refresh, True
             found.thin, found.more = entry.thin, entry.more
+            if found.read_at is None:  # not read yet: the visitor waiting on the page gets its quick read (E10)
+                found.quick = dict(entry.quick) if entry.quick else None
             found.before = None  # the visitor's request now: never backfill's to put back
             self.entries.remove(found)
             self.entries.append(found)
@@ -543,11 +635,59 @@ def reader_client():
     (Flash-Lite's free allowance is 15 a minute; 25 Oct 2026), each call waiting at most
     ON_DEMAND_GEMINI_TIMEOUT_SECONDS for its answer and a busy model asked again after ON_DEMAND_GEMINI_BUSY_PAUSES
     (1 Dec 2026: engine.gemini_extract's own 600 seconds and 30, 90 and 240 let a hung call run the job into its
-    45-minute limit on 25 Nov). Built where it is used, so no test reaches Google."""
+    45-minute limit on 25 Nov). Built where it is used, so no test reaches Google.
+    Since 1 Dec 2026 (E10) it also counts its calls in any 60 seconds (per_minute, the same 10): a quick first read
+    sends its calls together, up to QUICK_READ_GEMINI_PER_MINUTE a minute (quick_pace), and the calls after it wait
+    until the last minute's calls are under 10 again, so the free tier's 15 a minute holds across both."""
     from engine.gemini_extract import GeminiClient
 
     return GeminiClient(model=reader_model(), min_interval=60 / ON_DEMAND_GEMINI_CALLS_A_MINUTE,
-                        timeout=ON_DEMAND_GEMINI_TIMEOUT_SECONDS, busy_pauses=ON_DEMAND_GEMINI_BUSY_PAUSES)
+                        per_minute=ON_DEMAND_GEMINI_CALLS_A_MINUTE, timeout=ON_DEMAND_GEMINI_TIMEOUT_SECONDS,
+                        busy_pauses=ON_DEMAND_GEMINI_BUSY_PAUSES)
+
+
+def quick_archive_client(cache_dir: Path | None = None, fetch=None, sleep=time.sleep, clock=None):
+    """The archive client of a quick first read (E10, 1 Dec 2026): the reading job's own cache, a call every
+    QUICK_READ_ARCHIVE_PACE_SECONDS (the job's normal reads keep the client's 10), and a busy search asked again once
+    after QUICK_READ_BUSY_PAUSE_SECONDS instead of the client's RETRY_PAUSE (the visitor is waiting; a search still busy
+    is left out, and the normal read asks it again later). Built where it is used, so no test reaches the archive."""
+    from engine.arctic_shift import DEFAULT_CACHE_DIR, RETRY_PAUSE, ArcticShiftClient, _http_get
+
+    def pause(seconds: float) -> None:
+        sleep(QUICK_READ_BUSY_PAUSE_SECONDS if seconds == RETRY_PAUSE else seconds)
+
+    return ArcticShiftClient(cache_dir=cache_dir or DEFAULT_CACHE_DIR, fetch=fetch or _http_get, clock=clock,
+                             sleep=pause, min_interval=QUICK_READ_ARCHIVE_PACE_SECONDS)
+
+
+class quick_pace:
+    """While a quick first read runs (E10): Gemini's calls go together, at most QUICK_READ_GEMINI_PER_MINUTE starting in
+    any 60 seconds (the reader's minute counts the calls before them), a busy answer asked again after
+    QUICK_READ_GEMINI_BUSY_PAUSES, and the archive client, when it is the job's own, asks every
+    QUICK_READ_ARCHIVE_PACE_SECONDS. All are as they were after it, but a per-minute limit a 429 lowered meanwhile
+    stays lowered."""
+
+    def __init__(self, archive, gemini):
+        self.archive, self.gemini = archive, gemini
+
+    def __enter__(self):
+        self.pace = getattr(self.archive, "min_interval", None)
+        self.interval, self.minute = self.gemini.min_interval, self.gemini.per_minute
+        self.pauses = self.gemini.busy_pauses
+        if self.pace is not None:
+            self.archive.min_interval = min(self.pace, QUICK_READ_ARCHIVE_PACE_SECONDS)
+        self.gemini.min_interval, self.gemini.per_minute = 0, QUICK_READ_GEMINI_PER_MINUTE
+        self.gemini.busy_pauses = QUICK_READ_GEMINI_BUSY_PAUSES
+        return self
+
+    def __exit__(self, *exc):
+        if self.pace is not None:
+            self.archive.min_interval = self.pace
+        lowered = self.gemini.per_minute if self.gemini.per_minute != QUICK_READ_GEMINI_PER_MINUTE else None
+        self.gemini.min_interval, self.gemini.busy_pauses = self.interval, self.pauses
+        limits = [limit for limit in (self.minute, lowered) if limit]
+        self.gemini.per_minute = min(limits) if limits else None
+        return False
 
 
 def worst_call_seconds() -> float:
@@ -588,14 +728,27 @@ class _ArchiveWithinRun:
     could end past ON_DEMAND_RUN_LIMIT_SECONDS at its worst (worst_archive_seconds of its calls: SEARCH_COUNTED_CALLS
     for a search, archive_thread_calls for a thread) is never asked; it fails as a busy archive's does
     (ArcticShiftError, never a timeout, so it is not asked again in halves), and `stopped` says so. Whatever needs no
-    call (the 48-hour cache's answers) is the client's own."""
+    call (the 48-hour cache's answers) is the client's own.
 
-    def __init__(self, archive, clock, started: float):
+    `give_way` (E10, 1 Dec 2026): asked at most every QUICK_READ_LOOK_SECONDS before a call, whether a visitor's quick
+    first read waits; when it does, the call fails the same way and `yielded` says so: the read is taken up again after
+    the quick read, without counting a try (_read_entry)."""
+
+    def __init__(self, archive, clock, started: float, give_way: Callable[[], bool] | None = None):
         self.archive, self.clock, self.started, self.stopped = archive, clock, started, False
+        self.give_way, self.yielded, self._looked = give_way, False, None
 
     def _within(self, calls: int) -> None:
         from engine.arctic_shift import ArcticShiftError
 
+        if self.yielded:
+            raise ArcticShiftError("a visitor's quick read comes first")
+        if self.give_way is not None and (self._looked is None
+                                          or self.clock() - self._looked >= QUICK_READ_LOOK_SECONDS):
+            self._looked = self.clock()
+            if self.give_way():
+                self.yielded = True
+                raise ArcticShiftError("a visitor's quick read comes first")
         if self.clock() - self.started + worst_archive_seconds(calls) > ON_DEMAND_RUN_LIMIT_SECONDS:
             self.stopped = True
             raise ArcticShiftError("the run's time for the archive is up")
@@ -1288,6 +1441,13 @@ class SiteReader:
         self._first_seen: dict[str, float] = {}  # entry key -> when this server first saw it waiting (memory only)
         self._last_start: float | None = None
         self._backfill_at: float | None = None  # when the keep-warm ping last looked whether a backfill is due
+        # Entry key -> what this server has taken into its folder for it (E10): "quick" once its quick read's threads,
+        # "done" once its whole reading's (memory only).
+        self._loaded_for: dict[str, str] = {}
+        # A request as typed -> the key of the entry it was queued as (E10): in this server's memory only, as its
+        # remembered answers are, never in the queue, at most FOLLOWED_KEPT of them, the oldest let go first. The page
+        # names its request when it follows the reading (follow).
+        self._followed: "OrderedDict[str, tuple[str, int]]" = OrderedDict()  # with the answer's threads about it
         self._lock = threading.RLock()
 
     # --- Answers ---
@@ -1352,7 +1512,18 @@ class SiteReader:
                 self._queue, self._queue_at = queue, self._clock()
                 self._first_seen[entry.key] = self._clock()  # queued (again) now: its wait starts now
             self._first_seen.setdefault(entry.key, self._clock())
+            self._remember(query.text, entry.key, own)  # E10: the page may follow this request's reading (follow)
             self._start_if_due(queue, now)
+            # Its quick read is done but its threads aren't in this server's folder yet (E10: the page asked again
+            # before asking how the reading went): taken in, and the answer worked out again with them.
+            mine = queue.find(entry.key)
+            if (mine is not None and isinstance(mine.quick, dict) and mine.quick.get("stage") == QUICK_DONE
+                    and entry.key not in self._loaded_for):
+                written = self.load_threads()
+                if written is not None:
+                    self._loaded_for[entry.key] = "quick"
+                    if written:
+                        return Outcome(self._state(queue, entry.key, now, own), remember=False, again=True)
             return Outcome(self._state(queue, entry.key, now, own), remember=False)
 
     def _state(self, queue: Queue, key: str, now: datetime, own: int = 0) -> dict:
@@ -1376,7 +1547,14 @@ class SiteReader:
             ahead = (unread.index(key) if key in unread else 0) + backfill_in_progress(queue, now, rereads=True)
         state = {"state": "reading", "product_type": entry.product_type, "about": about, "read_before": kind != "new",
                  "check_back_minutes": None}
+        # A quick first read (E10), once a page follows the reading (follow).
+        quick = entry.quick if isinstance(entry.quick, dict) else None
+        stage = quick.get("stage") if quick else None
+        # One not begun isn't promised while Gemini rests after a busy spell: the job won't read it quickly.
+        pending = (stage == QUICK_WANTED and not queue.gemini_busy(now)) or stage in QUICK_UNDER_WAY
         minutes, until = wait_for(ahead, queue, now, kept=ON_DEMAND_BACKFILL_VISITOR_REQUESTS if entry.more else 0)
+        if pending and minutes is None and self._quick_can_run(queue, now):
+            minutes = ON_DEMAND_FIRST_MINUTES  # its quick read needs far less than a whole read's calls and time
         if minutes is None:  # reading is for another day: the daily capacity, not a clock, says when
             when = back_when(until, now)
             if ahead == 0 or (queue.resting(now) and until == _time(queue.resting_until)):
@@ -1391,9 +1569,105 @@ class SiteReader:
         if self._clock() - self._first_seen.get(key, self._clock()) > ON_DEMAND_LATE_MINUTES * 60:
             return state | {"state": "late", "message": LATE.format(about=about)}
         minutes = max(minutes, retry_minutes(entry, now))
-        return state | {"check_back_minutes": minutes, "message": {"new": READING_NEW, "more": READING_MORE,
-                                                                   "old": READING_OLD}[kind].format(
-            about=about, when=check_back_in(minutes))}
+        if pending:  # E10: read quickly while the visitor waits, behind the quick reads queued before it
+            line = [e.key for e in queue.waiting()
+                    if quick_due(e) or (isinstance(e.quick, dict) and e.quick.get("stage") in QUICK_UNDER_WAY)]
+            place = line.index(key) if key in line else 0
+            quick_minutes = QUICK_READ_MINUTES + QUICK_READ_EACH_MINUTES * place
+            told = QUICK_MINUTES.format(n=quick_minutes)
+            alone, in_line = (READING_QUICK, READING_QUICK_IN_LINE) if kind == "new" else \
+                (READING_QUICK_MORE, READING_QUICK_MORE_IN_LINE)
+            message = in_line.format(
+                about=about, minutes=told, ahead_text=f"{place} other request{' is' if place == 1 else 's are'}") \
+                if place else alone.format(about=about, minutes=told)
+            shown = "starting" if stage == QUICK_WANTED and place == 0 else "in_line" if stage == QUICK_WANTED else stage
+            return state | {"check_back_minutes": quick_minutes, "message": message, "stage": shown, "ahead": place,
+                            "threads": quick.get("threads"), "read": quick.get("read")} | quick_progress(
+                shown, quick.get("threads"))
+        # E10: its first answer is drawn; the rest of its threads are read meanwhile. The sentence counts the threads
+        # just read that the answer counts as about the kind (its own, less those it had before; a search for a kind's
+        # bare word also finds others: step 1's cordless steam iron, 1 of 5), never more than were read. None: no first
+        # answer yet, and the reading's own sentence below.
+        about_it = min(int(quick.get("found") or 0), max(own - entry.had, 0)) if stage == QUICK_DONE else 0
+        if about_it:
+            threads = QUICK_THREADS[0] if about_it == 1 else QUICK_THREADS[1].format(n=about_it)
+            return state | {"check_back_minutes": minutes, "stage": QUICK_DONE, "message": FIRST_ANSWER_MORE.format(
+                threads=threads, about=about, when=check_back_in(minutes))}
+        return state | ({"stage": stage} if stage else {}) | {
+            "check_back_minutes": minutes, "message": {"new": READING_NEW, "more": READING_MORE, "old": READING_OLD}[
+                kind].format(about=about, when=check_back_in(minutes))}
+
+    def _quick_can_run(self, queue: Queue, now: datetime) -> bool:
+        """Whether a quick read can run now (E10): reading doesn't rest, Gemini has a call left today and the month a
+        quick read's time (a whole read's, which wait_for counts, may not fit when a quick one still does)."""
+        seconds, calls = queue.usage_today(now)
+        return (not queue.resting(now) and calls < ON_DEMAND_GEMINI_CALLS_A_DAY
+                and seconds + QUICK_READ_MINUTES * 60 < ON_DEMAND_MONTH_SECONDS)
+
+    def _remember(self, request: str, key: str, own: int) -> None:
+        """Remembers which entry a request was queued as (E10), and the threads about it its answer had, in memory only,
+        the newest FOLLOWED_KEPT."""
+        plain = _plain_request(request)
+        self._followed.pop(plain, None)
+        self._followed[plain] = key, own
+        while len(self._followed) > FOLLOWED_KEPT:
+            self._followed.popitem(last=False)
+
+    def follow(self, request: str) -> dict:
+        """How the reading of a request goes, for the page while the visitor waits (E10, 1 Dec 2026; engine.web's POST
+        /api/reading): `request`, as typed and answered (after_answer remembers which entry it was queued as). The first
+        time, a request the job hasn't read yet, about a kind not read yet, is marked for a quick first read
+        (quick_wanted) and the job started at once (_start_if_due, at most every QUICK_READ_START_EVERY_SECONDS for a
+        quick read). The queue is read at most every QUICK_READ_STATUS_FRESH_SECONDS (every visitor waiting shares the
+        read). Once its quick read is done, or its whole reading, its threads are taken into the library folder here
+        (load_threads, once) and the stage is "ready": the page asks for the answer again. "written" says how many
+        files changed (for engine.web, which reads the library again then; never sent to the page).
+
+        {"state": "unknown"} for a request this server didn't queue (or no longer remembers), {"state": "unreachable"}
+        when the bucket can't be read just now; otherwise the answer's own "on_demand" fields (_state: "reading",
+        "waiting" for a limit with when to check back, or "late"), with a quick read's "stage" ("starting", "in_line",
+        "searching", "reading", "checking", "loading", "ready", or "none": no first answer quickly) and the threads
+        chosen and read so far."""
+        now = self._now()
+        with self._lock:
+            key, own = self._followed.get(_plain_request(request), (None, 0))
+            if key is None:
+                return {"state": "unknown"}
+            queue = self._read_queue(QUICK_READ_STATUS_FRESH_SECONDS)
+            if queue is None:
+                return {"state": "unreachable"}
+            entry = queue.find(key)
+            if entry is None:
+                return {"state": "unknown"}
+            # Never while reading rests or Gemini rests after a busy spell: no quick read could run soon.
+            if entry.status == "waiting" and entry.quick is None and entry.read_at is None \
+                    and quick_wanted(entry) is not None and not queue.resting(now) and not queue.gemini_busy(now):
+                def mark(q: Queue):
+                    mine = q.find(key)
+                    if mine is None or mine.status != "waiting" or mine.quick is not None or mine.read_at is not None:
+                        return False
+                    mine.quick = quick_wanted(mine)
+
+                marked = self.store.change(mark)
+                if marked is not None:
+                    self._queue, self._queue_at, queue = marked, self._clock(), marked
+                    entry = queue.find(key) or entry
+            quick = entry.quick if isinstance(entry.quick, dict) else {}
+            loaded = self._loaded_for.get(entry.key)
+            if entry.status == "done" or quick.get("stage") == QUICK_DONE:
+                wanted = "done" if entry.status == "done" else "quick"
+                state = "done" if entry.status == "done" else "reading"
+                if loaded == wanted or (loaded == "done" and wanted == "quick"):
+                    return {"state": state, "stage": "ready", "written": 0}
+                written = self.load_threads()
+                if written is None:  # the bucket can't be read just now: its answer is being drawn, asked again
+                    return {"state": state, "stage": "loading", **quick_progress("loading")}
+                self._loaded_for[entry.key] = wanted
+                return {"state": state, "stage": "ready", "written": written}
+            if quick_due(entry):
+                self._start_if_due(queue, now)
+            self._first_seen.setdefault(entry.key, self._clock())
+            return self._state(queue, entry.key, now, own)
 
     # --- Getting ready and the keep-warm ping ---
 
@@ -1476,7 +1750,12 @@ class SiteReader:
                                    and not (gemini_rests and entry.read_at is not None)
                                    and not (entry.more and not entry.backfill and entry.read_at is None and not room)]:
             return
-        if self._last_start is not None and self._clock() - self._last_start < ON_DEMAND_START_EVERY_SECONDS:
+        # A visitor waiting on the page for a quick read (E10): started at once, at most every
+        # QUICK_READ_START_EVERY_SECONDS (a run that finds nothing to do takes 12 to 58 seconds, from being started to
+        # its end: the reading job's November logs).
+        quick = not gemini_rests and any(quick_due(entry) for entry in queue.waiting())
+        every = QUICK_READ_START_EVERY_SECONDS if quick else ON_DEMAND_START_EVERY_SECONDS
+        if self._last_start is not None and self._clock() - self._last_start < every:
             return
         self._last_start = self._clock()
         self.job.start()
@@ -1685,10 +1964,12 @@ class RunReport:
     gemini_busy: bool = False  # whether Gemini was busy, or didn't answer in time, in this run (fix round, 1 Dec 2026)
     bundle_threads: int | None = None  # the bundle's threads at the run's last look
     gemini_waiting: int | None = None  # and those of them waiting for Gemini
+    quick_reads: list[str] = field(default_factory=list)  # product types read quickly for a visitor waiting (E10)
     _lines: dict = field(default_factory=dict, repr=False)  # a backfill request's key -> its line in `backfill`
 
     def summary(self) -> dict:
-        return {"requests_read": len(self.requests_read), "requests_done": len(self.requests_done),
+        return {"quick_reads": len(self.quick_reads),
+                "requests_read": len(self.requests_read), "requests_done": len(self.requests_done),
                 "threads_read": self.threads_read, "extracted": self.extracted, "quotes_kept": self.quotes_kept,
                 "quotes_dropped": self.quotes_dropped, "slimmed": self.slimmed, "whole": self.whole,
                 "failures": self.failures, "gemini_calls": self.gemini_calls, "seconds": round(self.seconds),
@@ -1710,6 +1991,8 @@ class RunReport:
             return f"Nothing read: {self.why_not}."
         lines = [f"Requests read now: {len(self.requests_read)} ({', '.join(self.requests_read) or 'none'}); done: "
                  f"{len(self.requests_done)} ({', '.join(self.requests_done) or 'none'}).",
+                 f"Read quickly for a visitor waiting: {len(self.quick_reads)} "
+                 f"({', '.join(self.quick_reads) or 'none'}).",
                  f"Threads read from the archive: {self.threads_read}; extracted by Gemini: {self.extracted} "
                  f"({self.gemini_calls} calls); quotes kept by the word-for-word check: {self.quotes_kept}, dropped: "
                  f"{self.quotes_dropped}.",
@@ -1726,7 +2009,7 @@ class RunReport:
 
 def run_job(bucket: Bucket, library_dir: Path, archive, gemini, now=_now, clock=time.monotonic,
             work_dir: Path | None = None, new_reading_seconds: float = ON_DEMAND_NEW_READING_SECONDS,
-            guard=None) -> RunReport:
+            guard=None, quick_archive=None, quick_reads: bool | None = None) -> RunReport:
     """One run of the reading job (see the module's docstring): holds the queue, extracts the threads waiting for
     Gemini, reads the next waiting request's threads from the archive, and so on, until nothing waits, the queue rests
     (Gemini's day, the month's time) or the run's time for new readings is up; then lets go of the queue and adds its
@@ -1738,7 +2021,13 @@ def run_job(bucket: Bucket, library_dir: Path, archive, gemini, now=_now, clock=
     month's first ON_DEMAND_GUARD_FREE_SECONDS of visitors' reading, whatever their reservation (fix round, 1 Dec
     2026); without one, it is a no. No thread's extraction starts unless its calls, at the worst a call can take, end by
     ON_DEMAND_RUN_LIMIT_SECONDS (1 Dec 2026): the rest wait for the next run. Nor does any search or thread's read from
-    the archive (fix round, 1 Dec 2026): the read is cut short, keeping what it read, and tried again later."""
+    the archive (fix round, 1 Dec 2026): the read is cut short, keeping what it read, and tried again later.
+
+    A visitor waiting on the page comes first of all (E10, 1 Dec 2026; QUICK_READ_ON, or `quick_reads`): a request the
+    site marked for a quick first read (Entry.quick) is read quickly (_quick_turn: engine/quick_read.py, through
+    `quick_archive`, the quick read's own archive client, or `archive` at the quick read's pace), within the same limits
+    as a visitor's read, before any other step; a longer read gives way to it (_ArchiveWithinRun's give_way)."""
+    quick_reads = QUICK_READ_ON if quick_reads is None else quick_reads
     report = RunReport()
     started = clock()
     queues, bundles = QueueStore(bucket), BundleStore(bucket)
@@ -1755,6 +2044,10 @@ def run_job(bucket: Bucket, library_dir: Path, archive, gemini, now=_now, clock=
             took["why"] = "another run holds the queue"
             return False
         took["ok"] = True
+        for entry in queue.waiting():  # a quick read a run that stopped left half way (E10): tried again, or let be
+            if isinstance(entry.quick, dict) and entry.quick.get("stage") in QUICK_UNDER_WAY:
+                tries = int(entry.quick.get("tries") or 0)
+                entry.quick["stage"] = QUICK_WANTED if tries < QUICK_READ_TRIES else QUICK_NONE
 
     if queues.change(take) is None:
         report.why_not = "the bucket couldn't be reached"
@@ -1767,7 +2060,7 @@ def run_job(bucket: Bucket, library_dir: Path, archive, gemini, now=_now, clock=
     try:
         _let_go_of_old_threads(bundles, now(), report)
         _read_until_done(queues, bundles, Path(library_dir), archive, gemini, now, clock, started, work, report,
-                         new_reading_seconds, guard)
+                         new_reading_seconds, guard, quick_archive if quick_reads else None, quick_reads)
     except Exception as error:  # reported, and the queue let go of all the same: the next run starts afresh
         report.failures += 1
         report.notes.append(f"The run stopped on an error ({type(error).__name__}).")
@@ -1801,8 +2094,12 @@ def run_job(bucket: Bucket, library_dir: Path, archive, gemini, now=_now, clock=
 
 
 def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path, archive, gemini, now, clock,
-                     started: float, work: Path, report: RunReport, new_reading_seconds: float, guard=None) -> None:
+                     started: float, work: Path, report: RunReport, new_reading_seconds: float, guard=None,
+                     quick_archive=None, quick_reads: bool = False) -> None:
     refused: set[str] = set()  # backfill this run may not read (taken off the queue, or left there if it couldn't be)
+    # A longer read gives way to a visitor's quick read (E10): one small read of the queue, at most every
+    # QUICK_READ_LOOK_SECONDS (_ArchiveWithinRun).
+    look = (lambda: _quick_waits(queues)) if quick_reads else None
     while True:
         found_queue, found_bundle = queues.read(), bundles.read()
         if found_queue is None or found_bundle is None:
@@ -1824,6 +2121,13 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
         # While Gemini rests after a busy spell, or once it was busy in this run (fix round, 1 Dec 2026), its threads
         # wait for a later run; the archive is still read for the requests that wait.
         gemini_rests = report.gemini_busy or queue.gemini_busy(moment)
+        # A visitor waiting on the page first of all (E10, 1 Dec 2026): their request's quick first read.
+        quick = next((e for e in queue.waiting() if quick_due(e)), None) if quick_reads else None
+        if quick is not None:
+            if not _quick_turn(quick, bundle, queues, bundles, library_dir, quick_archive or archive, gemini, now,
+                               clock, started, work, report, usage, ran, guard, gemini_rests):
+                return
+            continue
         waiting_items = [] if gemini_rests else waiting_for_gemini(bundle, queue)
         if waiting_items:
             item = bundle.threads[waiting_items[0]]
@@ -1875,24 +2179,177 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
                 refused.add(entry.key)
                 continue
             _change_entry(queues, entry.key, lambda e: setattr(e, "started_at", moment.isoformat()))
-        elif _visitors_seconds(usage, ran, report) >= ON_DEMAND_GUARD_FREE_SECONDS:
-            # Past the month's first 15,000 seconds of visitors' reading, whatever their reservation (fix round, 1 Dec
-            # 2026: a reservation grown to the whole month after a busy one never asked the guard all month).
-            verdict = _ask(guard, moment, float(usage.get("seconds", 0.0)) + ran, report)
-            if not verdict.yes:
-                report.visitor_work = True
-                # 6 hours, whether the guard said no or couldn't read (fix round, 6 Nov 2026: an hour after a failed
-                # reading started the paid job again every hour), never past the month's end.
-                _rest(queues, min(moment + timedelta(hours=ON_DEMAND_GUARD_REST_HOURS), next_month(moment)), "guard",
-                      report)
-                report.notes.append(f"Past visitors' first {ON_DEMAND_GUARD_FREE_SECONDS:,} seconds this month, the "
-                                    f"free-tier guard said no ({verdict.why}): reading rests.")
-                return
+        elif _guard_refuses_visitors(guard, moment, usage, ran, report, queues):
+            return
         if entry.more and not entry.backfill:  # a re-read begun counts in the told wait of a kind not read yet
             _change_entry(queues, entry.key, lambda e: setattr(e, "started_at", moment.isoformat()))
-        _read_entry(entry, queue, bundle, queues, bundles, library_dir, _ArchiveWithinRun(archive, clock, started), now,
-                    work, report)
+        _read_entry(entry, queue, bundle, queues, bundles, library_dir,
+                    _ArchiveWithinRun(archive, clock, started, give_way=look), now, work, report)
         _count_step(report, entry.key, entry.product_type, entry.backfill, clock() - step)
+
+
+def _quick_waits(queues: QueueStore) -> bool:
+    """Whether a visitor's quick read waits (one small read of the queue): a longer read then gives way (E10)."""
+    found = queues.read()
+    return found is not None and any(quick_due(entry) for entry in found[0].waiting())
+
+
+def _move_quick(entry: Entry, moment: datetime, **changes) -> bool | None:
+    """Moves an entry's quick read on (E10): its stage and counts, and the job's time. False (no write) when it has
+    none any more."""
+    if not isinstance(entry.quick, dict):
+        return False
+    entry.quick.update(changes, at=moment.isoformat())
+    return None
+
+
+def quick_worst_seconds(calls: int) -> float:
+    """The longest a quick read's Gemini calls can take together (E10): the minutes its calls need at
+    QUICK_READ_GEMINI_PER_MINUTE, and one call at its worst (worst_call_seconds) after the last one starts. A run
+    starts a quick read only while that ends inside ON_DEMAND_RUN_LIMIT_SECONDS; its archive calls are each held to the
+    run's time as any read's (_ArchiveWithinRun)."""
+    return 60 * (max(1, calls) // QUICK_READ_GEMINI_PER_MINUTE) + worst_call_seconds()
+
+
+def _quick_turn(entry: Entry, bundle: "Bundle", queues: QueueStore, bundles: "BundleStore", library_dir: Path, archive,
+                gemini, now, clock, started: float, work: Path, report: RunReport, usage: dict, ran: float, guard,
+                gemini_rests: bool) -> bool:
+    """A visitor's quick first read (E10, 1 Dec 2026; engine/quick_read.py): the aimed searches, the best
+    QUICK_READ_THREADS threads within QUICK_READ_CALLS Gemini calls (fewer when the day has fewer left), read from the
+    archive at the quick read's pace, extracted together within the free tier's minute (quick_pace), every quote
+    checked word for word, slimmed as any thread read on demand, and put into the bundle in one write, with their
+    extractions (a thread Gemini didn't extract waits for it there, as any). The request stays waiting: its normal read
+    reads the rest of its threads after, counting these as its own. Its stage is written to the queue at each step,
+    for the page (SiteReader.follow).
+
+    Within a visitor's limits: the month's time and a resting queue are the loop's; past visitors' first
+    ON_DEMAND_GUARD_FREE_SECONDS the free-tier guard is asked (a no rests reading); Gemini's calls for the day, the
+    bundle's size, Gemini resting after a busy spell: no quick read (stage "none"), the normal read goes on; a run
+    whose time is nearly up leaves it to the next run. Gemini busy at its threads after the quick pauses is a busy run
+    (_gemini_busy): the threads wait in the bundle, and Gemini rests. Whether the run goes on."""
+    from engine.extract import Extraction
+    from engine.gold import unlabelled_gold_ids
+    from engine.models import Thread
+    from engine.quick_read import read_quickly
+
+    moment = now()
+    key = entry.key
+
+    def none(why: str) -> bool:
+        _change_entry(queues, key, lambda e: _move_quick(e, moment, stage=QUICK_NONE, why=why))
+        report.notes.append(f"No quick read for {entry.product_type} ({why}): its normal read goes on.")
+        return True
+
+    if gemini_rests:
+        return none("Gemini rests after a busy spell")
+    if len(bundle.threads) >= ON_DEMAND_BUNDLE_MAX_THREADS:
+        return none("the bundle is full")
+    calls = min(QUICK_READ_CALLS, ON_DEMAND_GEMINI_CALLS_A_DAY - int(usage.get("gemini_calls", 0)))
+    if calls < 1:
+        return none("Gemini's calls for the day are used")
+    if clock() - started + quick_worst_seconds(calls) > ON_DEMAND_RUN_LIMIT_SECONDS:
+        report.notes.append(f"This run's time is nearly up: the quick read of {entry.product_type} waits for the next "
+                            "run.")
+        return False
+    if _guard_refuses_visitors(guard, moment, usage, ran, report, queues, extra_seconds=QUICK_READ_MINUTES * 60):
+        return False
+    try:
+        query = entry.query()
+    except ValueError:
+        return none("it no longer fits module 1")
+    report.visitor_work = True
+    tries = int(entry.quick.get("tries") or 0) + 1
+    _change_entry(queues, key, lambda e: _move_quick(e, moment, stage="searching", tries=tries))
+    saved = {path.stem for path in (library_dir / "threads").glob("*.json")}
+    skip = saved | set(bundle.threads) | unlabelled_gold_ids() | set(REMOVED_THREADS)
+    folder = work / "quick"
+    shutil.rmtree(folder, ignore_errors=True)
+    said: dict = {"stage": "searching"}
+
+    def step(stage: str, **detail) -> None:
+        """The page's progress: each stage, and while reading, the threads chosen and read so far (never a write that
+        changes nothing). "done" waits for the bundle's write."""
+        if stage == "done":
+            return
+        moved = {"stage": stage, **({k: detail[k] for k in ("threads", "read") if k in detail}
+                                    if stage == "reading" else {})}
+        if moved == said:
+            return
+        said.clear()
+        said.update(moved)
+        _change_entry(queues, key, lambda e: _move_quick(e, now(), **moved))
+
+    wishes = getattr(entry, "wishes", None) or entry.needs  # the defining wishes, when module 1 hands them over (E5)
+    within = _ArchiveWithinRun(archive, clock, started)
+    with quick_pace(archive, gemini):
+        read = read_quickly(query, within, gemini, work_dir=folder, skip=skip, threads=QUICK_READ_THREADS,
+                            calls=calls, wishes=wishes, workers=QUICK_READ_GEMINI_WORKERS, clock=clock, on_step=step)
+    report.quick_reads.append(entry.product_type)
+    report.gemini_calls += read.gemini_calls
+    report.threads_read += len(read.read)
+    report.extracted += len(read.extracted)
+    report.quotes_kept += read.quotes_kept
+    report.quotes_dropped += read.quotes_dropped
+    report.failures += sum(1 for why in read.failed.values() if why.startswith("not read"))
+
+    def count(queue: Queue):
+        queue_usage = queue.usage_now(now())
+        queue_usage["gemini_calls"] = int(queue_usage.get("gemini_calls", 0)) + read.gemini_calls
+        if read.extracted:  # Gemini answered: a busy spell is over
+            queue.gemini_busy_runs, queue.gemini_busy_since = 0, None
+
+    if read.gemini_calls:
+        queues.change(count)
+    items: dict[str, Item] = {}
+    for tid in read.read:
+        item = Item(thread=read.threads[tid], extraction=read.extractions.get(tid), entry=key,
+                    product_type=entry.product_type, added_at=moment.isoformat())
+        if item.extraction is not None:
+            slim_text, why = slimmed(Thread.model_validate_json(item.thread),
+                                     Extraction.model_validate_json(item.extraction), entry.product_type, library_dir,
+                                     now(), entry.needs)
+            if slim_text is None:
+                report.whole += 1
+                if why and why not in report.notes:
+                    report.notes.append(why)
+            else:
+                item.thread, item.slimmed = slim_text, True
+                report.slimmed += 1
+        items[tid] = item
+    if items and bundles.change(lambda b: b.threads.update(items)) is None:
+        report.notes.append("The bundle couldn't be written: the quick read's threads are read again by the normal "
+                            "read.")
+        return none("the bundle couldn't be written")
+    found = sum(1 for item in items.values() if item.extraction is not None)
+    _change_entry(queues, key, lambda e: _move_quick(e, now(), stage=QUICK_DONE if found else QUICK_NONE,
+                                                       threads=len(read.chosen), read=len(read.read), found=found))
+    busy = [tid for tid in read.busy if tid in items]
+    if busy:  # Gemini was busy after the quick pauses: a busy run, as for any thread (its threads wait in the bundle)
+        _gemini_busy(busy[0], queues, bundles, now, report, read.failed.get(busy[0], ""))
+    if read.stopped:  # Gemini's allowance for the day is used up: no more extraction today
+        _rest(queues, next_gemini_reset(now()), "gemini", report)
+        report.notes.append("Gemini's free allowance for the day is used up: the rest wait for tomorrow.")
+        return False
+    return True
+
+
+def _guard_refuses_visitors(guard, moment: datetime, usage: dict, ran: float, report: RunReport, queues: QueueStore,
+                            extra_seconds: float = ON_DEMAND_PRODUCT_MINUTES * 60) -> bool:
+    """Before a visitor's read: past the month's first ON_DEMAND_GUARD_FREE_SECONDS of visitors' reading, whatever their
+    reservation (fix round, 1 Dec 2026: a reservation grown to the whole month after a busy one never asked the guard
+    all month), the free-tier guard is asked; when it says no (or can't read), reading rests 6 hours, never past the
+    month's end (fix round, 6 Nov 2026: an hour after a failed reading started the paid job again every hour). Whether
+    it said no. A quick first read asks it too (E10), for its own `extra_seconds`."""
+    if _visitors_seconds(usage, ran, report) < ON_DEMAND_GUARD_FREE_SECONDS:
+        return False
+    verdict = _ask(guard, moment, float(usage.get("seconds", 0.0)) + ran, report, extra_seconds=extra_seconds)
+    if verdict.yes:
+        return False
+    report.visitor_work = True
+    _rest(queues, min(moment + timedelta(hours=ON_DEMAND_GUARD_REST_HOURS), next_month(moment)), "guard", report)
+    report.notes.append(f"Past visitors' first {ON_DEMAND_GUARD_FREE_SECONDS:,} seconds this month, the free-tier "
+                        f"guard said no ({verdict.why}): reading rests.")
+    return True
 
 
 def waiting_for_gemini(bundle: Bundle, queue: Queue) -> list[str]:
@@ -2153,9 +2610,20 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
             report.requests_done.append(entry.product_type)
         return
     source = ArchiveSource(archive, max_calls=ON_DEMAND_SEARCH_CALLS)
+
+    def gave_way() -> bool:
+        """A visitor's quick read came first (E10): this read is taken up again after it, no try counted."""
+        if not getattr(archive, "yielded", False):
+            return False
+        report.notes.append(f"The reading of {entry.product_type} gave way to a visitor's quick read: taken up again "
+                            "after it.")
+        return True
+
     try:
         ranked = source.rank_candidates(query)
     except ArcticShiftError:
+        if gave_way():
+            return
         report.failures += 1
 
         def failed(mine: Entry):
@@ -2168,6 +2636,8 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
             report.notes.append(f"This run's time for the archive is up: {entry.product_type} is tried again later.")
         else:
             report.notes.append(f"Arctic Shift couldn't be searched for {entry.product_type}: tried again later.")
+        return
+    if gave_way():
         return
     saved = {path.stem for path in (library_dir / "threads").glob("*.json")}
     skip = saved | set(bundle.threads) | unlabelled_gold_ids() | set(REMOVED_THREADS)  # Noemi's removed two, 5 Nov 2026
@@ -2194,6 +2664,8 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
         try:
             thread = _save(for_request(archive.get_thread(post_id, post["subreddit"]), query), work)
         except (ArcticShiftError, ValueError, GoldThreadError):
+            if gave_way():
+                return  # what it read is in the client's 48-hour cache: read again after the quick read, no call
             report.failures += 1
             continue
         calls = thread_calls(thread)
@@ -2676,7 +3148,7 @@ def main(argv: list[str]) -> int:
 
         bucket = Bucket(name, prefix=PREFIX)
         report = run_job(bucket, DEFAULT_LIBRARY_DIR, ArcticShiftClient(), reader_client(),
-                         guard=guard_from_env(os.environ, bucket))
+                         guard=guard_from_env(os.environ, bucket), quick_archive=quick_archive_client())
         print(report.text())
         return 0
     if argv[:1] == ["status"] and len(argv) in (1, 3):

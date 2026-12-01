@@ -291,13 +291,23 @@ POST /api/feedback takes one JSON object (Content-Type: application/json, at mos
 the two shapes engine/feedback.py describes, and answers {"saved": true}. It is taken only from this site's own page:
 the Origin header the browser adds (or, when it sends none, its Referer) must name this server's host.
 
+POST /api/reading (E10 read-while-you-wait, 1 Dec 2026; handle_reading) takes the body an answer takes, {"request":
+"<the request as typed>"}, from this site's own page only (as feedback), within a rate limit of its own
+(RATE_LIMIT_READING). While a visitor waits for an answer being read on demand, the page asks it every
+QUICK_READ_POLL_SECONDS how the reading goes (engine.on_demand.SiteReader.follow): the answer's "on_demand" fields, with
+a quick first read's "stage" ("starting", "in_line", "searching", "reading", "checking", "loading", "ready", or "none"),
+and the threads chosen and read so far; {"state": "unknown"} for a request this server didn't queue; 503 unreachable
+(with a Retry-After header) when the queue can't be read just now; 404 not_reading without on-demand reading. At "ready" the page
+asks for the answer again: by then the library has been read again with the new threads and the request answered once
+ahead (no live check, thrown away), so the answer it asks for is quick.
+
 An error is {"error": "<plain words>", "code": "<one word for programs>"}:
     400 empty_request, request_too_long (over WEB_MAX_REQUEST_CHARS characters); bad_length, bad_json, bad_feedback,
         bad_body (an answer's body that isn't {"request": "<text>"}), bad_region (a "region" that isn't uk, us or
         elsewhere; 24 Oct 2026)
     403 wrong_host        a request not addressed to this server
-        cross_site        feedback not sent from this site's own page
-    404 not_found
+        cross_site        feedback, or a reading followed, not sent from this site's own page
+    404 not_found, not_reading (POST /api/reading on a site without on-demand reading)
     405 method_not_allowed (with an Allow header)
     411 length_required, 413 too_large, 415 not_json   (feedback, and since 16 Oct 2026 answers)
     429 too_many_requests (public mode only, with a Retry-After header in seconds)
@@ -307,7 +317,8 @@ An error is {"error": "<plain words>", "code": "<one word for programs>"}:
                           picks couldn't be checked before its deadline. Always with a Retry-After header, in seconds
                           (BUSY_RETRY_AFTER_SECONDS); never for a remembered answer. No answer is kept, but the live checks
                           already made are, so the next try finds them
-        feedback_unavailable (the feedback couldn't be kept just now), test_closed (the pairwise test has no cards)
+        feedback_unavailable (the feedback couldn't be kept just now), test_closed (the pairwise test has no cards),
+        unreachable (POST /api/reading: how the reading goes can't be read just now; with a Retry-After header)
 The words are for whoever calls the API; the page picks its own words by code (PROPOSED, at the top of the page).
 
 Answers take about 2 seconds, so each one is remembered (for each region on its own, since 24 Oct 2026): asking again is
@@ -369,8 +380,8 @@ from engine.config import (ANSWER_DEADLINE_SECONDS, ANSWERS_KEPT_BYTES, ANSWERS_
                            DEFAULT_REGION, DID_YOU_MEAN_BUTTONS, PRODUCT_TYPE_SHOWN,
                            FEEDBACK_MAX_BODY_BYTES, FEEDBACK_MAX_COMMENT_CHARS,
                            LEFT_OUT_NAMES_SHOWN, PAIR_TEST_MAX_WHY_CHARS,
-                           PICKS_SHOWN, RATE_LIMIT_ANSWERS, RATE_LIMIT_FEEDBACK, RATE_LIMIT_PAIRS,
-                           RATE_LIMIT_WINDOW_SECONDS, REGIONS,
+                           PICKS_SHOWN, QUICK_READ_POLL_SECONDS, RATE_LIMIT_ANSWERS, RATE_LIMIT_FEEDBACK,
+                           RATE_LIMIT_PAIRS, RATE_LIMIT_READING, RATE_LIMIT_WINDOW_SECONDS, REGIONS,
                            WEB_MAX_REQUEST_CHARS, WEB_PORT)
 from engine.library import DEFAULT_LIBRARY_DIR
 from engine.live_check import LiveResult
@@ -473,13 +484,21 @@ BAD_REGION = ("bad_region", 'The region must be "uk", "us" or "elsewhere" (or le
 
 # The pairwise test (Noemi, 20 Oct 2026): its answers take the feedback's checks, with a code of their own for "no cards".
 TEST_CLOSED = ("test_closed", "The test isn't open just now. Please try again later.")
+# Following a reading (E10 read-while-you-wait, 1 Dec 2026; handle_reading): the API's words, for whoever calls it.
+NOT_READING = ("not_reading", "This site doesn't read Reddit on demand, so there is no reading to follow.")
+BAD_READING_BODY = ("bad_body", 'Send one JSON object with the request whose reading you follow, as text: '
+                                '{{"request": "..."}}.')
+READING_CROSS_SITE = ("cross_site", "A reading is followed only from this website's own page.")
+READING_UNREACHABLE = ("unreachable", "How the reading goes can't be read just now. Please look again in a few seconds.")
 ANSWER_PATH = "/api/answer"
 FEEDBACK_PATH = "/api/feedback"
 TEST_PATH = "/test"
 TEST_RESPONSE_PATH = "/api/test-response"
 READY_PATH = "/ready"  # whether the server has got ready (warm_up): Cloud Run's startup probe asks it
+READING_PATH = "/api/reading"  # how the reading of a request goes, while its visitor waits (E10, handle_reading)
+# Each route and how it is asked (answers with POST since 16 Oct 2026).
 METHODS = {"/": "GET", "/how": "GET", ANSWER_PATH: "POST", READY_PATH: "GET", FEEDBACK_PATH: "POST", TEST_PATH: "GET",
-           TEST_RESPONSE_PATH: "POST"}  # each route and how it is asked (answers with POST since 16 Oct 2026)
+           TEST_RESPONSE_PATH: "POST", READING_PATH: "POST"}
 # POST /api/answer's body at most (16 Oct 2026): room for a request of WEB_MAX_REQUEST_CHARS characters however JSON writes
 # it (a \u escape is 6 bytes a character, 12 for one outside the Basic Multilingual Plane), with its name and quotes. A
 # longer request in a body that fits gets request_too_long, as before.
@@ -582,6 +601,12 @@ live = None
 # site has its bucket and job (CREDIBLE_RECS_ON_DEMAND_BUCKET, CREDIBLE_RECS_ON_DEMAND_JOB); None otherwise and in the
 # tests, which give their own.
 on_demand = None
+# The threads read while a visitor waits (E10, 1 Dec 2026; handle_reading): whether the library must be read again with
+# threads just written into its folder, and when they were; one reading of it at a time; and the pause before it (a
+# test's stand-in notes it instead).
+_reading_due: float | None = None
+_reading_load = threading.Lock()
+_reading_pause = time.sleep
 # Where feedback goes (engine.feedback, 11 Oct 2026): set by the command line; None in the tests, which give their own.
 store = None
 # Where the pairwise test's visit ids get their randomness: the system's, so no one can guess an id; the tests give a
@@ -1057,6 +1082,78 @@ def handle_answer(content_type: str | None, content_length: str | None, read, li
                            arrived=arrived)
 
 
+def handle_reading(content_type: str | None, content_length: str | None, read,
+                   library_dir: Path = DEFAULT_LIBRARY_DIR) -> tuple[int, str, bytes]:
+    """POST /api/reading (E10 read-while-you-wait, 1 Dec 2026): how the reading of a request goes, for the page while
+    its visitor waits. The body is an answer's, {"request": "..."}, the request as the answer was asked (never in the
+    address, as answers since 16 Oct 2026; other names are ignored). The reply is engine.on_demand.SiteReader.follow's:
+    the reading's state and sentence and, for a quick first read, its stage. At "ready" the page asks for the answer
+    again; when threads have just come into the library folder, the library is first read again with them
+    (_take_in_reading), and until then the stage says "loading". 404 not_reading without on-demand reading."""
+    if on_demand is None:
+        return _error(404, NOT_READING)
+    data, refused = _json_body(content_type, content_length, read, ANSWER_MAX_BODY_BYTES, _ANSWER_BODY)
+    if refused is not None:
+        return refused
+    request = data.get("request") if isinstance(data, dict) else None
+    if not isinstance(request, str) or not request.strip():
+        return _error(400, BAD_READING_BODY)
+    from engine.on_demand import quick_progress
+
+    state = dict(on_demand.follow(request))
+    if state.get("state") == "unreachable":  # the queue can't be read just now: a moment without a reply, as busy
+        return _error(503, READING_UNREACHABLE)
+    written = state.pop("written", 0) or 0  # for this server only: never sent
+    if state.get("stage") == "ready" and not _take_in_reading(written, Path(library_dir), request):
+        state.update(stage="loading", **quick_progress("loading"))
+    return 200, JSON, _json_bytes(state)
+
+
+def _take_in_reading(written: int, library_dir: Path, request: str) -> bool:
+    """Whether the answer the page asks for next finds the threads just read in the library (E10, 1 Dec 2026). Threads
+    have just been written into the folder (`written`): not yet, and the page is told "loading", so it shows that its
+    answer is being drawn, and looks again. At that next look (a page whose reading is ready: its own, nearly always),
+    the library is read again here, inside the request, since Cloud Run gives the server its processor only while it
+    answers one, and every remembered answer is forgotten (as reload_on_demand_if_due forgets them). Then that look's
+    request is answered once, with no live check, and thrown away (warm_answer, as getting ready does): the first answer
+    after the library is read again is the slow one (it reads the threads of the request's kind for retrieval, kept
+    until the next reload; eval/quick_read_measure.py reload), and the answer the page asks for next has a deadline for
+    its live checks (ANSWER_DEADLINE_SECONDS), so it should find that done. A library read within RECENT_SECONDS of a
+    write isn't kept (engine.library_cache), so it waits that long after the write. While another request reads it, not
+    yet. A problem is reported where the server runs (never the request's words), and the answer works itself out."""
+    global _reading_due
+    from engine import library_cache
+
+    if written:
+        _reading_due = _clock()
+        _answers.clear()
+        return False
+    if _reading_due is None:
+        return True
+    if not _reading_load.acquire(blocking=False):
+        return False
+    try:
+        due = _reading_due
+        if due is not None:
+            wait = library_cache.RECENT_SECONDS + 0.5 - (_clock() - due)
+            if wait > 0:
+                _reading_pause(wait)
+            library_cache.loaded(library_dir / "threads")
+            _answers.clear()
+            try:
+                warm_answer(request, library_dir)
+            except Exception as error:  # the page's answer works itself out
+                print(f"The answer couldn't be worked out ahead with the threads read on demand "
+                      f"({type(error).__name__}).", file=sys.stderr, flush=True)
+    except Exception as error:  # reported where the server runs; the next answer reads the library itself
+        print(f"The library couldn't be read again with the threads read on demand ({type(error).__name__}: {error}).",
+              file=sys.stderr, flush=True)
+    finally:
+        _reading_due = None
+        _reading_load.release()
+    return True
+
+
 def _region_in(body: dict) -> str | None:
     """The region a body asks for (24 Oct 2026): "uk", "us" or "elsewhere" in any capitals and spaces; the UK when it has
     none (no "region", or null); None for anything else."""
@@ -1291,7 +1388,8 @@ def search_page(site: Site = LOCAL) -> bytes:
                 "maxCommentChars": FEEDBACK_MAX_COMMENT_CHARS, "counting": site.goatcounter is not None,
                 "public": site.public,
                 "picksShown": PICKS_SHOWN,  # the reading strip's "why not all?" (13 Oct 2026)
-                "regions": list(REGIONS)}  # the region control's choices, UK first (24 Oct 2026)
+                "regions": list(REGIONS),  # the region control's choices, UK first (24 Oct 2026)
+                "readingPollSeconds": QUICK_READ_POLL_SECONDS}  # how often a page follows a reading (E10, 1 Dec 2026)
     template = PAGE_TEMPLATE.read_text(encoding="utf-8")
     page = template.replace("{{COUNTER}}", counter_script(site.goatcounter))  # first: the settings could hold any text
     return page.replace("{{SETTINGS}}", _script_json(settings)).encode("utf-8")
@@ -1386,6 +1484,15 @@ class _Handler(BaseHTTPRequestHandler):
                                      self.rfile.read, self.server.library_dir, self.server.site)
             # An answer's only 503 is "busy" (3 Nov 2026): when to try again, for programs (the page asks for a minute).
             return self._send(*response, extra={"Retry-After": str(BUSY_RETRY_AFTER_SECONDS)} if response[0] == 503 else None)
+        if path == READING_PATH:  # E10: the page follows its request's reading; its own page only, its own limit
+            if not from_this_site(self.headers.get("Origin"), self.headers.get("Referer"), self._accepts):
+                return self._send(*_error(403, READING_CROSS_SITE))
+            if self._held_back("reading"):
+                return
+            response = handle_reading(self.headers.get("Content-Type"), self.headers.get("Content-Length"),
+                                      self.rfile.read, self.server.library_dir)
+            return self._send(*response, extra={"Retry-After": str(QUICK_READ_POLL_SECONDS)} if response[0] == 503
+                              else None)
         if path not in (FEEDBACK_PATH, TEST_RESPONSE_PATH):
             refused = _error(405, WRONG_METHOD, allowed=METHODS[path]) if path in METHODS else _error(404, NOT_FOUND)
             return self._send(*refused, path=path)
@@ -1510,7 +1617,8 @@ def make_server(port: int = WEB_PORT, library_dir: Path = DEFAULT_LIBRARY_DIR, s
     server.site = site
     server.limits = {"answers": RateLimiter(RATE_LIMIT_ANSWERS, RATE_LIMIT_WINDOW_SECONDS),
                      "feedback": RateLimiter(RATE_LIMIT_FEEDBACK, RATE_LIMIT_WINDOW_SECONDS),
-                     "pairs": RateLimiter(RATE_LIMIT_PAIRS, RATE_LIMIT_WINDOW_SECONDS)}
+                     "pairs": RateLimiter(RATE_LIMIT_PAIRS, RATE_LIMIT_WINDOW_SECONDS),
+                     "reading": RateLimiter(RATE_LIMIT_READING, RATE_LIMIT_WINDOW_SECONDS)}  # E10: a page following
     server.refused_hosts, server.refused_lock = set(), threading.Lock()  # public mode: refused hosts already named
     return server
 

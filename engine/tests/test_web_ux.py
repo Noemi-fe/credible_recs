@@ -105,7 +105,9 @@ def test_the_page_measures_its_own_drawing_time_and_sends_it_nowhere(tmp_path):
     # fast; nothing is sent anywhere.
     script = script_of(page_text(tmp_path))
     assert 'performance.measure("credible-recs:draw"' in script
-    assert len(re.findall(r"\bfetch\(", script)) == 2  # the answer and the feedback, to this site's own server
+    # The answer, the feedback and, since 1 Dec 2026 (E10 read-while-you-wait), how a reading goes while its visitor
+    # waits (POST /api/reading): each to this site's own server.
+    assert len(re.findall(r"\bfetch\(", script)) == 3 and 'fetch("/api/reading", {' in script
 
 
 # --- The rules the new parts keep ---
