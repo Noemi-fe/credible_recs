@@ -1292,8 +1292,11 @@ def _forget_answers_after_a_change(library_dir: Path | None) -> int | None:
         changed = _WhatChanged.of(folder, changes, kept)
         gone = _answers.forget_if(lambda key, response: _library_change_alters(key, response, changed))
         library_cache.release(threads, _answers_through[folder])  # the changes' threads are let go of
-        for key in [key for key in _footprints if key not in _answers]:
-            del _footprints[key]  # a footprint is kept only while its answer is
+        # A footprint is kept only while its answer is. Looked at as a copy, taken at once, and let go of only if still
+        # there (FX1, 1 Dec 2026): another look (the ping, a page following its reading, an answer's) may add or let go
+        # of one meanwhile, and a look that failed for it forgot every answer.
+        for key in [key for key in list(_footprints) if key not in _answers]:
+            _footprints.pop(key, None)
         return gone
     except Exception:  # whatever went wrong, nothing is trusted: every answer is forgotten, as before
         _answers.clear()

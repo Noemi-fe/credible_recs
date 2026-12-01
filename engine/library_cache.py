@@ -474,7 +474,10 @@ def _bring_along(remembered: dict, change: LibraryChange, went: set[str], came: 
         remembered.pop(("comments read", stem), None)
     work = remembered.get(REQUEST_WORK)
     if went and work:
-        for work_key in [k for k in work if isinstance(k, tuple) and len(k) > 1 and k[1] in went]:
+        # Looked at as a copy, taken at once (FX1, 1 Dec 2026): answers on other threads add to the work while it is
+        # looked through, and a dict that changes size under a look fails it ("dictionary changed size during
+        # iteration"), which read the library in full and dropped its name index.
+        for work_key in [k for k in list(work) if isinstance(k, tuple) and len(k) > 1 and k[1] in went]:
             work.pop(work_key, None)
     categories = {t.category for t in change.threads if t.id in went | came}
     for category in categories:

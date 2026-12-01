@@ -994,3 +994,74 @@ def test_the_site_lets_go_of_the_changes_it_has_dealt_with(site):
     the_site_hears_of_a_change(root)
     follow = library_cache._following[str((root / "threads").resolve())]
     assert len(follow.changes) == 0 and follow.serial == 1
+
+
+# --- What is looked at while answers run on other threads is looked at as a copy (FX1, 1 Dec 2026, bug 4) ---
+# The review of 1 Dec 2026: a thread going made the update look through what answers worked out per thread and type
+# (tens of thousands of entries on the live site) while an answer on another thread added to it, and the update failed
+# ("dictionary changed size during iteration"): the library was read in full and its name index dropped, the two
+# minutes F2 removed. The site's look at what it knows of its answers had the same flaw. Here another thread adds its
+# work at the very moment of the look: an id in the work, when its hash is asked for, waits for that thread to write.
+
+import threading  # noqa: E402
+
+from engine.memo import REQUEST_WORK  # noqa: E402
+
+
+def written_while_looked_at(target: dict, key) -> tuple[type, threading.Event, threading.Thread]:
+    """A str whose hash, asked for once `armed` is set, has another thread write `key` into `target` before it answers;
+    and that thread, started."""
+    armed, looked, wrote = threading.Event(), threading.Event(), threading.Event()
+
+    class LookedAt(str):
+        def __hash__(self):
+            if armed.is_set() and not looked.is_set():
+                looked.set()
+                assert wrote.wait(10)
+            return str.__hash__(self)
+
+    def another_answer():
+        if looked.wait(10):
+            target[key] = (0, 0, ("none",)) if target is web._footprints else 1.0
+        wrote.set()
+
+    writer = threading.Thread(target=another_answer)
+    writer.start()
+    LookedAt.armed, LookedAt.writer = armed, writer
+    return LookedAt, armed, writer
+
+
+def test_a_thread_going_while_an_answer_adds_its_work_is_still_updated_in_place(tmp_path, capsys):
+    root = settled(library(tmp_path))
+    answers(root)  # the name index made, and work kept per thread and type
+    kept = library_cache.loaded(root / "threads")
+    work = kept.remembered.setdefault(REQUEST_WORK, {})
+    looked_at, armed, writer = written_while_looked_at(work, ("relevance", "1new01", "electric kettle"))
+    work[("relevance", looked_at("1coff99"), "electric kettle")] = 0.0  # a key of its own: an equal one keeps the old
+    work[("relevance", "1kett02", "electric kettle")] = 3.0
+    (root / "extracted" / "1kett02.json").unlink()
+    (root / "threads" / "1kett02.json").unlink()
+    armed.set()
+    try:
+        got = library_cache.refresh(root / "threads")  # the keep-warm ping, while the answer adds its work
+    finally:
+        writer.join(10)
+    assert "failed" not in capsys.readouterr().out
+    assert got is not None and pipeline._NAME_INDEX in got.remembered  # updated in place: the index kept
+    assert ("relevance", "1kett02", "electric kettle") not in got.remembered[REQUEST_WORK]  # what went took its own
+    assert_it_is_what_a_full_read_gives(root, got)
+
+
+def test_the_site_looks_at_what_it_knows_of_its_answers_while_another_look_adds_to_it(site):
+    root = site
+    ask(root, KETTLE, WALLET)
+    looked_at, armed, writer = written_while_looked_at(web._footprints, ("another request", str(root), "uk"))
+    web._footprints[(looked_at("an answer let go of"), str(root), "uk")] = (0, 0, ("none",))
+    write_thread(root, "9wall01", "wallet", "Secrid wallet", category="general", title="Which leather wallet lasts?")
+    age(root, "9wall01.json")
+    armed.set()
+    try:
+        the_site_hears_of_a_change(root)
+    finally:
+        writer.join(10)
+    assert remembered(root) == {KETTLE}  # the rule as without the other look, never every answer forgotten
