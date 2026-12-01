@@ -3637,3 +3637,63 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   49 of 59 above, but needs the answer path to record what grouping asked of the library's ranges (F1's files); (4) the
   ping does the update, so a ping that finds 8 new threads spends about 4 s of the live site's processor on it (the log line
   says how long); (5) nothing a visitor sees changed, so there is no visible-changes file: the new lines go to the server's log.
+
+
+## 1 Dec 2026, FX1 on library-in-place: the review's six bugs in F1, E10 and F2 (Claude, the builder; not pushed, merged or deployed)
+
+The review of 1 Dec 2026 (sections first-answer and library-in-place) confirmed six bugs where F1's one-answer-at-a-time
+turn, E10's read-while-you-wait and F2's library-in-place meet. Each was fixed with a failing test first, one commit each.
+Nothing visitors read changes in wording; one thing visitors see changes (bug 2).
+
+1. **Visitors following an answer already under way are bounded** (engine/web.py, engine/config.py). A visitor whose
+   request was already being worked out (a follower) was held until their own reply time (50 s) and never counted in the
+   queue, so one slow request asked by many visitors could hold all 8 of Cloud Run's places and stall the pages, the
+   keep-warm ping and every other answer. Now a follower is held ANSWER_FOLLOW_SECONDS at most (10 s, two of the page's
+   tries; PROPOSED) and then told 202 "checking", and followers count with the visitors waiting for a turn against
+   BUSY_MAX_WAITING (4). Past it a follower is told at once: 503 "checking" (the existing words for programs), so the
+   page asks again in 20 s, not 5. Why 20 s: asked every 5 s for the page's 3 minutes, a follower never held would send
+   36 requests, past RATE_LIMIT_ANSWERS (30 in 10 minutes), and the page would show "too many requests". Simulated in
+   process at a tenth of the live site's times (21 visitors asking one request whose answer takes 2 minutes, a page load
+   every half second, another visitor's request): answer requests held at most 5 of the 8 places (8 of 8 before), the
+   followers at most 4, page loads never waited (before: up to 54 s at live scale), every visitor of the crowd got the
+   answer in 6 to 9 tries. With a 175 s answer, 11 of the 21 got it within the page's 3 minutes (all 21 before, by
+   holding every place): the cost of never holding them.
+2. **The page asks again after a first "busy"** (engine/templates/search.html). When a reading was ready and the page
+   asked for its answer while another answer held the turn, a first 503 "busy" was shown as the busy notice in place of
+   the reading's steps, and never asked again (only a busy after a "checking" was). Now a first busy is asked again as
+   "checking" is: after its Retry-After, with the existing quiet line, within the same 3 minutes, then the busy notice.
+   What a visitor sees after a busy first try: the quiet line "Checking the quotes on Reddit…" instead of "Lots of
+   people are asking right now. Please try again in a minute." (until 3 minutes have passed). No new words; the page is
+   7 bytes smaller. Run in JavaScriptCore with a fake fetch and clock: a first busy, then the answer, is drawn at 20 s
+   (8a3afd0: the busy notice at once); busy for ever asks 9 times, then the busy notice at 3 minutes.
+3. **A library updated in place has its own `remembered`** (engine/library_cache.py). The updated library shared the kept
+   one's dict, so an answer still running on the old library stored what it worked out from the old threads (a category's
+   readable threads, a name index or ranges without the new names, a thread's relevance from the thread an id held
+   before) into the new one after the change had been brought along. Now the updated library gets a copy of the dict and
+   of its request work, each taken at once (in C, no switch of threads), and the change is brought along into the copy.
+   What they hold is shared as before; the name index is still changed in place, under its own lock. The ranges entry is
+   safe the same way: an old answer's ranges land in the old library's dict.
+4. **Looks at what other threads add to are made on a copy** (engine/library_cache.py, engine/web.py). A thread going made
+   the update look through the request work while an answer added to it on another thread; the look failed ("dictionary
+   changed size during iteration"), the library was read in full and its name index dropped. The site's look at its
+   answers' footprints had the same flaw and forgot every answer. Both now look through list(...) taken at once and let
+   go with pop(key, None).
+5. **An answer naming an ingredient is worked out again when its category changes** (engine/web.py). For "salicylic acid
+   cleanser" (not ingredient-led, with an ingredient), retrieval also offers a thread of the category that talks about
+   the ingredient, whatever type it names; rule 2 asked only about the type, and the footprint didn't hold the
+   ingredients. The footprint now holds them, and when they are not empty any changed thread of the category alters the
+   answer, as for an ingredient-led request (the brief's rule; a narrower one, retrieval's own ingredient test, would need
+   showing that it is exact). 3 of the everyday 300 name an ingredient without being led by it (all skincare serums).
+6. **The cheap rules first** (engine/web.py). Rule 3 (categories of mentions) and then rule 1 (threads used) run before
+   rule 2 (does a changed thread name the type), and each changed thread is made readable once, not once per type. The
+   rules' answers are unchanged (joined by "or"). On the frozen library, 8 changed general threads against 347 types,
+   for the answers rule 2 still has to ask: 1.50 s to 1.09 s (median threads), 4.10 s to 3.66 s (the largest); an answer
+   rule 3 decides no longer reads the changed threads at all.
+
+One existing test changed to the new decided value: test_library_in_place.py::
+test_what_a_thread_that_goes_took_with_it_is_forgotten allowed the updated library to share the kept one's dict; it now
+asserts each has its own and the kept one is as it was (bug 3).
+
+Measured (frozen library, rules alone, no network): F2's replay with 8 general threads put back, 8a3afd0 then now: the name index 1.28 s and 1.31 s, the leather wallet as the first answer after the change 2.22 s and 2.25 s (the same digests), the process's peak 762 and 709 MiB. F2's answers check: after an update in place, 55 of 55 and 70 of 70 answers equal a full read's; the rule forgot 9 and 10, kept 13 and 11 and none of the kept had changed (as at F2). everyday.py, the 300 and the 99, and run_eval.py: identical to 8a3afd0, every outcome, pick and order. Whole suite at 87b18b3: 9,642 passed, 3 skipped, 2 failed (the two known: the worktree-only git-ignore test, the page budget at 126,260 bytes against 122,880); test_site_memory.py 70 passed. The site's memory harness (segments A and D, model off), footprint's lifetime peak in MiB, two pairs of runs: now first, then 8a3afd0, 1,233.0 against 1,104.7 (+11.6%); 8a3afd0 first, then now, 1,146.8 against 1,126.4 (1.8% lower). In the first pair the new run's soak served 1,432 answers at a median of 2.33 s where the others served 1,538 or 1,539 at 2.17 to 2.18 s (the computer was busier), and 8a3afd0's own two runs differ by 3.8%. Every one of these runs read the library in full (the 300-thread bundle is past the 10% line), a path on which FX1 changes only work that is let go of at once, so I take the first pair for the computer's load and the second, with equal work, for the measure; I did not prove it with a third pair. The in-place path's own peak is the replay's (709 MiB against 762).
+
+Left: (1) ANSWER_FOLLOW_SECONDS (10 s) and the 20 s a follower turned away waits are PROPOSED; (2) an answer that takes close to the page's 3 minutes (175 s in the simulation) now reaches about half of a crowd asking for it, where before it reached all of it by holding every place; (3) not fixed, as before FX1: an answer that started on the library before a change and ends after the ping has forgotten the answers it alters is remembered without being asked about the change (a small step: compare library_cache.serial before and after the answer, and don't remember it when it moved); (4) the narrower ingredient rule of bug 5 (retrieval's own ingredient test) is not done; (5) the page is still over its size budget, as at 8a3afd0 (126,260 bytes against 122,880).
