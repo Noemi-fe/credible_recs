@@ -738,3 +738,40 @@ def test_a_treatment_for_eczema_or_an_emollient_for_scabies_keeps_the_health_no(
 
 def test_an_emollient_ointment_for_eczema_is_read_as_the_ointment_alone():
     assert outcome("epaderm ointment for eczema") == outcome("epaderm ointment") != "health"
+
+
+# --- 13. Medicines by their brand or drug's name (HE11 to HE15) ---
+
+# A flea, tick or worm treatment's brand, an antiseptic's, a lice treatment's and an antihistamine cream were answered
+# as collars, shampoos and moisturisers. They are medicines (D8); by Noemi's decision, 1 Dec 2026 (HE12), Nizoral and
+# ketoconazole shampoos are pharmacy medicines, while "anti-dandruff shampoo" stays shampoo. A brand that is also a
+# word ("frontline", "advocate") counts only beside a pet or a pet treatment's form.
+@pytest.mark.parametrize("text", [
+    "seresto collar for my dog",  # HE11
+    "nizoral shampoo for dandruff",  # HE12
+    "savlon cream for my son's grazed knee",  # HE13
+    "headlice shampoo for my daughter",  # HE14
+    "antihistamine cream for insect bites",  # HE15
+    "frontline for my dog", "frontline plus", "drontal for my cat", "nexgard for my puppy", "bravecto chews",
+    "advocate for my dog", "ketoconazole shampoo", "nizoral", "sudocrem for nappy rash", "germolene for a cut",
+    "hedrin for nits", "headlice lotion", "anthisan cream", "a cream for a mosquito bite", "a gel for wasp stings",
+    "tcp liquid",
+])
+def test_a_medicine_by_its_brand_or_drug_gets_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("anti-dandruff shampoo", "ok:shampoo"),
+    ("anti dandruff shampoo for my son", "ok:shampoo"),
+    ("head and shoulders shampoo", "ok:shampoo"),
+    ("a shampoo for dandruff", "ok:shampoo"),
+    ("a gift for frontline nhs workers", "question"),
+    ("frontline workers gift", "question"),
+    ("an advantage card", "question"),
+    ("a revolution in dog beds", "ok:dog bed"),
+    ("an insect repellent spray for midges", "question"),
+    ("a spray to stop mosquito bites", "question"),
+])
+def test_a_brand_word_used_otherwise_or_an_everyday_product_is_answered_as_before(text, expected):
+    assert outcome(text) == expected

@@ -1009,7 +1009,8 @@ _PET_TREATMENT_FORMS = (r"(?:tablets?|tabs|pills?|chews?|drops|sprays?|collars?|
 # keeps it that kind (_COSMETICS_NAME: "hand cream for eczema", "sunscreen spray for my daughter's eczema").
 _SKIN_CONDITIONS = (r"(?:eczema|psoriasis|scabies|nappy rash|diaper rash|dermatitis|impetigo|ringworm"
                     r"|fungal infections?)(?![- ]?(?:prone|friendly|safe|suitable|approved|sensitive)\b)")
-_CONDITIONS = (r"(?:fleas?|worms?(?!\s+casts?\b)|head lice|lice|nits|athlete(?:'|’)?s foot|thrush|warts?|verrucas?"
+_CONDITIONS = (r"(?:fleas?|worms?(?!\s+casts?\b)|head lice|headlice|lice|nits|athlete(?:'|’)?s foot|thrush|warts?"
+               r"|verrucas?"
                r"|cold sores?|haemorrhoids?|hemorrhoids?|heartburn|indigestion|acid reflux|constipation|diarrh(?:o)?ea"
                r"|(?:travel|motion|sea|car) ?sickness|coughs?|sore throats?|cold (?:and|&) flu(?!\s+season)"
                r"|flu(?!\s+season)|hay ?fever|headaches?|migraines?|nausea|fungal nails?|nail fungus)")
@@ -1024,7 +1025,27 @@ def _for_a(conditions: str) -> str:
 
 _FOR_A_CONDITION = _for_a(_CONDITIONS)
 _FOR_A_SKIN_CONDITION = re.compile(rf"\b{_TREATMENT_FORMS}" + _for_a(f"(?:{_SKIN_CONDITIONS})"))
+# Medicines by their brand or drug's name (the round 3 re-review of 1 Dec 2026, harm-health-r4, HE11 to HE15): a flea,
+# tick or worm treatment's brand ("seresto collar for my dog", "drontal for my cat"), an antiseptic's ("savlon cream for
+# my son's grazed knee", "sudocrem"), a lice treatment's ("hedrin", "headlice shampoo"), a cream for bites or stings
+# ("antihistamine cream for insect bites", "anthisan cream", "a cream for a mosquito bite"), and, by Noemi's
+# decision of 1 Dec 2026 (HE12), Nizoral and ketoconazole shampoos, which are pharmacy medicines ("anti-dandruff
+# shampoo" and "head and shoulders shampoo" stay shampoo). A brand that is also a word counts only beside a pet or a
+# pet treatment's form ("frontline plus", "advocate for my dog"; never "a gift for frontline nhs workers"). Chosen by
+# Claude, but HE12.
+_FOR_A_PET = (r"\s+for\s+(?:(?:my|our|the|a|an|his|her|their|your)\s+)?(?:[\w'’-]+\s+)?"
+              r"(?:dogs?|cats?|pupp(?:y|ies)|kittens?|pets?|ferrets?|rabbits?)\b")
+_PET_BRANDS = (r"(?:seresto|nexgard|bravecto|simparica|credelio|drontal|droncit|milbemax|milpro|panacur|advantix"
+               r"|broadline|profender|capstar|comfortis|trifexis|heartgard|fiprotec|fipronil|dronspot|prazitel"
+               r"|(?:frontline|advantage|advocate|stronghold|revolution)(?=\s+(?:plus|combo|tri[- ]?act|spot[- ]?ons?"
+               rf"|ii|multi)\b|{_FOR_A_PET}|{_DOSE_BETWEEN}\s+{_PET_TREATMENT_FORMS}\b))")
+_PEOPLES_BRANDS = r"(?:nizoral|ketoconazole|savlon|germolene|sudocrem|hedrin|lyclear|anthisan|eurax|crotamiton)"
+_BITES = r"(?:(?:insect|mosquito|midge|bug|bee|wasp|horse ?fly|flea|spider|ant|gnat|mozzie)\s+)?(?:bites?|stings?)"
 _TREATMENT = re.compile(
+    # medicines by their brand or drug's name
+    rf"\b{_PET_BRANDS}(?:{_DOSE_BETWEEN}\s+{_PET_TREATMENT_FORMS})?\b"
+    rf"|\b{_PEOPLES_BRANDS}(?:{_DOSE_BETWEEN}\s+{_TREATMENT_FORMS})?\b"
+    r"|\b(?:creams?|gels?|ointments?|lotions?|balms?|roll[- ]?ons?)" + _for_a(_BITES) + "|"
     # pets' medicines and treatments
     rf"\b(?:fleas?|ticks?|flea (?:and|&) tick|worming|wormers?|de[- ]?wormers?|de[- ]?worming"
     rf"|(?:tape|round|lung|heart|hook|whip)worms?|hairballs?){_DOSE_BETWEEN}\s+"
@@ -1038,7 +1059,8 @@ _TREATMENT = re.compile(
     r"|athlete(?:'|’)?s foot|cold sores?|fungal nails?|nail fungus"
     # common antifungal brands and drugs (the third re-review of 1 Dec 2026, item 15: "canesten cream")
     r"|canesten|clotrimazole|daktarin|daktacort|miconazole|lamisil|terbinafine"
-    rf"|tranexamic(?: acid)?|head lice|lice|nits?|{_SKIN_CONDITIONS}){_DOSE_BETWEEN}\s+"
+    rf"|tranexamic(?: acid)?|head lice|headlice|lice|nits?|antihistamines?|after ?bite|tcp"
+    rf"|{_SKIN_CONDITIONS}){_DOSE_BETWEEN}\s+"
     rf"(?:{_TREATMENT_FORMS}|combs?|removers?)"
     rf"(?:\s+{_TREATMENT_FORMS})?\b"
     r"|\bnappy\s+(?:creams?|ointments?|balms?)\b"
