@@ -520,3 +520,106 @@ def test_the_page_asks_again_when_hosting_gave_up_on_a_busy_site():
     # the page asks again quietly, as for "checking", instead of saying something went wrong.
     script = page_script()
     assert "!data.code && response.status > 500" in script
+
+
+# --- Acceptance: no visitor's reply over 50 s, whatever the fakes do (1 Dec 2026, F1) ---
+# Every reply comes within ANSWER_DEADLINE_SECONDS + ANSWER_REPLY_SLACK_SECONDS of the request coming in, queue included
+# (a visitor waits at most BUSY_MAX_QUEUE_SECONDS for a turn, inside that). On the live site 45 + 5 = 50 s: run here with
+# the same shape at a small scale (0.6 + 0.3 s, a 0.4 s queue), three visitors at once over HTTP, with the slowest fakes:
+# an engine that takes far longer than the deadline (asleep, or busy on the processor as a cold product type is), Reddit
+# that never answers, that answers slowly then fails, whose allowance is spent for 10 minutes, and a ping reading ahead
+# with every read hanging. A reply may come up to 0.4 s late here for the test machine's threads; none may come later.
+
+def test_no_reply_takes_longer_than_50_seconds_on_the_live_site():
+    assert web.ANSWER_DEADLINE_SECONDS + web.ANSWER_REPLY_SLACK_SECONDS == 50
+    assert web.BUSY_MAX_QUEUE_SECONDS < web.ANSWER_DEADLINE_SECONDS  # the queue counts inside the deadline
+
+
+def comment_bodies(library) -> dict[str, str]:
+    return {c["id"]: c["body"] for path in (library / "threads").glob("*.json")
+            for c in json.loads(path.read_text(encoding="utf-8"))["comments"]}
+
+
+def slowest(scenario: str, library, release: threading.Event):
+    """The fake Reddit for `scenario` (each read's fetch), and the engine's own delay: (fetch, engine seconds, busy)."""
+    bodies = comment_bodies(library)
+
+    def words(url):
+        return page(bodies.get(url.split("/comment/")[1].split("/")[0], QUOTE))
+
+    def quick(url, headers):
+        return 200, words(url), {}
+
+    def hanging(url, headers):
+        release.wait(10)
+        return 200, words(url), {}
+
+    def slow_then_failing(url, headers):
+        time.sleep(1.0)
+        raise urllib.error.URLError("connection reset")
+
+    def spent(url, headers):  # Reddit says nothing is left until its 10 minutes end
+        return 200, words(url), {"x-ratelimit-remaining": "0", "x-ratelimit-reset": "600"}
+
+    return {"engine asleep": (quick, 3.0, False), "engine on the processor": (quick, 3.0, True),
+            "reads hang": (hanging, 0.0, False), "reads slow then failing": (slow_then_failing, 0.0, False),
+            "allowance spent": (spent, 0.0, False), "reading ahead hanging": (hanging, 0.0, False)}[scenario]
+
+
+@pytest.mark.parametrize("scenario", ["engine asleep", "engine on the processor", "reads hang",
+                                      "reads slow then failing", "allowance spent", "reading ahead hanging"])
+def test_every_visitor_is_replied_to_by_the_deadline_and_its_slack_with_the_slowest_fakes(tmp_path, monkeypatch,
+                                                                                         scenario):
+    monkeypatch.setattr(web, "PUBLIC_HOST", "127.0.0.1")  # the tests never open a port to the network
+    library = kettle_library(tmp_path)
+    short_deadline(monkeypatch)
+    monkeypatch.setattr(web, "BUSY_MAX_QUEUE_SECONDS", 0.4)
+    monkeypatch.setattr(web, "ANSWER_FINISH_SECONDS", 2.0)
+    release = threading.Event()
+    fetch, engine_seconds, on_the_processor = slowest(scenario, library, release)
+    live = real_checker(tmp_path, fetch)
+    monkeypatch.setattr(web, "live", live)
+    real_engine = web.answer_request
+
+    def engine(request, library_dir, **settings):
+        end = time.monotonic() + engine_seconds
+        while on_the_processor and time.monotonic() < end:
+            sum(range(1000))  # Python's own work, holding the processor as a cold answer does
+        time.sleep(max(0.0, end - time.monotonic()))
+        return real_engine(request, library_dir, **settings)
+
+    monkeypatch.setattr(web, "answer_request", engine)
+    pinged = None
+    if scenario == "reading ahead hanging":
+        ahead = ReadAhead(live)
+        ahead.shown([ahead_link(f"ahead{n}") for n in range(8)])
+        monkeypatch.setattr(web, "read_ahead", ahead)
+        pinged = threading.Thread(target=ahead.on_ping)
+        pinged.start()
+        wait_until(lambda: live._in_flight == 8)
+    server = start(web.make_server(port=0, library_dir=library, site=PUBLIC))
+    replies = {}
+
+    def ask(n: int, request: str) -> None:
+        began = time.monotonic()
+        status, _, data = public_send(server, "/api/answer", {"request": request}, client=f"203.0.113.{n + 1}",
+                                      headers={"Content-Type": "application/json"})
+        replies[request] = (time.monotonic() - began, status, data.get("code"))
+
+    try:
+        visitors = [threading.Thread(target=ask, args=(n, request)) for n, request in
+                    enumerate([REQUEST, REQUEST + " for tea", REQUEST + " for my mum"])]
+        for each in visitors:
+            each.start()
+        for each in visitors:
+            each.join(10)
+    finally:
+        stop(server)
+        release.set()
+    assert len(replies) == 3
+    for took, status, code in replies.values():
+        assert took < 0.6 + 0.3 + 0.4, (scenario, took, status, code)
+        assert (status, code) in {(200, None), (202, "checking"), (503, "checking"), (503, "busy")}
+    if pinged is not None:
+        pinged.join(10)
+    no_answer_under_way()
