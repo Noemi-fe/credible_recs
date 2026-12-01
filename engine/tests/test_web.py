@@ -707,7 +707,9 @@ def test_getting_ready_leaves_the_taxonomys_types_to_their_first_visitors(monkey
     # corrector). Was: 452.
     # And 7 more the same day, the kinds whose own communities she hasn't decided (D7: watercolour paints, knitting
     # needles, a cutting machine, a lego set, a calculator, a pond pump, a ukulele). Was: 456.
-    assert len(web.WARM_TAXONOMY_TYPES) == 463 and "robot vacuum" in web.WARM_TAXONOMY_TYPES
+    # Changed on purpose 1 Dec 2026 (E5, Noemi's rule of that day): 4 more, the kinds she found missing (a skirt, a
+    # reusable straw, an LED strip light, a key finder). Was: 463. Still never warmed at getting ready, as above.
+    assert len(web.WARM_TAXONOMY_TYPES) == 467 and "robot vacuum" in web.WARM_TAXONOMY_TYPES
     warmed = web.warm_requests()
     assert len(warmed) == len(set(warmed))  # each once
     likely = {text for path in web.WARM_FIRST_FILES for text in web._requests_in(path)}

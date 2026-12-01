@@ -3738,6 +3738,9 @@ KINDS_ADDED_30_NOV += ("heating pad", "knee brace", "sleep mask", "posture corre
 # department's general ones, and will mostly stay thin. A commit of their own, so they can be dropped.
 KINDS_ADDED_30_NOV += ("watercolour paints", "knitting needles", "cutting machine", "lego set", "calculator",  # PROPOSED
                        "pond pump", "ukulele")
+# The four kinds Noemi found missing with her rule of 1 Dec 2026 ("I'm meaning exactly leather wallet"; E5), made by
+# hand the same way: the extraction instructions don't list them either, and their names match the AI's plain words.
+KINDS_ADDED_30_NOV += ("skirt", "reusable straw", "led strip light", "key finder")  # PROPOSED
 # The second typo pass (engine.query.correct_typos_again): a word this long or longer may be mended when the first pass
 # leaves a request without a product ("fyer" in "air fyer"; the first pass mends words of 5 letters or more).
 SECOND_TYPO_MIN = 4  # PROPOSED

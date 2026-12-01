@@ -2198,6 +2198,7 @@ _SEEKING_AFTER = ("buying", "choosing", "getting", "picking", "finding", "purcha
 # cutting board, not for a knife too. Since 30 Nov 2026 (the 80/20 round) also what it connects, syncs or pairs with
 # ("bathroom scales that connect to phone" ask for bathroom scales, not a phone too). Since the second re-review of
 # 1 Dec 2026 (item 17) also what it is to practise or play: "small amp to practise guitar" asks for no guitar too.
+# Since E5 (1 Dec 2026) also what it is to track or find: "an airtag to track my luggage" is a key finder.
 _CONTEXT_MARKER = re.compile(
     r"\b(?P<word>for|with|without|compatible with|that fits|to fit|fits|fitting|to practi[sc]e|to play)\s+"
     r"(?:(?:my|our|your|his|her|their|a|an|the|this|that)\s+)?"
@@ -2208,7 +2209,8 @@ _CONTEXT_MARKER = re.compile(
     r"(?:up\s+)?(?:to|with)\s+(?:(?:my|our|your|his|her|their|a|an|the)\s+)?"
     r"|\b(?:won['’]?t|will not|doesn['’]?t|does not|don['’]?t|do not|never|without)\s+"
     r"(?:dull|blunt|damage|scratch|ruin|chip|wreck|destroy|hurt)(?:s|ed|ing)?\s+"
-    r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?")
+    r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?"
+    r"|\bto\s+(?:track|find|locate|keep\s+track\s+of)\s+(?:(?:my|our|your|his|her|their|a|an|the)\s+)?")
 _CLAUSE_BREAK = re.compile(r"[,;/&.?!()]|\b(?:and|or|but|vs|versus|plus|then|also|if)\b")
 CONTEXT_WORDS = 3  # a product's name may start this many words into what a product is for: "for my new sony camera"
 

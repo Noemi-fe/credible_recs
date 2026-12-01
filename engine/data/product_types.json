@@ -16384,6 +16384,208 @@
     "cars",
     "MechanicAdvice"
    ]
+  },
+  {
+   "name": "skirt",
+   "plural": "skirts",
+   "category": "general",
+   "department": "clothing",
+   "keywords": [
+    "skirt",
+    "skirts",
+    "midi skirt",
+    "midi skirts",
+    "mini skirt",
+    "mini skirts",
+    "maxi skirt",
+    "maxi skirts",
+    "pencil skirt",
+    "pencil skirts",
+    "pleated skirt",
+    "pleated skirts",
+    "a-line skirt",
+    "a-line skirts",
+    "wrap skirt",
+    "wrap skirts",
+    "slip skirt",
+    "slip skirts",
+    "denim skirt",
+    "denim skirts"
+   ],
+   "request_names": [
+    "skort",
+    "skorts"
+   ],
+   "title_words": [
+    "skirt",
+    "skirts"
+   ],
+   "subreddits": [
+    "femalefashionadvice",
+    "BuyItForLife"
+   ],
+   "lookalikes": [
+    "bed skirt",
+    "bed skirts",
+    "tree skirt",
+    "tree skirts",
+    "christmas tree skirt",
+    "table skirt",
+    "table skirts",
+    "side skirt",
+    "side skirts",
+    "skirt steak",
+    "skirt steaks",
+    "hovercraft skirt"
+   ]
+  },
+  {
+   "name": "reusable straw",
+   "plural": "reusable straws",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "reusable straw",
+    "reusable straws",
+    "reusable drinking straw",
+    "reusable drinking straws",
+    "metal straw",
+    "metal straws",
+    "steel straw",
+    "steel straws",
+    "stainless steel straw",
+    "stainless steel straws",
+    "glass straw",
+    "glass straws",
+    "silicone straw",
+    "silicone straws",
+    "bamboo straw",
+    "bamboo straws",
+    "drinking straw",
+    "drinking straws",
+    "smoothie straw",
+    "smoothie straws",
+    "boba straw",
+    "boba straws"
+   ],
+   "request_names": [
+    "straws",
+    "straw set",
+    "straw sets"
+   ],
+   "title_words": [
+    "reusable straw",
+    "metal straw",
+    "glass straw",
+    "silicone straw",
+    "bamboo straw",
+    "steel straw"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "led strip light",
+   "plural": "led strip lights",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "led strip light",
+    "led strip lights",
+    "led strip",
+    "led strips",
+    "led light strip",
+    "led light strips",
+    "light strip",
+    "light strips",
+    "strip light",
+    "strip lights",
+    "led tape",
+    "led tape light",
+    "tv backlight",
+    "tv backlights",
+    "tv backlighting",
+    "bias lighting",
+    "bias light"
+   ],
+   "request_names": [
+    "led lights strip",
+    "rgb strip",
+    "rgb strips",
+    "led rope light",
+    "rope lights"
+   ],
+   "title_words": [
+    "led strip",
+    "light strip",
+    "strip light",
+    "led tape",
+    "bias lighting",
+    "tv backlight"
+   ],
+   "subreddits": [
+    "Lighting",
+    "smarthome",
+    "HomeDecorating",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "key finder",
+   "plural": "key finders",
+   "category": "general",
+   "department": "tech",
+   "keywords": [
+    "key finder",
+    "key finders",
+    "key tracker",
+    "key trackers",
+    "bluetooth tracker",
+    "bluetooth trackers",
+    "item tracker",
+    "item trackers",
+    "tile tracker",
+    "tile trackers",
+    "luggage tracker",
+    "luggage trackers",
+    "airtag",
+    "airtags",
+    "air tag",
+    "air tags",
+    "smarttag",
+    "smarttags",
+    "smart tag",
+    "smart tags",
+    "chipolo",
+    "tile mate",
+    "tile pro",
+    "tile slim"
+   ],
+   "request_names": [
+    "keyfinder",
+    "key locator",
+    "item finder",
+    "wallet tracker",
+    "bag tracker",
+    "bluetooth tag",
+    "bluetooth tags",
+    "tracking tag",
+    "tracking tags"
+   ],
+   "title_words": [
+    "key finder",
+    "bluetooth tracker",
+    "airtag",
+    "tile tracker",
+    "item tracker"
+   ],
+   "subreddits": [
+    "EDC",
+    "BuyItForLife",
+    "smarthome"
+   ]
   }
  ]
 }
