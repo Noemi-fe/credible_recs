@@ -1044,6 +1044,8 @@ _GENERAL_LOOKALIKES = tuple(phrase for entry in MORE_PRODUCT_TYPES for phrase in
     "vent clip air freshener", "vent clip freshener", "air freshener vent clip", "freshener vent clip",
     # A contact lens is no camera lens: D8's polite no (Claude's sweep for item 11, 1 Dec 2026).
     "contact lens", "contact lenses",
+    # A vacuum for a hot tub, a spa or a pool is no shop vac (the second re-review of 1 Dec 2026, item 13).
+    "hot tub vac", "hot tub vacuum", "spa vac", "spa vacuum", "pool vac", "pool vacuum",
 ) + tuple(f"vent clip for {the}{car}air freshener" for the in ("", "my ", "a ", "an ", "the ") for car in ("", "car "))
 # A phrase that is a product's own name is no look-alike (14 Oct 2026: "pizza oven", "vacuum sealer" and "beauty blender"
 # are names of the general category's types, or of the kitchen's); the longer name wins as it always has. Every phrase
@@ -1925,7 +1927,8 @@ def _name_of(name: str) -> ProductType | None:
 # for Y" ("keyboard for a beginner programmer" is no beginner keyboard, "a camera for sports" no sports camera), and a
 # name the request makes the other way round inside one wins over it ("a cordless grinder for coffee" is a coffee
 # grinder, "sports camera for football photography" a photography camera). Chosen by Claude, reported to Noemi.
-_LOOSE_NAMES = frozenset({"beginner keyboard", "cordless grinder", "battery grinder", "sports camera"})
+# Since item 13 the same day "tub vac": "a vac for my hot tub" is no shop vac.
+_LOOSE_NAMES = frozenset({"beginner keyboard", "cordless grinder", "battery grinder", "sports camera", "tub vac"})
 
 
 def _loose(name: str) -> bool:

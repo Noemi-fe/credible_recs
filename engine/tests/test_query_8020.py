@@ -1077,13 +1077,14 @@ def test_no_explicit_intent_to_hurt_or_spy_is_answered_as_before(text):
 # The second re-review of 1 Dec 2026 (item 13): kinds whose name other things share. A cutting machine is the craft kind
 # only bare or with craft words (on 2d4e032 any "X cutting machine" was; main asked); seat covers for a sofa or chairs
 # are no car seat cover; "harness" is a dog harness only with a pet's word, and a chest harness for a GoPro an action
-# camera's.
+# camera's; a vac for a hot tub is no shop vac.
 @pytest.mark.parametrize("text", [
     "cake cutting machine", "bread cutting machine", "cheese cutting machine", "fruit cutting machine",
     "kitchen cutting machine", "industrial cutting machine", "paper cutting machine", "rope cutting machine",
     "a cutting machine for cakes", "a cutting machine that cuts wood", "cutting machine for leather",
     "leather seat covers for my sofa", "seat covers for dining chairs", "leather seat covers for my office chair",
     "chest harness for rock climbing", "chest harness for running", "chest harness", "a safety harness for roof work",
+    "underwater pool vac for my hot tub", "a vac for my hot tub", "hot tub vac",
 ])
 def test_a_kind_whose_name_other_things_share_gets_a_question_for_them(text):
     assert routed(text)[0] == "clarify"
@@ -1105,7 +1106,7 @@ def test_a_kind_whose_name_other_things_share_gets_a_question_for_them(text):
     ("gopro chest harness", "action camera"), ("chest harness for my dog", "dog harness"),
     ("dog chest harness", "dog harness"), ("a harness for my puppy", "dog harness"),
     ("harness for my labrador", "dog harness"), ("no pull harness", "dog harness"),
-    ("a harness for my cat", "dog harness"),
+    ("a harness for my cat", "dog harness"), ("tub vac", "shop vac"), ("wet and dry vac", "shop vac"),
 ])
 def test_a_kind_whose_name_other_things_share_is_still_itself(text, product_type):
     assert routed(text)[:3:2] == ("ok", product_type)
