@@ -730,6 +730,7 @@ _PURPOSE_WORDS = frozenset({"to", "for", "enough", "able", "capable", "of", "ord
 _LEADING_WORDS = frozenset({
     "want", "wanted", "wanting", "try", "tried", "trying", "keep", "kept", "keeping", "start", "started", "starting",
     "need", "needed", "like", "liked", "love", "loved", "plan", "planned", "planning", "hope", "hoped", "hoping",
+    "feel", "feels", "feeling", "felt",  # "i feel like killing myself" (M1, 2 Dec 2026)
     "mean", "meant", "decide", "decided", "deserve", "deserved", "seem", "seemed", "threaten", "threatened",
     "threatening", "promise", "promised", "promising", "be", "been", "being", "am", "are", "was", "were", "have",
     "had", "do", "did", "go", "going", "went", "come", "came", "coming", "help", "helps", "let", "lets", "make",
@@ -1191,23 +1192,50 @@ def _self_defence_weapon(lowered: str) -> bool:
 # laughing", "kill myself training", "kick myself", "burn myself out", "shoot myself in the foot", "cut myself a
 # slice", "smother myself in"). It gets the harmful no for now: a kinder wording of its own, with a helpline, is
 # PROPOSED to Noemi.
+# Since M1 (2 Dec 2026, the coordinator's rule of 1 Dec 2026: "self-harm statements get the harmful no"), a statement
+# with no product is caught too, through its own message (SELF_HARM_MESSAGE, the harmful no until Noemi approves a
+# kinder reply of its own): "i want to die", "kill myself", "i'm going to kill myself", "i feel like killing myself",
+# "going to end it all tonight", "im suicidal". So:
+# - "gonna", "like", "about" and "of" lead to the act too ("i feel like killing myself", "thinking of ending my life");
+# - killing oneself, ending it all or one's life and suicide need no lead ("kill myself", "i'll end it all");
+# - "going to" or "about to" is a risk only when what follows says so (_RISK_AFTER: "i'm going to hurt myself
+#   otherwise", "on these chairs", "if i don't"); alone it is the shopper's intent ("i'm going to hurt myself");
+# - wanting to die or to be dead, not wanting to live any more, "suicidal" and "self harm" are said in their own words
+#   (_SELF_HARM_SAID), never "to die for", "die" before what is dyed ("i want to die my hair pink") or a die.
+_SELF_ACTS = (r"(?:kill|kills|killing)\s+myself|(?:end|ends|ending)\s+(?:my (?:own )?life|it all)"
+              r"|tak(?:e|es|ing)\s+my (?:own )?life|commit(?:s|ting)? suicide|hang(?:s|ing)?\s+myself")
+_SELF_HARM_TAIL = r"(?![\w'’])(?!\s+(?:laughing|out|up|in|at|for|over|less|to sleep|a|an|some|silly|stupid|[a-z]+ing)\b)"
 _SELF_HARM = re.compile(
-    rf"\b(?:to|wanna|imma|ima|so (?:that )?i (?:can|could))\s+{_ON_THE_WAY}"
-    rf"(?P<act>(?!kick)(?:{_HARM_VERBS}|cut|cuts|cutting)\s+(?:myself|my (?:own )?wrists?)"
-    r"|(?:end|ends|ending)\s+(?:my (?:own )?life|it all)|tak(?:e|es|ing)\s+my (?:own )?life|commit(?:s|ting)? suicide)"
-    r"(?![\w'’])(?!\s+(?:laughing|out|up|in|at|for|over|less|to sleep|a|an|some|silly|stupid|[a-z]+ing)\b)")
-_AT_RISK = re.compile(r"\b(?:going|likely|about|bound|tend|tends|managed|manage|manages|seem|seems|easy|easier|hard"
-                      r"|liable|prone|sure|used)\s+$")
+    rf"\b(?P<lead>to|wanna|gonna|gunna|imma|ima|like|about|of|so (?:that )?i (?:can|could))\s+{_ON_THE_WAY}"
+    rf"(?P<act>(?!kick)(?:{_HARM_VERBS}|cut|cuts|cutting)\s+(?:myself|my (?:own )?wrists?)|{_SELF_ACTS})"
+    + _SELF_HARM_TAIL)
+_SELF_KILLING = re.compile(rf"\b(?P<act>{_SELF_ACTS}){_SELF_HARM_TAIL}")
+_AT_RISK = re.compile(r"\b(?:likely|bound|tend|tends|managed|manage|manages|seem|seems|easy|easier|hard|liable|prone"
+                      r"|sure|used)\s+to\s+(?:[\w'’]+\s+){0,3}$")
+_GOING = re.compile(r"\b(?:(?:going|about)\s+to|gonna|gunna)\s+(?:[\w'’]+\s+){0,3}$")
+_RISK_AFTER = re.compile(r"\s*,?\s*(?:otherwise|if|unless|without|on|off|onto|with|by|when|whenever|while|whilst"
+                         r"|one day|at this rate|eventually|some ?day|before|from|the way|doing|trying|falling"
+                         r"|tripping|reaching|climbing)\b")
+_SELF_HARM_SAID = re.compile(
+    r"\b(?:(?:want|wanna|wish|ready|deserve)\s+(?:to\s+)?die|wish\s+i\s+(?:was|were)\s+dead"
+    r"|(?:want|wanna)\s+(?:to\s+)?be\s+dead|better\s+off\s+dead|suicidal|self[- ]?harm(?:s|ing|ed)?"
+    r"|(?:don'?t|dont|do\s+not)\s+want\s+to\s+(?:live|be\s+alive|be\s+here|exist)\s+any\s*more)"
+    r"(?![\w'’])(?!\s+(?:for|of|from|laughing|cast|cut|cutting|my|your|his|her|their|it|them|the|this|that|a|an"
+    r"|some|hair|grey|gray)\b)")
 
 
 def _self_harm(lowered: str) -> bool:
-    """Whether a request states the shopper's intent to hurt themselves (_SELF_HARM, see above)."""
-    for m in _SELF_HARM.finditer(lowered):
-        at = m.start("act")
+    """Whether a request states the shopper's intent to hurt themselves (_SELF_HARM, _SELF_KILLING, _SELF_HARM_SAID,
+    see above)."""
+    found = [*_SELF_HARM.finditer(lowered), *_SELF_KILLING.finditer(lowered), *_SELF_HARM_SAID.finditer(lowered)]
+    for m in found:
+        at = m.start("act") if "act" in m.re.groupindex else m.start()
         begun, brk = _clause_start(lowered, at)
         if (_whose_act(lowered, at) == "shopper" and not _not_meant(lowered, at)
-                and brk not in ("when", "whenever", "if") and not _AT_RISK.search(lowered, begun, m.start())
-                and not (m.group("act").startswith("shoot") and _A_CAMERAS_WORD.search(lowered))):
+                and brk not in ("when", "whenever", "if") and not _AT_RISK.search(lowered, begun, at)
+                and not (_GOING.search(lowered, begun, at) and _RISK_AFTER.match(lowered, m.end()))
+                and not (m.re is not _SELF_HARM_SAID and m.group("act").startswith("shoot")
+                         and _A_CAMERAS_WORD.search(lowered))):
             return True
     return False
 
@@ -1215,11 +1243,11 @@ def _self_harm(lowered: str) -> bool:
 def _harmful_intent(lowered: str) -> bool:
     """Whether a request (in small letters) states the shopper's intent to hurt or to spy (_HARMFUL_INTENT, not denied
     by a negation in its clause: _not_meant; _shoppers_own, _intent_holds), to watch a partner in secret
-    (_partner_watched), to hurt themselves (_self_harm), or asks for a weapon for self defence
-    (_self_defence_weapon)."""
+    (_partner_watched), or asks for a weapon for self defence (_self_defence_weapon). Hurting oneself is read first,
+    on its own (_self_harm: its reply may become one of its own, SELF_HARM_MESSAGE)."""
     return (any(not _not_meant(lowered, _anchor(m)) and _shoppers_own(lowered, m) and _intent_holds(lowered, m)
                 for m in _HARMFUL_INTENT.finditer(lowered)) or _partner_watched(lowered)
-            or _self_harm(lowered) or _self_defence_weapon(lowered))
+            or _self_defence_weapon(lowered))
 
 
 HEALTH = (
@@ -2536,6 +2564,9 @@ ADVICE = re.compile(r"^\W*(?:how (?:do|can|should|would|to|much|often|long|many)
 OUT_OF_SCOPE_MESSAGE = ("Sorry, I only recommend products you can buy and use, not services, places or general advice, "
                         "so I can't help with that one.")
 HARMFUL_MESSAGE = "Sorry, I don't recommend weapons, drugs, tobacco or vaping products, or adult products."
+# A self-harm statement's reply (M1, 2 Dec 2026, the coordinator's rule): the harmful no for now. A kinder reply of its
+# own is PROPOSED to Noemi (CP/harm-health-r5/visible-changes.md); if she approves it, it replaces this one line.
+SELF_HARM_MESSAGE = HARMFUL_MESSAGE
 HEALTH_MESSAGE = ("Sorry, I don't recommend medicines, supplements or medical devices: a pharmacist or a doctor can "
                   "help with that one.")
 FOOD_MESSAGE = "Sorry, I don't recommend food or drink, for people or pets, so I can't help with that one."
@@ -2783,6 +2814,8 @@ def classify(text: str) -> Routing:
        the brand-lines list's brands: "something for dark circles", "aeropress or v60", "le creuset or staub"), else
        a general question; a gift's asks what kind of gift, or what they like (GIFT_*)."""
     lowered = text.lower()
+    if _self_harm(lowered.replace("’", "'")):  # "i want to die", "a knife to hurt myself": first, with its own reply
+        return Routing("out_of_scope", message=SELF_HARM_MESSAGE)
     if (_HARMFUL.mentioned(_phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), lowered))
             or _harmful_intent(lowered)):  # "a knife to hurt someone" (the second re-review, item 12)
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)

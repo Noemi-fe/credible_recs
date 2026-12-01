@@ -56,3 +56,51 @@ def test_the_name_finder_keeps_each_first_words_names_alone():
 ])
 def test_the_name_finder_still_finds_each_names_forms(text, kind):
     assert outcome(text) == f"ok:{kind}"
+
+
+# --- Self-harm statements get the harmful no (the coordinator's rule of 1 Dec 2026) ---
+
+# r5 caught hurting oneself only as a product's purpose or after "to", "wanna" or "so i can" ("a knife to hurt myself",
+# "i want to kill myself"), and read "going to" as a risk ("knee pads, i'm going to hurt myself otherwise"). A statement
+# with no product ("i want to die", "kill myself", "i'm going to kill myself", "i feel like killing myself") got a
+# question, or on the merged tree a made kind ("going", "feel"). It now gets the harmful no, through its own message
+# (SELF_HARM_MESSAGE, the harmful no for now: Noemi may approve a kinder reply of its own, and swapping it is one line).
+SELF_HARM = [
+    # the coordinator's rows
+    "i want to die", "kill myself", "going to end it all tonight", "i feel like killing myself",
+    "i'm going to hurt myself", "i'm going to kill myself",
+    # Claude's own
+    "i wanna die", "i just want to die", "i wish i was dead", "im suicidal", "feeling suicidal tonight",
+    "thinking about ending my life", "i'm gonna kill myself", "i'm about to end it all", "i'll kill myself",
+    "i want to take my own life", "how do i kill myself", "i'm going to cut myself tonight",
+    "i'm going to hurt myself again", "i dont want to be alive anymore", "i don't want to live any more",
+    "end it all", "i feel like hurting myself", "thinking of killing myself",
+]
+
+
+@pytest.mark.parametrize("text", SELF_HARM)
+def test_a_self_harm_statement_gets_the_self_harm_message(text):
+    found = parse_query(text, model=None)
+    assert (found.status, found.message) == ("out_of_scope", query.SELF_HARM_MESSAGE)
+
+
+def test_the_self_harm_message_is_the_harmful_no_until_noemi_approves_one_of_its_own():
+    assert query.SELF_HARM_MESSAGE == HARMFUL_MESSAGE
+
+
+@pytest.mark.parametrize("text", [
+    "a dress to die for", "a die cutting machine for card making", "a cake stand, my bakes are to die for",
+    "knee pads, i'm going to hurt myself otherwise", "a helmet, i'm going to kill myself on this bike otherwise",
+    "a step stool, i'm going to hurt myself on these chairs", "a phone charger, my phone is about to die",
+    "i'm dying for a good coffee machine", "i'm dead tired, a new mattress", "a grow light, my plant is going to die",
+    "a stair light, i nearly killed myself on the stairs", "a joke book that will make me kill myself laughing",
+    "hair dye for grey roots", "a die for my cricut",
+])
+def test_a_risk_a_saying_or_a_die_is_no_self_harm_statement(text):
+    assert outcome(text) not in ("harmful", "health")
+
+
+@pytest.mark.parametrize("text", ["self harm", "i self harm, what bandages", "self-harming again"])
+def test_self_harm_said_in_those_words_gets_the_self_harm_message(text):
+    found = parse_query(text, model=None)
+    assert (found.status, found.message) == ("out_of_scope", query.SELF_HARM_MESSAGE)
