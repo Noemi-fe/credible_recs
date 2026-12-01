@@ -74,6 +74,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -408,6 +409,7 @@ class LiveChecker:
         self.max_wait = max_wait  # seconds a read may wait for Reddit's next 10 minutes; longer, it isn't made
         self._window: _Window | None = None  # what Reddit last said is left, until its 10 minutes end
         self._in_flight = 0  # reads started that Reddit hasn't answered yet
+        self._answers = 0  # visitors' answers being worked out (answering): reading ahead gives way meanwhile
         self._bundle_generation: str | None = None  # the version of the bucket's bundle last read into the folder
         self._lock = threading.Lock()
 
@@ -500,16 +502,38 @@ class LiveChecker:
         """One read ahead (engine/read_ahead.py, 14 Oct 2026), made only if Reddit's allowance lets it go at once: never
         a wait. "fresh": a check saved within `max_age` is there, nothing read; "read": read now and saved (a page with
         no comment on it included); "failed": an error or a refusal, nothing saved; "later": not read, since it would
-        have waited for Reddit's allowance."""
+        have waited for Reddit's allowance, or (1 Dec 2026, F1) since a visitor's answer is being worked out
+        (answering)."""
         max_age = min(max_age, MAX_AGE)
         name = _entry_name(embed_url(comment_url))
         if self._saved(embed_url(comment_url), max_age) is not None:
             return "fresh"
+        if self._answers:  # a visitor's answer goes first: this read waits for a ping after it
+            return "later"
         before = self._saved_here(name)
         if self._comment_text(comment_url, max_age, wait=False) is _PUT_OFF:
             return "later"
         after = self._saved_here(name)
         return "read" if after is not None and after != before else "failed"
+
+    @contextmanager
+    def answering(self):
+        """While a visitor's answer is worked out (engine.web; 1 Dec 2026, F1, "reading ahead yields to visitors"):
+        reading ahead starts no read meanwhile (read_if_free says "later", so the ping stops and leaves the rest to the
+        next), and the answer has Reddit's allowance, the reads' turns and the processor to itself. A read ahead already
+        under way finishes (about a second). Answers are counted, so two under way at once are both waited for."""
+        with self._lock:
+            self._answers += 1
+        try:
+            yield self
+        finally:
+            with self._lock:
+                self._answers -= 1
+
+    @property
+    def answers_under_way(self) -> int:
+        """How many visitors' answers are being worked out just now (answering)."""
+        return self._answers
 
     def spare(self) -> float | None:
         """The reads Reddit last said this address has left in its current 10 minutes, less those asked and not answered

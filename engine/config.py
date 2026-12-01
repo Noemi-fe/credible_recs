@@ -1965,6 +1965,12 @@ CHECKING_RETRY_SECONDS = 5
 # slowest pace Reddit sets (a read every 4 s once its 10 minutes are nearly spent: 18 reads after the deadline) and the
 # page's asking again for up to 3 minutes. PROPOSED.
 ANSWER_FINISH_SECONDS = 120
+# Reading ahead gives way to visitors (no new value): while a visitor's answer is worked out it starts no read
+# (engine.live_check.LiveChecker.answering), and otherwise it stops while Reddit says fewer than READ_AHEAD_KEEP of its 200
+# reads are left in its 10 minutes. So visitors keep 100 of the 200 at all times and all of them while their answers are
+# worked out: the share PROPOSED (READ_AHEAD_KEEP unchanged). 100 less the checker's reserve (10) lets the first 40 of an
+# answer's reads go at once, then one at most every 4 s; the picks' comments are read first, and on 1 Dec 2026 the
+# largest fresh answer seen made 58 checks, extras included.
 
 # --- The pairwise test (Noemi, 20 Oct 2026; engine/pair_test.py, GET /test, POST /api/test-response) ---
 # A short, blind test friends do in about 4 minutes: 6 comparisons of ours against ChatGPT's or Vetted's answer to a

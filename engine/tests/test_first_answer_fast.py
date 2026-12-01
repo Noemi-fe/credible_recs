@@ -18,6 +18,7 @@ import pytest
 
 from engine import pipeline, web
 from engine.live_check import LiveChecker
+from engine.read_ahead import ReadAhead
 from engine.tests.test_live_check import QUOTE, URL, page
 from engine.tests.test_live_check_pace import urls
 from engine.tests.test_web import REQUEST, kettle_library
@@ -397,6 +398,96 @@ def test_an_answer_ended_without_its_picks_checked_says_checking_and_to_ask_agai
     assert headers["Retry-After"] == str(web.BUSY_RETRY_AFTER_SECONDS) == "20"
     no_answer_under_way()
     wait_until(lambda: reddit.read)  # the read given up on came back after all, and was kept
+
+
+# --- Reading ahead gives way to visitors (mechanism 5) ---
+# On the live site reading ahead runs at each keep-warm ping (engine/read_ahead.py): up to 48 reads in 6 s, never once
+# Reddit says fewer than READ_AHEAD_KEEP (100) of its 200 are left in its 10 minutes. It holds no lock an answer needs
+# for longer than a list update, but its reads took Reddit's allowance and turns from an answer under way.
+
+def test_reading_ahead_reads_nothing_while_a_visitors_answer_is_worked_out(tmp_path):
+    asked = []
+
+    def fetch(url, headers):
+        asked.append(url)
+        return 200, page(QUOTE), {}
+
+    live = real_checker(tmp_path, fetch)
+    first, second = urls(2)
+    with live.answering():
+        assert live.read_if_free(first) == "later" and asked == []  # not read: still due at the next ping
+        assert live.check(second, QUOTE).show  # the answer's own read goes as always
+    assert live.read_if_free(first) == "read" and len(asked) == 2  # the answer done, reading ahead reads again
+
+
+def test_a_saved_check_is_still_found_fresh_while_an_answer_is_worked_out(tmp_path):
+    live = real_checker(tmp_path, lambda url, headers: (200, page(QUOTE), {}))
+    assert live.check(URL, QUOTE).show
+    with live.answering():
+        assert live.read_if_free(URL) == "fresh"  # nothing to read, nothing taken from the answer
+
+
+def visitors_reddit(library, hang: set[str] = frozenset()):
+    """Reddit answering each read at once with the comment's words (the library's, or a made-up one for a comment
+    outside it), except the comments in `hang`, which hang until `release` is set; and the comments read, in order."""
+    bodies = {c["id"]: c["body"] for path in (library / "threads").glob("*.json")
+              for c in json.loads(path.read_text(encoding="utf-8"))["comments"]}
+    release, read = threading.Event(), []
+
+    def fetch(url, headers):
+        comment = url.split("/comment/")[1].split("/")[0]
+        if comment in hang:
+            release.wait(10)
+        read.append(comment)
+        return 200, page(bodies.get(comment, QUOTE)), {}
+
+    return fetch, release, read
+
+
+def ahead_link(comment: str) -> str:
+    return f"https://www.reddit.com/r/BuyItForLife/comments/1other/x/{comment}/"
+
+
+def test_a_ping_while_a_visitors_answer_is_worked_out_leaves_reddit_to_the_answer(tmp_path, monkeypatch):
+    library = kettle_library(tmp_path)
+    fetch, _, read = visitors_reddit(library)
+    live = real_checker(tmp_path, fetch)
+    monkeypatch.setattr(web, "live", live)
+    ahead = ReadAhead(live)
+    ahead.shown([ahead_link("ahead0")])  # due at the next ping
+    monkeypatch.setattr(web, "read_ahead", ahead)
+    slow_engine(monkeypatch, 0.6)  # the answer is being worked out when the ping comes
+    answered = threading.Thread(target=visitor, args=(REQUEST, library))
+    answered.start()
+    wait_until(lambda: live.answers_under_way)
+    reading = ahead.on_ping()
+    assert reading.read == 0 and reading.put_off and reading.left == 1 and read == []  # gave way: still due
+    answered.join(10)
+    no_answer_under_way()
+    assert read and "ahead0" not in read  # the answer's own reads
+    assert ahead.on_ping().read == 1 and read[-1] == "ahead0"  # the next ping reads it
+
+
+def test_reading_ahead_never_holds_what_a_visitors_answer_needs(tmp_path, monkeypatch):
+    # A ping's reads hang on Reddit while a visitor asks: the visitor's answer is worked out, checked and sent as if no
+    # ping were under way (its own reads, the checker, the list of the comments it showed).
+    library = kettle_library(tmp_path)
+    ahead_comments = [f"ahead{n}" for n in range(8)]
+    fetch, release, _ = visitors_reddit(library, set(ahead_comments))
+    live = real_checker(tmp_path, fetch)
+    monkeypatch.setattr(web, "live", live)
+    ahead = ReadAhead(live)
+    ahead.shown([ahead_link(comment) for comment in ahead_comments])
+    monkeypatch.setattr(web, "read_ahead", ahead)
+    pinged = threading.Thread(target=ahead.on_ping)
+    pinged.start()
+    wait_until(lambda: live.spare() is None and live._in_flight == 8)  # its eight reads under way, hanging
+    response, took = visitor(REQUEST, library)
+    assert response[0] == 200 and took < 1.0
+    assert len(json.loads(response[2])["answer"]["picks"]) == 3
+    release.set()
+    pinged.join(10)
+    no_answer_under_way()
 
 
 # --- The page asks again by itself, with a quiet line, never an error (mechanism 4) ---

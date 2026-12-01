@@ -364,6 +364,7 @@ import threading
 import time
 import traceback
 from collections import OrderedDict, deque
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -748,7 +749,8 @@ def _work_out(request: str, library_dir: Path, quiet: bool, region: str, key: tu
             settings["deadline"] = deadline
         if finish_by is not None:
             settings["finish_by"] = finish_by
-        response, keep = _fresh_answer(request, library_dir, quiet, **settings)
+        with _answering():  # reading ahead gives way meanwhile (1 Dec 2026, F1)
+            response, keep = _fresh_answer(request, library_dir, quiet, **settings)
     except AnswerCutShort:  # its picks' checks ran out of time (_TimedChecker): nothing of it is shown
         return None
     except Exception:  # a broken library file, say: reported in the server's window, never sent
@@ -759,6 +761,14 @@ def _work_out(request: str, library_dir: Path, quiet: bool, region: str, key: tu
         return response
     _answers[key] = (_clock() + keep, response)
     return response
+
+
+def _answering():
+    """While a visitor's answer is worked out, reading ahead starts no read (1 Dec 2026, F1: engine.live_check.
+    LiveChecker.answering), so the answer has Reddit's allowance and the processor to itself; a checker without it (a
+    test's fake, or none) changes nothing."""
+    answering = getattr(live, "answering", None)
+    return answering() if answering is not None else nullcontext()
 
 
 class _AnswerJob:
