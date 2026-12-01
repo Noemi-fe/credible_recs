@@ -763,6 +763,60 @@ def test_a_refused_second_try_keeps_a_done_record_of_what_the_first_try_read(tmp
     on_demand._priority_entries.cache_clear()
 
 
+# Records queued again before a deploy (the second fix round of 1 Dec 2026, the re-review's records findings 1 and 2):
+# with no deploy in the 31 days between two reads of a kind, the first read's threads are still in the bundle under its
+# key when backfill queues it again, and its record's had counts them already. They counted again as found, and a
+# refused second try that read nothing closed a visitor's record with them, where it should have been put back.
+
+def priority_teapot(tmp_path, monkeypatch, kinds=({"kind": "teapot", "needs": []},)):
+    path = tmp_path / "priority.json"
+    path.write_text(json.dumps({"about": "made up", "kinds": list(kinds)}), encoding="utf-8")
+    monkeypatch.setattr(on_demand, "PRIORITY_PATH", path)
+    on_demand._priority_entries.cache_clear()
+    monkeypatch.setattr(on_demand, "_priority_entries", on_demand._priority_entries)  # cleared again after the test
+
+
+def test_a_kind_queued_again_before_a_deploy_counts_as_found_only_the_threads_read_since(tmp_path, monkeypatch):
+    from engine.tests import on_demand_fakes
+
+    for n in (4, 5):  # five teapot threads in the archive in all
+        monkeypatch.setitem(on_demand_fakes.TEAPOT_THREADS, f"1tea00{n}", ("tea", f"Teapot number {n} worth it?", [
+            (f"t{n}a", f"My Brown Betty teapot has lasted {n} years.", "Brown Betty teapot")]))
+    every = tuple(on_demand_fakes.TEAPOT_THREADS)
+    priority_teapot(tmp_path, monkeypatch)
+    google = FakeGoogle()
+    QueueStore(bucket(google)).change(lambda queue: with_candidates(queue, []) and None)
+    for n, (days, available) in enumerate(((0, every[:3]), (31, every))):
+        at = NOW + timedelta(days=days)
+        due = backfill_due(the_queue(google), at)
+        assert due is not None and due.product_type == "teapot"
+        QueueStore(bucket(google)).change(lambda queue, due=due: queue.add(due) and None)
+        run_job(bucket(google), the_library(tmp_path), archive(tmp_path / f"a{n}", FakeArchive(threads=available)),
+                gemini(FakeGemini()), now=lambda at=at: at, clock=Ticks(), work_dir=tmp_path / f"w{n}",
+                guard=FakeGuard(yes=True))
+    [record] = the_queue(google).entries
+    assert len(the_bundle(google).threads) == 5  # the first read's 3, no deploy since, and 2 new
+    assert (record.had, record.found) == (3, 2)  # 3 and 5 before: 8 shown for 5 threads, and the kind retired
+    assert on_demand.threads_shown(the_queue(google))[("kitchen", "teapot")] == 5
+    again = backfill_due(the_queue(google), NOW + timedelta(days=62))
+    assert again is not None and again.product_type == "teapot" and again.had == 5  # still under 8: read again
+
+
+def test_a_kind_queued_again_that_finds_nothing_new_closes_as_read_with_none_found(tmp_path, monkeypatch):
+    priority_teapot(tmp_path, monkeypatch)
+    google = FakeGoogle()
+    QueueStore(bucket(google)).change(lambda queue: with_candidates(queue, []) and None)
+    for n, days in enumerate((0, 31)):  # the same 3 threads both times: nothing new the second
+        at = NOW + timedelta(days=days)
+        QueueStore(bucket(google)).change(lambda queue, at=at: queue.add(backfill_due(queue, at)) and None)
+        run_job(bucket(google), the_library(tmp_path), archive(tmp_path / f"a{n}", FakeArchive()),
+                gemini(FakeGemini()), now=lambda at=at: at, clock=Ticks(), work_dir=tmp_path / f"w{n}",
+                guard=FakeGuard(yes=True))
+    [record] = the_queue(google).entries
+    assert (record.status, record.had, record.found, record.failed_reads) == ("done", 3, 0, 0)
+    assert record.note == "no new threads in the archive"
+
+
 def test_a_refused_backfill_it_created_is_still_taken_off_the_queue(tmp_path):
     google = FakeGoogle()
     queue_backfill_teapot(google)

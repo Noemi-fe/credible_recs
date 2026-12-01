@@ -1907,10 +1907,21 @@ def _rest(queues: QueueStore, until: datetime, why: str, report: RunReport) -> N
     report.resting = f"until {until.isoformat()} ({why})"
 
 
+def _threads_of(entry: Entry, bundle: Bundle) -> list[str]:
+    """The bundle's threads read for `entry` (its key's, never one of Noemi's removed threads). For a done record that
+    backfill queued again (Entry.before), only those read since then (second fix round, 1 Dec 2026): its record's had
+    counts the earlier ones already, so when no deploy came between its two reads they were counted again as found."""
+    since = _time((entry.before or {}).get("done_at"))
+    return [tid for tid, item in bundle.threads.items()
+            if item.entry == entry.key and tid not in REMOVED_THREADS
+            and (since is None or (_time(item.added_at) or since) > since)]
+
+
 def _finish_complete(queues: QueueStore, now, report: RunReport) -> bool:
     """Marks done every waiting request whose threads were read and are all in the bundle with their extraction (a
     thread let go after failing counts for nothing, and so does one of Noemi's removed threads, config.REMOVED_THREADS:
-    round 3's fixer, 6 Nov 2026); whether any was. One whose threads were all let go before Gemini extracted any (a
+    round 3's fixer, 6 Nov 2026), its threads since it was queued again if backfill did (_threads_of); whether any
+    was. One whose threads were all let go before Gemini extracted any (a
     busy Gemini, or failed tries) closes as failed (second fix round, 1 Dec 2026: it closed as read with nothing found,
     held ON_DEMAND_READ_AGAIN_DAYS though only Gemini had failed): read again after ON_DEMAND_RETRY_DAYS."""
     bundle_found = BundleStore(queues.bucket).read()
@@ -1924,8 +1935,7 @@ def _finish_complete(queues: QueueStore, now, report: RunReport) -> bool:
         for entry in queue.waiting():
             if entry.read_at is None:
                 continue
-            mine = [tid for tid, item in bundle.threads.items()
-                    if item.entry == entry.key and tid not in REMOVED_THREADS]
+            mine = _threads_of(entry, bundle)
             if not mine:  # it read threads (mark: none read closes it at once), all let go since
                 entry.finish(now(), found=0, failed=True, note="its threads were let go before Gemini extracted any")
                 done.append(entry.product_type)
@@ -2003,6 +2013,7 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
     # Read on an earlier try (4 Nov 2026), never a removed thread: it takes no place among the request's own threads,
     # nor any of its Gemini calls (round 3, 6 Nov 2026, from the rules review of fix 2), and is never read again (fix 1).
     mine = {tid for tid, item in bundle.threads.items() if item.entry == key and tid not in REMOVED_THREADS}
+    own = set(_threads_of(entry, bundle))  # of them, those read since backfill queued it again (all, otherwise)
     fresh = [post for post in ranked if _plain_id(post) not in skip or _plain_id(post) in mine]
     if entry.refresh:  # the library's threads are old: only threads posted since count (an unknown date isn't old)
         oldest = _years_before(moment, ON_DEMAND_OLD_YEARS)
@@ -2054,11 +2065,11 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
         if again:
             return  # still waiting: the next try reads the rest
         waiting.read_at = moment.isoformat()
-        if not read and not mine:
+        if not read and not own:
             waiting.finish(moment, found=0, note="no new threads in the archive")
 
     _change_entry(queues, key, mark)
-    if not read and not mine and not again:
+    if not read and not own and not again:
         report.requests_done.append(entry.product_type)
 
 
@@ -2289,9 +2300,7 @@ def _gemini_busy(tid: str, queues: QueueStore, bundles: BundleStore, now, report
                 if entry.key not in keys:
                     continue
                 let = sum(1 for key in gone.values() if key == entry.key)
-                kept = sum(1 for other, item in bundle.threads.items()
-                           if item.entry == entry.key and other not in REMOVED_THREADS)
-                entry.finish(moment, found=kept, failed=True,
+                entry.finish(moment, found=len(_threads_of(entry, bundle)), failed=True,
                              note=f"Gemini was busy for {ON_DEMAND_GEMINI_BUSY_SPELL_HOURS} hours or more: its {let} "
                                   "thread(s) waiting were let go")
                 closed.append(entry.product_type)
