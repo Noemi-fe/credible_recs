@@ -64,6 +64,8 @@ _CLAUSE_ENDS = re.compile(r"[,;.!?()]|\s-\s|\s–\s|\s—\s")
 # 230V), Milwaukee's M18 and M12 and DeWalt's XR, all as plain as "cordless" or "rechargeable".
 _CORDLESS_SHOWS = (r"cordless|rechargeable|(?<!no )(?<!without )(?<!non )(?<!non-)\bbatter(?:y|ies)\b(?![- ]free|[- ]less)"
                    r"|(?<![\d.])(?:1[4-9]|[2-8]\d)(?:\.\d)? ?-?(?:v|volts?)\b|\bm1[28]\b|\bxr\b")
+# Kinds that are handheld by nature (P-5): a request for a "handheld" one asks for the kind itself.
+HANDHELD_KINDS = ("hand mixer", "immersion blender", "stick blender", "hand blender")
 # Words in a note that make it a note about several ranges, not one product's power (P-2).
 _MIXED_POWER = re.compile(r"\bcorded\b|\bmains\b|plug[- ]in|\bwired\b|\bpetrol\b|\bgas[- ]powered\b|\bdiesel\b")
 
@@ -339,6 +341,8 @@ def _rule_wish(rule: Rule, product_type: str | None) -> Wish:
     makers = "|".join(pattern for kinds, pattern in MAKERS.get(rule.name, ()) if not kinds or kind in kinds)
     inherent = bool(kind) and (re.search(rule.said, kind) is not None or re.search(rule.shows, kind) is not None)
     against = rule.against
+    if rule.name == "handheld" and kind in HANDHELD_KINDS:
+        inherent, against = True, ""  # the kind is held in the hand: nothing says "stick" or "upright" against it
     return Wish(rule.name, rule.group, strict=rule.group in STRICT_GROUPS, inherent=inherent,
                 adjective=rule.adjective or rule.name, titled=rule.titled, meaning=rule.meaning, fact=rule.fact,
                 shows=shows, against=against, never=rule.never, makers=makers, kind_words=_kind_words(kind))
