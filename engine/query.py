@@ -1546,6 +1546,10 @@ OWNER_NAMES: dict[str, tuple[str, ...]] = {
     **{word: ("kids", "child", "children's") for word in ("kid", "kids", "child", "children", "year old")},
 }
 _ANIMAL_OWNERS = frozenset(word for word, names in OWNER_NAMES.items() if "pet" in names)
+# A photograph's words (the second re-review of 1 Dec 2026, item 14): an animal in a request about photographs is what
+# is photographed, never who the product is for ("a camera for photographing dogs" is no pet camera, "zoom lens camera
+# for birds" no pet's camera). Chosen by Claude, reported to Noemi.
+_PHOTOGRAPHY = re.compile(r"\b(?:photograph(?:y|ing|s|ed|ers?)?|zoom lens(?:es)?|telephoto)\b")
 _AGES = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
          "eleven": 11, "twelve": 12, "eighteen": 18}
 _AGE = r"\b(?P<age>\d{1,2}|" + "|".join(_AGES) + r")[\s-]+"
@@ -1610,7 +1614,9 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
     sleeping bag for my baby" a baby sleeping bag), Y's words in a row are tried too ("camera for my front door that
     records visitors" is a front door camera), and an owner names X with its own word (OWNER_NAMES). Y's last word
     is tried in the singular too, before any owner's word: "a feeder for the garden birds" is a bird feeder, never a
-    pet's feeder."""
+    pet's feeder. Since the second re-review of 1 Dec 2026 (item 14) an animal in a request about photographs is what
+    is photographed, never who X is for (_PHOTOGRAPHY): "a camera for cat photography" is no cat camera."""
+    photographed = _PHOTOGRAPHY.search(lowered) is not None
     for m in _REVERSED.finditer(lowered):
         thing, plural, others = m.group(1), m.group(2), m.group(3).split()
         before = re.search(r"\b([a-z][a-z'-]*)\s+$", lowered[:m.start(1)])
@@ -1620,12 +1626,14 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
         runs += [[w] for w in reversed(others)]
         for start, x in things:
             for words in runs:
+                if photographed and any(word in _ANIMAL_OWNERS for word in words):
+                    continue
                 one = words[:-1] + [words[-1][:-1]] if re.search(r"[^s']s$", words[-1]) else words
                 for name in dict.fromkeys(f"{' '.join(w)} {x}{p}" for w in (words, one) for p in ("", plural)):
                     product = _name_of(name)
                     if product is not None:
                         return start, m.end(2), product
-        for owner in _owner_words(others):
+        for owner in [] if photographed else _owner_words(others):
             for start, x in things:
                 for word in OWNER_NAMES[owner]:
                     product = _name_of(f"{word} {x}") or _name_of(f"{word} {x}{plural}")
@@ -1638,8 +1646,10 @@ def _reversed_name(lowered: str) -> tuple[int, int, ProductType] | None:
 
 
 def _animal_owner(lowered: str) -> bool:
-    """Whether the request says what it asks for is for an animal, "X for my Y" (OWNER_NAMES)."""
-    return any(owner in _ANIMAL_OWNERS for m in _REVERSED.finditer(lowered) for owner in _owner_words(m.group(3).split()))
+    """Whether the request says what it asks for is for an animal, "X for my Y" (OWNER_NAMES); never one it photographs
+    ("lens for photographing birds" is a camera lens: _PHOTOGRAPHY)."""
+    return not _PHOTOGRAPHY.search(lowered) and any(owner in _ANIMAL_OWNERS for m in _REVERSED.finditer(lowered)
+                                                    for owner in _owner_words(m.group(3).split()))
 
 
 def _brands_category(lowered: str) -> str | None:

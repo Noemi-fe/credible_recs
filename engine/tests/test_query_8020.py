@@ -459,6 +459,20 @@ def test_an_owner_is_still_the_owner_before_a_budget_a_polite_or_a_filler_word(t
     assert routed(text)[0] == "ok" and routed(text)[2] == product_type
 
 
+# The second re-review of 1 Dec 2026 (item 14): a photograph's words make the animal what is photographed, never who
+# the camera is for, so no pet camera, and a lens's clue word doesn't give way to the animal.
+@pytest.mark.parametrize("text, product_type", [
+    ("a camera for cat photography", "camera"), ("camera for photographing birds", "camera"),
+    ("a camera for photographing dogs", "camera"), ("zoom lens camera for birds", "camera"),
+    ("lens for photographing birds", "camera lens"), ("a camera for photographing my dog's agility", "camera"),
+    # and a pet camera still is one
+    ("a camera for my cat", "pet camera"), ("camera for my dog", "pet camera"),
+    ("pet camera for photographing my cat while i'm out", "pet camera"),
+])
+def test_a_photographs_words_make_the_animal_what_is_photographed(text, product_type):
+    assert routed(text)[0] == "ok" and routed(text)[2] == product_type
+
+
 def test_a_clue_word_gives_way_to_an_animal_owner():
     # "bed" alone is only a clue to a bed frame: for a rabbit, it is asked about.
     assert routed("a bed for my rabbit")[0] == "clarify"
