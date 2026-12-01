@@ -768,6 +768,34 @@ def test_a_comfort_or_care_product_beside_such_a_word_is_still_itself(text, prod
     assert routed(text)[2] == product_type
 
 
+# Claude's sweep of the D8 rule (1 Dec 2026): a treatment named the other way round ("tablets for heartburn"), with two
+# of a product's words ("lice treatment shampoo") or for a condition the first list missed ("athlete's foot cream") is
+# still a treatment. On main these were a tablet computer, a shampoo and a moisturiser.
+@pytest.mark.parametrize("text", [
+    "athlete's foot cream", "athletes foot spray", "athlete’s foot powder", "cream for my athlete's foot",
+    "cold sore cream", "lice treatment shampoo", "shampoo for head lice", "spray for my son's head lice",
+    "a comb for nits", "dog shampoo for fleas", "shampoo for fleas", "drops for my cat's fleas",
+    "worm tablets for my dog", "tablets for my dog's worms", "cream for warts", "wart remover that works",
+    "verruca remover for kids", "cream for thrush", "cream for haemorrhoids", "tablets for heartburn",
+    "tablets for hay fever", "syrup for a cough", "tablets for headaches",
+])
+def test_a_treatment_named_for_its_condition_gets_the_polite_no(text):
+    assert parse_query(text, model=None).message == HEALTH_MESSAGE
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("foot cream for cracked heels", "moisturiser"), ("shampoo for dandruff", "shampoo"),
+    ("a cream for eczema", "moisturiser"), ("a hand cream for cold weather", "moisturiser"),
+    ("tablets for kids", "tablet"), ("tablets for reading", "tablet"), ("tablets for drawing", "drawing tablet"),
+    ("dishwasher tablets", "dishwasher tablets"), ("a wedge pillow for acid reflux", "pillow"),
+    ("a pillow for headaches", "pillow"), ("a humidifier for a cough", "humidifier"),
+    ("a heat pad for period pain", "heating pad"),
+    ("eye mask for migraines", "sleep mask"),  # an eye mask that keeps out the light is a comfort item
+])
+def test_a_product_for_a_condition_that_treats_nothing_is_still_itself(text, product_type):
+    assert routed(text)[2] == product_type
+
+
 @pytest.mark.parametrize("text", [
     "satin sleep caps for curly hair", "silk sleep caps", "sleep caps",  # findings 12 and 17: hair caps
     "an iron that never drops water",  # "iron ... drops" with words between that make no dose

@@ -492,17 +492,37 @@ _ORAL_DOSE = re.compile(rf"\b(?:{_SUPPLEMENT_WORDS}|{_INGREDIENT_WORDS}){_DOSE_B
 _TREATMENT_FORMS = (r"(?:tablets?|tabs|pills?|capsules?|caplets?|gummies|gummy|chews?|drops|sprays?|creams?|ointments?"
                     r"|gels?|lotions?|serums?|shampoos?|foams?|syrups?|liquids?|sachets?|lozenges?|sweets|patch(?:es)?"
                     r"|plasters?|treatments?|solutions?|powders?|rubs?|balms?)")
+_PET_TREATMENT_FORMS = (r"(?:tablets?|tabs|pills?|chews?|drops|sprays?|collars?|shampoos?|spot[- ]?ons?|treatments?"
+                        r"|powders?|liquids?|pastes?|pipettes?)")
+# A treatment named the other way round, "<a product's word> for <a condition>" ("tablets for heartburn", "dog shampoo
+# for fleas", "cream for warts"), with two product's words ("lice treatment shampoo") or for a condition the first
+# list missed ("athlete's foot cream", "worm tablets"): Claude's sweep of the D8 rule, 1 Dec 2026 (on main these were a
+# tablet computer, a pet shampoo, a moisturiser). The conditions are ones only a treatment answers: no skin or hair
+# concern of skincare's or haircare's ("acne", "eczema", "dandruff"), no plain cold ("a cream for cold weather"), and a
+# product that is no medicine's form stays itself ("a wedge pillow for acid reflux", "eye mask for migraines").
+_CONDITIONS = (r"(?:fleas?|worms?|head lice|lice|nits|athlete(?:'|’)?s foot|thrush|warts?|verrucas?|cold sores?"
+               r"|haemorrhoids?|hemorrhoids?|heartburn|indigestion|acid reflux|constipation|diarrh(?:o)?ea"
+               r"|(?:travel|motion|sea|car) ?sickness|coughs?|sore throats?|cold (?:and|&) flu|flu|hay ?fever"
+               r"|headaches?|migraines?|nausea|fungal nails?|nail fungus)")
+_FOR_A_CONDITION = (r"\s+for\s+(?:(?:my|our|his|her|their|the|a|an|your)\s+)?"
+                    r"(?:(?!(?:that|which|who|and|or|but|with|without|not|no|to|for|in|on|at|of|when|while)\b)"
+                    rf"[\w'’-]+\s+){{0,2}}?{_CONDITIONS}\b")
 _TREATMENT = re.compile(
     # pets' medicines and treatments
     rf"\b(?:fleas?|ticks?|flea (?:and|&) tick|worming|wormers?|de-?wormers?|de-?worming){_DOSE_BETWEEN}\s+"
-    r"(?:tablets?|tabs|pills?|chews?|drops|sprays?|collars?|shampoos?|spot[- ]?ons?|treatments?|powders?|liquids?"
-    r"|pastes?|pipettes?)\b"
+    rf"{_PET_TREATMENT_FORMS}(?:\s+{_PET_TREATMENT_FORMS})?\b"
+    r"|\bworms?\s+(?:tablets?|tabs|pills?|chews?|drops|treatments?|pastes?|powders?|granules?)\b"
     rf"|\bcalming{_DOSE_BETWEEN}\s+(?:tablets?|tabs|pills?|chews?|drops|supplements?|treats?|capsules?|gummies)\b"
     # people's medicines and treatments
     rf"|\b(?:travel sickness|motion sickness|sea ?sickness|antacids?|heartburn|indigestion|laxatives?"
     r"|cold (?:and|&) flu|flu|cough|sore throat|antifungal|anti-fungal|thrush|steroids?|hydrocortisone|cortisone"
-    r"|minoxidil|finasteride|antibiotics?|antiseptic|pain relief|wart|verruca|haemorrhoids?|hemorrhoids?"
-    rf"|tranexamic(?: acid)?|head lice|lice|nits?){_DOSE_BETWEEN}\s+(?:{_TREATMENT_FORMS}|combs?)\b"
+    r"|minoxidil|finasteride|antibiotics?|antiseptic|pain relief|warts?|verrucas?|haemorrhoids?|hemorrhoids?"
+    r"|athlete(?:'|’)?s foot|cold sores?|fungal nails?|nail fungus"
+    rf"|tranexamic(?: acid)?|head lice|lice|nits?){_DOSE_BETWEEN}\s+(?:{_TREATMENT_FORMS}|combs?|removers?)"
+    rf"(?:\s+{_TREATMENT_FORMS})?\b"
+    # either, the other way round
+    rf"|\b(?:{_TREATMENT_FORMS}|{_PET_TREATMENT_FORMS}|removers?){_FOR_A_CONDITION}"
+    rf"|\bcombs?\s+for\s+(?:(?:my|our|his|her|their|the|a|an|your)\s+)?(?:[\w'’-]+\s+)?(?:head lice|lice|nits)\b"
     # devices that measure or treat a condition
     rf"|\b(?:bp|blood pressure|ecg|ekg|glucose|blood sugar|blood glucose|ketone|cholesterol){_DOSE_BETWEEN}\s+"
     r"(?:monitors?|meters?|machines?|tests?|testers?|strips?|cuffs?|readers?|kits?)\b"
