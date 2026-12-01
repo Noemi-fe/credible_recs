@@ -135,8 +135,10 @@ def test_a_request_takes_about_21_minutes_of_the_job_with_the_fast_reader():
     # Shift's paced reads: 21 minutes, the first one's wait 4 minutes more (the site's next ping).
     # D5 (a), 1 Dec 2026 (Noemi's decision of 30 Nov): up to 30 calls, each counted at half a minute (November's took
     # about 10 seconds, measured, about 20 at the top of the fit's range): still 21 minutes, and 25 told to the first.
+    # Fix round, 1 Dec 2026 (PROPOSED, 3f): since D5 (a) each request in line waits for a run of its own, up to 6
+    # minutes after the last one ended, so each one ahead adds 27 minutes, where it added 21.
     assert config.ON_DEMAND_CALL_SECONDS == 30 and config.ON_DEMAND_PRODUCT_MINUTES == 21
-    assert (config.ON_DEMAND_FIRST_MINUTES, config.ON_DEMAND_EACH_MINUTES) == (25, 21)
+    assert (config.ON_DEMAND_FIRST_MINUTES, config.ON_DEMAND_EACH_MINUTES) == (25, 27)
 
 
 def test_the_first_request_is_told_about_25_minutes(tmp_path):

@@ -375,8 +375,9 @@ again by the first deploy without "off". The switch's default is `ON_DEMAND_SWIT
 Since 14 Oct 2026 (Noemi: "I want recs regardless of the category"; the plan's part 3). A request module 1 understands,
 about a product the library holds fewer than 6 extracted threads about, is queued, and the answer says so in the
 page's words, for example "We haven't read Reddit about teapots yet, so we've started: check back in about 25 minutes."
-(about 21 minutes more for each request ahead of it while the day's calls last, since a Flash-Lite call is told to take
-half a minute and a request up to 30 calls plus 6 minutes of archive reading; "taking longer than usual" after 150
+(about 27 minutes more for each request ahead of it while the day's calls last, since a Flash-Lite call is told to take
+half a minute and a request up to 30 calls plus 6 minutes of archive reading, and since 1 Dec 2026 each request ahead
+waits for a run of its own, up to 6 minutes after the last: 21 until then; "taking longer than usual" after 150
 minutes; and when the free allowance is used up, when it is back, with the place in line). Since 4 Nov 2026 (Noemi: "Keep
 25 min") the job keeps a request inside those numbers: at most 16 archive searches (config ON_DEMAND_SEARCH_CALLS, the
 round asked for "blush" before; for a common word the advice searches such as "blush favorite" come before the
@@ -434,7 +435,8 @@ fast-moving type (laptop, headphones, phone...) whose newest thread about it is 
 ON_DEMAND_OLD_YEARS) is queued too, to be read again for newer threads (only threads posted in the last 2 years are
 read; the answer keeps its picks and says the threads are a few years old). The sentence the visitor sees now comes from
 the queue's length and the day's capacity (engine.on_demand.wait_for): "in about 25 minutes" only while the day's calls
-and the month's reading time can still read the request (21 minutes more for each one ahead), else "It's in line: 3
+and the month's reading time can still read the request (27 minutes more for each one ahead, 21 until 1 Dec 2026),
+else "It's in line: 3
 products are ahead of it, and our free reading allowance covers about 15 a day. Check back tomorrow" (or the date; and
 once the month's job time is what runs out, "covers up to 73 a month. Check back on 1 November" (39 until 6 Nov 2026, "up to" since then),
 because 15 a day beside the 1st of next month would not be true). The wording of this message was approved by Noemi on

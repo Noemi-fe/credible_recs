@@ -127,7 +127,9 @@ def test_a_second_request_waits_its_turn(tmp_path, monkeypatch):
     # was told "Check back tomorrow". The same day Noemi approved Gemini 3.1 Flash-Lite as the reader (450 calls a day,
     # 30 requests): the second in line is read after the first, 21 minutes later.
     assert data["on_demand"]["check_back_minutes"] == ON_DEMAND_FIRST_MINUTES + ON_DEMAND_EACH_MINUTES
-    assert "in about 45 minutes" in data["on_demand"]["message"]
+    # "in about 45 minutes" until the fix round of 1 Dec 2026 (PROPOSED, 3f): since D5 (a) the second in line waits for
+    # a run of its own, up to 6 minutes after the first one's ended, so 27 minutes after the first's 25.
+    assert "in about 50 minutes" in data["on_demand"]["message"]
     # With the old reader's 18 calls a day, as before, it is told when its turn comes: they read one request of 15 calls
     # a day, and one request's calls are 30 since D5 (a), 1 Dec 2026, so that day is 30 calls now.
     monkeypatch.setattr(on_demand, "ON_DEMAND_GEMINI_CALLS_A_DAY", ON_DEMAND_CALLS_PER_PRODUCT)

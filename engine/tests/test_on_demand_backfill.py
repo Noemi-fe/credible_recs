@@ -619,7 +619,8 @@ def test_a_backfill_read_in_progress_counts_as_one_request_ahead_in_the_told_wai
     change(started, in_progress)
     state = asked_teapot(tmp_path / "a", started)
     assert state["check_back_minutes"] == config.ON_DEMAND_FIRST_MINUTES + config.ON_DEMAND_EACH_MINUTES
-    assert state["message"].endswith("check back in about 45 minutes.")
+    # "in about 45 minutes" until the fix round of 1 Dec 2026 (PROPOSED, 3f): each one ahead adds 27 minutes, not 21.
+    assert state["message"].endswith("check back in about 50 minutes.")
     waiting_only = FakeGoogle()
     queue_backfill(waiting_only, KETTLE)  # queued, not started: the visitor goes first
     assert asked_teapot(tmp_path / "b", waiting_only)["check_back_minutes"] == config.ON_DEMAND_FIRST_MINUTES

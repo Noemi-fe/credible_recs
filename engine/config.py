@@ -2423,8 +2423,18 @@ ON_DEMAND_BUNDLE_MAX_THREADS = 500
 # on_demand.wait_for); past ON_DEMAND_LATE_MINUTES of waiting (by the site's own clock, kept in memory only) it is said to
 # be taking longer than usual. 20, 15 and 90 until 25 Oct 2026, when the calls were timed (70, 66 and 150 for Gemini
 # 3.8 Flash, 25, 21 and 150 for Flash-Lite).
+# Each one ahead is a read and the wait for the run that reads it (fix round of 1 Dec 2026, from the review): since D5
+# (a) a read of 8 threads ends past the run's ON_DEMAND_NEW_READING_SECONDS, so each request in line waits for a run of
+# its own, which the keep-warm ping starts up to 5 minutes after the last one ended, and the job's start
+# (ON_DEMAND_START_SECONDS) comes on top: ON_DEMAND_RESTART_MINUTES, 5.5 rounded up. Then each place in line is read
+# inside the minutes it is told while Gemini answers in 21 seconds a call, the top of the 90% range November's calls
+# were fitted to (engine/tests/test_on_demand_8020.py): the first three are read at 22.0, 49.0 and 76.0 minutes and told
+# 25, 52 and 79. At 25 seconds a call they are read at 23.9, 52.8 and 81.8, the second and third 0.8 and 2.8 minutes
+# late. Until then each one ahead added ON_DEMAND_PRODUCT_MINUTES (21), and the second in line, told 46, was read at
+# 49.0 at 21 seconds a call. PROPOSED: what visitors see (3f).
 ON_DEMAND_FIRST_MINUTES = ON_DEMAND_PRODUCT_MINUTES + 4
-ON_DEMAND_EACH_MINUTES = ON_DEMAND_PRODUCT_MINUTES
+ON_DEMAND_RESTART_MINUTES = 6
+ON_DEMAND_EACH_MINUTES = ON_DEMAND_PRODUCT_MINUTES + ON_DEMAND_RESTART_MINUTES
 ON_DEMAND_LATE_MINUTES = 150
 # The site starts the job at most this often, when requests wait and no run holds the queue (the keep-warm ping, every 5
 # minutes, starts it again when a start failed), and reads the queue again at most this often when asked about a

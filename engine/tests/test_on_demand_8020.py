@@ -4,6 +4,8 @@
 1. D5 (a), measured first (November's reads, read only): a read takes up to 8 threads within 30 Gemini calls, and the
    told wait stays "about 25 minutes" by counting the half minute a call took at most (about 10 seconds in November,
    up to about 20), where it counted a whole minute; the day's line says "about 15 a day" (the day's 450 calls over 30).
+   Each one ahead in line adds 27 minutes, where it added 21: each request now waits for a run of its own (the fix
+   round of 1 Dec 2026).
 2. Visitors' reservation: twice what visitors read the month before, at least 15,000 seconds, fixed for the month;
    backfill's share of the month is the rest of the 92,000 seconds, and backfill asks the free-tier guard with what is
    left of the reservation kept aside. Visitors' own reads ask the guard past the month's first 15,000 seconds,
@@ -65,7 +67,9 @@ def test_a_read_takes_up_to_8_threads_within_30_calls_and_a_request_is_still_tol
     # line.
     assert config.ON_DEMAND_CALL_SECONDS == 30
     assert config.ON_DEMAND_PRODUCT_MINUTES == config.ON_DEMAND_ARCHIVE_MINUTES + 30 * 30 // 60 == 21
-    assert (config.ON_DEMAND_FIRST_MINUTES, config.ON_DEMAND_EACH_MINUTES) == (25, 21)
+    # Each one ahead in line adds its 21 minutes and the 6 the next run may take to start (the fix round of 1 Dec 2026,
+    # below): 27, where it added 21.
+    assert (config.ON_DEMAND_FIRST_MINUTES, config.ON_DEMAND_EACH_MINUTES) == (25, 27)
     assert isinstance(config.ON_DEMAND_PRODUCT_MINUTES, int)  # "up to 73 a month", never "73.0"
     # The thin library's bar for queuing a visitor's request is the library's mix, as before.
     assert config.ON_DEMAND_MIN_THREADS == config.LIBRARY_THREADS_PER_PRODUCT == 6
@@ -184,6 +188,55 @@ def test_a_visitors_read_on_a_slow_gemini_is_done_inside_its_told_wait(tmp_path)
     assert report.threads_read == 8 and 26 <= report.gemini_calls <= 30
     assert the_queue(google).entries[0].status == "done"
     assert report.seconds + config.ON_DEMAND_START_SECONDS <= config.ON_DEMAND_FIRST_MINUTES * 60
+
+
+def world_about(word: str, first: str) -> list[dict]:
+    """The crowded blush world again, about `word`: the same communities, sizes and dates, new ids from `first`."""
+    posts = []
+    for post in crowded_blush_world():
+        made = dict(post, id=first + post["id"][1:])
+        made["title"] = (post["title"].replace("blushes", f"{word}s").replace("Blush", word.capitalize())
+                         .replace("blush", word))
+        made["permalink"] = post["permalink"].replace(post["id"], made["id"])
+        posts.append(made)
+    return posts
+
+
+def three_in_line(tmp_path, seconds: float, gap: float = 300) -> tuple[list[int], list[float]]:
+    """Three visitors' requests queued at once (blush, bronzer and highlighter, each the heaviest read above), Gemini at
+    `seconds` a call and Arctic Shift at November's pace. The site starts the first run at once and each later one `gap`
+    seconds after the last ended (its keep-warm ping, every 5 minutes: 300 at the worst); every start counted. The
+    minutes each is told, and the minutes from queuing until the run that read it ended."""
+    ticks, google = Ticks(), FakeGoogle()
+    queued(google, "blush", "bronzer", "highlighter")
+    told = [on_demand.wait_for(place, the_queue(google), NOW)[0] for place in range(3)]
+    paced = PacedArchive(crowded_blush_world() + world_about("bronzer", "2") + world_about("highlighter", "3"), ticks)
+    client = GeminiClient(key="test-key", model="gemini-test", fetch=SlowGemini(ticks, seconds), sleep=lambda s: None,
+                          min_interval=0, timeout=config.ON_DEMAND_GEMINI_TIMEOUT_SECONDS,
+                          busy_pauses=config.ON_DEMAND_GEMINI_BUSY_PAUSES)
+    library, reader = the_library(tmp_path), archive(tmp_path, paced)
+    done, elapsed = {}, 0.0
+    for run in range(3):
+        elapsed += gap if run else 0
+        began = ticks.now
+        report = run_job(bucket(google), library, reader, client, now=lambda: NOW, clock=ticks,
+                         work_dir=tmp_path / f"work{run}")
+        elapsed += config.ON_DEMAND_START_SECONDS + ticks.now - began
+        assert report.threads_read == 8  # one request a run: each read ends past the run's 15 minutes for new readings
+        for entry in the_queue(google).entries:
+            if entry.status == "done":
+                done.setdefault(entry.product_type, elapsed / 60)
+    return told, [done[kind] for kind in ("blush", "bronzer", "highlighter")]
+
+
+def test_the_first_three_in_line_are_read_inside_their_told_waits_at_21_seconds_a_call(tmp_path):
+    # The review's tests-records finding (fix round, 1 Dec 2026): since D5 (a) a read of 8 threads ends past the run's
+    # 15 minutes for new readings, so each request in line waits for a run of its own, which the site's keep-warm ping
+    # starts up to 5 minutes after the last run ended. At 21 seconds a call, the top of the 90% range November's calls
+    # were fitted to (the WS-3 measurement), each of the first three in line is read inside the minutes it is told.
+    told, done = three_in_line(tmp_path, seconds=21)
+    assert told == [25, 52, 79]
+    assert all(minutes <= limit for minutes, limit in zip(done, told))
 
 
 # --- 2. Visitors' reservation and backfill's share ---
