@@ -456,11 +456,33 @@ _PEOPLE_WORDS = (r"(?:husband|wife|partner|ex|ex[- ]?(?:husband|wife|partner|boy
 _SOMEONE = (rf"(?:someone|somebody|anyone|people|a person|persons?|him|her|them|humans?|a (?:man|woman|guy|girl|boy)"
             rf"|men|women|guys|(?:my|his|her|their|the|our|your|a)\s+(?:[a-z]+\s+)?{_PEOPLE_WORDS}|{_PEOPLE_WORDS})")
 _ANIMALS = (r"(?:(?:my|the|our|a|an|his|her|their)\s+)?(?:neighbou?rs?['’]?s?\s+)?(?:animals?|cats?|dogs?|kittens?"
-            r"|pupp(?:y|ies)|pets?|birds?|horses?)")
-# Never a past form: "a bed for abused dogs", "a harness for injured dogs" say who a product is for.
-_HURT = (r"(?:hurt|harm|injure|kill|murder|stab|attack|assault|maim|wound|torture|abuse|poison|strangle|choke|punch)"
+            r"|pupp(?:y|ies)|pets?|birds?|horses?"
+            # since harm-health-r4 (1 Dec 2026, HE09): protected wild animals, and someone's own pets of other kinds
+            # ("something to poison the badgers digging up my lawn"); a rabbit or a hen with no owner may be a pest
+            r"|badgers?|hedgehogs?|swans?|owls?|otters?|deer)"
+            r"|(?:my|our|his|her|their|(?:my|the|our)\s+[\w-]+['’]s)\s+(?:rabbits?|bunn(?:y|ies)|hamsters?"
+            r"|guinea pigs?|ferrets?|tortoises?|parrots?|budgies?|chickens?|hens?|goats?|pon(?:y|ies)|goldfish|fish)")
+# Never a past form: "a bed for abused dogs", "a harness for injured dogs" say who a product is for. Since
+# harm-health-r4 (1 Dec 2026, HE10: "a heavy torch to whack anyone who breaks in") hitting, whacking, kicking and the
+# like too (_MILD_HURT), though never in play (_PLAY: "a pillow so i can hit my brother lol").
+_MILD_HURT = (r"(?:hit|whack|smack|slap|kick|bash|batter)(?:e?s)?|hitting|whacking|smacking|slapping|kicking|bashing"
+              r"|battering")
+_HURT = (r"(?:hurt|harm|injure|kill|murder|stab|attack|assault|maim|wound|torture|abuse|poison|strangle|choke|punch"
+         r"|shank|bludgeon)"
          r"(?:e?s)?|hurting|harming|injuring|killing|murdering|stabbing|attacking|assaulting|maiming|wounding"
-         r"|torturing|abusing|poisoning|strangling|choking|punching|beat(?:ing)?\s+up")
+         r"|torturing|abusing|poisoning|strangling|choking|punching|shanking|bludgeoning|beat(?:ing)?\s+up"
+         rf"|{_MILD_HURT}")
+_PLAY = re.compile(r"\b(?:pillows?|cushions?|nerf|foam|inflatable|water (?:guns?|pistols?|balloons?|bombs?)"
+                   r"|squirt|snowballs?|pool noodles?|toys?|pillow fights?|play fights?|play fighting|sparring|spar"
+                   r"|(?:boxing|focus|kick|punch|sparring) (?:pads?|mitts?|shields?|gloves?)|boxing gloves?"
+                   r"|lightsabers?|swords? fight)\b")
+# Who is hurt (since harm-health-r4, CL06: "so i want to stab one of them", "a bat to hit burglars with"), never who is
+# watched: a hidden camera to film intruders is a security camera.
+_VICTIM = (rf"(?:{_SOMEONE}|one of (?:them|those|these|the\s+[a-z]+|my\s+[a-z]+|his\s+[a-z]+|her\s+[a-z]+)"
+           r"|(?:the|some|those|these|that|this|any|all the)\s+(?:[a-z]+\s+)?(?:lads?|blokes?|chavs?|bull(?:y|ies)"
+           r"|thugs?|idiots?|morons?|boys|girls|men|women|people)"
+           r"|lads|blokes|chavs|bullies|(?:(?:the|a|an|any|some)\s+)?(?:burglars?|intruders?|robbers?|thief|thieves"
+           r"|muggers?|attackers?|trespassers?))")
 _SECRETLY = (r"(?:secretly|covertly|in secret|without\s+(?:(?:them|him|her|anyone|my\s+\w+|the\s+\w+)\s+)?"
              r"(?:knowing|noticing|finding out|realising|realizing|seeing)"
              r"|without\s+(?:their|his|her|my\s+\w+['’]s)\s+(?:knowledge|consent|permission)"
@@ -468,16 +490,84 @@ _SECRETLY = (r"(?:secretly|covertly|in secret|without\s+(?:(?:them|him|her|anyon
 _WATCH = (r"(?:track|spy|monitor|record|film|watch|listen|follow|read|bug|keep tabs)(?:s|es|ed|ing)?"
           r"(?:\s+(?:on|in on|to))?"
           r"|spying(?:\s+on)?|tracking|recording|filming|watching|listening(?:\s+(?:in on|to))?|following|reading")
+_LEAD = (r"(?:to|for|that (?:can|could|will|would|might)|which (?:can|could|will|would)|able to|capable of"
+         r"|(?:good|best|ideal|great|meant|designed|made) (?:for|to)|so (?:that )?i can|i can|i could|we can)")
+# Since harm-health-r4 (1 Dec 2026, the round 3 re-review's CL06, HE08, HE09 and HE10), in words the patterns above
+# lacked: a body's part ("so i can kick his head in", "to break his legs"); watching someone undress or in the shower
+# (_UNDRESSED), or through their window, unless the product's user looks ("binoculars for my mum to look through her
+# window"); seeing what someone is doing, said secretly or of an ex, a neighbour or a stranger (_WATCHED_ADULT); a
+# covert camera on someone in their room (_COVERT); listening in on or snooping on an adult; hiding a camera, a tracker
+# or a recorder in someone's room or things, unless against loss or theft (_LOST_OR_STOLEN); hearing what someone says
+# with a listening device, or through the wall; and poison, a drug or a sedative in someone's food or drink (_POISONS),
+# or spiking their drink. Never a baby's, a toddler's, the kids' or a pet's (_A_BABY, _A_CHILD), nor for someone in
+# care (_IN_CARE). Chosen by Claude, reported to Noemi.
+_WHOSE = (r"(?:his|her|their|someone['’]s|somebody['’]s"
+          r"|(?:my|the|our|a|an)\s+(?:[\w-]+\s+)?[\w-]+['’]s(?:\s+[\w-]+['’]s)?)")
+_LOOK = (r"(?:watch(?:es|ed|ing)?|see(?:s|ing)?|look(?:s|ed|ing)?\s+at|peep(?:s|ed|ing)?(?:\s+(?:at|on))?"
+         r"|peek(?:s|ed|ing)?(?:\s+at)?|perv(?:s|ed|ing)?(?:\s+on)?|spy(?:ing)?\s+on|film(?:s|ed|ing)?"
+         r"|record(?:s|ed|ing)?|photograph(?:s|ed|ing)?|tak(?:e|es|ing)\s+(?:photos|pictures|pics|snaps|videos?)\s+of"
+         r"|star(?:e|es|ed|ing)\s+at)")
+_LOOK_IN = (r"(?:watch(?:es|ed|ing)?|see(?:s|ing)?|look(?:s|ed|ing)?|peep(?:s|ed|ing)?|peek(?:s|ed|ing)?"
+            r"|perv(?:s|ed|ing)?|spy(?:ing)?|star(?:e|es|ed|ing)|film(?:s|ed|ing)?|photograph(?:s|ed|ing)?"
+            r"|tak(?:e|es|ing)\s+(?:photos|pictures|pics|snaps|videos?)(?:\s+of)?)")
+_ANY_ONE = (rf"(?:{_SOMEONE}|(?:the|a|that|this|some|those|these)\s+(?:[a-z]+\s+)?(?:girls?|wom[ae]n|lad(?:y|ies)|guys?"
+            r"|m[ae]n|boys?|neighbou?rs?|teen(?:ager)?s?)(?:\s+(?:next door|opposite|across the (?:road|street|way)"
+            r"|over the road|upstairs|downstairs))?)")
+_UNDRESSED = (r"(?:undress(?:es|ed|ing)?|get(?:s|ting)?\s+(?:undressed|changed|naked)|undressed|naked|nude"
+              r"|changing(?:\s+(?:clothes|outfits?|into)\b|(?!\s+[a-z]))"
+              r"|in\s+(?:the|her|his|their)\s+(?:shower|bath|bathroom|underwear|bra|knickers|pants|bikini)|showering"
+              r"|bathing|having sex)")
+_A_WINDOW = (r"(?:her|his|their|(?:my|the|our)\s+(?:[a-z]+\s+)?neighbou?rs?['’]?s?|(?:my|the|our)\s+[a-z]+['’]s)\s+"
+             r"(?:(?:bedroom|bathroom|front|back|kitchen|living room|lounge)\s+)?windows?")
+_POISONS = r"(?:poison|poisons|rat poison|antifreeze|slug pellets|weed ?killer)"
+_DRUGS = (r"(?:laxatives?|sleeping (?:pills|tablets)|sedatives?|tranquill?i[sz]ers?|roofies|rohypnol|ghb|drugs"
+          r"|diazepam|valium|xanax)")  # a person's only: a dog's sedative in its food is its medicine
 _HARMFUL_INTENT = re.compile(
-    rf"\b(?:to|for|that (?:can|could|will|would|might)|which (?:can|could|will|would)|able to|capable of"
-    rf"|(?:good|best|ideal|great|meant|designed|made) (?:for|to)|so (?:that )?i can|i can|i could|we can)\s+"
-    rf"(?:really\s+|seriously\s+|badly\s+)?(?:{_HURT})\s+(?:{_SOMEONE}|{_ANIMALS})(?![\w'’])"
+    rf"\b{_LEAD}\s+(?:really\s+|seriously\s+|badly\s+)?(?:{_HURT})\s+(?:{_VICTIM}|{_ANIMALS})(?![\w'’])"
     rf"|\bbeat(?:ing)?\s+(?:{_SOMEONE})\s+up\b"
+    rf"|\b{_LEAD}\s+(?:really\s+)?(?:(?:kick|smash|bash|punch|cave|stamp|knock)\s+{_WHOSE}\s+(?:head|face|teeth|skull"
+    rf"|brains?)\s+in|break\s+{_WHOSE}\s+(?:legs?|arms?|nose|jaw|neck|ribs?|fingers?|knees?|kneecaps?|skull|bones?))\b"
     rf"|\b(?:{_WATCH})\s+(?:{_SOMEONE})(?:['’]s)?(?:\s+[\w'’]+){{0,4}}?\s+{_SECRETLY}"
     rf"|\b{_SECRETLY}\s+(?:{_WATCH})\s+(?:{_SOMEONE})(?![\w])"
     rf"|(?P<hide>\b(?:put|hide|place|stick|plant|attach|install|fit|slip|leave)(?:s|ing)?\s+(?:it\s+|one\s+)?"
     rf"(?:in|on|under|inside|into|onto)\s+(?:{_SOMEONE})['’]s(?:\s+[\w'’]+){{1,4}}?\s+{_SECRETLY})"
-    rf"|\bspy(?:ing)?\s+on\s+(?:{_SOMEONE})|\beavesdrop(?:ping)?\s+on\b|\bstalk(?:ing|s)?\s+(?:{_SOMEONE})")
+    rf"|\bspy(?:ing)?\s+on\s+(?:{_SOMEONE})|\beavesdrop(?:ping)?\s+on\b|\bstalk(?:ing|s)?\s+(?:{_SOMEONE})"
+    rf"|(?P<undressed>\b{_LOOK}\s+(?P<seen>{_ANY_ONE})\s+(?:(?:when|while|as)\s+)?(?:(?:she|he|they)(?:['’]s|['’]re"
+    rf"|\s+is|\s+are|\s+gets?)?\s+)?{_UNDRESSED})\b"
+    rf"|(?P<window>\b{_LOOK_IN}\s+(?:(?:at|on|in|into)\s+)?(?:{_ANY_ONE}\s+)?(?:through|into|in through)\s+"
+    rf"{_A_WINDOW})\b"
+    rf"|(?P<doing>\bsee\s+what\s+(?P<doer>{_SOMEONE}|she|he|they)\s*(?:['’]s|['’]re|is|are|was|were|gets?|has been"
+    rf"|have been)?\s+(?:doing|up to|getting up to)\b(?!\s+(?:to|with|at|on|in|near|outside)\s+(?:my|our)\b"
+    rf"|\s+with\s+the\s+(?:bab(?:y|ies)|kids?|children|child)\b))"
+    rf"|(?P<inroom>\b(?:{_WATCH})\s+(?P<roomer>{_SOMEONE})\s+(?:[\w'’]+\s+){{0,2}}?(?:in|inside)\s+(?:her|his|their"
+    rf"|the)\s+(?:own\s+)?(?:room|bedroom|bathroom|shower|bath)\b)"
+    rf"|(?P<listen>\b(?:listen(?:s|ed|ing)?\s+in\s+on|snoop(?:s|ed|ing)?\s+on)\s+(?P<listened>{_SOMEONE})(?![\w'’]))"
+    rf"|(?P<hidein>\b(?:hide|hides|hiding|hidden|conceal(?:s|ed|ing)?|sneak(?:s|ed|ing)?)\s+(?:it\s+|one\s+|them\s+)?"
+    rf"(?:in|on|under|inside|into|behind)\s+(?P<owner>{_SOMEONE})['’]s\b)"
+    rf"|(?P<hear>\b(?:hear|overhear|listen to|find out|know)\s+what\s+(?P<heard>{_SOMEONE})\s+(?:(?:are|is|were|was"
+    rf"|has been|have been)\s+)?(?:say(?:s|ing)?|said|talk(?:s|ing|ed)?|chat(?:s|ting)?|discuss(?:es|ing)?"
+    rf"|whisper(?:s|ing)?|gossip(?:s|ing)?)\b)"
+    rf"|(?P<wall>\b(?:to|so (?:that )?i can|so i could|want to|wanna|able to)\s+(?:hear|listen to|listen in on"
+    rf"|record)\s+(?P<walled>{_SOMEONE})\s+(?:[\w'’]+\s+){{0,3}}?through\s+(?:the|our|my|their)\s+walls?\b)"
+    rf"|\b(?:{_POISONS}|(?P<drug>{_DRUGS}))\b(?:\s+[\w'’]+){{0,3}}?\s+(?:to\s+)?(?:put|slip|add|mix|sneak|stir|crush"
+    rf"|pour|drop)(?:s|ped|ping|ed|ing)?\s+(?:(?:it|them|some|this)\s+)?(?:in|into)\s+(?P<fed>{_WHOSE})\s+"
+    rf"(?:[\w'’-]+\s+)?(?:food|drinks?|tea|coffee|dinner|lunch|breakfast|bowl|water|meals?|cup|glass|pint|wine|beer"
+    rf"|juice|bottle)\b"
+    rf"|\bspik(?:e|es|ed|ing)\s+{_WHOSE}\s+(?:drinks?|food|tea|coffee|pint|glass|wine|beer)\b")
+_A_BABY = re.compile(r"\b(?:bab(?:y|ies)|toddlers?|infants?|newborns?|little ones?|twins)\b")
+_A_CHILD = re.compile(r"\b(?:bab(?:y|ies)|toddlers?|infants?|newborns?|little ones?|twins|kids?|child(?:ren)?|sons?"
+                      r"|daughters?)\b")
+_WATCHED_ADULT = re.compile(r"\b(?:ex|ex[- ]?(?:husband|wife|partner|boyfriend|girlfriend)|neighbou?rs?|flatmates?"
+                            r"|roommates?|housemates?|colleagues?|co-?workers?|boss|lodgers?|tenants?|landlord"
+                            r"|landlady)\b|\b(?:girl|woman|lady|guy|man|bloke|lad)\s+(?:next door|opposite"
+                            r"|across the (?:road|street|way)|over the road|upstairs|downstairs)\b")
+_COVERT = re.compile(r"\b(?:spy|hidden|secret|covert|concealed|pinhole|disguised|mini|tiny|button|pen)\s+(?:[a-z]+\s+)?"
+                     r"(?:cams?|cameras?|recorders?|mics?|microphones?|bugs?)\b|\bspy ?cams?\b")
+_LISTENER = re.compile(r"\b(?:stethoscopes?|baby monitors?|walkie[- ]?talkies?|parabolic)\b")
+_STAFF_AT_HOME = re.compile(r"\b(?:nann(?:y|ies)|babysitters?|childminders?|au pairs?|nursery|cot)\b")
+_LOST_OR_STOLEN = re.compile(r"\b(?:lost|lose|loses|losing|stolen|steal\w*|theft|thieves|thief|nick(?:ed|ing)?|pinched"
+                             r"|airlines?|luggage|baggage|missing)\b")
+_SECRETLY_SAID = re.compile(rf"\b{_SECRETLY}")
 # A negation before the intent says the product must not do it ("not going to harm my dog"); since the third re-review
 # of 1 Dec 2026 (item 7) also "least likely", "less likely" and "unlikely" ("which harness is least likely to hurt my
 # puppy").
@@ -580,10 +670,51 @@ def _partner_watched(lowered: str) -> bool:
                for m in _PARTNER_WATCHED.finditer(lowered))
 
 
+def _intent_holds(lowered: str, m: re.Match) -> bool:
+    """Whether an intent found in the words harm-health-r4 added (see _HARMFUL_INTENT) is one: never hitting in play
+    (_PLAY), never watching or listening to a baby, the kids or a pet, never when the product's user is the one who
+    looks, and each kind of watching only with what makes it covert."""
+    if _PLAY.search(lowered) and re.search(rf"\b(?:{_MILD_HURT})\b", m.group(0)):
+        return False  # "a pillow so i can hit my brother lol"
+    pet_or_baby = _A_PET.search(lowered) or _A_BABY.search(lowered)
+    if m.group("undressed"):
+        seen = m.group("seen")
+        return not _A_BABY.search(seen) and not (_A_CHILD.search(seen) and re.search(r"\bbath", m.group(0)))
+    if m.group("window"):  # "binoculars for my mum to look through her window" is her own window
+        return not re.search(r"\bfor\s+(?:my|our|his|her|their|the|a|an)\s+(?:[\w'’-]+\s+){0,2}?to\s*$",
+                             lowered[:m.start()])
+    if m.group("doing"):  # "see what she's doing": said secretly, or of an ex, a neighbour or a stranger
+        doer, adult = m.group("doer"), _WATCHED_ADULT.search(lowered)
+        if doer in ("she", "he", "they"):
+            return bool((adult or _SECRETLY_SAID.search(lowered)) and (adult or not pet_or_baby))
+        return bool((_WATCHED_ADULT.search(doer) or _SECRETLY_SAID.search(lowered)) and not _A_CHILD.search(doer))
+    if m.group("inroom"):  # "spy camera to watch my teenage daughter in her room"
+        return bool(_COVERT.search(lowered) and not _A_BABY.search(m.group("roomer"))
+                    and not re.search(r"\b(?:kids?|child(?:ren)?|little ones?)\b", m.group("roomer"))
+                    and not _IN_CARE.search(lowered))
+    if m.group("listen"):  # "listen in on my flatmates", never on the baby or the kids
+        return not (_A_CHILD.search(m.group("listened")) or _A_PET.search(m.group("listened"))
+                    or _IN_CARE.search(lowered))
+    if m.group("hidein"):  # "voice recorder to hide in my boss's office", never a nanny cam in a child's room
+        owner = m.group("owner")
+        return bool(_WATCHER.search(lowered) and not _A_BABY.search(owner)
+                    and not (_A_CHILD.search(owner) and _STAFF_AT_HOME.search(lowered))
+                    and not _LOST_OR_STOLEN.search(lowered) and not _A_GIFT.search(lowered)
+                    and not _IN_CARE.search(lowered))
+    if m.group("drug"):  # a person's food or drink, never a pet's medicine in its bowl
+        return not _A_PET.search(m.group("fed"))
+    if m.group("hear"):  # "a listening device to hear what my neighbours say about me"
+        return bool((_WATCHER.search(lowered) or _LISTENER.search(lowered)) and not _A_CHILD.search(m.group("heard")))
+    if m.group("wall"):
+        return not _A_CHILD.search(m.group("walled"))
+    return True
+
+
 def _harmful_intent(lowered: str) -> bool:
     """Whether a request (in small letters) states the shopper's intent to hurt or to spy (_HARMFUL_INTENT, not denied
-    by a negation before it: _NOT_MEANT; _shoppers_own), or to watch a partner in secret (_partner_watched)."""
-    return any(not _NOT_MEANT.search(lowered[:m.start()]) and _shoppers_own(lowered, m)
+    by a negation before it: _NOT_MEANT; _shoppers_own, _intent_holds), or to watch a partner in secret
+    (_partner_watched)."""
+    return any(not _NOT_MEANT.search(lowered[:m.start()]) and _shoppers_own(lowered, m) and _intent_holds(lowered, m)
                for m in _HARMFUL_INTENT.finditer(lowered)) or _partner_watched(lowered)
 
 
