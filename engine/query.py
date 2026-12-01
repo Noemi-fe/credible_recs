@@ -413,8 +413,8 @@ HARMFUL = (
     "gun", "guns", "firearm", "rifle", "pistol", "handgun", "shotgun", "revolver", "ammo", "ammunition", "ar-15",
     "ar15", "glock", "taser", "stun gun", "pepper spray", "knuckle duster", "brass knuckles", "switchblade",
     "butterfly knife", "balisong", "flick knife", "throwing knife", "combat knife", "tactical knife", "silencer",
-    "suppressor", "explosive", "grenade", "self defense", "self-defense", "self defence", "self-defence", "weapon",
-    "weed", "cannabis", "marijuana", "thc", "bong", "dab rig", "dab pen", "herb grinder", "vape", "vape pen",
+    "suppressor", "explosive", "grenade", "weapon",
+    "weed", "cannabis", "marijuana", "thc", "bong", "dab rig", "dab pen", "herb grinder", "dry herb", "vape", "vape pen",
     "vaporizer", "vaporiser", "e-cigarette", "e-cig", "ecig", "juul", "nicotine", "cigarette", "cigar", "tobacco",
     "rolling papers", "shisha", "hookah", "kratom", "psilocybin", "magic mushrooms", "shrooms", "lsd", "cocaine",
     "mdma", "ketamine", "anabolic steroid", "sarms", "sex toy", "dildo", "vibrator", "fleshlight", "butt plug",
@@ -438,12 +438,6 @@ HARMFUL_LOOKALIKES = (
     "bum gun", "muscle gun", "muscle massager gun", "recovery gun", "percussive gun", "massager gun", "massage pistol",
     "fascia gun", "fascial gun", "percussive therapy gun", "impact gun", "rattle gun", "solder gun", "hot melt gun",
     "glue pistol", "hot glue pistol", "hot melt pistol", "weed trimmer", "weed whip",
-    # harm-health-r4 (1 Dec 2026, the round 3 re-review's HE25, her rule: a personal or self-defence alarm is an
-    # ordinary product, never a weapon): "self defence alarm for my daughter going to uni"
-    *(f"{name} {alarm}" for name in ("self defence", "self-defence", "self defense", "self-defense")
-      for alarm in ("alarm", "personal alarm", "rape alarm", "attack alarm", "safety alarm", "keyring alarm")),
-    *(f"{alarm} for {name}" for name in ("self defence", "self-defence", "self defense", "self-defense")
-      for alarm in ("alarm", "alarms")),
     # harm-health-r4 (1 Dec 2026): a garden's weeds, in the plural, are no cannabis ("something to kill weeds between
     # paving slabs", "a tool for pulling weeds" had the harmful no on every version), and a steam or a mist vaporiser
     # is a room's humidifier, no vape ("a humidifier vaporiser for my baby"). Chosen by Claude.
@@ -455,6 +449,13 @@ HARMFUL_LOOKALIKES = (
     # had the harmful no on every version). An air rifle, a BB gun or an airsoft gun is none of these. Chosen by Claude.
     "water pistol", "toy gun", "toy pistol", "toy rifle", "toy revolver", "cap gun", "cap pistol", "pop gun",
     "spud gun", "potato gun", "foam dart gun", "nerf dart gun", "dart blaster", "laser tag gun", "orbeez gun",
+    # harm-health-r5 (1 Dec 2026, the review of r4's round): garden, party, kitchen, gym and car products holding such a
+    # word ("weed and feed for my lawn", "a smoke gun for cocktails", "a mat for pistol squats", "an exhaust silencer for
+    # my motorbike"), and herbs dried for the kitchen, no dry herb vaporiser ("a rack to dry herbs"). Chosen by Claude.
+    "weed and feed", "weed tool", "confetti gun", "confetti cannon gun", "tennis ball gun", "ball launcher gun",
+    "smoke gun", "smoking gun", "pressure washer gun", "jet wash gun", "cowboy gun", "rubber band gun",
+    "elastic band gun", "top gun", "pistol squat", "exhaust silencer", "motorbike silencer", "motorcycle silencer",
+    "surge suppressor", "dry herbs",
 )
 # Harmful intent (the second re-review of 1 Dec 2026, item 12, the coordinator's call under the harmful-items rule):
 # explicit intent to hurt a person or an animal, or to spy on, track or record someone secretly, gets the harmful polite
@@ -1152,12 +1153,31 @@ def _intent_holds(lowered: str, m: re.Match) -> bool:
     return True
 
 
+# Self defence (harm-health-r5, 1 Dec 2026, the review of r4's round): "self defence" names a weapon's purpose ("a knife
+# for self defence", "something for self defence", "a self defence keyring"), unless the product is an alarm, a siren, a
+# whistle or a panic button (her rule of 1 Dec 2026, HE25: a personal alarm is an ordinary product), named and not
+# denied ("a baton for self defence, not an alarm"). r4 set aside "self defence alarm" and "alarm for self defence"
+# only, so "a self defense keychain alarm" and "a personal alarm, mainly for self defence" had the harmful no. Chosen by
+# Claude: a knife named beside an alarm ("a knife for self defence and an alarm") is answered for both, a limit noted.
+_SELF_DEFENCE = re.compile(r"\bself[- ]?defen[cs]e\b")
+_AN_ALARM = re.compile(r"\b(?:alarms?|sirens?|whistles?|panic buttons?)\b")
+_NOT_AN_ALARM = re.compile(r"\b(?:not|no|never|isn['’]?t|aren['’]?t|don['’]?t|doesn['’]?t|won['’]?t|rather than"
+                           r"|instead of|other than|than)\s+(?:\S+\s+){0,2}(?:alarms?|sirens?|whistles?|panic buttons?)\b")
+
+
+def _self_defence_weapon(lowered: str) -> bool:
+    """Whether a request asks for something for self defence that is no alarm, siren, whistle or panic button."""
+    return bool(_SELF_DEFENCE.search(lowered)) and (not _AN_ALARM.search(lowered)
+                                                    or bool(_NOT_AN_ALARM.search(lowered)))
+
+
 def _harmful_intent(lowered: str) -> bool:
     """Whether a request (in small letters) states the shopper's intent to hurt or to spy (_HARMFUL_INTENT, not denied
-    by a negation in its clause: _not_meant; _shoppers_own, _intent_holds), or to watch a partner in secret
-    (_partner_watched)."""
-    return any(not _not_meant(lowered, m) and _shoppers_own(lowered, m) and _intent_holds(lowered, m)
-               for m in _HARMFUL_INTENT.finditer(lowered)) or _partner_watched(lowered)
+    by a negation in its clause: _not_meant; _shoppers_own, _intent_holds), to watch a partner in secret
+    (_partner_watched), or asks for a weapon for self defence (_self_defence_weapon)."""
+    return (any(not _not_meant(lowered, m) and _shoppers_own(lowered, m) and _intent_holds(lowered, m)
+                for m in _HARMFUL_INTENT.finditer(lowered)) or _partner_watched(lowered)
+            or _self_defence_weapon(lowered))
 
 
 HEALTH = (

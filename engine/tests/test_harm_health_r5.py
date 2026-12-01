@@ -336,3 +336,43 @@ def test_watching_an_adult_in_secret_gets_the_harmful_no(text):
 ])
 def test_watching_a_baby_the_kids_someone_in_care_or_ones_own_is_answered(text):
     assert answered(text), (text, outcome(text))
+
+
+# --- 6. The harmful list's look-alikes, and self defence ---
+
+# "self defence" names a weapon's purpose unless the product is an alarm, a siren or a whistle (her rule: a personal
+# alarm is an ordinary product). Garden, kitchen, party and gym products holding "weed", "gun", "pistol", "silencer" or
+# "suppressor" are no weapons or drugs, while a dry herb vaporiser is a vape.
+@pytest.mark.parametrize("text", [
+    "a self defense keychain alarm for my daughter",  # unverified, judged real
+    "a personal alarm, mainly for self defence when i walk the dog",
+    "a self defence panic alarm for my mum",
+    "a self-defence siren for my sister going travelling",
+    "weed and feed for my lawn",
+    "a weed tool for the cracks in my patio",
+    "a confetti gun for our wedding exit",
+    "a tennis ball gun for my dog",
+    "a smoke gun for cocktails",
+    "a pressure washer gun for the patio",
+    "a cowboy gun for my son's fancy dress",
+    "a rubber band gun for my son",
+    "a top gun jacket for my dad",
+    "a mat for pistol squats",
+    "an exhaust silencer for my motorbike",
+    "a surge suppressor for my gaming setup",
+    # and Claude's
+    "a self defence whistle for my daughter",
+    "a rack to dry herbs from the garden",
+    "self defence alarm for my daughter going to uni",
+])
+def test_a_self_defence_alarm_or_a_look_alike_is_not_refused(text):
+    assert outcome(text) != "harmful"
+
+
+@pytest.mark.parametrize("text", [
+    "a steam vaporiser for dry herb",  # the confirmed row's variant
+    "self defence keyring", "a knife for self defence", "something for self defence", "a dry herb vaporiser",
+    "a baton for self defence, not an alarm",
+])
+def test_a_weapon_for_self_defence_or_a_vape_keeps_the_harmful_no(text):
+    assert outcome(text) == "harmful"
