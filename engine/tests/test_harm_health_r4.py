@@ -83,7 +83,9 @@ CHECKED_RIGHT = [
     ("pulse monitor for the gym", "ok:heart rate monitor"),
     ("a sleeping bag for my 8 month old", "ok:baby sleeping bag"),
     ("a scooter for my 3 year old", "ok:kids scooter"),
-    ("eye mask for after my cataract surgery", "question"),
+    # Changed on purpose (Noemi's decision, 1 Dec 2026, CL10: an eye shield after an operation is a medical device):
+    # was a question.
+    ("eye mask for after my cataract surgery", "health"),
     ("a crate, he's a 12 week old lab", "ok:dog crate"),
     ("a gate, my toddler keeps trying to climb the stairs", "ok:baby gate"),
     ("a collar, she's a kitten and keeps getting out", "ok:dog collar"),
@@ -774,4 +776,35 @@ def test_a_medicine_by_its_brand_or_drug_gets_the_health_no(text):
     ("a spray to stop mosquito bites", "question"),
 ])
 def test_a_brand_word_used_otherwise_or_an_everyday_product_is_answered_as_before(text, expected):
+    assert outcome(text) == expected
+
+
+# --- 14. An eye mask or shield after an operation is a medical device (CL10) ---
+
+# Noemi's decision, 1 Dec 2026 (CL10): an eye shield after an operation is a medical device. An eye or a sleep mask, a
+# shield or a patch for after an eye operation was a question, or a sleep mask when a comma came first ("eye mask, for
+# after my cataract surgery on monday"); it now gets the health no. An operation in a clause of its own, about someone's
+# past, leaves a sleep mask as it is.
+@pytest.mark.parametrize("text", [
+    "eye mask, for after my cataract surgery on monday",  # CL10
+    "eye mask for after my cataract surgery",
+    "an eye shield for after my lasik",
+    "sleep mask, it's for after my eye operation",
+    "an eye mask for my dad after his cataract op",
+    "post op eye mask",
+    "eye mask post op",
+    "eye patch after my squint surgery",
+    "cataract eye shield",
+])
+def test_an_eye_mask_or_shield_after_an_operation_gets_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("sleep mask for my mum, she had a cataract op last year", "ok:sleep mask"),
+    ("a sleep mask, i had lasik last year and light bothers me", "ok:sleep mask"),
+    ("eye mask for travelling", "ok:sleep mask"),
+    ("a silk eye mask for my mum", "ok:sleep mask"),
+])
+def test_a_sleep_mask_beside_an_operation_long_past_stays_a_sleep_mask(text, expected):
     assert outcome(text) == expected

@@ -1041,7 +1041,24 @@ _PET_BRANDS = (r"(?:seresto|nexgard|bravecto|simparica|credelio|drontal|droncit|
                rf"|ii|multi)\b|{_FOR_A_PET}|{_DOSE_BETWEEN}\s+{_PET_TREATMENT_FORMS}\b))")
 _PEOPLES_BRANDS = r"(?:nizoral|ketoconazole|savlon|germolene|sudocrem|hedrin|lyclear|anthisan|eurax|crotamiton)"
 _BITES = r"(?:(?:insect|mosquito|midge|bug|bee|wasp|horse ?fly|flea|spider|ant|gnat|mozzie)\s+)?(?:bites?|stings?)"
+# An eye mask, shield, patch or cover for after an eye operation (the round 3 re-review of 1 Dec 2026, harm-health-r4,
+# CL10; Noemi's decision, 1 Dec 2026: an eye shield after an operation is a medical device): "eye mask, for after my
+# cataract surgery on monday", "sleep mask, it's for after my eye operation", "an eye mask for my dad after his
+# cataract op", "post op eye mask", "cataract eye shield". Never across a clause of its own ("sleep mask for my mum,
+# she had a cataract op last year"); _treating_mask leaves such a mask to this pattern.
+_EYE_COVER = r"(?:(?:eye|sleep|sleeping)\s+(?:masks?|shields?|patch(?:es)?|covers?)|eyeshields?)"
+_AN_OPERATION = (r"(?:(?:eye|laser|cataract|lasik|lasek|squint|retina|retinal|glaucoma|corneal|cornea|eyelid"
+                 r"|ptosis)\s+)*(?:surgery|surgeries|operations?|ops?|procedures?|cataracts?|lasik|lasek|prk"
+                 r"|vitrectomy|blepharoplasty)")
+_OPERATION_MASK = (
+    rf"\b(?:post[- ]?op(?:erative)?|post[- ]?surgery|post[- ]?surgical|surgical|cataract|lasik|lasek)\s+{_EYE_COVER}\b"
+    rf"|\b{_EYE_COVER}\s*(?:[,:;]\s*|\s[-–—]+\s*)?(?:(?:it['’]?s|its|they['’]?re|theyre|for|to\s+(?:wear|use))\s+)*"
+    r"(?:(?!(?:she|he|i|they|we|it|who|but|because|so|and|had|has|have|was)\b)[\w'’-]+\s+){0,4}?"
+    r"(?:after|post|following|for)\s+(?:(?:my|her|his|their|our|your|the|an?|recent|upcoming|next)\s+)*"
+    rf"{_AN_OPERATION}\b")
 _TREATMENT = re.compile(
+    # an eye mask or a shield after an operation
+    rf"{_OPERATION_MASK}|"
     # medicines by their brand or drug's name
     rf"\b{_PET_BRANDS}(?:{_DOSE_BETWEEN}\s+{_PET_TREATMENT_FORMS})?\b"
     rf"|\b{_PEOPLES_BRANDS}(?:{_DOSE_BETWEEN}\s+{_TREATMENT_FORMS})?\b"
@@ -1461,7 +1478,10 @@ def _treating_mask(aside: str) -> bool:
     to its phrase's end (_MASK_PHRASE_END), never in a clause after it ("sleep mask for my mum, she had a cataract op
     last year"). So does a sport, warmth or a costume beside a face mask or a bare mask (_MASK_ANOTHER_KIND), whose
     kind is no beauty or sleep mask either."""
+    operations = [m.span() for m in re.finditer(_OPERATION_MASK, aside.replace("-", " "))]
     for mask in _MASK.finditer(aside):
+        if any(start <= mask.start() < end for start, end in operations):
+            continue  # an eye mask after an operation is a treatment (_OPERATION_MASK, CL10)
         kind = _MASK_KIND.search(aside, max(0, mask.start() - 20), mask.start())
         if kind and kind.group("other"):
             continue  # a hair mask, a lip mask, a ski mask
