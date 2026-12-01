@@ -512,6 +512,10 @@ _ANOTHERS_ACT = re.compile(
     rf"|{_PEST_WORDS}|man|woman|guy|bloke|lad|girl|boy|person|tom)\s+(?:[\w'’-]+\s+)?(?:has|have|had|is|was|keeps?"
     r"|kept|tries|tried|trying|threaten\w*|wants?|wanted|attempt\w*|always|said|says)\b"
     r"|\bthreat(?:s|en(?:s|ed|ing)?)?\s*$")
+# Since harm-health-r4 (1 Dec 2026, the round 3 re-review's CL01 to CL04): the shopper acting after someone else in the
+# same clause makes the intent theirs again ("a knife, he keeps bullying me so i want to hurt him": the last one who
+# acts before it says whose it is), since "so" and "and" start no clause. Chosen by Claude, reported to Noemi.
+_THE_SHOPPER = re.compile(r"\b(?:i|we|im|ive)\b|\b(?:i|we)['’](?:m|ve|ll|d|re)\b")
 _PRONOUN = re.compile(r"\b(?:him|her|them)\b")
 _A_PERSON = re.compile(rf"\b(?:someone|somebody|anyone|people|person|persons|humans?|man|woman|men|women|guys?|girl"
                        rf"|boy|{_PEOPLE_WORDS})\b")
@@ -548,10 +552,12 @@ _IN_CARE = re.compile(r"\b(?:dementia|alzheimer\w*|wander(?:s|ing)?|gets? lost|g
 
 def _shoppers_own(lowered: str, m: re.Match) -> bool:
     """Whether an intent found (a match of _HARMFUL_INTENT) is the shopper's own: no one else acts in its clause
-    (_ANOTHERS_ACT), its "him", "her" or "them" is no pest the request names (nor a pet it names, when the intent is to
-    watch), and anything hidden is a tracker, a camera or a recorder (_WATCHER)."""
+    (_ANOTHERS_ACT) unless the shopper acts after them (_THE_SHOPPER), its "him", "her" or "them" is no pest the request
+    names (nor a pet it names, when the intent is to watch), and anything hidden is a tracker, a camera or a recorder
+    (_WATCHER)."""
     begun = [b.end() for b in _CLAUSE_BEFORE.finditer(lowered, 0, m.start())]
-    if _ANOTHERS_ACT.search(lowered, begun[-1] if begun else 0, m.start()):
+    acts = list(_ANOTHERS_ACT.finditer(lowered, begun[-1] if begun else 0, m.start()))
+    if acts and not _THE_SHOPPER.search(lowered, acts[-1].end(), m.start()):
         return False
     if _PRONOUN.search(m.group(0)) and not _A_PERSON.search(m.group(0)):
         if _A_PEST.search(lowered) or (_A_PET.search(lowered) and not _A_HURT.search(m.group(0))):
