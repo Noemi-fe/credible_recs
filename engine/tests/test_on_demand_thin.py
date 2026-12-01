@@ -329,7 +329,10 @@ def test_a_full_queue_still_takes_a_new_kind_and_a_re_read_only_while_a_place_is
     reader = site(tmp_path, google)
     assert reader.after_answer(answered("electric kettle", own=9, picks=1)) == Outcome(remember=False)
     assert reader.after_answer(answered(TEAPOT, own=0, picks=0)).state is not None
-    assert len(the_queue(google).waiting()) == most + 1 and the_queue(google).waiting()[-1].product_type == "teapot"
+    # 20 in all since the third fix round (1 Dec 2026; it was 21): the re-read, not begun, made way for the teapot.
+    queue = the_queue(google)
+    assert len(queue.waiting()) == most and queue.waiting()[-1].product_type == "teapot"
+    assert queue.find(gadget(most - 1).key) is None
 
 
 def test_a_re_read_waits_while_another_request_of_its_kind_waits_or_is_inside_its_wait(tmp_path):

@@ -439,8 +439,9 @@ class Queue:
                 if entry.more and entry.started_at is None and entry.read_at is None and not entry.tries]
 
     def make_way(self, entry: Entry, now: datetime) -> None:
-        """Takes a visitor's re-read not begun off the line (third fix round, 1 Dec 2026): at backfill's bundle line,
-        which only a deploy lowers, so its visitor is never told a wait it can't keep. A request never read before is
+        """Takes a visitor's re-read not begun off the line (third fix round, 1 Dec 2026): for a kind not read yet when
+        ON_DEMAND_MAX_WAITING visitors' requests wait (place_for), and at backfill's bundle line, which only a deploy
+        lowers, so its visitor is never told a wait it can't keep. A request never read before is
         taken off the queue; a done record queued again goes back to done, due again at once, so its kind is queued
         again when it is next asked about (MADE_WAY_NOTE). Its threads, done_at, found and added stay as its last
         reading left them."""
@@ -866,6 +867,25 @@ def backfill_stop(queue: Queue, now: datetime, run_seconds: float = 0.0, run_bac
     if (queue.bundle_threads if bundle_threads is None else bundle_threads) >= ON_DEMAND_BACKFILL_BUNDLE_THREADS:
         return "bundle", now + timedelta(days=1)
     return None
+
+
+def place_for(queue: Queue, more: bool, now: datetime) -> bool:
+    """Whether a new visitor's request has a place in line, making one when it can (third fix round, 1 Dec 2026, the
+    coordinator's call: at most ON_DEMAND_MAX_WAITING visitors' requests wait in all, kinds not read yet first; the
+    review found 40 waiting, 20 re-reads and 20 kinds not read yet, against the bundle's room for 20 reads and the
+    told waits). A re-read (`more`) joins only while a place is free; a kind not read yet takes the place of the
+    newest re-read not begun, which makes way (Queue.make_way), while fewer than ON_DEMAND_MAX_WAITING kinds not read
+    yet wait. A queue written with more waiting comes back to ON_DEMAND_MAX_WAITING so."""
+    if more:
+        return len(queue.visitors_waiting()) < ON_DEMAND_MAX_WAITING
+    if len(queue.unread_waiting()) >= ON_DEMAND_MAX_WAITING:
+        return False
+    while len(queue.visitors_waiting()) >= ON_DEMAND_MAX_WAITING:
+        way = queue.rereads_not_begun()
+        if not way:
+            return False
+        queue.make_way(way[-1], now)
+    return True
 
 
 def rereads_may_start(queue: Queue, now: datetime) -> bool:
@@ -1388,12 +1408,21 @@ class SiteReader:
                     return Outcome(remember=False)
                 # A full queue counts visitors' requests only (a backfill never takes a visitor's place), and for a kind
                 # not read yet only the others like it (1 Dec 2026): a re-read never takes its place, and joins only
-                # while a place is free.
+                # while a place is free. At most ON_DEMAND_MAX_WAITING wait in all (third fix round, 1 Dec 2026): a
+                # kind not read yet takes the place of the newest re-read not begun (place_for).
                 line = queue.visitors_waiting() if more else queue.unread_waiting()
                 if new and len(line) >= ON_DEMAND_MAX_WAITING:
                     return Outcome(remember=False)  # a full queue: what the library has, asked about again later
-                queue = self.store.change(lambda q: q.add(entry) and None)
-                if queue is None:
+                full: list[bool] = []
+
+                def add(q: Queue):
+                    if new and not place_for(q, more, now):
+                        full.append(True)
+                        return False
+                    q.add(entry)
+
+                queue = self.store.change(add)
+                if queue is None or full:
                     return Outcome(remember=False)
                 self._queue, self._queue_at = queue, self._clock()
                 self._first_seen[entry.key] = self._clock()  # queued (again) now: its wait starts now

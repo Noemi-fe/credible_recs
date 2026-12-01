@@ -8,6 +8,8 @@
 3. Re-reads are paid from backfill's share (the coordinator's call, as DEPLOY.md says): a visitor's re-read starts only
    when a backfill read could (backfill_stop, the guard with visitors' seconds kept), its seconds are backfill's, it
    stops at backfill's 340-thread bundle line, and a no rests backfill, never visitors' reading.
+4. At most 20 visitors' requests wait in all: a kind not read yet joining a full line takes the place of the newest
+   re-read not begun, which goes back to its record, due again.
 
 Every text is made up; every service is a stand-in (engine/tests/on_demand_fakes.py, fake_google.py): no test reaches
 the network.
@@ -29,7 +31,7 @@ from engine.tests.test_on_demand_8020 import many_teapots, runs_started
 from engine.tests.test_on_demand_backfill import PRODUCT_SECONDS, FakeGuard, with_candidates
 from engine.tests.test_on_demand_backfill import run as guarded
 from engine.tests.test_on_demand_job import NAME, THREADS, bucket, queued, run, the_queue
-from engine.tests.test_on_demand_thin import MORE, answered, later, queue_thin, site
+from engine.tests.test_on_demand_thin import MORE, a_queue_with, answered, gadget, later, queue_thin, site
 
 TEAPOT = "teapot for loose leaf tea"
 POURS = "teapot that pours well"
@@ -271,3 +273,52 @@ def test_a_re_read_its_kinds_other_readings_filled_is_closed_without_asking_the_
     assert guarded(tmp_path, google, guard).threads_read == 0 and guard.asked == []
     [entry] = the_queue(google).entries
     assert (entry.status, entry.note) == ("done", on_demand.ENOUGH_NOTE)
+
+
+# --- 4. At most 20 visitors' requests wait in all, kinds not read yet first ---
+
+def test_a_kind_not_read_yet_joining_a_full_line_takes_the_place_of_the_newest_re_read_not_begun(tmp_path):
+    # The review's finding 17: with 20 re-reads waiting, 20 kinds not read yet still joined: 40 waited, against the
+    # 20 that the bundle's room (340 + 20 x 8 = 500) and the told waits assume.
+    most = config.ON_DEMAND_MAX_WAITING
+    google = FakeGoogle()
+    rereads = [gadget(n, more=True) for n in range(most)]
+    rereads[0].started_at = NOW.isoformat()  # begun by a run: it never makes way
+    newest = rereads[-1]  # a done record queued again: read 8 days ago, its reading added 8 threads
+    newest.done_at, newest.found, newest.added = (NOW - timedelta(days=8)).isoformat(), 8, 8
+    a_queue_with(google, *rereads)
+    reader = site(tmp_path, google)
+    assert reader.after_answer(answered(TEAPOT, own=0, picks=0)).state is not None
+    queue = the_queue(google)
+    assert len(queue.visitors_waiting()) == most and queue.visitors_waiting()[-1].product_type == "teapot"
+    made_way = queue.find(newest.key)  # back to done, due again: asked about later, it is queued again
+    assert (made_way.status, made_way.note, made_way.done_at) == ("done", on_demand.MADE_WAY_NOTE, newest.done_at)
+    assert made_way.thin_due(NOW) and made_way.added == 8
+    assert reader.after_answer(answered("electric kettle", own=0, picks=0)).state is not None
+    queue = the_queue(google)
+    assert queue.find(rereads[-2].key) is None  # never read before: taken off the queue
+    assert len(queue.visitors_waiting()) == most and len(queue.unread_waiting()) == 2
+    # A re-read joins only while a place is free, as before.
+    assert reader.after_answer(answered("toaster", own=10, picks=1)) == Outcome(remember=False)
+
+
+def test_a_full_line_of_re_reads_already_begun_or_of_kinds_not_read_yet_takes_no_one_more(tmp_path):
+    most = config.ON_DEMAND_MAX_WAITING
+    for name, entries in (("begun", [gadget(n, more=True) for n in range(most)]),
+                          ("unread", [gadget(n) for n in range(most)])):
+        for entry in entries:
+            entry.started_at = NOW.isoformat()
+        google = FakeGoogle()
+        a_queue_with(google, *entries)
+        assert site(tmp_path / name, google).after_answer(answered(TEAPOT, own=0, picks=0)) == Outcome(
+            remember=False), name
+        assert len(the_queue(google).waiting()) == most
+
+
+def test_a_queue_written_with_more_than_20_waiting_comes_back_to_20_as_kinds_not_read_yet_join(tmp_path):
+    most = config.ON_DEMAND_MAX_WAITING
+    google = FakeGoogle()
+    a_queue_with(google, *[gadget(n, more=True) for n in range(most)], *[gadget(most + n) for n in range(most - 1)])
+    assert site(tmp_path, google).after_answer(answered(TEAPOT, own=0, picks=0)).state is not None
+    queue = the_queue(google)
+    assert len(queue.visitors_waiting()) == most and queue.rereads_not_begun() == []
