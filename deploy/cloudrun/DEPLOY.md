@@ -388,9 +388,10 @@ newest-100 title searches) and up to 8 threads whose extraction fits 30 Gemini c
 ON_DEMAND_CALLS_PER_PRODUCT, engine.on_demand.within_calls); a request whose searches were cut short and waits for its
 next try, an hour later, is told the wait from that try. Until 1 Dec 2026 a read took up to 6 threads within 15 calls,
 and a call was counted at a whole minute. Since then (Noemi's D5, option (a), 30 Nov 2026) a read takes up to 8 within 30,
-and a call is counted at the half minute November's calls support: they took about 10 seconds, at most about 20 in the
-fit's 90% range, so the 21 minutes a request is told to take stay 21 (6 of archive reading and 30 half-minute calls) and
-the first in line is still told about 25 minutes.
+and a call is counted at the half minute November's calls support: they took about 10 seconds on average (3 to 21
+seconds is the fit's 90% interval for that average, not a range for single calls), so the 21 minutes a request is
+told to take stay 21 (6 of archive reading and 30 half-minute calls) and the first in line is still told about 25
+minutes.
 A later round can raise a read's threads and calls in config. That answer isn't remembered: the next ask works it out again. The site starts
 the reading job at once, and at every keep-warm ping while a request waits it asks the bundle's version (one small
 read, a download only when it changed), takes the new threads into its library folder and answers with them, every
@@ -414,8 +415,9 @@ round of 1 Dec 2026, does a read start an archive search or a thread's read that
 worst one can take (320 seconds: two calls, each the archive client's 10-second pace, 60-second timeout, 30-second pause
 when busy and its timeout again); the read is then cut short, keeping what it read, and tried again an hour later. The
 command line and Noemi's quality tests keep engine.gemini_extract's own 600 seconds and pauses of 30, 90 and 240. A call
-Gemini is still busy at after those pauses, or one that times out or can't reach it, uses none of the thread's 3
-extraction tries (the fix round of 1 Dec 2026: with the short pauses, a 10-minute spell of 503s had let threads go): the
+Gemini is still busy at after those pauses, or one that times out (a slow but healthy call too: November's took about
+10 seconds on average) or can't reach it, uses none of the thread's 3 extraction tries (the fix round of 1 Dec 2026:
+with the short pauses, a 10-minute spell of 503s had let threads go): the
 run's Gemini step ends, the thread waits for a later run, and Gemini rests 15 minutes, in which the site starts no run
 only for threads waiting for it (config ON_DEMAND_GEMINI_BUSY_REST_MINUTES); a thread Gemini has been busy at in 3 runs
 is let go (ON_DEMAND_GEMINI_BUSY_RUNS).

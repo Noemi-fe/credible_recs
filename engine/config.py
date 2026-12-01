@@ -2339,7 +2339,11 @@ ON_DEMAND_LEASE_MINUTES = 50
 # Gemini's time limits for the reader (the coordinator's call of 1 Dec 2026, after two runs of 25 Nov 2026 hung on a
 # Gemini call until Cloud Run stopped them at their 45-minute task timeout: their seconds were never counted and the
 # queue stayed held until the lease ran out). A call waits at most ON_DEMAND_GEMINI_TIMEOUT_SECONDS for Gemini's answer
-# (November's Flash-Lite calls took about 10 seconds, at most about 20 in the fit's 90% range; the command line and
+# (November's Flash-Lite calls took about 10 seconds on average. The fit's 90% interval, 3 to 21 seconds, is for that
+# average, not for single calls, which weren't timed: the gap from one thread's extraction stamp to the next (1.8 calls
+# a thread, paced 6 seconds apart) was 10 seconds at the median and 52 at the 90th percentile, and 4 of 48 gaps were
+# minutes long while Gemini was busy. A call slower than 60 seconds, a healthy one too, costs its thread a later run,
+# not one of its tries, since the fix round of 1 Dec 2026: ON_DEMAND_GEMINI_BUSY_RUNS below. The command line and
 # Noemi's quality tests keep engine.gemini_extract's own 600, for slower models), and a busy answer (503, 429) is asked
 # again after the pauses ON_DEMAND_GEMINI_BUSY_PAUSES (engine.gemini_extract's 30, 90 and 240 seconds for the rest): at
 # its worst a call takes 6 + 15 + 45 + 3 x 60 = 246 seconds (engine.on_demand.worst_call_seconds), so one hung or busy
@@ -2400,10 +2404,11 @@ ON_DEMAND_GEMINI_CALLS_A_MINUTE = 10
 # threads (6 until then, the library's mix) within up to 30 Gemini calls (15 until then), and the wait visitors are told
 # stays 21 minutes of the job (25 for the first in line) by counting each call at ON_DEMAND_CALL_SECONDS, half a minute
 # (a whole minute until then), as measured first: November's 29 clean one-kind reads fit minutes = 7.2 + 0.52 x threads
-# + 0.17 x calls (10.3 seconds a call, at most about 20 in its 90% range), so 8 threads within 30 calls are 14 to 17
-# minutes typically, about 20 at the 95th percentile and 24 if every call took 25 seconds. The day's 450 calls then read
-# 15 requests ("about 15 a day", where it said 30), and the month's time still reads 73 ("up to 73 a month"). Kept as
-# values a later round can raise (she wants more depth later, "at least 25 or so").
+# + 0.17 x calls (10.3 seconds a call on average, 3 to 21 the 90% interval of that average, not of single calls), so 8
+# threads within 30 calls are 14 to 17 minutes typically, about 20 at the 95th percentile and 24 if every call took 25
+# seconds. The day's 450 calls then read 15 requests ("about 15 a day", where it said 30), and the month's time still
+# reads 73 ("up to 73 a month"). Kept as values a later round can raise (she wants more depth later, "at least 25 or
+# so").
 ON_DEMAND_CALLS_PER_PRODUCT = 30
 ON_DEMAND_CALL_SECONDS = 30
 ON_DEMAND_READ_THREADS = 8
@@ -2430,11 +2435,11 @@ ON_DEMAND_BUNDLE_MAX_THREADS = 500
 # (a) a read of 8 threads ends past the run's ON_DEMAND_NEW_READING_SECONDS, so each request in line waits for a run of
 # its own, which the keep-warm ping starts up to 5 minutes after the last one ended, and the job's start
 # (ON_DEMAND_START_SECONDS) comes on top: ON_DEMAND_RESTART_MINUTES, 5.5 rounded up. Then each place in line is read
-# inside the minutes it is told while Gemini answers in 21 seconds a call, the top of the 90% range November's calls
-# were fitted to (engine/tests/test_on_demand_8020.py): the first three are read at 22.0, 49.0 and 76.0 minutes and told
-# 25, 52 and 79. At 25 seconds a call they are read at 23.9, 52.8 and 81.8, the second and third 0.8 and 2.8 minutes
-# late. Until then each one ahead added ON_DEMAND_PRODUCT_MINUTES (21), and the second in line, told 46, was read at
-# 49.0 at 21 seconds a call. PROPOSED: what visitors see (3f).
+# inside the minutes it is told while Gemini's calls take 21 seconds on average, the top of the 90% interval of
+# November's fitted average (engine/tests/test_on_demand_8020.py): the first three are read at 22.0, 49.0 and 76.0
+# minutes and told 25, 52 and 79. At 25 seconds a call they are read at 23.9, 52.8 and 81.8, the second and third 0.8
+# and 2.8 minutes late. Until then each one ahead added ON_DEMAND_PRODUCT_MINUTES (21), and the second in line, told 46,
+# was read at 49.0 at 21 seconds a call. PROPOSED: what visitors see (3f).
 ON_DEMAND_FIRST_MINUTES = ON_DEMAND_PRODUCT_MINUTES + 4
 ON_DEMAND_RESTART_MINUTES = 6
 ON_DEMAND_EACH_MINUTES = ON_DEMAND_PRODUCT_MINUTES + ON_DEMAND_RESTART_MINUTES

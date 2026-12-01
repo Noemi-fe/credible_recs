@@ -2743,8 +2743,9 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   of November's 33 backfill reads, 14 were cut short by a busy Arctic Shift and closed with 0 to 5 threads (a backfill
   had no other try), 3 found the archive unsearchable, 9 stopped at the 6-thread cap and 2 at the 15 Gemini calls; 107
   threads in all, 3.2 a read. A read took 7.2 minutes plus half a minute a thread plus about 10 seconds a call (least
-  squares over 29 clean runs; a call's 90% range 3 to 21 seconds), so 8 threads within 30 calls are predicted at 14 to
-  17 minutes, about 20 at the 95th percentile, inside the 21 a request is told to take.
+  squares over 29 clean runs; 3 to 21 seconds is the 90% interval of that average, not a call's range, as first
+  written here: corrected in the fix round below), so 8 threads within 30 calls are predicted at 14 to 17 minutes,
+  about 20 at the 95th percentile, inside the 21 a request is told to take.
   D5, option (a), Noemi's of 30 Nov: a read takes up to 8 threads within up to 30 Gemini calls (config
   ON_DEMAND_READ_THREADS and ON_DEMAND_CALLS_PER_PRODUCT, a later round can raise both), and a call is counted at half a
   minute (ON_DEMAND_CALL_SECONDS, 30, where ON_DEMAND_CALL_MINUTES counted 1), so the 21 minutes a request is told to

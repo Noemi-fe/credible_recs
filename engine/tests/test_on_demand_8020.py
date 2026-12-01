@@ -62,9 +62,9 @@ PRODUCT_SECONDS = config.ON_DEMAND_PRODUCT_MINUTES * 60
 
 def test_a_read_takes_up_to_8_threads_within_30_calls_and_a_request_is_still_told_21_minutes_of_the_job():
     assert config.ON_DEMAND_READ_THREADS == 8 and config.ON_DEMAND_CALLS_PER_PRODUCT == 30
-    # A call counted at half a minute (November's took about 10 seconds; at most about 20 in its 90% range), where it
-    # was counted at a whole one: 6 minutes of Arctic Shift and 30 calls are still 21 minutes, 25 told to the first in
-    # line.
+    # A call counted at half a minute (November's took about 10 seconds on average, 3 to 21 the 90% interval of that
+    # average), where it was counted at a whole one: 6 minutes of Arctic Shift and 30 calls are still 21 minutes, 25
+    # told to the first in line.
     assert config.ON_DEMAND_CALL_SECONDS == 30
     assert config.ON_DEMAND_PRODUCT_MINUTES == config.ON_DEMAND_ARCHIVE_MINUTES + 30 * 30 // 60 == 21
     # Each one ahead in line adds its 21 minutes and the 6 the next run may take to start (the fix round of 1 Dec 2026,
@@ -232,8 +232,8 @@ def three_in_line(tmp_path, seconds: float, gap: float = 300) -> tuple[list[int]
 def test_the_first_three_in_line_are_read_inside_their_told_waits_at_21_seconds_a_call(tmp_path):
     # The review's tests-records finding (fix round, 1 Dec 2026): since D5 (a) a read of 8 threads ends past the run's
     # 15 minutes for new readings, so each request in line waits for a run of its own, which the site's keep-warm ping
-    # starts up to 5 minutes after the last run ended. At 21 seconds a call, the top of the 90% range November's calls
-    # were fitted to (the WS-3 measurement), each of the first three in line is read inside the minutes it is told.
+    # starts up to 5 minutes after the last run ended. At 21 seconds a call, the top of the 90% interval of November's
+    # fitted average (the WS-3 measurement), each of the first three in line is read inside the minutes it is told.
     told, done = three_in_line(tmp_path, seconds=21)
     assert told == [25, 52, 79]
     assert all(minutes <= limit for minutes, limit in zip(done, told))
