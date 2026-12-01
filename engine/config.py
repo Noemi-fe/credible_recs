@@ -3584,3 +3584,39 @@ NEW_FORMULA_WORDS = (r"\(\s*(?:the\s+)?(?:new(?:er)?\s+(?:formula|formulation)s?
                      r"|post[- ]?reformulation(?:\s+version)?|after\s+(?:the\s+)?reformulation)\s*\)"
                      r"|\b(?:the\s+)?new(?:er)?\s+(?:formula|formulation)s?(?:\s+of)?\b"
                      r"|\breformulated\b|\bpost[- ]?reformulation(?:\s+version)?\b|\bafter\s+(?:the\s+)?reformulation\b")
+
+
+# --- Module 1, the 80/20 round, PROPOSED (30 Nov 2026, PLAN.md WS-1; Claude's technical calls, reported to Noemi) ---
+# The kinds of product this round adds to engine/data/product_types.json: the new and narrower kinds the 300 everyday
+# requests ask about (eval/everyday; an automatic pet feeder split out of the pet bowl, a nappy bin, a sat nav). Each
+# sits in one of the departments the site already has and reads only communities Noemi has decided. The extraction
+# instructions don't list them (PLAN.md: no change to the extraction prompt this round, so the library's extractions
+# stay as they are): the AI types such a product in its own plain words, as the instructions ask when no name fits
+# ("Otherwise write a short lowercase type in plain words"), and the kind's names match those words
+# (engine.pipeline._another_type_by_ai, through engine.sources.mentions_product).
+KINDS_ADDED_30_NOV = (
+    "automatic pet feeder", "dog car seat cover", "pet hair remover", "nappy bin", "bottle warmer", "lunch box",
+    "baby bath", "night light", "weighted blanket", "silk pillowcase", "wake-up light", "paper shredder", "whiteboard",
+    "footrest", "laptop stand", "wrist rest", "film camera", "coffee pod machine", "shaker bottle", "sports bra",
+    "dry bag", "work shoes", "supportive shoes", "face mask", "scalp scrub", "bond repair", "purple shampoo",
+    "workbench", "toolbox", "spirit level", "lubricant spray", "socket set", "cabinet paint", "raised garden bed",
+    "compost bin", "patio heater", "solar garden lights", "greenhouse", "bird feeder", "weed killer", "car seat cover",
+    "wiper blades", "car battery charger", "sat nav", "car floor mats", "car cover", "engine oil", "winter tyres",
+    "planner"
+)  # PROPOSED
+# The comfort and wellbeing kinds (D8, Noemi's answer of 30 Nov 2026: "we are not a pharmacist"; comfort items in,
+# devices that measure or treat a condition stay refused): a commit of their own, so they can be dropped.
+KINDS_ADDED_30_NOV += ("heating pad", "knee brace", "sleep mask", "posture corrector")  # PROPOSED
+# The kinds whose natural communities Noemi hasn't decided (D7: r/watercolor, r/knitting, r/cricut, r/lego,
+# r/calculators, r/ponds, r/ukulele): until she does, each reads only communities she has decided, mostly its
+# department's general ones, and will mostly stay thin. A commit of their own, so they can be dropped.
+KINDS_ADDED_30_NOV += ("watercolour paints", "knitting needles", "cutting machine", "lego set", "calculator",  # PROPOSED
+                       "pond pump", "ukulele")
+# The second typo pass (engine.query.correct_typos_again): a word this long or longer may be mended when the first pass
+# leaves a request without a product ("fyer" in "air fyer"; the first pass mends words of 5 letters or more).
+SECOND_TYPO_MIN = 4  # PROPOSED
+# "Did you mean" (PLAN.md WS-1 item 7, wording 3e for Noemi's yes, D3): under a question, up to SUGGESTIONS_SHOWN
+# kinds to tap (engine.query.suggestions_for), and the hint "Tap the one you mean, or add a few words to your request
+# and search again." Off until her yes: the site's answers then carry no suggestions and its hint is the old one.
+DID_YOU_MEAN_BUTTONS = False  # PROPOSED
+SUGGESTIONS_SHOWN = 3  # PROPOSED

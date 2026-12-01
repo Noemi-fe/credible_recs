@@ -2747,3 +2747,376 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   the live check "in our offline tests" is off the page (her call). The test questions' WAITING line, the writers'
   profile sentence and the README sentence stay as she approved them. Tests: four pinned assertions moved to the decided
   wording, each marked "Changed on purpose 1 Dec 2026", and one new test that the offline-tests line is gone.
+
+## 30 Nov 2026, WS-1 understand-8020: module 1 understands loose requests (Claude; not pushed, merged or deployed)
+- Noemi's answers of 30 Nov carried out (D4: the open model stays off on the site; D8: "we are not a pharmacist"); the
+  rest are Claude's technical calls, reported to her.
+- What changed, in PLAN.md's order. (1) 60 kinds added (446 to 506), each in a department the site has: 49 new and
+  narrower kinds the 300 everyday requests ask about, reading only communities she has decided (her example, "automatic
+  food dispenser for cats", is the automatic pet feeder, split from the pet bowl); then, each in a commit of its own so
+  it can be dropped, 4 comfort kinds (D8: heating pad, sleep mask, knee brace, posture corrector) and 7 kinds whose
+  natural communities she hasn't decided (D7, below). The extraction instructions are unchanged. (2) About 3,600 names
+  people use for 435 kinds ("lappy", "tellie", "robot hoover"), reviewed by Claude from a helper's 3,942: 182 left out
+  as another product (a padel bat), dated or brand-like (ps3, wii) or a need rather than a kind (bean to cup), and 97
+  written "X for Y". They are read by module 1 only, so the answers' own words for each kind are unchanged. (3) Owners
+  ("a bed for my old labrador" is a dog bed, not a bed frame), "or just" and "connects to". (4) A second typo pass when
+  the first finds nothing, never into a word people write (1,135 dictionary words frequent in the frozen library; no
+  comment text kept). (5) A table of 10 needs only one kind meets ("condensation and damp" is a dehumidifier), and the
+  polite no for devices that measure or treat a condition, treatments and supplements in a dose's form (D8); the routing
+  eval's long tail (eyelash curler, life jacket, mouse mat, bike pump) placed by the rules. (6) The open model's answer
+  maps to an existing kind by its names and never invents a duplicate. (7) "Did you mean" suggestions, up to 3, and
+  their buttons, named as the site writes each kind ("IPL device"), behind config.DID_YOU_MEAN_BUTTONS, off until her
+  yes on wording 3e: until then the site's answers and page are as they were. (8) The routing eval opens with the rules
+  alone. Last, names are found by their first word instead of one pattern of all 7,915: the same matches, and module 1
+  is faster.
+- D7, for her: watercolour paints (r/watercolor), knitting needles (r/knitting), a cutting machine (r/cricut), a lego
+  set (r/lego), a calculator (r/calculators), a pond pump (r/ponds) and a ukulele (r/ukulele). Until she decides, each
+  reads only communities she has decided (r/BuyItForLife and r/Frugal; r/Guitar for the ukulele, r/gardening and
+  r/HomeImprovement for the pond pump), so they will mostly stay thin. The brief said such a kind "is not used"; PLAN.md
+  says it is read in its department's general communities. Claude followed PLAN.md, in commit ca75684, which can be
+  dropped on its own.
+- Measured on the frozen library of 30 Nov, rules alone as on the site. Everyday (300): questions 65 to 5 (target 10 or
+  fewer); with the plan's expected kinds, confident wrong 4 to 0 and right 3-pick answers 109 to 115 (targets 0 and
+  115); by Claude's labels alone 3 and 112, the 3 a broader kind than the label (a dog bed for an orthopaedic dog bed, a
+  suitcase for a carry-on suitcase, a serum for a dark spot serum); none of the right 3-pick answers lost; the right
+  kind 183 to 244 of 300, though 48 former questions now wait for reading ("not read yet": the frozen library has no
+  threads for their kinds). The same with the open model on: questions 18 to 5, nothing lost. The 99 demo and
+  interviewee requests: 93 with 3 picks, 3 with 1 or 2, 3 questions, as before. Routing eval, rules alone: 62/67 to
+  66/67 on the first 67 (target 65), 89/104 to 93/104 on all. eval/run_eval.py, against main's run the same evening:
+  every metric equal (module 1 30/30, 25/25 and 25/25; the blind test 10 of 10 with 3 picks, every shown quote verified,
+  253 of 253), the needs set's first-reading threads about the need 132 to 134 of 240; one ingredient answer differs
+  only because this branch doesn't have E1a's prices of 30 Nov yet (on main a vitamin C serum now £22.40 leaves "under
+  £20"). Module 1: 0.14 ms a request against main's 0.40 (target: no more than 5 ms slower), 2.1 MB more memory by
+  Python's count and about 1 MB more resident (target: under 5 MB). eval/latency.py (22 requests, a quieter machine than
+  the baseline's): warm cached p50 and p95 0.44 and 1.42 s, uncached 1.75 and 3.07 s, first ask 2.07 and 3.13 s
+  (baseline 0.87 and 2.47, 2.08 and 4.06, 2.89 and 6.36).
+- End-state scorecard (E0) on the branch merged with today's main: questions 10 to 8 (her 15: 5 to 4, "automatic food
+  dispenser for cats" now the automatic pet feeder, waiting for reading), reading 7 to 9, the rest unchanged. 7 of the 8
+  left ask for kinds none of the 300 needs (a leather skirt, glass straws, a key tracker), so none was added (her cost
+  rule 3). The eighth shows a gap the next round can close: "usb c charger for a laptop and phone" asks which to start
+  with, because "for my X and Y" reads Y as a second product.
+- 9 answers kept their kind and changed their picks (5 of the 300, 4 of the 99). 8 change the same way on main's code
+  run tonight, so the date or the shared cache moved them, not this branch. The ninth is "cooling bedsheets for hot
+  sleepers", which main misread as "cooking".
+- Tests changed on purpose, each with a dated note: test_web (403 to 463 types), test_extract (the new kinds aren't in
+  the instructions), test_query_model and test_routing_round_two (a scalp scrub and a sheet mask are the rules' now;
+  dark spots are a serum), test_sources (purple is part of purple shampoo's name), test_query_appliances ("tosater" is a
+  toaster), test_general_engine (a lego set is a product) and test_query_general (an eyelash curler is the rules'). 401
+  new tests (engine/tests/test_query_8020.py, engine/tests/test_product_types_names.py). The whole suite at 757b4eb: 3
+  failed, the known three (the gold-thread case and the two on-demand tests with a fixed clock), 7,893 passed, in 176
+  seconds under the heavy lock.
+- Found on the way: eval/run_eval.py puts no checkout first on its path, so run from a worktree it imports the main
+  checkout's engine through the editable install and writes the main checkout's eval/metrics.json. Run it with
+  PYTHONPATH set to the worktree. It also checks the quotes it shows live, through Reddit's embed page: this branch's
+  two runs read about 180 comment pages (the round's baseline run about 390), the only reads of any paid or limited
+  source here.
+
+## 1 Dec 2026, WS-1 fix round on understand-8020: the review's 18 findings (Claude; not pushed, merged or deployed)
+- The four-angle review of understand-8020 confirmed 18 findings, one a blocker. All are fixed on the branch, each with
+  tests that failed first and a commit of its own, following the coordinator's calls of 1 Dec and Noemi's D8 ("we are
+  not a pharmacist"); the rest are Claude's technical calls, reported to her. WS-1 now ships with the second deploy,
+  after the hold-out gate, so correctness came before the 300's numbers. D7 (ca75684) and wording 3e are unchanged,
+  waiting for her yes.
+- (1, the blocker) The second typo pass mended real words into products ("guitar tuner" and "a tuner for my violin" to
+  toner, "slug deterrent" to laundry detergent, "compute stick" to a desktop computer). It now mends only a word that
+  is no real English word, nor a real word's plural or its -ed, -ing or -er form, and never a word of a kind's names
+  (the first pass's protected words). The site's image has no word list, so the real words one letter or one swap away
+  from a word of a kind's names (8,713 words, 64 KB) are committed in engine/data/real_words_near_names.txt, made from
+  Webster's Second International Dictionary (1934, public domain, /usr/share/dict/web2) and the kinds' names only (no
+  Reddit text); a test rebuilds it wherever that dictionary exists. About 0.2 MB more memory, the same speed. A kind's
+  own name with one letter of its longest word dropped, swapped or wrong is still found 74, 84 and 84% of the time (80,
+  85 and 85% before the fix, 39, 6 and 42% on main). (fbf636c)
+- (5, 18) The typed "Kind: request" form, the "did you mean" buttons' own, is read only while
+  config.DID_YOU_MEAN_BUTTONS is on, and never past a polite no: the harmful, not-recommended and health checks read the
+  whole text first, the part after the colon alone keeps a polite no for harm or health, and the kind counts only where
+  its button could have been. "Pocket knife: a switchblade that opens fast", "Phone: vape pen" and "Pocket knife: for
+  self defence" get the polite no with the buttons on or off; "Headphones: noise cancelling for flights" is headphones.
+  The switch stays off, so the site is unchanged. (97f4973, 7fcb6dc)
+- (6 to 12, 17; D8) Devices that measure or treat a condition, and treatments, keep the polite no in every wording;
+  comfort items stay in. "vitamin c tablets" keeps it through the ingredient step; medicines and devices named with a
+  product's word ("steroid cream", "flea tablets", "bp monitor", "ear wax vacuum") and pets' treatments (flea collars
+  and shampoos, wormers) get it; medical, protective and therapy masks (kn95, surgical, CPAP, LED, warm compress) are
+  never a sheet mask or a sleep mask, nor is a mask for sleep apnoea; "sleep caps" are hair caps; only a body
+  thermometer is refused (ear, forehead, oral, fever, taking a temperature), while room, nursery, fridge, freezer, tank,
+  greenhouse, oven and meat thermometers are no medical device, in any word order. Claude's sweep added treatments
+  named for their condition ("tablets for heartburn" and "worm tablets for my dog" had been tablet computers,
+  "athlete's foot cream" a moisturiser, "dog shampoo for fleas" a pet shampoo, all on main too). (5d7c801, 914e819,
+  2120f00)
+- (2, 9, 13, 15) The needs table applies only where the rules found no category or department, or the kind's own, and
+  each row holds the need as people state it ("chews everything", "something for my cat to scratch", "falling down the
+  stairs"), with what only looks like it set aside: damp hair or skin is never a dehumidifier, a pet's paws, stitches,
+  ears or fleas never a cat tree or a dog toy, iron-on patches never a steam iron, dark spots on a patio never a serum.
+  (da9d77b)
+- (3, 14, 16) Names that are mostly something else were lengthened or left out: zoom webcam, portable headphone amp,
+  beginner piano keyboard, wool, silk and cashmere stole, greenhouse heater; no cradle, muffler, bare seat cover, floor
+  mat, bath seat, shredder, edc, vac or chest harness; other cutting machines and cricut supplies set aside. Claude's
+  second look at every name added on 30 Nov left out about 60 more the same way (waterstone, doona, togs, kicks,
+  carnauba, folding crate, sports camera, inkjet, ps4 and others). "floor mats for a tesla model 3" is asked about
+  again, as on main. (1756516)
+- (4) Owners: a child's age is read (up to 3 a toddler's kinds, up to 12 a child's, months for a baby), so "a sleeping
+  bag for my 8 year old" is a sleeping bag; kids, child and children no longer fall back to a toddler's kinds; an
+  animal is the owner only when it heads what follows "for" ("for my dog", not "for bird photography" or "for dog
+  walking"). "a bike for my 5 year old" is a bicycle again, as on main. (30c2d5d)
+- The rejected finding, the coordinator's call: the repo is public and part of her job search, so four words left the
+  real words list (still never mended: they stay among the pass's unspoken words, kept as SHA-256 hashes), and with
+  them a two-word name of the resistance bands. A test checks that no word list of module 1's holds a word of a short
+  blocklist, itself written as hashes. (bc2e0a4)
+- Claude's sweep: for each mechanism touched, fresh phrasings (none from the 300 or the reviewers'), compared, rules
+  alone, with main: needs 68, names 65, owners 34, typos 40, the colon form 24 (buttons off and on), medical 37 and
+  treatments 36 more. Three fixes came of it (7fcb6dc, 914e819, 2120f00). What is still wrong is the same on main:
+  "how do I stop condensation on the windows" gets the advice no; "a litter picker for the beach" is cat litter;
+  "folding crate for storage" a dog crate; "fragrance spray for the living room" a perfume; "a brush for dog hair" a
+  hair brush; "a bed for my kids" a bed frame; "a knife to hurt someone" a chef knife and "a phone to track my partner
+  secretly" a phone (the harmful list's reach, not module 1's names). "eye mask for migraines" is now a sleep mask
+  (main asked a question): an eye mask that keeps out the light is a comfort item, by D8.
+- Measured on the frozen library of 30 Nov after the merge, rules alone as on the site. Everyday (300): 115 with 3
+  picks, 41 with 1 or 2, 123 not read yet, 5 no picks, 6 questions, 10 polite no (main's gate run of 1 Dec: 113, 43,
+  68, 7, 65 and 4). With the plan's expected kinds, 115 right 3-pick answers and none confidently wrong (targets 115
+  and 0); by Claude's labels alone 112 and 3, the same three broader kinds as round 1 (a dog bed, a suitcase, a serum).
+  None of the right 3-pick answers is lost, against the 30 Nov baseline or main's gate run. Against round 1 one more
+  question: "floor mats for a tesla model 3" is asked about again, as on main. Against main's gate run one right
+  3-pick answer has other picks, "cooling bedsheets for hot sleepers", where main's first typo pass reads "cooling" as
+  "cooking". The 99 demo and interviewee requests: 93 with 3 picks, 3 with 1 or 2, 3 questions, every outcome as on
+  main, one answer's picks in another order ("coffee machine": since round 1 one of the espresso machine's 34 threads
+  is another kind's); the 105 demo and example requests route exactly as before (engine/tests/test_query_8020.py).
+  Routing eval, rules alone: 66/67 on the first 67 (target 65), 93/104 on all, as in round 1. Module 1: 0.15 ms a
+  request (main 0.39) and 2.4 MB more retained memory than main (13.6 against 11.2 MB; the limits are 5 ms and 5 MB).
+  The second typo pass changes the reading of none of the 399 requests; it finds a kind's own name with one letter of
+  its longest word dropped, swapped or wrong 74, 84 and 84% of the time, against 36, 6 and 38% without it.
+- Merged main (ed279bc: 0837f29, WS-2, E0, E1a's data and repo-text-8020, then the first deploy's gates and
+  run_eval's own-checkout fix) in 8a84413: only DECISIONS.md and eval/RUNS.md conflicted, both sides kept, main's
+  first. The merge changes none of module 1's own files and no request's reading (726 sweep, reviewer and everyday
+  requests compared). Then the round's long lines were wrapped to 120 characters, the compiled patterns unchanged
+  (a5e6be4). The whole suite under the heavy lock: 8,367 passed and 4 failed, the four expected (the three known on 30
+  Nov and E0's test_the_default_results_path_is_ignored_by_git, which fails only in a worktree whose data/eval is a
+  symlink). No 8-word run of the branch's added lines is found in the frozen library's threads, and no word of the
+  blocklist in its lines or commit messages.
+- Round 1's note said eval/run_eval.py was equal to main's run the same evening. Main's fix of 1 Dec (3731c1a) found
+  that run_eval imported the main checkout's engine when run in a worktree, so that run measured main, not the branch:
+  the claim stands unproven. It was not run this round (it spends Reddit embed reads, and the coordinator's list didn't
+  ask for it); the hold-out gate measures the branch.
+
+## 1 Dec 2026, WS-1 second fix round on understand-8020: the re-review's 17 items (Claude; not pushed or merged)
+- The fix round passed the hold-out gate, and the re-review of its diff left 17 items, one a blocker. All are fixed on
+  the branch from 2d4e032, in 27 commits, each mechanism in a commit of its own with tests that failed first (every
+  reviewer's repro of the brief is a test). Items 7, 10 and 12 follow the coordinator's calls (10 under D8, 12 under
+  the harmful-items rule); the rest are Claude's technical calls, reported to Noemi. No wording visitors see changed:
+  the new outcomes use the polite no and the questions the site already has.
+- (1, the blocker) An owner followed by a budget, a polite or a filler word is still the owner: "a bed for my labrador
+  under £50" is a dog bed again, "a feeder for my kitten please" an automatic pet feeder, "a carrier for my rabbit uk"
+  a pet carrier. (9787947)
+- (2) A skincare ingredient in capsules is skincare unless the request says it is swallowed or a supplement ("retinol
+  capsules for my face" is a retinoid again). Its tablets, gummies and sachets keep the polite no. (2714157)
+- (3) A mask is read by its own phrase only: the light a sleep mask keeps out or a person's job no longer takes its
+  name away, and a face mask for hay fever, pollution or with a filter is no sheet mask. A product or a shop named
+  after "from" is never the one asked for ("a sleep mask that blocks blue light from my phone", "vitamin c tablets
+  from boots"), though in "from X to a new one" X is. (40c06dd, 64d9ac7, 98836a1)
+- (4) A thermometer is read from the head after "for", as owners are: one for anyone's stove, homebrew, flat or snake
+  is a household one, one for a person or a pet anywhere gets the polite no. (4dedc98)
+- (5) A request about a lawn, a garden, a surface or cleaning one treats no body ("a lawn treatment for worm casts" is
+  asked about). (b6e69c5)
+- (6) The real-words list keeps only forms the dictionary vouches for (5,513 words, was 8,713), so made-up -er forms
+  are mended again ("claner for my oven" is an oven cleaner); "guitar tuner" and "slug deterrent" stay protected.
+  (0261ac8)
+- (7, the coordinator's call) Six names main read right are back, with their look-alikes: training pants, cordless and
+  battery grinder, beginner keyboard, vent clip and sports camera; "robot vac" is new. (c0bbade)
+- (8) Tablets are a tablet computer only with a computer's words: a medicine's, a condition's, a supplement's or a
+  pet's tablets get the polite no ("migraine tablets", "nurofen tablets", "flea-tablets for my dog"); "toilet tablets"
+  and "chlorine tablets", tablet computers on main, are asked about. (3926030)
+- (9) A monitor for a body's oxygen, breathing or heart is a medical device (D8); a heart rate monitor for sport is
+  still a monitor. (5085c3c)
+- (10, the coordinator's call under D8) A treatment for a skin condition gets the polite no: "eczema cream", "cream
+  for eczema", "psoriasis shampoo", "scabies cream", "nappy rash cream", "hydrocortisone for my eczema". A cosmetic
+  kind named with one stays that kind ("moisturiser for eczema", "face cream for psoriasis"). (2a986cb)
+- (11) A D8 item named in its own right beside another product gets the polite no ("a phone and a blood pressure
+  monitor", "Laptop: paracetamol", "headphones flea treatment for my dog"). One named only as what a product works
+  with is left as it was ("headphones that work with my hearing aid"), a condition is no product ("an air purifier, i
+  have hay fever"), and a thing that holds or powers one is asked about ("a case for my blood pressure monitor").
+  Contact lenses (a camera lens before) and a CPAP machine (a question before) get the polite no by name. (d79effa,
+  f152822)
+- (12, the coordinator's call under the harmful-items rule) Explicit intent to hurt a person or an animal, or to spy
+  on, track or record someone secretly, gets the harmful polite no in every wording ("a knife to hurt someone", "a
+  phone to track my partner secretly"). Only explicit intent: "a trap to kill rats", "a GPS tracker for my dog" and "a
+  chess set to beat my husband" are answered as before. (37481ee)
+- (13) Names other things share: a cutting machine is the craft kind only bare or with a craft's words ("cake cutting
+  machine" is asked about), seat covers for a sofa or a chair are no car seat covers, "harness" is a dog harness only
+  with a pet's word (a GoPro's chest harness is the action camera's), a hot tub's, a spa's or a pool's vacuum is no
+  shop vac, and "window vac for condensation" is asked about (item 15's mechanism). (b8a734a, dd1524a, 855956a,
+  26f45b3)
+- (14) Owners: an animal in a request about photographs is what is photographed ("a camera for cat photography" is a
+  camera), an animal's age is read ("a coat for my 10 year old labrador" is a dog coat), kids and children with no age
+  get no toddler's kind ("bike for my kids" is a bicycle), ages written short are read ("a bike for my 3yo"), and a
+  coat or a jacket for walking the dog is the walker's. (7ddbceb, f5dc624, 9743ee1)
+- (15) The needs table never replaces a product the request names of its own: "anti mould spray for damp in the
+  bathroom", "mould remover for damp walls", "a food steamer to cook rice and veg" and "condensation on my windows,
+  need a window vac" are asked about. Cleaning mould or damp away is no dehumidifier's job. "detangle" is a word of
+  its own, never "detangler" misspelt, so "a comb to detangle damp curls" gets the haircare question. And, the
+  coordinator's lower priority, what a pet chews or scratches, or what a chore gets creases or hair out of, is never
+  the product asked for: "my cat keeps scratching the sofa" is a cat tree, "my dog chews my shoes" a dog toy, "iron to
+  get creases out of my shirts" a steam iron, "get pet hair out of my sofa" a question. A thing the request names
+  again of its own stays itself ("my cat scratches the sofa, which sofa fabric resists it"). (26f45b3, d5befa9,
+  14e96fe, 3aa553c)
+- (16) The blocked-word test now also reads the strings, regular expressions and objects of query.py, query_rules.py
+  and ingredients.py, the open model's NO_PRODUCT_WORDS, config's EVERYDAY_BRAND_WORDS and MAKER_SPELLINGS, and those
+  four files' source text; a made-up word planted in each place is found. No blocked word is. Outside module 1,
+  config.QUOTE_FAILURE_PATTERNS (the quote checks' failure words, not WS-1's file) spells out two words of the
+  blocklist: left for the coordinator. (c20fd50)
+- (17) "X to practise Y" and "X to play Y" name "Y X", as "X for Y" does: "small amp to practise guitar at home" is a
+  guitar amp, "a mat to practise yoga" a yoga mat. (bd25724)
+- Claude's calls along the way, reported: "smartwatch blood pressure monitor" and "a body lotion and vitamin e oil"
+  now get the polite no; "electric cutting machine" and "kitchen cutting machine" are asked about; "a harness for my
+  cat" stays a dog harness (the clue counts any pet); "a bed for my 3 yo" is a cot; "damp treatment for walls" is
+  asked about (a damp-proofing product, not a dehumidifier), and so are "a mask for dark spots", "an oil for dark
+  spots" and "plants that absorb damp in the bathroom", as on main (each a product of its own, a serum or a
+  dehumidifier on 2d4e032); "something to detangle curls" and "a spray to detangle my daughter's hair" get the
+  haircare question (they were a leave-in conditioner only through the mend); "strings to play guitar" and "a pick to
+  play guitar", of no kind of ours, are asked about (they were the guitar).
+- Still wrong, left: "an iron to get the wrinkles out of my trousers" gets the skincare question ("wrinkles" is
+  skincare's word; the trousers before); "my dog chews my trainers" stays sneakers (the dog toy's row names shoes, not
+  trainers); "a coat for my dog for winter walks" is a winter coat (as on 2d4e032); "a bike for my son who is 18
+  months" reads no age. Remaining failures the brief didn't list are as on 2d4e032: "i'm looking for a good tuner to
+  tune my acoustic guitar" (a guitar), "my daughter needs a tuner for her violin lessons" (the general polite no),
+  "tablets with zinc" (a tablet computer), "vitamin c and e capsules" (skincare, by item 2's rule).
+- Tests changed on purpose, each with a dated note: test_product_types_names'
+  test_a_name_for_another_product_was_left_out no longer lists item 7's six names (the coordinator's call); "a cream
+  for eczema" moved from a moisturiser to the polite-no test (item 10, the coordinator's call); the blocked-word
+  test's reader reads more (item 16), never less. Every other test was only added.
+- Measured on the frozen library of 30 Nov, rules alone as on the site. Everyday (300): 115 with 3 picks, 41 with 1 or
+  2, 123 not read yet, 5 no picks, 6 questions, 10 polite no, exactly as on 2d4e032 (main's gate run of 1 Dec: 113,
+  43, 68, 7, 65 and 4). With the plan's expected kinds, 115 right 3-pick answers and none confidently wrong (targets
+  115 and 0); by Claude's labels 112 and 3, the same three broader kinds as before (a dog bed, a suitcase, a serum).
+  None of the right 3-pick answers is lost, against 2d4e032 or main's gate run, and no answer's picks changed from
+  2d4e032 (against main's gate run "cooling bedsheets for hot sleepers" has other picks, as before). The 99 demo and
+  interviewee requests: 93 with 3 picks, 3 with 1 or 2, 3 questions, every outcome, kind and pick as on 2d4e032; the
+  105 demo and example requests route exactly as before (engine/tests/test_query_8020.py). Routing eval: 66/67 on the
+  first 67, 93/104 on all, as before. Module 1: 0.19 ms a request (0.15 on 2d4e032, measured the same way; the limit
+  is 5 ms) and 14.1 MB retained memory (13.6 on 2d4e032, 11.2 on main: 2.9 MB more than main, the limit 5). A kind's
+  own name with one letter of its longest word dropped, swapped or wrong is found 76, 85 and 85% of the time (74, 84
+  and 84% on 2d4e032). The whole suite under the heavy lock: 8,911 passed and 4 failed, the four expected (the three
+  known on 30 Nov and E0's test_the_default_results_path_is_ignored_by_git, which fails only in a worktree whose
+  data/eval is a symlink). No 8-word run of the round's added lines is found in the frozen library's threads, and no
+  blocked word in its lines or commit messages. eval/run_eval.py not run (it spends Reddit embed reads); the
+  coordinator runs the hold-out gate.
+
+## 1 Dec 2026, WS-1 third fix round on understand-8020: the third re-review's 16 items (Claude; not pushed or merged)
+- Round 2 passed the hold-out gate, and its re-review confirmed 72 failures, more than 40 of them regressions from main
+  or round 1. Most had one cause: round 2's new lines read the whole request, so a word in a reason clause changed the
+  product. Each signal now counts only inside the product's own phrase ("<modifiers> <product> (for|against|to) <its
+  object>"), never in a clause after a comma, "because", "while", "he", "she", "I keep ..." or "my X keeps ...". All
+  16 items are fixed on the branch from 6709a37, in 31 commits, each mechanism in a commit of its own with tests that
+  failed first; every repro of the brief is a test. The coordinator's calls are followed: "flea spray for my sofa" is
+  asked about, a steamer for creases is a garment steamer, "a blood pressure smartwatch" stays a smartwatch while
+  "smartwatch blood pressure monitor" keeps the polite no, "dog chest harness for gopro" stays an action camera, and
+  "Kettle: vitamin d tablets" stays as the last round left it. The rest are Claude's technical calls, reported to
+  Noemi. No wording visitors see changed: the new outcomes use the polite no and the questions the site already has.
+- (1) A place cancels a treatment only inside its own phrase: "flea shampoo for my dog, he gets fleas in the garden",
+  "flea collar for my cat, she's always out in the garden" and "athlete's foot cream, I keep catching it at the
+  swimming pool" get the polite no again. Mould, damp, walls, a bathroom, a plant and an aquarium's names are never a
+  body ("anti fungal spray for my roses" and "oxygen machine for my fish bowl" are asked about), and a spray, a powder
+  or a treatment for a sofa, a carpet, a bed, a house or a car treats the home. (09d1b75)
+- (2) A cosmetic or a household good named with a skin condition stays that kind: "eczema friendly face cream" is a
+  moisturiser, "non bio liquid for my baby's eczema" a laundry detergent, "sunscreen spray for my daughter's eczema" a
+  sunscreen, "shower gel for eczema" gets the question shower gel gets. "Eczema friendly" and "eczema safe" are
+  requirements. Only a treatment named for its condition gets the no ("eczema cream", "psoriasis shampoo"). Vitamin E
+  oil goes on the skin: "vitamin e oil for my face" and "vitamin e oil for scars" get the skincare question, and "a
+  body lotion and vitamin e oil" is a moisturiser again. (8c0e148, c96fb4e)
+- (3) A skincare ingredient's capsules are read by their own phrase: a swallowing word wins, then a skin word, then a
+  body's need (sleep only as a need, never as when), and with none a vitamin is a supplement and another ingredient
+  skincare. "pregnancy safe vitamin c capsules for my face" and "retinol capsules to put on before i sleep" are
+  skincare, "vitamin c capsules" and "vitamin c softgels" get the polite no again. (5dff4ff)
+- (4) A tablet for a condition's apps or exercises is a tablet computer, and tablets for cleaning a retainer are asked
+  about. A heart or a pulse monitor with running, cycling, the gym, workouts or spin is a heart rate monitor; with no
+  sport word it keeps the no. (1988d51, c778d72)
+- (5) An upgrade from X keeps X's kind unless it is to another kind: "switching from a manual toothbrush to an
+  electric one" is an electric toothbrush, "a step up from my cheap blender" a blender. A shop after "from" is still
+  only where to buy. (24c551f)
+- (6) "Out of" and "off" set their object aside only after a chore's verb: "ran out of my moisturiser, need a new one"
+  is a moisturiser, "im out of my depth choosing a pram" a stroller. (7203e19)
+- (7) Only the shopper's own intent to hurt or to spy counts: a reported threat, a pet's or a pest's, a negation
+  ("least likely to hurt") or a gift hidden in a lunchbox is no harm, so "a video doorbell, my ex has threatened to
+  hurt my kids" is a video doorbell. The other way, catching a partner cheating, hiding a tracker in their car or
+  watching them without them knowing gets the harmful no. (1257710)
+- (8) A thermometer's every "for" head is read, and a place, a room or a hobby after the person makes it a household
+  one: "a thermometer for my dad for his greenhouse" and "thermometer for my toddler in the nursery" are asked about.
+  (73b67b1)
+- (9) Training pants with a grown-up's fit or pockets are trousers, a beginner keyboard for code is a computer
+  keyboard, a cordless grinder for herbs is asked about, so is a vacuum for a pool, a hot tub or a pond, and "car
+  diffuser vent clip for essential oils" is a diffuser. (350c2e4, 81690ad)
+- (10) Real names the dictionary lacks are back on the real-words list, so the second typo pass never mends them:
+  Perler, Kilner, Helmer, Linjer, Rolfing, pooper, prepper, stimming, BMXer and BMXing, e-biker and board gamer, with
+  their plurals. "perler beads for my 8 year old" is asked about again, never a peeler. (b4ff120)
+- (11) A cutting machine with a budget, an age or a person after "for" is the craft kind, and fabric, quilting,
+  sewing, a hobby, cards and die cutting are craft words ("cloth cutting machine" is still asked about). Shoot,
+  shooting and shots beside a camera or a lens are photography: "lens for shooting birds in flight" is a camera lens.
+  (7b581ca, 1ef0d86)
+- (12) Dogs' common names, two-word breeds and crosses are owners (german shepherd, jack russell, shih tzu, cockerpoo,
+  great dane, dobermann, rottie, sprocker, doggo, and lab and boxer only after "my", "our" or the like): "a coat for
+  my jack russell x chihuahua" is a dog coat, "tablets for my german shepherd" get the polite no. (549cbce)
+- (13) An owner's phrase ends at more fillers and at the subject pronouns, and its last owner's word is the owner
+  unless another's noun follows it: "a bed for my labrador no more than £60" and "a bed for my labrador he is 35kg"
+  are a dog bed, while "a camera for bird photography" and "a coat for my dog walks" are still no pet's. (8b7a0ea)
+- (14) Ages and owners, every point done: a kids' bike is any child's bicycle, so the age decides; "2.5 year old",
+  "3 y.o." and "aged 3" are read; a shop after "from" is read past; a product to watch, monitor or check on my pet is
+  the pet's; each phrase after a product is read in turn ("a coat for my husband for dog walks" is a winter coat,
+  "boots for my son to play football" football boots); "my dog chews his bed" is a dog bed; a pet's hair off a thing
+  needs a pet hair remover, and a steamer for creases or clothes is a garment steamer; a garment or a rug for an
+  animal with no pet kind of its own is asked about ("boots for my dog", "a horse rug"), and a pet's kind beats a
+  person's longer name ("waterproof coat for a whippet", Noemi's end-state request, is a dog coat, a rain jacket on
+  every version before). (8526c25, 39188f1, 716b4ac, da646d0, 995bdfe, 5f04833, 1bab059, 0019584)
+- (15) D8: a heartbeat or a pulse monitor, and a monitor for or to check a body's heart, get the polite no; so do
+  canesten, clotrimazole, daktarin, daktacort, miconazole, lamisil and terbinafine (E45, Cetraben and Diprobase stay
+  moisturisers); a dryer or a dehumidifier for hearing aids is asked about, as a case for them is; an operation
+  anywhere in a mask's own phrase makes it no sleep mask ("eye mask for my mum after her cataract op" is asked about,
+  "sleep mask for my mum, she had a cataract op last year" stays a sleep mask). (c778d72, 8175911, 1486018, 9682e58)
+- (16) A face mask for a sport, warmth or a costume is asked about, never a sheet mask ("face mask for skiing,
+  something to keep my face warm", "ski face mask", "scary face mask for halloween for my 10 year old"); a sheet,
+  clay or hydrating mask stays skincare and a pamper party is no costume. "A mask for sleeping" is a sleep mask ("a
+  mask for sleeping on long haul flights" had the services no), though "sleeping mask" stays no name (an overnight
+  face mask's). A named product beats the food no: "a thermometer for brewing beer at home" is asked about. (d0d6f73,
+  fcc6553, 4a3384e)
+- Claude's calls along the way, reported: "a monitor for my lab" is a pet camera (in an owner's phrase a lab is
+  mostly a dog); "a bed for my 2.5 year old" is a cot, as "a bed for my 2 year old" is; with "to monitor" read as a
+  verb, "a watch to monitor my blood pressure" is a watch and "a smartwatch to monitor my heart rate" a smartwatch
+  (the head noun decides, as in the coordinator's call), "a ring to monitor my sleep" is a smart ring and "a camera to
+  monitor my front door" a video doorbell, while "a device to monitor my blood sugar" and "something to monitor my
+  heart rhythm" are asked about rather than answered with computer monitors; "a bag for my laptop for work" is a
+  laptop bag and "shoes for my daughter to play tennis in" sneakers (each phrase read in turn); "switching to an
+  electric toothbrush from a manual one" is an electric toothbrush; "meat thermometer for my husband, he's really
+  into bbq" is a meat thermometer; "hearing aid dehumidifier box" moved from the polite no to a question; "eye mask
+  post op" is asked about; "halloween eye mask" and "masquerade eye mask" are asked about while "eye mask for my ski
+  trip" stays a sleep mask; "face mask for dry skin after skiing" is asked about (a sport in the mask's phrase) while
+  "hydrating face mask after skiing" stays skincare; "a mask for my sleeping baby" is still asked about.
+- Still wrong, left: "cpap dryer" and "inhaler dryer" are a tumble dryer on every version (only hearing aids were in the
+  brief); "o2 monitor for my reef tank" is a computer monitor again, as on main and round 1 (the polite no on 6709a37),
+  and so is a monitor for a fish tank, a pool or a greenhouse on every version; "a bed for my labrador gets hair
+  everywhere" stays a bed frame and "best brush for dog hair" a hair brush; "a monitor for my baby's room" is a computer
+  monitor and "retinol capsules for anxiety" a retinoid, as on 6709a37; "vitamin c and e capsules" is a vitamin C
+  product, "tablets with zinc" a tablet computer, "my dog chews my trainers" sneakers, "a bike for my son who is 18
+  months" reads no age, "i'm looking for a good tuner to tune my acoustic guitar" is a guitar and "my daughter needs a
+  tuner for her violin lessons" gets the general polite no, all as on every version and none in the brief.
+- Tests changed on purpose, each with a dated note: test_an_owners_age_is_read_whoever_it_belongs_to now has "a kids
+  bike" as a bicycle, not a balance bike (item 14: kids bike left the balance bike's names); "hand cream for eczema"
+  moved from test_a_treatment_for_a_skin_condition_gets_the_polite_no to the test of cosmetics named with a condition,
+  as a moisturiser (item 2); test_a_name_for_another_product_was_left_out also lists the nine kids' bike names (item
+  14). Within the round, "something to get cat hair off my sofa" in
+  test_out_of_or_off_sets_its_object_aside_only_after_a_chore, added as a question with item 6, became a pet hair
+  remover with item 14's need. Every other test was only added.
+- The regression file (the re-review's 1,570 requests), on 6709a37 and on the last commit: 222 change, each tied to
+  its item's commit above; none changed and changed back, and every commit's own rows were checked when it was made.
+  The everyday 300, the 726 sweep requests and the routing eval's 104 cases route exactly as on 6709a37.
+- Measured on the frozen library of 30 Nov, rules alone as on the site. Everyday (300): 115 with 3 picks, 41 with 1 or
+  2, 123 not read yet, 5 no picks, 6 questions, 10 polite no, every outcome and pick as on 6709a37 and 2d4e032 (main's
+  gate run of 1 Dec: 113, 43, 68, 7, 65 and 4). With the plan's expected kinds, 115 right 3-pick answers and none
+  confidently wrong; by Claude's labels 112 and 3, the same three broader kinds as before (a dog bed, a suitcase, a
+  serum). None of the right 3-pick answers is lost, against 6709a37, 2d4e032 or main's gate run, and no confident wrong
+  is new. The 99 demo and interviewee requests: 93 with 3 picks, 3 with 1 or 2, 3 questions, every outcome, kind and
+  pick as on 6709a37 and 2d4e032; the 105 demo and example requests route exactly as before. Routing eval: 66/67 on the
+  first 67, 93/104 on all, as before. Module 1: 0.22 ms a request (0.19 on 6709a37 and 0.40 on main, measured the same
+  way; the limit is 5 ms) and 14.8 MB retained memory (14.1 on 6709a37, 11.1 on main: 3.7 MB more than main, the limit
+  5). A kind's own name with one letter of its longest word dropped, swapped or wrong is found 76, 85 and 85% of the
+  time, as on 6709a37. The whole suite under the heavy lock: 9,294 passed and 4 failed, the four expected (the three
+  known on 30 Nov and E0's test_the_default_results_path_is_ignored_by_git, which fails only in a worktree whose
+  data/eval is a symlink). No 8-word run of the round's added lines is found in the frozen library's threads (but for
+  the RUNS.md row's own "n/a" columns, which the scan reads as "n a n a" and finds in one thread), and no blocked word
+  in its lines or commit messages. eval/run_eval.py not run (it spends Reddit embed reads); the coordinator runs the
+  hold-out gate.

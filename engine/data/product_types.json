@@ -1,5 +1,5 @@
 {
- "about": "Module 1's product types beyond the first ones, as data (14 Oct 2026, Noemi's plan for recs regardless of the category, part 1; chosen by Claude, reported to Noemi). Each type: its name and plural, its category (general, or kitchen, skincare or haircare) and for the general category its department, the names people use for it (keywords; hints are weaker clues, used only when no name is found), the words people put in Reddit post titles about it (title_words), the communities to search for it, most specific first, and where obvious its look-alikes (phrases that hold its words but name something else, set aside by module 1) and the name shown when it isn't the lowercase one. Since 5 Nov 2026 a type may also list community names: words that name it in a thread's title only when the thread is in one of its own communities (\"primer\" in r/Makeup is a makeup primer, elsewhere often a paint's; \"kohl\" outside the makeup communities is mostly the shop Kohl's), never in a post (engine.sources.title_names). Loaded by engine/config.py and engine/query.py.",
+ "about": "Module 1's product types beyond the first ones, as data (14 Oct 2026, Noemi's plan for recs regardless of the category, part 1; chosen by Claude, reported to Noemi). Each type: its name and plural, its category (general, or kitchen, skincare or haircare) and for the general category its department, the names people use for it (keywords; hints are weaker clues, used only when no name is found), the words people put in Reddit post titles about it (title_words), the communities to search for it, most specific first, and where obvious its look-alikes (phrases that hold its words but name something else, set aside by module 1) and the name shown when it isn't the lowercase one. Since 5 Nov 2026 a type may also list community names: words that name it in a thread's title only when the thread is in one of its own communities (\"primer\" in r/Makeup is a makeup primer, elsewhere often a paint's; \"kohl\" outside the makeup communities is mostly the shop Kohl's), never in a post (engine.sources.title_names). Loaded by engine/config.py and engine/query.py. Since 30 Nov 2026 (the 80/20 round) a type may also list request_names: more names and slang people use for it in a request (\"lappy\", \"robot hoover\", \"cleansing milk\"), read by module 1 only, so that a name holding what tells one of the type apart from another never changes what the reader, the grouping or the answer read (engine/tests/test_product_types_names.py).",
  "types": [
   {
    "name": "dishwasher",
@@ -12,6 +12,12 @@
     "slimline dishwasher",
     "countertop dishwasher",
     "built-in dishwasher"
+   ],
+   "request_names": [
+    "dishwashing machine",
+    "dish washing machine",
+    "washing up machine",
+    "dish cleaning machine"
    ],
    "title_words": [
     "dishwasher"
@@ -39,6 +45,9 @@
     "larder fridge",
     "wine cooler"
    ],
+   "request_names": [
+    "wine chiller"
+   ],
    "title_words": [
     "fridge",
     "refrigerator"
@@ -59,6 +68,10 @@
     "upright freezer",
     "deep freezer",
     "tall freezer"
+   ],
+   "request_names": [
+    "deep freeze",
+    "deepfreeze"
    ],
    "title_words": [
     "freezer"
@@ -84,6 +97,13 @@
     "induction burner",
     "portable induction cooktop"
    ],
+   "request_names": [
+    "rangetop",
+    "range top",
+    "hotplate",
+    "hot plate",
+    "induction stove"
+   ],
    "title_words": [
     "hob",
     "cooktop"
@@ -105,6 +125,20 @@
     "cooker extractor",
     "extractor fan for cooker"
    ],
+   "request_names": [
+    "kitchen extractor",
+    "kitchen extractor fan",
+    "kitchen hood",
+    "vent hood",
+    "ventilation hood",
+    "hob extractor",
+    "hob hood",
+    "chimney hood",
+    "cooker vent",
+    "stove hood",
+    "kitchen chimney",
+    "downdraft extractor"
+   ],
    "title_words": [
     "cooker hood",
     "range hood"
@@ -125,6 +159,13 @@
     "cast iron wok",
     "non-stick wok",
     "nonstick wok"
+   ],
+   "request_names": [
+    "stir fry pan",
+    "stir-fry pan",
+    "kadai",
+    "karahi",
+    "kadhai"
    ],
    "title_words": [
     "wok"
@@ -151,6 +192,18 @@
     "electric knife sharpener",
     "knife sharpening system"
    ],
+   "request_names": [
+    "sharpening steel",
+    "sharpening rod",
+    "sharpening kit",
+    "knife sharpening kit",
+    "knife sharpening tool",
+    "knife honer",
+    "knife steel",
+    "oil stone",
+    "water stone",
+    "sharpening block"
+   ],
    "title_words": [
     "sharpener",
     "whetstone"
@@ -173,6 +226,10 @@
     "wooden cutting board",
     "chopping block"
    ],
+   "request_names": [
+    "chopping mat",
+    "prep board"
+   ],
    "title_words": [
     "cutting board",
     "chopping board"
@@ -193,6 +250,15 @@
     "ooni",
     "indoor pizza oven",
     "gas pizza oven"
+   ],
+   "request_names": [
+    "wood fired oven",
+    "wood-fired oven",
+    "brick oven",
+    "outdoor oven",
+    "pizza maker",
+    "pizza cooker",
+    "pizza machine"
    ],
    "title_words": [
     "pizza oven"
@@ -227,6 +293,10 @@
     "outdoor grill",
     "propane grill"
    ],
+   "request_names": [
+    "barby",
+    "braai"
+   ],
    "title_words": [
     "bbq",
     "grill",
@@ -250,6 +320,15 @@
     "bialetti",
     "moka"
    ],
+   "request_names": [
+    "mocha pot",
+    "mokka pot",
+    "italian coffee pot",
+    "italian coffee maker",
+    "italian espresso maker",
+    "caffettiera",
+    "cuban coffee maker"
+   ],
    "title_words": [
     "moka pot"
    ],
@@ -269,6 +348,15 @@
     "milk foamer",
     "electric milk frother",
     "handheld frother"
+   ],
+   "request_names": [
+    "milk foam maker",
+    "milk foaming machine",
+    "milk whisk",
+    "latte whisk",
+    "cappuccino whisk",
+    "foaming wand",
+    "milk steamer"
    ],
    "title_words": [
     "milk frother"
@@ -297,6 +385,14 @@
     "kitchen utility knives",
     "utility kitchen knife"
    ],
+   "request_names": [
+    "pairing knife",
+    "pairing knives",
+    "fruit knife",
+    "fruit knives",
+    "veg knife",
+    "veg knives"
+   ],
    "title_words": [
     "paring knife",
     "paring",
@@ -320,6 +416,12 @@
     "serrated knife",
     "serrated knives",
     "bread slicing knife"
+   ],
+   "request_names": [
+    "bread cutting knife",
+    "bread cutting knives",
+    "bread slicing knives",
+    "bread saw"
    ],
    "title_words": [
     "bread knife",
@@ -351,6 +453,13 @@
     "cai dao",
     "bone cleaver",
     "butcher cleaver"
+   ],
+   "request_names": [
+    "chinese chef knives",
+    "chinese chefs knives",
+    "bone chopping knife",
+    "bone chopping knives",
+    "bone chopper"
    ],
    "title_words": [
     "cleaver"
@@ -393,6 +502,11 @@
     "honesuki",
     "breaking knife"
    ],
+   "request_names": [
+    "bone knife",
+    "bone knives",
+    "breaking knives"
+   ],
    "title_words": [
     "boning knife",
     "honesuki"
@@ -417,6 +531,10 @@
     "fish fillet knife",
     "deba",
     "deba knife"
+   ],
+   "request_names": [
+    "fish cleaning knife",
+    "fish cleaning knives"
    ],
    "title_words": [
     "fillet knife",
@@ -446,6 +564,15 @@
     "salmon knife",
     "granton slicer"
    ],
+   "request_names": [
+    "brisket knives",
+    "ham knives",
+    "salmon knives",
+    "roast knife",
+    "roast knives",
+    "turkey knife",
+    "turkey knives"
+   ],
    "title_words": [
     "carving knife",
     "slicing knife",
@@ -470,6 +597,12 @@
     "nakiri knives",
     "usuba",
     "usuba knife"
+   ],
+   "request_names": [
+    "japanese vegetable knife",
+    "japanese vegetable knives",
+    "japanese veg knife",
+    "japanese veg knives"
    ],
    "title_words": [
     "nakiri"
@@ -501,6 +634,13 @@
     "electric pepper grinder",
     "electric salt and pepper grinder"
    ],
+   "request_names": [
+    "pepper crusher",
+    "pepper cracker",
+    "peppercorn grinder",
+    "peppercorn mill",
+    "salt crusher"
+   ],
    "title_words": [
     "pepper grinder",
     "pepper mill",
@@ -522,6 +662,11 @@
     "spice mill",
     "spice mills",
     "electric spice grinder"
+   ],
+   "request_names": [
+    "spice crusher",
+    "seed grinder",
+    "masala grinder"
    ],
    "title_words": [
     "spice grinder"
@@ -548,6 +693,10 @@
     "electric meat grinder",
     "sausage stuffer",
     "sausage maker"
+   ],
+   "request_names": [
+    "meat grinding machine",
+    "mince machine"
    ],
    "title_words": [
     "meat grinder",
@@ -588,6 +737,17 @@
     "pizza pans",
     "pizza tray",
     "jelly roll pan"
+   ],
+   "request_names": [
+    "half sheet",
+    "quarter sheet",
+    "jellyroll pan",
+    "jelly roll tin",
+    "swiss roll tin",
+    "swiss roll pan",
+    "cookie tray",
+    "bake tray",
+    "oven sheet"
    ],
    "title_words": [
     "sheet pan",
@@ -643,6 +803,22 @@
     "baking pans",
     "sandwich tin"
    ],
+   "request_names": [
+    "cake mould",
+    "cake mold",
+    "loaf mould",
+    "loaf mold",
+    "bread tin",
+    "cupcake tray",
+    "muffin tray",
+    "bun tray",
+    "tube pan",
+    "angel food pan",
+    "quiche tin",
+    "quiche dish",
+    "pie plate",
+    "yorkshire pudding tin"
+   ],
    "title_words": [
     "cake tin",
     "cake pan",
@@ -670,6 +846,11 @@
     "bread machines",
     "bread making machine"
    ],
+   "request_names": [
+    "bread baker",
+    "bread baking machine",
+    "loaf maker"
+   ],
    "title_words": [
     "bread maker",
     "bread machine",
@@ -695,6 +876,21 @@
     "frozen yogurt maker",
     "ninja creami",
     "creami"
+   ],
+   "request_names": [
+    "ice-cream maker",
+    "ice-cream machine",
+    "icecream maker",
+    "icecream machine",
+    "ice cream churn",
+    "sorbet maker",
+    "frozen dessert maker",
+    "soft serve machine",
+    "soft serve maker",
+    "gelato machine",
+    "frozen yoghurt maker",
+    "frozen yoghurt machine",
+    "frozen yogurt machine"
    ],
    "title_words": [
     "ice cream maker",
@@ -726,6 +922,20 @@
     "toastie machine",
     "jaffle maker",
     "jaffle iron"
+   ],
+   "request_names": [
+    "toasty maker",
+    "toastie press",
+    "toasted sandwich machine",
+    "toastie grill",
+    "sandwich grill",
+    "sandwich iron",
+    "toastie iron",
+    "grilled cheese maker",
+    "grilled cheese press",
+    "snack maker",
+    "panini machine",
+    "panini toaster"
    ],
    "title_words": [
     "sandwich maker",
@@ -759,6 +969,18 @@
     "raclette",
     "teppanyaki grill"
    ],
+   "request_names": [
+    "electric bbq",
+    "electric barbecue",
+    "table grill",
+    "tabletop grill",
+    "table top grill",
+    "countertop grill",
+    "benchtop grill",
+    "teppan",
+    "indoor bbq",
+    "indoor barbecue"
+   ],
    "title_words": [
     "electric grill",
     "indoor grill",
@@ -785,6 +1007,18 @@
     "pasta extruder",
     "electric pasta maker"
    ],
+   "request_names": [
+    "noodle maker",
+    "noodle machine",
+    "noodle press",
+    "pasta press",
+    "spaghetti maker",
+    "spaghetti machine",
+    "pasta making machine",
+    "pasta rolling machine",
+    "pasta sheeter",
+    "ravioli maker"
+   ],
    "title_words": [
     "pasta maker",
     "pasta machine"
@@ -810,6 +1044,18 @@
     "carbonator",
     "aarke"
    ],
+   "request_names": [
+    "fizzy water maker",
+    "fizzy drink maker",
+    "carbonation machine",
+    "carbonated water maker",
+    "seltzer maker",
+    "seltzer machine",
+    "bubbly water maker",
+    "sparkling water machine",
+    "soda water maker",
+    "soda water machine"
+   ],
    "title_words": [
     "sodastream",
     "soda maker",
@@ -832,6 +1078,14 @@
     "ice machine",
     "ice machines",
     "ice maker machine"
+   ],
+   "request_names": [
+    "ice cube maker",
+    "ice cube machine",
+    "ice making machine",
+    "icemaker",
+    "ice-maker",
+    "ice nugget maker"
    ],
    "title_words": [
     "ice maker"
@@ -856,6 +1110,14 @@
     "popcorn kettle",
     "whirley pop",
     "stovetop popcorn popper"
+   ],
+   "request_names": [
+    "pop corn maker",
+    "pop corn machine",
+    "popcorn pan",
+    "popcorn pot",
+    "popcorn cooker",
+    "popcorn making machine"
    ],
    "title_words": [
     "popcorn maker",
@@ -883,6 +1145,13 @@
     "sous vide stick",
     "anova precision cooker"
    ],
+   "request_names": [
+    "sousvide",
+    "souse vide",
+    "precision cooker",
+    "immersion cooker",
+    "water bath cooker"
+   ],
    "title_words": [
     "sous vide",
     "immersion circulator"
@@ -906,6 +1175,15 @@
     "vacuum sealing machine",
     "chamber vacuum sealer",
     "foodsaver"
+   ],
+   "request_names": [
+    "vacuum seal machine",
+    "vacuum pack machine",
+    "vacuum packaging machine",
+    "food sealer",
+    "vac sealer",
+    "vac packer",
+    "vacuum bag sealer"
    ],
    "title_words": [
     "vacuum sealer"
@@ -932,6 +1210,13 @@
     "hand-held blender",
     "bamix"
    ],
+   "request_names": [
+    "wand blender",
+    "blender wand",
+    "blender stick",
+    "hand held blender",
+    "submersible blender"
+   ],
    "title_words": [
     "immersion blender",
     "hand blender",
@@ -956,6 +1241,16 @@
     "electric deep fryer",
     "chip fryer"
    ],
+   "request_names": [
+    "fat fryer",
+    "chip pan",
+    "deep frier",
+    "deep fry machine",
+    "oil fryer",
+    "countertop fryer",
+    "turkey fryer",
+    "tempura fryer"
+   ],
    "title_words": [
     "deep fryer",
     "deep fat fryer"
@@ -978,6 +1273,15 @@
     "food dryer",
     "food dryers"
    ],
+   "request_names": [
+    "fruit dryer",
+    "jerky maker",
+    "jerky dryer",
+    "herb dryer",
+    "food drying machine",
+    "dehydrating machine",
+    "dehydration machine"
+   ],
    "title_words": [
     "dehydrator"
    ],
@@ -999,6 +1303,14 @@
     "mandolin slicer",
     "mandolin slicers",
     "benriner"
+   ],
+   "request_names": [
+    "julienne slicer",
+    "julienne cutter",
+    "v slicer",
+    "v-slicer",
+    "adjustable slicer",
+    "adjustable vegetable slicer"
    ],
    "title_words": [
     "mandoline",
@@ -1033,6 +1345,23 @@
     "sugar thermometer",
     "oven thermometer"
    ],
+   "request_names": [
+    "roast thermometer",
+    "turkey thermometer",
+    "steak thermometer",
+    "smoker thermometer",
+    "meat probe",
+    "cooking probe",
+    "food probe",
+    "roast probe",
+    "bbq probe",
+    "wireless meat probe",
+    "wireless probe",
+    "jam thermometer",
+    "deep fry thermometer",
+    "frying thermometer",
+    "oil thermometer"
+   ],
    "title_words": [
     "thermometer",
     "thermapen"
@@ -1055,6 +1384,11 @@
     "garlic crusher",
     "garlic crushers"
    ],
+   "request_names": [
+    "garlic mincer",
+    "garlic squeezer",
+    "garlic masher"
+   ],
    "title_words": [
     "garlic press"
    ],
@@ -1071,6 +1405,15 @@
     "salad spinner",
     "salad spinners",
     "salad dryer"
+   ],
+   "request_names": [
+    "lettuce spinner",
+    "lettuce dryer",
+    "lettuce drier",
+    "salad drier",
+    "veg spinner",
+    "vegetable spinner",
+    "greens spinner"
    ],
    "title_words": [
     "salad spinner"
@@ -1090,6 +1433,12 @@
     "tin opener",
     "tin openers",
     "electric can opener"
+   ],
+   "request_names": [
+    "can-opener",
+    "tin-opener",
+    "can cutter",
+    "can puncher"
    ],
    "title_words": [
     "can opener",
@@ -1113,6 +1462,9 @@
     "y-peeler",
     "y peeler",
     "speed peeler"
+   ],
+   "request_names": [
+    "peeling tool"
    ],
    "title_words": [
     "peeler"
@@ -1138,6 +1490,11 @@
     "zesters",
     "rasp grater"
    ],
+   "request_names": [
+    "cheese shredder",
+    "grating tool",
+    "zesting tool"
+   ],
    "title_words": [
     "grater",
     "microplane"
@@ -1155,6 +1512,14 @@
    "keywords": [
     "mixing bowl",
     "mixing bowls"
+   ],
+   "request_names": [
+    "baking bowl",
+    "batter bowl",
+    "nesting bowl",
+    "nested bowl",
+    "mixing basin",
+    "pudding basin"
    ],
    "title_words": [
     "mixing bowl"
@@ -1180,6 +1545,16 @@
     "glass storage containers",
     "tupperware",
     "pyrex containers"
+   ],
+   "request_names": [
+    "airtight container",
+    "pantry container",
+    "leftover container",
+    "freezer container",
+    "food storage box",
+    "food box",
+    "meal prep box",
+    "kitchen storage container"
    ],
    "title_words": [
     "food storage",
@@ -1211,6 +1586,14 @@
     "fish knife",
     "fish knives"
    ],
+   "request_names": [
+    "knife and fork set",
+    "knife fork and spoon set",
+    "eating utensils",
+    "knives and forks",
+    "forks and knives",
+    "spoons and forks"
+   ],
    "title_words": [
     "cutlery",
     "flatware",
@@ -1235,6 +1618,20 @@
     "side plates",
     "crockery",
     "crockery set"
+   ],
+   "request_names": [
+    "dinner service",
+    "tableware",
+    "plate set",
+    "plates and bowls",
+    "plate and bowl set",
+    "dish set",
+    "china set",
+    "tableware set",
+    "dinner ware",
+    "stoneware set",
+    "dishware",
+    "dishware set"
    ],
    "title_words": [
     "dinnerware",
@@ -1264,6 +1661,17 @@
     "drinking glasses",
     "glassware"
    ],
+   "request_names": [
+    "stemless glass",
+    "prosecco glass",
+    "prosecco flute",
+    "highball glass",
+    "martini glass",
+    "water glass",
+    "shot glass",
+    "stemware",
+    "wineglass"
+   ],
    "title_words": [
     "wine glasses",
     "glasses",
@@ -1283,6 +1691,12 @@
     "cocktail shakers",
     "boston shaker",
     "cobbler shaker"
+   ],
+   "request_names": [
+    "martini shaker",
+    "drinks shaker",
+    "bar shaker",
+    "parisian shaker"
    ],
    "title_words": [
     "cocktail shaker",
@@ -1306,6 +1720,14 @@
     "waiter's friend",
     "wine key"
    ],
+   "request_names": [
+    "cork screw",
+    "cork puller",
+    "cork remover",
+    "wine bottle opener",
+    "waiters friend",
+    "cork extractor"
+   ],
    "title_words": [
     "corkscrew",
     "wine opener"
@@ -1323,6 +1745,19 @@
     "kitchen shears",
     "poultry shears"
    ],
+   "request_names": [
+    "cooking scissors",
+    "food scissors",
+    "herb scissors",
+    "poultry scissors",
+    "meat scissors",
+    "chicken scissors",
+    "chicken shears",
+    "cooking shears",
+    "food shears",
+    "herb shears",
+    "kitchen snips"
+   ],
    "title_words": [
     "kitchen scissors",
     "kitchen shears"
@@ -1330,6 +1765,52 @@
    "subreddits": [
     "BuyItForLife",
     "Cooking"
+   ]
+  },
+  {
+   "name": "coffee pod machine",
+   "plural": "coffee pod machines",
+   "category": "kitchen",
+   "keywords": [
+    "coffee pod machine",
+    "coffee pod machines",
+    "pod coffee machine",
+    "pod coffee machines",
+    "pod machine",
+    "capsule coffee machine",
+    "capsule machine",
+    "nespresso machine",
+    "nespresso",
+    "dolce gusto",
+    "dolce gusto machine",
+    "keurig",
+    "tassimo",
+    "nespresso vertuo"
+   ],
+   "request_names": [
+    "k cup machine",
+    "k cup brewer",
+    "k cup maker",
+    "single serve brewer",
+    "single cup brewer"
+   ],
+   "title_words": [
+    "nespresso",
+    "pod machine",
+    "keurig"
+   ],
+   "subreddits": [
+    "Coffee",
+    "espresso",
+    "Appliances",
+    "BuyItForLife"
+   ],
+   "lookalikes": [
+    "nespresso pods",
+    "nespresso capsules",
+    "dolce gusto pods",
+    "keurig pods",
+    "tassimo pods"
    ]
   },
   {
@@ -1341,6 +1822,15 @@
     "styling gel",
     "curl gel",
     "hair styling gel"
+   ],
+   "request_names": [
+    "hair jelly",
+    "styling jelly",
+    "curl jelly",
+    "curl defining gel",
+    "strong hold gel",
+    "firm hold gel",
+    "extra hold gel"
    ],
    "title_words": [
     "hair gel"
@@ -1361,6 +1851,14 @@
     "heat protectant spray",
     "thermal protectant",
     "heat protection"
+   ],
+   "request_names": [
+    "heat protector",
+    "heat defence",
+    "heat defense",
+    "thermal protection",
+    "thermal protection spray",
+    "heat protecting spray"
    ],
    "title_words": [
     "heat protectant"
@@ -1385,6 +1883,15 @@
     "texturising spray",
     "sea salt spray"
    ],
+   "request_names": [
+    "hair lacquer",
+    "strong hold spray",
+    "extra hold spray",
+    "flexible hold spray",
+    "hold spray",
+    "styling spray",
+    "hair fixing spray"
+   ],
    "title_words": [
     "hairspray"
    ],
@@ -1393,6 +1900,75 @@
     "Hair",
     "femalehairadvice",
     "malehairadvice"
+   ]
+  },
+  {
+   "name": "scalp scrub",
+   "plural": "scalp scrubs",
+   "category": "haircare",
+   "keywords": [
+    "scalp scrub",
+    "scalp scrubs",
+    "scalp exfoliator",
+    "scalp exfoliant",
+    "scalp exfoliators"
+   ],
+   "title_words": [
+    "scalp scrub",
+    "scalp exfoliator"
+   ],
+   "subreddits": [
+    "HaircareScience",
+    "Hair",
+    "Dandruff",
+    "curlyhair"
+   ]
+  },
+  {
+   "name": "bond repair",
+   "plural": "bond repair treatments",
+   "category": "haircare",
+   "keywords": [
+    "bond repair",
+    "bond repair treatment",
+    "bond repair treatments",
+    "bond builder",
+    "bond building treatment",
+    "bond repairing treatment"
+   ],
+   "title_words": [
+    "bond repair",
+    "bond builder",
+    "olaplex"
+   ],
+   "subreddits": [
+    "HaircareScience",
+    "Hair",
+    "femalehairadvice",
+    "curlyhair"
+   ]
+  },
+  {
+   "name": "purple shampoo",
+   "plural": "purple shampoos",
+   "category": "haircare",
+   "keywords": [
+    "purple shampoo",
+    "purple shampoos",
+    "silver shampoo",
+    "silver shampoos",
+    "toning shampoo",
+    "toning shampoos",
+    "blue shampoo"
+   ],
+   "title_words": [
+    "purple shampoo",
+    "silver shampoo"
+   ],
+   "subreddits": [
+    "Hair",
+    "HaircareScience",
+    "femalehairadvice"
    ]
   },
   {
@@ -1416,6 +1992,13 @@
     "cordless hoover",
     "dyson vacuum"
    ],
+   "request_names": [
+    "stick vac",
+    "cordless vac",
+    "handheld vac",
+    "hand vac",
+    "dustbuster"
+   ],
    "title_words": [
     "vacuum",
     "hoover"
@@ -1430,7 +2013,8 @@
     "vacuum storage",
     "vacuum pump",
     "vacuum tube",
-    "vacuum chamber"
+    "vacuum chamber",
+    "window vacuum"
    ]
   },
   {
@@ -1448,6 +2032,24 @@
     "robotic vacuum",
     "robot mop",
     "robot vacuum and mop"
+   ],
+   "request_names": [
+    "robot cleaner",
+    "robotic cleaner",
+    "robot sweeper",
+    "robotic hoover",
+    "robo hoover",
+    "vacuum robot",
+    "hoover robot",
+    "vacuuming robot",
+    "robot floor cleaner",
+    "robotic mop",
+    "mopping robot",
+    "self driving vacuum",
+    "automatic hoover",
+    "autonomous vacuum",
+    "robot vac",
+    "robot vac and mop"
    ],
    "title_words": [
     "robot vacuum",
@@ -1474,6 +2076,13 @@
     "spot cleaner",
     "carpet cleaning machine"
    ],
+   "request_names": [
+    "carpet scrubber",
+    "carpet extractor",
+    "upholstery washer",
+    "carpet shampoo machine",
+    "carpet washing machine"
+   ],
    "title_words": [
     "carpet cleaner"
    ],
@@ -1492,6 +2101,14 @@
     "steam mop",
     "steam cleaner",
     "floor steamer"
+   ],
+   "request_names": [
+    "steam mopper",
+    "steamer mop",
+    "mop steamer",
+    "steam sweeper",
+    "steam floor cleaner",
+    "steam floor mop"
    ],
    "title_words": [
     "steam mop"
@@ -1514,6 +2131,9 @@
     "microfibre mop",
     "microfiber mop",
     "spray mop"
+   ],
+   "request_names": [
+    "mopper"
    ],
    "title_words": [
     "mop"
@@ -1565,6 +2185,15 @@
     "foam topper",
     "mattress pad",
     "featherbed topper"
+   ],
+   "request_names": [
+    "mattress overlay",
+    "bed overlay",
+    "mattress enhancer",
+    "egg crate",
+    "eggcrate",
+    "feather bed",
+    "featherbed"
    ],
    "title_words": [
     "mattress topper"
@@ -1618,9 +2247,12 @@
     "quilt",
     "down duvet",
     "down comforter",
-    "weighted blanket",
     "summer duvet",
     "winter duvet"
+   ],
+   "request_names": [
+    "eiderdown",
+    "eider down"
    ],
    "title_words": [
     "duvet"
@@ -1656,6 +2288,14 @@
     "pillow case",
     "pillow cases"
    ],
+   "request_names": [
+    "bed linen",
+    "bedlinen",
+    "pillow slip",
+    "pillowslip",
+    "bottom sheet",
+    "top sheet"
+   ],
    "title_words": [
     "sheets",
     "bedding"
@@ -1665,9 +2305,6 @@
     "Bedding",
     "Mattress",
     "HomeDecorating"
-   ],
-   "lookalikes": [
-    "sheet mask"
    ]
   },
   {
@@ -1680,6 +2317,11 @@
     "comforter cover",
     "quilt cover",
     "bedding set"
+   ],
+   "request_names": [
+    "duvet set",
+    "doona cover",
+    "duvet case"
    ],
    "title_words": [
     "duvet cover"
@@ -1708,6 +2350,20 @@
     "metal bed frame",
     "bed base"
    ],
+   "request_names": [
+    "bedstead",
+    "sleigh bed",
+    "four poster bed",
+    "four poster",
+    "canopy bed",
+    "trundle bed",
+    "cabin bed",
+    "mid sleeper",
+    "high sleeper",
+    "upholstered bed",
+    "metal bed",
+    "wooden bed"
+   ],
    "hints": [
     "bed"
    ],
@@ -1723,7 +2379,6 @@
    ],
    "lookalikes": [
     "garden bed",
-    "raised bed",
     "flower bed",
     "bed bug",
     "bed rail",
@@ -1746,6 +2401,14 @@
     "corner sofa",
     "futon",
     "modular sofa"
+   ],
+   "request_names": [
+    "love seat",
+    "chesterfield",
+    "lounge suite",
+    "three piece suite",
+    "3 piece suite",
+    "corner suite"
    ],
    "title_words": [
     "sofa",
@@ -1775,6 +2438,21 @@
     "recliner chair",
     "rocking chair"
    ],
+   "request_names": [
+    "arm chair",
+    "easy chair",
+    "wingback chair",
+    "wing chair",
+    "wingback",
+    "club chair",
+    "tub chair",
+    "occasional chair",
+    "reclining chair",
+    "riser chair",
+    "lift chair",
+    "rise and recline chair",
+    "barrel chair"
+   ],
    "title_words": [
     "armchair"
    ],
@@ -1800,6 +2478,21 @@
     "ergonomic office chair",
     "herman miller aeron",
     "aeron"
+   ],
+   "request_names": [
+    "swivel chair",
+    "work chair",
+    "study chair",
+    "executive chair",
+    "manager chair",
+    "mesh chair",
+    "pc chair",
+    "gamer chair",
+    "gaming seat",
+    "racing chair",
+    "kneeling chair",
+    "task seat",
+    "desk seat"
    ],
    "hints": [
     "chair"
@@ -1842,6 +2535,25 @@
     "motorised desk",
     "motorized desk"
    ],
+   "request_names": [
+    "sit stand table",
+    "sit-stand table",
+    "sit to stand desk",
+    "sit-to-stand desk",
+    "sit stand converter",
+    "sit stand workstation",
+    "stand up desk",
+    "stand-up desk",
+    "standup desk",
+    "stand desk",
+    "electric desk",
+    "motorised table",
+    "motorized table",
+    "height adjustable table",
+    "desk converter",
+    "desk raiser",
+    "adjustable height desk"
+   ],
    "title_words": [
     "standing desk"
    ],
@@ -1864,6 +2576,14 @@
     "home office desk",
     "gaming desk",
     "l-shaped desk"
+   ],
+   "request_names": [
+    "writing table",
+    "computer table",
+    "study table",
+    "office table",
+    "pc table",
+    "escritoire"
    ],
    "title_words": [
     "desk"
@@ -1894,6 +2614,18 @@
     "dining chairs",
     "dining chair"
    ],
+   "request_names": [
+    "extending table",
+    "extendable table",
+    "dinner table",
+    "drop leaf table",
+    "farmhouse table",
+    "refectory table",
+    "dining room set",
+    "dining suite",
+    "dinette",
+    "dinette set"
+   ],
    "title_words": [
     "dining table"
    ],
@@ -1917,6 +2649,20 @@
     "book shelf",
     "billy bookcase"
    ],
+   "request_names": [
+    "book case",
+    "shelf unit",
+    "shelf units",
+    "cube storage",
+    "cube shelves",
+    "ladder shelf",
+    "ladder shelves",
+    "book rack",
+    "book storage",
+    "etagere",
+    "display shelf",
+    "display shelves"
+   ],
    "title_words": [
     "bookshelf"
    ],
@@ -1938,6 +2684,15 @@
     "clothes rail",
     "clothing rack",
     "garment rack"
+   ],
+   "request_names": [
+    "clothes closet",
+    "clothes cabinet",
+    "clothes cupboard",
+    "clothing cabinet",
+    "garment rail",
+    "hanging rail",
+    "portable closet"
    ],
    "title_words": [
     "wardrobe"
@@ -1966,6 +2721,14 @@
     "chest of drawer",
     "bedroom dresser"
    ],
+   "request_names": [
+    "tallboy",
+    "tall boy",
+    "lowboy",
+    "drawer unit",
+    "drawer chest",
+    "drawer cabinet"
+   ],
    "title_words": [
     "chest of drawers"
    ],
@@ -1989,6 +2752,23 @@
     "entertainment centre",
     "media unit"
    ],
+   "request_names": [
+    "tv console",
+    "tv bench",
+    "tv table",
+    "tv shelf",
+    "television stand",
+    "television unit",
+    "television cabinet",
+    "media center",
+    "media centre",
+    "media cabinet",
+    "media stand",
+    "tv sideboard",
+    "tv credenza",
+    "tv rack",
+    "tv furniture"
+   ],
    "title_words": [
     "tv stand"
    ],
@@ -2011,6 +2791,15 @@
     "wool rug",
     "living room rug",
     "hallway runner"
+   ],
+   "request_names": [
+    "hall runner",
+    "kitchen runner",
+    "carpet runner",
+    "kilim",
+    "dhurrie",
+    "persian carpet",
+    "oriental carpet"
    ],
    "title_words": [
     "rug"
@@ -2036,6 +2825,13 @@
     "drapes",
     "thermal curtains",
     "curtain panels"
+   ],
+   "request_names": [
+    "voile",
+    "drapery",
+    "draperies",
+    "pencil pleat",
+    "pinch pleat"
    ],
    "title_words": [
     "curtains"
@@ -2067,6 +2863,19 @@
     "window shades",
     "plantation shutters"
    ],
+   "request_names": [
+    "vertical blind",
+    "zebra blind",
+    "window blind",
+    "roller shade",
+    "roman shade",
+    "zebra shade",
+    "honeycomb blind",
+    "honeycomb shade",
+    "pleated blind",
+    "cellular blind",
+    "day and night blind"
+   ],
    "title_words": [
     "blinds"
    ],
@@ -2091,6 +2900,18 @@
     "standing lamp",
     "gooseneck lamp",
     "arc lamp"
+   ],
+   "request_names": [
+    "table light",
+    "bedside light",
+    "desk light",
+    "floor light",
+    "standing light",
+    "task light",
+    "uplighter",
+    "torchiere",
+    "anglepoise",
+    "side light"
    ],
    "title_words": [
     "lamp"
@@ -2120,6 +2941,23 @@
     "filament bulb",
     "dimmable bulb"
    ],
+   "request_names": [
+    "light globe",
+    "edison bulb",
+    "halogen bulb",
+    "energy saving bulb",
+    "low energy bulb",
+    "gu10 bulb",
+    "gu10",
+    "e27 bulb",
+    "e14 bulb",
+    "b22 bulb",
+    "bayonet bulb",
+    "screw bulb",
+    "candle bulb",
+    "spotlight bulb",
+    "golf ball bulb"
+   ],
    "title_words": [
     "bulb",
     "light bulb"
@@ -2146,6 +2984,23 @@
     "philips hue",
     "hue bulbs"
    ],
+   "request_names": [
+    "wifi light bulb",
+    "wi-fi bulb",
+    "wifi light",
+    "colour changing bulb",
+    "color changing bulb",
+    "rgb bulb",
+    "alexa bulb",
+    "alexa light bulb",
+    "app controlled bulb",
+    "app controlled light",
+    "zigbee bulb",
+    "bluetooth bulb",
+    "voice controlled bulb",
+    "homekit bulb",
+    "matter bulb"
+   ],
    "title_words": [
     "smart bulb",
     "hue"
@@ -2168,6 +3023,16 @@
     "air cleaner",
     "air filtration unit"
    ],
+   "request_names": [
+    "air purifying machine",
+    "air purification unit",
+    "air purification system",
+    "air scrubber",
+    "air filter machine",
+    "air ioniser",
+    "air ionizer",
+    "hepa unit"
+   ],
    "title_words": [
     "air purifier"
    ],
@@ -2186,6 +3051,15 @@
     "dehumidifier",
     "desiccant dehumidifier",
     "compressor dehumidifier"
+   ],
+   "request_names": [
+    "dehumidifying machine",
+    "dehumidification unit",
+    "dehumidification machine",
+    "damp machine",
+    "damp removing machine",
+    "moisture removing machine",
+    "damp remover machine"
    ],
    "title_words": [
     "dehumidifier"
@@ -2207,6 +3081,11 @@
     "cool mist humidifier",
     "evaporative humidifier",
     "ultrasonic humidifier"
+   ],
+   "request_names": [
+    "humidifying machine",
+    "humidification unit",
+    "humidification machine"
    ],
    "title_words": [
     "humidifier"
@@ -2237,6 +3116,14 @@
     "mini-split",
     "split ac"
    ],
+   "request_names": [
+    "air-con",
+    "air-conditioner",
+    "airconditioner",
+    "air-conditioning",
+    "split system",
+    "split unit"
+   ],
    "title_words": [
     "air conditioner",
     "air con",
@@ -2259,6 +3146,13 @@
     "air source heat pump",
     "ground source heat pump",
     "ashp"
+   ],
+   "request_names": [
+    "gshp",
+    "air source",
+    "ground source",
+    "air to water",
+    "geothermal system"
    ],
    "title_words": [
     "heat pump"
@@ -2317,6 +3211,14 @@
     "ceiling fan",
     "ceiling fans"
    ],
+   "request_names": [
+    "paddle fan",
+    "overhead fan",
+    "ceiling mounted fan",
+    "ceiling-mounted fan",
+    "ceiling light with fan",
+    "hugger fan"
+   ],
    "title_words": [
     "ceiling fan"
    ],
@@ -2345,6 +3247,24 @@
     "ceramic heater",
     "radiator heater"
    ],
+   "request_names": [
+    "halogen heater",
+    "quartz heater",
+    "bar heater",
+    "heater fan",
+    "mini heater",
+    "small heater",
+    "plug in heater",
+    "plug-in heater",
+    "room heater",
+    "bedroom heater",
+    "oil filled heater",
+    "micathermic heater",
+    "tower heater",
+    "portable radiator",
+    "ptc heater",
+    "greenhouse heater"
+   ],
    "hints": [
     "heater"
    ],
@@ -2359,10 +3279,7 @@
    ],
    "lookalikes": [
     "water heater",
-    "pool heater",
-    "patio heater",
-    "outdoor heater",
-    "garden heater"
+    "pool heater"
    ]
   },
   {
@@ -2377,6 +3294,22 @@
     "heated mattress pad",
     "electric throw",
     "heated underblanket"
+   ],
+   "request_names": [
+    "electric under blanket",
+    "electric underblanket",
+    "heated under blanket",
+    "electric over blanket",
+    "electric overblanket",
+    "heated over blanket",
+    "heated overblanket",
+    "heated bed pad",
+    "electric bed warmer",
+    "heated duvet",
+    "electric duvet",
+    "electric mattress pad",
+    "electric mattress cover",
+    "heated mattress cover"
    ],
    "title_words": [
     "electric blanket"
@@ -2397,6 +3330,14 @@
     "nest thermostat",
     "smart heating controls",
     "wifi thermostat"
+   ],
+   "request_names": [
+    "heating controller",
+    "smart heating controller",
+    "central heating controller",
+    "boiler controller",
+    "heating programmer",
+    "heating timer"
    ],
    "title_words": [
     "thermostat"
@@ -2423,6 +3364,12 @@
     "front load washer",
     "top load washer",
     "washing machines"
+   ],
+   "request_names": [
+    "twin tub",
+    "wash machine",
+    "front loading machine",
+    "top loading machine"
    ],
    "title_words": [
     "washing machine",
@@ -2452,6 +3399,17 @@
     "vented dryer",
     "electric dryer",
     "gas dryer"
+   ],
+   "request_names": [
+    "tumble drier",
+    "clothes drier",
+    "tumbledryer",
+    "tumble dry machine",
+    "condenser drier",
+    "heat pump drier",
+    "vented drier",
+    "drying machine",
+    "clothes drying machine"
    ],
    "title_words": [
     "dryer",
@@ -2486,6 +3444,11 @@
     "iron for clothes",
     "travel iron"
    ],
+   "request_names": [
+    "electric iron",
+    "cordless iron",
+    "household iron"
+   ],
    "title_words": [
     "iron"
    ],
@@ -2506,6 +3469,15 @@
     "handheld steamer",
     "fabric steamer",
     "clothing steamer"
+   ],
+   "request_names": [
+    "travel steamer",
+    "upright steamer",
+    "vertical steamer",
+    "standing steamer",
+    "steam brush",
+    "hand steamer",
+    "wrinkle steamer"
    ],
    "title_words": [
     "garment steamer"
@@ -2530,6 +3502,15 @@
     "clothes drying rack",
     "heated clothes airer",
     "laundry drying rack"
+   ],
+   "request_names": [
+    "clothes dryer rack",
+    "laundry rack",
+    "washing rack",
+    "drying stand",
+    "clothes drying stand",
+    "indoor clothes line",
+    "indoor washing line"
    ],
    "title_words": [
     "clothes airer"
@@ -2559,6 +3540,19 @@
     "washing detergent",
     "laundry sheets"
    ],
+   "request_names": [
+    "laundry soap",
+    "laundry gel",
+    "washing gel",
+    "laundry capsules",
+    "washing capsules",
+    "washing pods",
+    "laundry tablets",
+    "washing tablets",
+    "laundry tabs",
+    "non bio",
+    "non-bio"
+   ],
    "title_words": [
     "laundry detergent"
    ],
@@ -2582,6 +3576,19 @@
     "dishwasher tabs",
     "dishwasher powder"
    ],
+   "request_names": [
+    "dishwasher capsules",
+    "dishwasher gel",
+    "dishwasher liquid",
+    "dishwasher soap",
+    "dishwashing tablets",
+    "dishwashing pods",
+    "dishwashing capsules",
+    "dish washer tablets",
+    "dish tabs",
+    "dish pods",
+    "dishwashing tabs"
+   ],
    "title_words": [
     "dishwasher tablets"
    ],
@@ -2604,6 +3611,20 @@
     "dish detergent",
     "dishwashing soap"
    ],
+   "request_names": [
+    "dish liquid",
+    "dishwashing detergent",
+    "dish washing liquid",
+    "dish washing soap",
+    "dish washing detergent",
+    "dish wash liquid",
+    "dishwash liquid",
+    "washing up soap",
+    "washing up gel",
+    "fairy liquid",
+    "dishes soap",
+    "dish gel"
+   ],
    "title_words": [
     "dish soap"
    ],
@@ -2622,6 +3643,18 @@
     "oven cleaner",
     "oven cleaning spray",
     "oven cleaning kit"
+   ],
+   "request_names": [
+    "oven cleaning gel",
+    "oven cleaning paste",
+    "oven degreaser",
+    "oven spray",
+    "oven cleaning foam",
+    "oven cleaning product",
+    "oven cleaning solution",
+    "oven gel",
+    "oven paste",
+    "oven and grill cleaner"
    ],
    "title_words": [
     "oven cleaner"
@@ -2645,6 +3678,22 @@
     "cleaning spray",
     "kitchen cleaner",
     "bathroom cleaner"
+   ],
+   "request_names": [
+    "multi purpose cleaner",
+    "multipurpose cleaner",
+    "multi-purpose cleaner",
+    "multipurpose spray",
+    "multi purpose spray",
+    "antibacterial spray",
+    "antibacterial cleaner",
+    "household cleaner",
+    "general purpose cleaner",
+    "all round cleaner",
+    "all-round cleaner",
+    "universal cleaner",
+    "worktop spray",
+    "worktop cleaner"
    ],
    "title_words": [
     "cleaner",
@@ -2672,6 +3721,10 @@
     "quick dry towel",
     "microfibre towel",
     "microfiber towel"
+   ],
+   "request_names": [
+    "peshtemal",
+    "bath linen"
    ],
    "title_words": [
     "towel"
@@ -2701,6 +3754,16 @@
     "handheld shower head",
     "shower head filter"
    ],
+   "request_names": [
+    "shower rose",
+    "handheld shower",
+    "hand held shower",
+    "shower handset",
+    "overhead shower",
+    "ceiling shower",
+    "rainfall shower",
+    "rain shower"
+   ],
    "title_words": [
     "shower head"
    ],
@@ -2724,6 +3787,14 @@
     "bidet toilet seat",
     "bidet sprayer"
    ],
+   "request_names": [
+    "bum gun",
+    "toilet sprayer",
+    "toilet spray",
+    "shattaf",
+    "health faucet",
+    "toilet shower"
+   ],
    "title_words": [
     "bidet"
    ],
@@ -2743,6 +3814,10 @@
     "toilet seat",
     "dual flush toilet",
     "close coupled toilet"
+   ],
+   "request_names": [
+    "lavatory",
+    "water closet"
    ],
    "title_words": [
     "toilet"
@@ -2777,6 +3852,21 @@
     "water purifier",
     "whole house water filter"
    ],
+   "request_names": [
+    "filter pitcher",
+    "tap filter",
+    "faucet filter",
+    "under counter filter",
+    "undersink filter",
+    "under-sink filter",
+    "ro system",
+    "ro filter",
+    "whole house filter",
+    "whole home filter",
+    "water purification system",
+    "water filtration system",
+    "water filtration unit"
+   ],
    "title_words": [
     "water filter"
    ],
@@ -2800,6 +3890,16 @@
     "co detector",
     "fire alarm",
     "heat alarm"
+   ],
+   "request_names": [
+    "fire detector",
+    "smoke sensor",
+    "fire sensor",
+    "heat detector",
+    "carbon monoxide sensor",
+    "carbon monoxide monitor",
+    "co sensor",
+    "co monitor"
    ],
    "title_words": [
     "smoke alarm"
@@ -2829,6 +3929,19 @@
     "poe camera",
     "nanny cam"
    ],
+   "request_names": [
+    "surveillance camera",
+    "surveillance cam",
+    "security cam",
+    "ip cam",
+    "wifi cam",
+    "outdoor cam",
+    "indoor cam",
+    "home cam",
+    "monitoring camera",
+    "home surveillance",
+    "ptz camera"
+   ],
    "title_words": [
     "security camera",
     "cctv"
@@ -2852,6 +3965,13 @@
     "doorbell",
     "wireless doorbell"
    ],
+   "request_names": [
+    "door camera",
+    "door cam",
+    "front door camera",
+    "front door cam",
+    "peephole camera"
+   ],
    "title_words": [
     "doorbell"
    ],
@@ -2874,6 +3994,19 @@
     "keyless door lock",
     "smart deadbolt",
     "fingerprint lock"
+   ],
+   "request_names": [
+    "digital door lock",
+    "electronic door lock",
+    "biometric door lock",
+    "fingerprint door lock",
+    "pin door lock",
+    "keycode lock",
+    "wifi door lock",
+    "bluetooth door lock",
+    "app controlled lock",
+    "digital deadbolt",
+    "electronic deadbolt"
    ],
    "title_words": [
     "smart lock"
@@ -2902,6 +4035,16 @@
     "echo show",
     "alexa speaker"
    ],
+   "request_names": [
+    "alexa device",
+    "google speaker",
+    "google assistant speaker",
+    "voice assistant speaker",
+    "voice controlled speaker",
+    "smart home speaker",
+    "smart home assistant",
+    "ai speaker"
+   ],
    "title_words": [
     "smart speaker",
     "echo",
@@ -2925,6 +4068,23 @@
     "smart plugs",
     "smart outlet"
    ],
+   "request_names": [
+    "wifi socket",
+    "wifi outlet",
+    "wi-fi plug",
+    "wi-fi socket",
+    "alexa plug",
+    "alexa socket",
+    "app controlled plug",
+    "app controlled socket",
+    "remote control plug",
+    "remote control socket",
+    "remote plug",
+    "bluetooth plug",
+    "smart wall plug",
+    "energy monitoring plug",
+    "smart power plug"
+   ],
    "title_words": [
     "smart plug"
    ],
@@ -2945,6 +4105,11 @@
     "beeswax candle",
     "candles",
     "candle brand"
+   ],
+   "request_names": [
+    "tealight",
+    "tea light",
+    "votive"
    ],
    "title_words": [
     "candle"
@@ -2967,6 +4132,16 @@
     "reed diffuser",
     "aroma diffuser",
     "aromatherapy diffuser"
+   ],
+   "request_names": [
+    "essential oil burner",
+    "aroma burner",
+    "aroma machine",
+    "scent machine",
+    "fragrance machine",
+    "aroma lamp",
+    "aromatherapy machine",
+    "aromatherapy burner"
    ],
    "title_words": [
     "diffuser"
@@ -2996,6 +4171,10 @@
     "makeup mirror",
     "bathroom mirror"
    ],
+   "request_names": [
+    "looking glass",
+    "cheval glass"
+   ],
    "title_words": [
     "mirror"
    ],
@@ -3015,13 +4194,14 @@
    "department": "home",
    "keywords": [
     "alarm clock",
-    "sunrise alarm clock",
-    "sunrise alarm",
-    "wake up light",
-    "wake-up light",
-    "sunrise lamp",
     "alarm clocks",
     "digital alarm clock"
+   ],
+   "request_names": [
+    "bedside clock",
+    "toddler clock",
+    "sleep trainer clock",
+    "wake up clock"
    ],
    "title_words": [
     "alarm clock"
@@ -3045,6 +4225,18 @@
     "self watering pot",
     "self-watering pot",
     "indoor planter"
+   ],
+   "request_names": [
+    "flowerpot",
+    "plant holder",
+    "plant container",
+    "cachepot",
+    "cache pot",
+    "jardiniere",
+    "window box",
+    "terracotta pot",
+    "plant tub",
+    "garden pot"
    ],
    "title_words": [
     "planter",
@@ -3074,6 +4266,18 @@
     "dustbin",
     "swing bin"
    ],
+   "request_names": [
+    "waste basket",
+    "wastebasket",
+    "waste paper basket",
+    "wastepaper basket",
+    "rubbish can",
+    "trash receptacle",
+    "rubbish container",
+    "trash container",
+    "waste container",
+    "garbage container"
+   ],
    "title_words": [
     "bin",
     "trash can"
@@ -3085,7 +4289,6 @@
    ],
    "lookalikes": [
     "bin bag",
-    "compost bin",
     "storage bin"
    ]
   },
@@ -3103,6 +4306,12 @@
     "scales for weight",
     "body composition scale",
     "personal scale"
+   ],
+   "request_names": [
+    "body weight scale",
+    "bmi scale",
+    "bathroom weighing scale",
+    "body analysis scale"
    ],
    "title_words": [
     "bathroom scale"
@@ -3125,6 +4334,15 @@
     "noise machine",
     "sleep sound machine"
    ],
+   "request_names": [
+    "white noise generator",
+    "noise generator",
+    "sleep sounds machine",
+    "sleep sound maker",
+    "nature sounds machine",
+    "white noise speaker",
+    "white noise device"
+   ],
    "title_words": [
     "white noise",
     "sound machine"
@@ -3133,6 +4351,217 @@
     "NewParents",
     "BuyItForLife",
     "beyondthebump"
+   ]
+  },
+  {
+   "name": "weighted blanket",
+   "plural": "weighted blankets",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "weighted blanket",
+    "weighted blankets",
+    "cooling weighted blanket",
+    "knitted weighted blanket",
+    "gravity blanket"
+   ],
+   "title_words": [
+    "weighted blanket"
+   ],
+   "subreddits": [
+    "Bedding",
+    "BuyItForLife",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "silk pillowcase",
+   "plural": "silk pillowcases",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "silk pillowcase",
+    "silk pillowcases",
+    "silk pillow case",
+    "silk pillow cases",
+    "satin pillowcase",
+    "satin pillowcases",
+    "satin pillow case",
+    "satin pillow cases",
+    "mulberry silk pillowcase"
+   ],
+   "title_words": [
+    "silk pillowcase",
+    "satin pillowcase",
+    "silk pillow"
+   ],
+   "subreddits": [
+    "Bedding",
+    "curlyhair",
+    "Hair",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "wake-up light",
+   "plural": "wake-up lights",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "wake-up light",
+    "wake-up lights",
+    "wake up light",
+    "wake up lights",
+    "sunrise alarm clock",
+    "sunrise alarm clocks",
+    "sunrise alarm",
+    "sunrise lamp",
+    "sunrise clock",
+    "light alarm clock"
+   ],
+   "request_names": [
+    "wake light",
+    "wakeup light",
+    "wake up lamp",
+    "wake-up lamp",
+    "dawn simulator",
+    "dawn light",
+    "sunrise light",
+    "sunrise simulator",
+    "light alarm"
+   ],
+   "title_words": [
+    "wake up light",
+    "sunrise alarm",
+    "sunrise lamp"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Lighting",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "paper shredder",
+   "plural": "paper shredders",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "paper shredder",
+    "paper shredders",
+    "cross cut shredder",
+    "cross-cut shredder",
+    "micro cut shredder",
+    "micro-cut shredder",
+    "document shredder"
+   ],
+   "title_words": [
+    "paper shredder",
+    "document shredder"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "whiteboard",
+   "plural": "whiteboards",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "whiteboard",
+    "whiteboards",
+    "white board",
+    "dry erase board",
+    "glass whiteboard",
+    "magnetic whiteboard"
+   ],
+   "title_words": [
+    "whiteboard"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "footrest",
+   "plural": "footrests",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "footrest",
+    "footrests",
+    "foot rest",
+    "foot rests",
+    "under desk footrest",
+    "ergonomic footrest"
+   ],
+   "title_words": [
+    "footrest",
+    "foot rest"
+   ],
+   "subreddits": [
+    "OfficeChairs",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "heating pad",
+   "plural": "heating pads",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "heating pad",
+    "heating pads",
+    "heat pad",
+    "heat pads",
+    "electric heating pad",
+    "microwave heat pad"
+   ],
+   "title_words": [
+    "heating pad",
+    "heat pad"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "sleep mask",
+   "plural": "sleep masks",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "sleep mask",
+    "sleep masks",
+    "eye mask",
+    "eye masks",
+    "blackout eye mask",
+    "3d sleep mask",
+    "contoured sleep mask"
+   ],
+   "title_words": [
+    "sleep mask",
+    "eye mask"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "onebag",
+    "Frugal"
+   ],
+   "lookalikes": [
+    "eye mask for puffiness",
+    "eye masks for puffiness",
+    "eye mask for puffy eyes",
+    "eye masks for puffy eyes",
+    "eye mask for dark circles",
+    "eye masks for dark circles",
+    "collagen eye mask",
+    "hydrating eye mask",
+    "heated eye mask"
    ]
   },
   {
@@ -3155,6 +4584,17 @@
     "work laptop",
     "student laptop"
    ],
+   "request_names": [
+    "lappy",
+    "lappie",
+    "lap top",
+    "lap-top",
+    "portable computer",
+    "notebook pc",
+    "mobile workstation",
+    "ultra book",
+    "gaming notebook"
+   ],
    "title_words": [
     "laptop",
     "macbook",
@@ -3167,7 +4607,6 @@
     "Frugal"
    ],
    "lookalikes": [
-    "laptop stand",
     "laptop cooler",
     "laptop cooling pad",
     "laptop skin",
@@ -3192,6 +4631,23 @@
     "imac",
     "mac mini",
     "home computer"
+   ],
+   "request_names": [
+    "tower pc",
+    "pc tower",
+    "computer tower",
+    "tower computer",
+    "gaming computer",
+    "gaming rig",
+    "mini computer",
+    "small form factor pc",
+    "sff pc",
+    "home pc",
+    "office pc",
+    "office computer",
+    "all in one computer",
+    "pre built pc",
+    "pre-built pc"
    ],
    "hints": [
     "computer",
@@ -3231,6 +4687,20 @@
     "portable monitor",
     "office monitor"
    ],
+   "request_names": [
+    "pc screen",
+    "computer screen",
+    "desktop screen",
+    "gaming screen",
+    "curved screen",
+    "external screen",
+    "extra screen",
+    "second screen",
+    "computer display",
+    "pc display",
+    "desktop display",
+    "portable display"
+   ],
    "title_words": [
     "monitor"
    ],
@@ -3247,7 +4717,8 @@
     "tyre pressure monitor",
     "tire pressure monitor",
     "energy monitor",
-    "monitor light"
+    "monitor light",
+    "to monitor"
    ]
   },
   {
@@ -3262,6 +4733,20 @@
     "monitor arms",
     "dual monitor arm",
     "vesa mount"
+   ],
+   "request_names": [
+    "screen arm",
+    "monitor bracket",
+    "monitor holder",
+    "monitor riser",
+    "monitor clamp",
+    "monitor desk mount",
+    "monitor desk arm",
+    "dual screen arm",
+    "dual screen mount",
+    "computer screen arm",
+    "computer screen mount",
+    "pc screen arm"
    ],
    "title_words": [
     "monitor arm"
@@ -3289,6 +4774,18 @@
     "keyboards",
     "65% keyboard",
     "tkl keyboard"
+   ],
+   "request_names": [
+    "tkl",
+    "tenkeyless",
+    "computer keyboard",
+    "pc keyboard",
+    "laptop keyboard",
+    "mac keyboard",
+    "typing keyboard",
+    "programming keyboard",
+    "coding keyboard",
+    "office keyboard"
    ],
    "title_words": [
     "keyboard"
@@ -3319,6 +4816,12 @@
     "computer mice",
     "gaming mice",
     "wireless mice"
+   ],
+   "request_names": [
+    "bluetooth mice",
+    "ergonomic mice",
+    "vertical mice",
+    "pointing device"
    ],
    "title_words": [
     "mouse"
@@ -3357,6 +4860,10 @@
     "anc headphones",
     "planar headphones"
    ],
+   "request_names": [
+    "head phones",
+    "head phone"
+   ],
    "title_words": [
     "headphones"
    ],
@@ -3394,6 +4901,18 @@
     "sports earbuds",
     "earpods"
    ],
+   "request_names": [
+    "ear buds",
+    "ear bud",
+    "ear phones",
+    "ear phone",
+    "ear pods",
+    "in ear buds",
+    "in-ear buds",
+    "tws",
+    "bluetooth buds",
+    "wireless buds"
+   ],
    "title_words": [
     "earbuds",
     "iem",
@@ -3417,6 +4936,10 @@
     "pc headset",
     "headsets"
    ],
+   "request_names": [
+    "gaming headphones",
+    "gamer headphones"
+   ],
    "title_words": [
     "gaming headset"
    ],
@@ -3438,6 +4961,18 @@
     "outdoor speaker",
     "jbl speaker",
     "boombox"
+   ],
+   "request_names": [
+    "bt speaker",
+    "party speaker",
+    "shower speaker",
+    "travel speaker",
+    "pocket speaker",
+    "beach speaker",
+    "boom box",
+    "battery speaker",
+    "rechargeable speaker",
+    "camping speaker"
    ],
    "title_words": [
     "bluetooth speaker",
@@ -3467,6 +5002,12 @@
     "hifi speakers",
     "studio monitors"
    ],
+   "request_names": [
+    "loudspeaker",
+    "nearfield monitor",
+    "near field monitor",
+    "reference monitor"
+   ],
    "title_words": [
     "speakers"
    ],
@@ -3492,6 +5033,13 @@
     "soundbars",
     "dolby atmos soundbar"
    ],
+   "request_names": [
+    "soundbase",
+    "sound base",
+    "speaker bar",
+    "tv speaker bar",
+    "sound plate"
+   ],
    "title_words": [
     "soundbar"
    ],
@@ -3514,6 +5062,23 @@
     "stereo amplifier",
     "integrated amplifier",
     "hifi amplifier"
+   ],
+   "request_names": [
+    "av amp",
+    "av amplifier",
+    "avr",
+    "home cinema amplifier",
+    "home theater amplifier",
+    "home theatre amplifier",
+    "home theatre receiver",
+    "surround sound receiver",
+    "surround sound amplifier",
+    "stereo amp",
+    "hifi amp",
+    "hi-fi amplifier",
+    "hifi receiver",
+    "integrated amp",
+    "atmos receiver"
    ],
    "title_words": [
     "av receiver"
@@ -3540,6 +5105,13 @@
     "portable dac",
     "dongle dac"
    ],
+   "request_names": [
+    "digital to analog converter",
+    "digital to analogue converter",
+    "headphone preamp",
+    "portable headphone amp",
+    "headphone booster"
+   ],
    "title_words": [
     "dac",
     "headphone amp"
@@ -3561,6 +5133,12 @@
     "vinyl player",
     "turntables",
     "record deck"
+   ],
+   "request_names": [
+    "gramophone",
+    "phonograph",
+    "vinyl deck",
+    "lp player"
    ],
    "title_words": [
     "turntable"
@@ -3584,6 +5162,11 @@
     "portable radio",
     "wifi radio",
     "kitchen radio"
+   ],
+   "request_names": [
+    "dab player",
+    "dab receiver",
+    "fm receiver"
    ],
    "hints": [
     "radio"
@@ -3620,6 +5203,11 @@
     "gaming tv",
     "65 inch tv",
     "55 inch tv"
+   ],
+   "request_names": [
+    "telly",
+    "tellie",
+    "goggle box"
    ],
    "title_words": [
     "tv",
@@ -3689,6 +5277,21 @@
     "nvidia shield",
     "tv box"
    ],
+   "request_names": [
+    "media streamer",
+    "tv stick",
+    "smart tv stick",
+    "smart tv dongle",
+    "tv dongle",
+    "hdmi stick",
+    "hdmi dongle",
+    "android box",
+    "android tv stick",
+    "casting device",
+    "streaming player",
+    "streaming dongle",
+    "tv streamer"
+   ],
    "title_words": [
     "fire stick",
     "roku",
@@ -3711,6 +5314,17 @@
     "tv bracket",
     "wall mount for tv",
     "tv wall bracket"
+   ],
+   "request_names": [
+    "television mount",
+    "television bracket",
+    "television wall mount",
+    "television wall bracket",
+    "tv holder",
+    "tv wall holder",
+    "tv arm",
+    "tv hanger",
+    "tv ceiling mount"
    ],
    "title_words": [
     "tv mount"
@@ -3739,6 +5353,10 @@
     "phones",
     "smartphones",
     "android smartphone"
+   ],
+   "request_names": [
+    "mobile handset",
+    "dumbphone"
    ],
    "title_words": [
     "phone",
@@ -3782,6 +5400,19 @@
     "pixel case",
     "samsung case"
    ],
+   "request_names": [
+    "mobile case",
+    "mobile cover",
+    "phone shell",
+    "phone sleeve",
+    "phone bumper",
+    "bumper case",
+    "phone wallet",
+    "wallet case",
+    "flip case",
+    "folio case",
+    "phone skin"
+   ],
    "title_words": [
     "phone case"
    ],
@@ -3800,6 +5431,14 @@
     "tempered glass screen protector",
     "privacy screen protector",
     "screen protectors"
+   ],
+   "request_names": [
+    "glass protector",
+    "screen guard",
+    "tempered glass protector",
+    "screen film",
+    "display protector",
+    "glass screen cover"
    ],
    "title_words": [
     "screen protector"
@@ -3859,6 +5498,17 @@
     "eink tablet",
     "e-ink tablet"
    ],
+   "request_names": [
+    "e book reader",
+    "eink reader",
+    "e ink reader",
+    "e-paper reader",
+    "epaper reader",
+    "electronic book reader",
+    "digital book reader",
+    "ebook device",
+    "e-ink device"
+   ],
    "title_words": [
     "e-reader",
     "kindle",
@@ -3888,6 +5538,14 @@
     "smartwatches",
     "smart watches"
    ],
+   "request_names": [
+    "smart-watch",
+    "connected watch",
+    "phone watch",
+    "watch phone",
+    "smart wristwatch",
+    "android watch"
+   ],
    "title_words": [
     "smartwatch",
     "smart watch",
@@ -3911,7 +5569,6 @@
     "point and shoot",
     "point-and-shoot",
     "compact camera",
-    "film camera",
     "vlogging camera",
     "instant camera",
     "travel camera",
@@ -3919,6 +5576,12 @@
     "cameras",
     "full frame camera",
     "polaroid camera"
+   ],
+   "request_names": [
+    "slr",
+    "digicam",
+    "mirrorless",
+    "photography camera"
    ],
    "title_words": [
     "camera",
@@ -3954,6 +5617,17 @@
     "lenses for",
     "camera lenses"
    ],
+   "request_names": [
+    "50mm lens",
+    "35mm lens",
+    "85mm lens",
+    "nifty fifty",
+    "fisheye lens",
+    "mirrorless lens",
+    "dslr lens",
+    "telephoto",
+    "ultra wide lens"
+   ],
    "hints": [
     "lens"
    ],
@@ -3978,6 +5652,14 @@
     "tripods",
     "selfie stick"
    ],
+   "request_names": [
+    "monopod",
+    "camera stand",
+    "camera support",
+    "selfie pole",
+    "selfie monopod",
+    "unipod"
+   ],
    "title_words": [
     "tripod"
    ],
@@ -4000,6 +5682,23 @@
     "insta360",
     "360 camera"
    ],
+   "request_names": [
+    "helmet camera",
+    "helmet cam",
+    "pov camera",
+    "adventure camera",
+    "go-pro",
+    "360 cam",
+    "sports camera",
+    "gopro chest harness",
+    "go pro chest harness",
+    "gopro harness",
+    "action camera chest harness",
+    "action camera harness",
+    "action cam chest harness",
+    "gopro chest mount",
+    "action camera chest mount"
+   ],
    "title_words": [
     "action camera",
     "gopro"
@@ -4020,6 +5719,20 @@
     "web cam",
     "webcams",
     "streaming camera"
+   ],
+   "request_names": [
+    "pc camera",
+    "computer camera",
+    "usb camera",
+    "usb cam",
+    "video call camera",
+    "conference camera",
+    "meeting camera",
+    "zoom webcam",
+    "zoom call camera",
+    "stream camera",
+    "desktop camera",
+    "laptop camera"
    ],
    "title_words": [
     "webcam"
@@ -4042,6 +5755,17 @@
     "dji drone",
     "mini drone",
     "drones"
+   ],
+   "request_names": [
+    "quadcopter",
+    "quad copter",
+    "quadrocopter",
+    "multicopter",
+    "uav",
+    "flying camera",
+    "aerial camera",
+    "camera copter",
+    "hover camera"
    ],
    "title_words": [
     "drone"
@@ -4067,6 +5791,16 @@
     "printers",
     "label printer",
     "mono laser printer"
+   ],
+   "request_names": [
+    "printing machine",
+    "mfp",
+    "multifunction device",
+    "multi function device",
+    "mono laser",
+    "colour laser",
+    "color laser",
+    "ink tank"
    ],
    "title_words": [
     "printer"
@@ -4094,6 +5828,15 @@
     "fdm printer",
     "bambu lab",
     "3d printing machine"
+   ],
+   "request_names": [
+    "3-d printer",
+    "3 d printer",
+    "three d printer",
+    "3d print machine",
+    "filament printer",
+    "sla printer",
+    "msla printer"
    ],
    "title_words": [
     "3d printer"
@@ -4123,6 +5866,22 @@
     "range extender",
     "wi-fi router",
     "mesh wi-fi"
+   ],
+   "request_names": [
+    "wi-fi booster",
+    "wi-fi extender",
+    "wifi repeater",
+    "wi-fi repeater",
+    "wireless repeater",
+    "wireless extender",
+    "wifi amplifier",
+    "wifi signal booster",
+    "wifi signal extender",
+    "wifi hub",
+    "wifi box",
+    "internet box",
+    "wifi mesh",
+    "wi-fi mesh"
    ],
    "title_words": [
     "router",
@@ -4167,6 +5926,16 @@
     "nas",
     "nas drive"
    ],
+   "request_names": [
+    "portable drive",
+    "backup drive",
+    "external storage",
+    "external disk",
+    "external hard disk",
+    "hard disk",
+    "harddrive",
+    "hard disc"
+   ],
    "title_words": [
     "hard drive",
     "ssd",
@@ -4194,6 +5963,23 @@
     "usb c dock",
     "laptop docking station",
     "dock for laptop"
+   ],
+   "request_names": [
+    "port replicator",
+    "port expander",
+    "usb splitter",
+    "type c hub",
+    "type-c hub",
+    "usbc hub",
+    "thunderbolt hub",
+    "hdmi hub",
+    "multiport adapter",
+    "multi port adapter",
+    "multiport hub",
+    "macbook dock",
+    "macbook hub",
+    "laptop hub",
+    "dock station"
    ],
    "title_words": [
     "docking station"
@@ -4225,6 +6011,15 @@
     "usb charger",
     "chargers"
    ],
+   "request_names": [
+    "charging brick",
+    "charging block",
+    "power brick",
+    "charge pad",
+    "charging stand",
+    "charging cradle",
+    "charging mat"
+   ],
    "title_words": [
     "charger"
    ],
@@ -4247,6 +6042,17 @@
     "magsafe battery",
     "power banks",
     "battery bank"
+   ],
+   "request_names": [
+    "external battery",
+    "charging bank",
+    "usb battery",
+    "power pack",
+    "mobile battery",
+    "pocket charger",
+    "portable phone charger",
+    "emergency phone charger",
+    "on the go charger"
    ],
    "title_words": [
     "power bank",
@@ -4282,6 +6088,11 @@
     "handheld console",
     "retro console"
    ],
+   "request_names": [
+    "games system",
+    "gaming system",
+    "video game system"
+   ],
    "title_words": [
     "console",
     "ps5",
@@ -4312,6 +6123,12 @@
     "pc controller",
     "controllers"
    ],
+   "request_names": [
+    "game pad",
+    "joypad",
+    "joy pad",
+    "console pad"
+   ],
    "title_words": [
     "controller"
    ],
@@ -4339,6 +6156,17 @@
     "oculus quest",
     "vr headsets",
     "vr goggles"
+   ],
+   "request_names": [
+    "vr glasses",
+    "virtual reality glasses",
+    "virtual reality goggles",
+    "vr set",
+    "vr system",
+    "vr kit",
+    "vr viewer",
+    "vr helmet",
+    "mixed reality headset"
    ],
    "title_words": [
     "vr headset"
@@ -4369,6 +6197,9 @@
     "wireless mic",
     "microphones"
    ],
+   "request_names": [
+    "lavalier"
+   ],
    "title_words": [
     "microphone",
     "mic"
@@ -4390,12 +6221,127 @@
     "sleep tracking ring",
     "smart rings"
    ],
+   "request_names": [
+    "smartring",
+    "smart-ring",
+    "wearable ring",
+    "tracker ring",
+    "ring tracker",
+    "finger tracker",
+    "sleep ring",
+    "health ring",
+    "health tracking ring",
+    "wellness ring",
+    "heart rate ring"
+   ],
    "title_words": [
     "smart ring"
    ],
    "subreddits": [
     "smartwatch",
     "BuyItForLife"
+   ]
+  },
+  {
+   "name": "laptop stand",
+   "plural": "laptop stands",
+   "category": "general",
+   "department": "tech",
+   "keywords": [
+    "laptop stand",
+    "laptop stands",
+    "laptop riser",
+    "laptop risers",
+    "laptop holder",
+    "vertical laptop stand"
+   ],
+   "title_words": [
+    "laptop stand",
+    "laptop riser"
+   ],
+   "subreddits": [
+    "battlestations",
+    "laptops",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "wrist rest",
+   "plural": "wrist rests",
+   "category": "general",
+   "department": "tech",
+   "keywords": [
+    "wrist rest",
+    "wrist rests",
+    "keyboard wrist rest",
+    "mouse wrist rest",
+    "palm rest",
+    "palm rests"
+   ],
+   "title_words": [
+    "wrist rest",
+    "palm rest"
+   ],
+   "subreddits": [
+    "MechanicalKeyboards",
+    "battlestations",
+    "MouseReview"
+   ]
+  },
+  {
+   "name": "film camera",
+   "plural": "film cameras",
+   "category": "general",
+   "department": "tech",
+   "keywords": [
+    "film camera",
+    "film cameras",
+    "35mm camera",
+    "35mm film camera",
+    "analogue camera",
+    "analog camera",
+    "point and shoot film camera"
+   ],
+   "title_words": [
+    "film camera",
+    "35mm"
+   ],
+   "subreddits": [
+    "photography",
+    "Cameras",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "calculator",
+   "plural": "calculators",
+   "category": "general",
+   "department": "tech",
+   "keywords": [
+    "calculator",
+    "calculators",
+    "scientific calculator",
+    "scientific calculators",
+    "graphing calculator",
+    "graphing calculators",
+    "financial calculator"
+   ],
+   "title_words": [
+    "calculator"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Frugal"
+   ],
+   "lookalikes": [
+    "mortgage calculator",
+    "calorie calculator",
+    "tax calculator",
+    "loan calculator",
+    "bmi calculator",
+    "pension calculator",
+    "online calculator",
+    "calculator app"
    ]
   },
   {
@@ -4419,6 +6365,16 @@
     "trekking pole tent",
     "festival tent",
     "tents"
+   ],
+   "request_names": [
+    "bivvy",
+    "bivy",
+    "bivi",
+    "bivouac",
+    "camping shelter",
+    "backpacking shelter",
+    "hiking shelter",
+    "ultralight shelter"
    ],
    "title_words": [
     "tent"
@@ -4447,6 +6403,13 @@
     "winter sleeping bag",
     "sleeping bags"
    ],
+   "request_names": [
+    "sleepingbag",
+    "sleeping-bag",
+    "bedroll",
+    "bed roll",
+    "down bag"
+   ],
    "title_words": [
     "sleeping bag"
    ],
@@ -4474,6 +6437,22 @@
     "therm-a-rest",
     "thermarest"
    ],
+   "request_names": [
+    "sleep mat",
+    "sleep pad",
+    "inflatable mat",
+    "inflatable pad",
+    "self inflating pad",
+    "self-inflating pad",
+    "closed cell foam",
+    "ccf mat",
+    "ccf pad",
+    "z fold mat",
+    "ground mat",
+    "backpacking mat",
+    "backpacking pad",
+    "hiking mat"
+   ],
    "title_words": [
     "sleeping pad",
     "sleeping mat"
@@ -4498,6 +6477,17 @@
     "inflatable bed",
     "camping air mattress",
     "camping mattress"
+   ],
+   "request_names": [
+    "blow up bed",
+    "blow-up bed",
+    "blowup bed",
+    "pump up bed",
+    "pump-up bed",
+    "airmattress",
+    "air-mattress",
+    "air-bed",
+    "inflatable guest bed"
    ],
    "title_words": [
     "air mattress"
@@ -4526,6 +6516,21 @@
     "ultralight pack",
     "hydration pack",
     "trail pack"
+   ],
+   "request_names": [
+    "trekking pack",
+    "trekking rucksack",
+    "walking backpack",
+    "walking rucksack",
+    "hillwalking rucksack",
+    "trail backpack",
+    "trail rucksack",
+    "multi day pack",
+    "multi-day pack",
+    "overnight pack",
+    "expedition pack",
+    "trekking bag",
+    "backpacking rucksack"
    ],
    "title_words": [
     "pack",
@@ -4562,6 +6567,23 @@
     "carry on suitcase",
     "suitcases"
    ],
+   "request_names": [
+    "trolley case",
+    "cabin case",
+    "cabin trolley",
+    "hand baggage",
+    "cabin baggage",
+    "spinner case",
+    "check in bag",
+    "check-in bag",
+    "checked baggage",
+    "hold bag",
+    "roller case",
+    "valise",
+    "carry-on bag",
+    "carry on bag",
+    "carryon bag"
+   ],
    "title_words": [
     "suitcase",
     "luggage",
@@ -4591,6 +6613,15 @@
     "sports bag",
     "travel bag"
    ],
+   "request_names": [
+    "kit bag",
+    "kitbag",
+    "overnight bag",
+    "weekend bag",
+    "barrel bag",
+    "sea bag",
+    "seabag"
+   ],
    "title_words": [
     "duffel",
     "duffle",
@@ -4613,6 +6644,20 @@
     "compression cubes",
     "compression packing cubes"
    ],
+   "request_names": [
+    "packing organiser",
+    "packing organizer",
+    "luggage organiser",
+    "luggage organizer",
+    "suitcase organiser",
+    "suitcase organizer",
+    "luggage cubes",
+    "suitcase cubes",
+    "travel cubes",
+    "packing bags",
+    "packing pouches",
+    "packing sleeves"
+   ],
    "title_words": [
     "packing cubes"
    ],
@@ -4632,6 +6677,17 @@
     "travel neck pillow",
     "plane pillow",
     "airplane pillow"
+   ],
+   "request_names": [
+    "neck cushion",
+    "travel cushion",
+    "u shaped pillow",
+    "u-shaped pillow",
+    "flight pillow",
+    "aeroplane pillow",
+    "neck rest",
+    "travel neck rest",
+    "airplane cushion"
    ],
    "title_words": [
     "travel pillow"
@@ -4655,6 +6711,23 @@
     "travel plug",
     "travel plug adapter",
     "international adapter"
+   ],
+   "request_names": [
+    "plug adaptor",
+    "travel adaptor",
+    "universal adaptor",
+    "international adaptor",
+    "world adapter",
+    "world adaptor",
+    "worldwide adapter",
+    "global adapter",
+    "europe adapter",
+    "european adapter",
+    "us adapter",
+    "uk to us adapter",
+    "uk to eu adapter",
+    "socket adapter",
+    "holiday adapter"
    ],
    "title_words": [
     "travel adapter"
@@ -4681,6 +6754,23 @@
     "nalgene",
     "filter water bottle",
     "water bottles"
+   ],
+   "request_names": [
+    "reusable bottle",
+    "sports bottle",
+    "sport bottle",
+    "gym bottle",
+    "metal bottle",
+    "steel bottle",
+    "stainless steel bottle",
+    "cycling bottle",
+    "bike bottle",
+    "bidon",
+    "hydration bottle",
+    "refillable bottle",
+    "water canteen",
+    "sipper bottle",
+    "flip top bottle"
    ],
    "title_words": [
     "water bottle"
@@ -4713,6 +6803,25 @@
     "insulated tumbler",
     "travel mugs"
    ],
+   "request_names": [
+    "reusable cup",
+    "reusable takeaway cup",
+    "takeaway cup",
+    "to go cup",
+    "to go mug",
+    "commuter mug",
+    "commuter cup",
+    "car mug",
+    "thermal mug",
+    "thermal cup",
+    "insulated cup",
+    "insulated coffee cup",
+    "insulated coffee mug",
+    "leakproof mug",
+    "spill proof mug",
+    "mug with lid",
+    "travel coffee cup"
+   ],
    "title_words": [
     "travel mug"
    ],
@@ -4737,6 +6846,14 @@
     "thermos flask",
     "food thermos",
     "flasks"
+   ],
+   "request_names": [
+    "vacuum bottle",
+    "vacuum jug",
+    "thermal jug",
+    "insulated jug",
+    "hot drinks bottle",
+    "thermal carafe"
    ],
    "title_words": [
     "flask"
@@ -4764,6 +6881,17 @@
     "approach shoes",
     "waterproof hiking boots",
     "mountain boots"
+   ],
+   "request_names": [
+    "hillwalking boots",
+    "trail boots",
+    "trekking shoes",
+    "backpacking shoes",
+    "hiking footwear",
+    "walking footwear",
+    "rambling boots",
+    "gore-tex boots",
+    "goretex boots"
    ],
    "title_words": [
     "hiking boots",
@@ -4796,6 +6924,22 @@
     "waterproof coat",
     "rain jackets"
    ],
+   "request_names": [
+    "waterproofs",
+    "rain mac",
+    "mackintosh",
+    "cagoule",
+    "kagoul",
+    "kagool",
+    "rain poncho",
+    "poncho",
+    "rain slicker",
+    "waterproof shell",
+    "storm jacket",
+    "waterproof top",
+    "rain top",
+    "waterproof windbreaker"
+   ],
    "title_words": [
     "rain jacket",
     "raincoat",
@@ -4825,6 +6969,14 @@
     "down puffer",
     "puffy"
    ],
+   "request_names": [
+    "puffa",
+    "puffa jacket",
+    "bubble jacket",
+    "bubble coat",
+    "feather jacket",
+    "belay jacket"
+   ],
    "title_words": [
     "puffer",
     "down jacket"
@@ -4850,6 +7002,13 @@
     "polar fleece",
     "fleeces"
    ],
+   "request_names": [
+    "fleecy jacket",
+    "fleecy top",
+    "polar jacket",
+    "polar top",
+    "pile jacket"
+   ],
    "title_words": [
     "fleece"
    ],
@@ -4871,6 +7030,23 @@
     "head lamp",
     "headtorch",
     "running headlamp"
+   ],
+   "request_names": [
+    "forehead torch",
+    "forehead lamp",
+    "head flashlight",
+    "head-torch",
+    "head-lamp",
+    "headband torch",
+    "headband light",
+    "hands free torch",
+    "hands free light",
+    "hands free flashlight",
+    "wearable torch",
+    "head mounted torch",
+    "head mounted light",
+    "head mounted flashlight",
+    "head-mounted lamp"
    ],
    "title_words": [
     "headlamp",
@@ -4897,6 +7073,13 @@
     "tactical flashlight",
     "flashlights",
     "torches"
+   ],
+   "request_names": [
+    "penlight",
+    "pen light",
+    "searchlight",
+    "edc light",
+    "hand lamp"
    ],
    "title_words": [
     "flashlight",
@@ -4961,6 +7144,22 @@
     "gerber knife",
     "folder knife"
    ],
+   "request_names": [
+    "folding blade",
+    "pocket blade",
+    "swiss knife",
+    "swiss knives",
+    "army knife",
+    "army knives",
+    "clasp knife",
+    "clasp knives",
+    "scout knife",
+    "scout knives",
+    "everyday carry knife",
+    "everyday carry knives",
+    "gents knife",
+    "gents knives"
+   ],
    "title_words": [
     "pocket knife",
     "folding knife",
@@ -5017,6 +7216,18 @@
     "morakniv",
     "field knife"
    ],
+   "request_names": [
+    "bush knife",
+    "bush knives",
+    "trail knife",
+    "trail knives",
+    "full tang knife",
+    "full tang knives",
+    "fixed-blade knives",
+    "hunting blade",
+    "survival blade",
+    "camp blade"
+   ],
    "title_words": [
     "fixed blade",
     "hunting knife",
@@ -5053,6 +7264,17 @@
     "spirit stove",
     "meths stove"
    ],
+   "request_names": [
+    "hiking stove",
+    "trail stove",
+    "camping burner",
+    "camp burner",
+    "backpacking burner",
+    "pocket stove",
+    "hexamine stove",
+    "esbit stove",
+    "camping hob"
+   ],
    "title_words": [
     "camping stove"
    ],
@@ -5088,6 +7310,22 @@
     "backpacking kettle",
     "hiking kettle"
    ],
+   "request_names": [
+    "cookset",
+    "camping cook set",
+    "camping cooking set",
+    "mess kit",
+    "cook kit",
+    "camp pot",
+    "camp pan",
+    "hiking pot",
+    "hiking cookware",
+    "trekking cookware",
+    "outdoor cookware",
+    "campfire cookware",
+    "billy pot",
+    "camping saucepan"
+   ],
    "title_words": [
     "cookware",
     "pot",
@@ -5117,6 +7355,16 @@
     "electric cool box",
     "coolers"
    ],
+   "request_names": [
+    "esky",
+    "chilly bin",
+    "insulated box",
+    "thermal box",
+    "cooling box",
+    "cooling bag",
+    "chiller box",
+    "chiller bag"
+   ],
    "title_words": [
     "cooler"
    ],
@@ -5143,6 +7391,19 @@
     "backpacking chair",
     "camping chairs",
     "festival chair"
+   ],
+   "request_names": [
+    "camp seat",
+    "camping seat",
+    "picnic chair",
+    "directors chair",
+    "director chair",
+    "moon chair",
+    "camp stool",
+    "camping stool",
+    "portable chair",
+    "chair in a bag",
+    "event chair"
    ],
    "title_words": [
     "camping chair"
@@ -5189,6 +7450,17 @@
     "walking sticks",
     "nordic walking poles"
    ],
+   "request_names": [
+    "trekking stick",
+    "nordic poles",
+    "nordic sticks",
+    "hiking staff",
+    "trail poles",
+    "trail sticks",
+    "hillwalking poles",
+    "alpenstock",
+    "collapsible poles"
+   ],
    "title_words": [
     "trekking poles"
    ],
@@ -5214,6 +7486,17 @@
     "water filter for camping",
     "water purification tablets"
    ],
+   "request_names": [
+    "water filter straw",
+    "filter straw",
+    "squeeze filter",
+    "trail water filter",
+    "trekking water filter",
+    "backcountry water filter",
+    "survival water filter",
+    "personal water filter",
+    "travel water filter"
+   ],
    "title_words": [
     "water filter"
    ],
@@ -5233,6 +7516,13 @@
     "field glasses",
     "bird watching binoculars",
     "compact binoculars"
+   ],
+   "request_names": [
+    "opera glasses",
+    "theatre glasses",
+    "bird watching glasses",
+    "birdwatching glasses",
+    "birding glasses"
    ],
    "title_words": [
     "binoculars"
@@ -5257,6 +7547,17 @@
     "portable generator",
     "solar power bank",
     "camping battery"
+   ],
+   "request_names": [
+    "battery generator",
+    "portable battery generator",
+    "portable power supply",
+    "camping power supply",
+    "outdoor power supply",
+    "solar battery generator",
+    "lithium generator",
+    "mobile power supply",
+    "emergency power supply"
    ],
    "title_words": [
     "power station",
@@ -5290,6 +7591,16 @@
     "bicycles",
     "bikes",
     "cyclocross bike"
+   ],
+   "request_names": [
+    "pushbike",
+    "fixie",
+    "fixed gear",
+    "road cycle",
+    "mountain cycle",
+    "hybrid cycle",
+    "folding cycle",
+    "treadly"
    ],
    "title_words": [
     "bike",
@@ -5337,6 +7648,22 @@
     "emtb",
     "electric cargo bike"
    ],
+   "request_names": [
+    "pedelec",
+    "power assisted bike",
+    "power assist bike",
+    "battery bike",
+    "battery powered bike",
+    "electric cycle",
+    "electric assist bike",
+    "pedal assist bike",
+    "electric folding bike",
+    "electric hybrid bike",
+    "electric road bike",
+    "electric commuter bike",
+    "electric city bike",
+    "electric gravel bike"
+   ],
    "title_words": [
     "ebike",
     "e-bike",
@@ -5362,6 +7689,15 @@
     "mtb helmet",
     "commuter helmet",
     "bike helmets"
+   ],
+   "request_names": [
+    "cycle helmet",
+    "biking helmet",
+    "bike lid",
+    "gravel helmet",
+    "urban helmet",
+    "city helmet",
+    "ebike helmet"
    ],
    "title_words": [
     "bike helmet"
@@ -5389,6 +7725,16 @@
     "folding lock",
     "bike locks"
    ],
+   "request_names": [
+    "cycle lock",
+    "bike padlock",
+    "cycle padlock",
+    "ulock",
+    "dlock",
+    "shackle lock",
+    "bike security lock",
+    "bicycle security lock"
+   ],
    "title_words": [
     "bike lock"
    ],
@@ -5414,6 +7760,19 @@
     "rear light",
     "bike headlight"
    ],
+   "request_names": [
+    "cycle light",
+    "bicycle lamp",
+    "bike lamp",
+    "cycle lamp",
+    "bike torch",
+    "cycle torch",
+    "bike tail light",
+    "bike taillight",
+    "bike flashlight",
+    "bike lighting",
+    "bicycle lighting"
+   ],
    "title_words": [
     "bike light"
    ],
@@ -5436,6 +7795,17 @@
     "commuter scooter",
     "electric kick scooter"
    ],
+   "request_names": [
+    "electric kickscooter",
+    "battery scooter",
+    "battery powered scooter",
+    "e kick scooter",
+    "ekick scooter",
+    "e-kick scooter",
+    "electric push scooter",
+    "electric standing scooter",
+    "electric folding scooter"
+   ],
    "title_words": [
     "electric scooter"
    ],
@@ -5456,6 +7826,10 @@
     "fishing kayak",
     "kayaks",
     "canoe"
+   ],
+   "request_names": [
+    "packraft",
+    "kayaking boat"
    ],
    "title_words": [
     "kayak"
@@ -5480,6 +7854,13 @@
     "inflatable sup",
     "paddle boards"
    ],
+   "request_names": [
+    "sup package",
+    "sup kit",
+    "sup set",
+    "paddling board",
+    "paddleboarding board"
+   ],
    "title_words": [
     "paddle board"
    ],
@@ -5503,6 +7884,21 @@
     "fishing rods",
     "spinning reel",
     "baitcaster"
+   ],
+   "request_names": [
+    "carp rod",
+    "match rod",
+    "feeder rod",
+    "coarse rod",
+    "sea rod",
+    "fly reel",
+    "baitcasting reel",
+    "baitcasting rod",
+    "baitcast reel",
+    "spinning combo",
+    "rod reel combo",
+    "fishing combo",
+    "angling rod"
    ],
    "title_words": [
     "fishing rod"
@@ -5529,6 +7925,14 @@
     "golf wedges",
     "hybrid club"
    ],
+   "request_names": [
+    "fairway wood",
+    "golf wood",
+    "golf hybrid",
+    "rescue club",
+    "golf starter set",
+    "driving iron"
+   ],
    "title_words": [
     "golf clubs",
     "irons",
@@ -5537,6 +7941,30 @@
    ],
    "subreddits": [
     "golf",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "dry bag",
+   "plural": "dry bags",
+   "category": "general",
+   "department": "outdoor",
+   "keywords": [
+    "dry bag",
+    "dry bags",
+    "drybag",
+    "drybags",
+    "waterproof dry bag",
+    "roll top dry bag"
+   ],
+   "title_words": [
+    "dry bag",
+    "drybag"
+   ],
+   "subreddits": [
+    "Kayaking",
+    "Paddleboarding",
+    "CampingGear",
     "BuyItForLife"
    ]
   },
@@ -5590,6 +8018,11 @@
     "basic tee",
     "graphic tee"
    ],
+   "request_names": [
+    "teeshirt",
+    "short sleeve top",
+    "basic top"
+   ],
    "title_words": [
     "t-shirt",
     "tee",
@@ -5621,6 +8054,11 @@
     "shirts",
     "ocbd"
    ],
+   "request_names": [
+    "blouse",
+    "button down",
+    "button-down"
+   ],
    "title_words": [
     "shirt"
    ],
@@ -5646,6 +8084,15 @@
     "crewneck sweatshirt",
     "hoodies",
     "sweatshirts"
+   ],
+   "request_names": [
+    "hooded top",
+    "hooded sweater",
+    "hooded jumper",
+    "hooded pullover",
+    "sweat top",
+    "crew neck sweat",
+    "crewneck sweat"
    ],
    "title_words": [
     "hoodie"
@@ -5677,6 +8124,18 @@
     "sweaters",
     "knit sweater"
    ],
+   "request_names": [
+    "polo neck",
+    "turtleneck",
+    "roll neck",
+    "rollneck",
+    "cardi",
+    "cardie",
+    "knit top",
+    "knitted top",
+    "chunky knit",
+    "fair isle"
+   ],
    "title_words": [
     "sweater",
     "jumper"
@@ -5706,6 +8165,10 @@
     "winter jacket",
     "warm coat",
     "coats"
+   ],
+   "request_names": [
+    "greatcoat",
+    "cold weather jacket"
    ],
    "title_words": [
     "coat",
@@ -5745,6 +8208,15 @@
     "light jacket",
     "shacket"
    ],
+   "request_names": [
+    "blazer",
+    "gilet",
+    "bodywarmer",
+    "body warmer",
+    "windcheater",
+    "windbreaker",
+    "blouson"
+   ],
    "title_words": [
     "jacket"
    ],
@@ -5780,6 +8252,30 @@
     "khakis",
     "fatigues"
    ],
+   "request_names": [
+    "pair of pants",
+    "joggers",
+    "jogging bottoms",
+    "tracksuit bottoms",
+    "track pants",
+    "sweatpants",
+    "sweat pants",
+    "trackies",
+    "cargos",
+    "combat pants",
+    "culottes",
+    "palazzo pants",
+    "wide leg pants",
+    "wide-leg pants",
+    "gym training pants",
+    "running training pants",
+    "football training pants",
+    "sports training pants",
+    "mens training pants",
+    "men's training pants",
+    "womens training pants",
+    "women's training pants"
+   ],
    "hints": [
     "pants"
    ],
@@ -5808,6 +8304,19 @@
     "fleece lined leggings",
     "running tights"
    ],
+   "request_names": [
+    "workout tights",
+    "gym tights",
+    "sports tights",
+    "yoga tights",
+    "compression tights",
+    "fitness tights",
+    "training tights",
+    "exercise pants",
+    "workout pants",
+    "yoga trousers",
+    "yoga bottoms"
+   ],
    "title_words": [
     "leggings"
    ],
@@ -5833,6 +8342,15 @@
     "merino underwear",
     "period underwear",
     "period pants"
+   ],
+   "request_names": [
+    "undies",
+    "underpants",
+    "panties",
+    "y fronts",
+    "y-fronts",
+    "undergarments",
+    "undergarment"
    ],
    "title_words": [
     "underwear"
@@ -5879,14 +8397,18 @@
    "keywords": [
     "bra",
     "bras",
-    "sports bra",
-    "sports bras",
     "bralette",
     "nursing bra",
     "underwire bra",
     "wireless bra",
     "t-shirt bra",
     "minimiser bra"
+   ],
+   "request_names": [
+    "brassiere",
+    "bralet",
+    "balconette",
+    "bustier"
    ],
    "title_words": [
     "bra"
@@ -5913,6 +8435,22 @@
     "pyjama set",
     "nightwear"
    ],
+   "request_names": [
+    "jammies",
+    "jim jams",
+    "jimjams",
+    "pj set",
+    "night clothes",
+    "nightclothes",
+    "night wear",
+    "nightdress",
+    "nightie",
+    "nightgown",
+    "night gown",
+    "nightshirt",
+    "night shirt",
+    "sleep set"
+   ],
    "title_words": [
     "pyjamas"
    ],
@@ -5937,6 +8475,14 @@
     "work dress",
     "little black dress",
     "wrap dress"
+   ],
+   "request_names": [
+    "frock",
+    "evening gown",
+    "ball gown",
+    "prom gown",
+    "sundress",
+    "shirtdress"
    ],
    "title_words": [
     "dress"
@@ -5964,6 +8510,9 @@
     "business suit",
     "made to measure suit",
     "tailored suit"
+   ],
+   "request_names": [
+    "tux"
    ],
    "title_words": [
     "suit"
@@ -6007,6 +8556,19 @@
     "swim suit",
     "swim suits"
    ],
+   "request_names": [
+    "swimming suit",
+    "swimming trunks",
+    "swimming shorts",
+    "swim costume",
+    "swim briefs",
+    "cossie",
+    "cozzie",
+    "tankini",
+    "monokini",
+    "bathing costume",
+    "bathing trunks"
+   ],
    "title_words": [
     "swimsuit",
     "swimwear",
@@ -6034,6 +8596,22 @@
     "thermal top",
     "thermal leggings"
    ],
+   "request_names": [
+    "thermal vest",
+    "thermal tights",
+    "thermal pants",
+    "thermal bottoms",
+    "baselayer",
+    "base-layer",
+    "underlayer",
+    "under layer",
+    "thermal undershirt",
+    "thermal shirt",
+    "long underwear",
+    "thermal set",
+    "thermal wear",
+    "thermalwear"
+   ],
    "title_words": [
     "base layer"
    ],
@@ -6059,6 +8637,12 @@
     "thermal gloves",
     "mittens",
     "cycling gloves"
+   ],
+   "request_names": [
+    "handwear",
+    "winter mitts",
+    "ski mitts",
+    "snow mitts"
    ],
    "title_words": [
     "gloves"
@@ -6089,6 +8673,24 @@
     "beanies",
     "snapback"
    ],
+   "request_names": [
+    "toque",
+    "tuque",
+    "skull cap",
+    "skullcap",
+    "newsboy cap",
+    "baker boy cap",
+    "peaked cap",
+    "driving cap",
+    "ball cap",
+    "dad cap",
+    "trucker cap",
+    "snap back",
+    "headwear",
+    "winter cap",
+    "wool cap",
+    "knit cap"
+   ],
    "title_words": [
     "hat"
    ],
@@ -6113,6 +8715,19 @@
     "cashmere scarf",
     "winter scarf",
     "silk scarf"
+   ],
+   "request_names": [
+    "snood",
+    "neck warmer",
+    "neckwarmer",
+    "neck gaiter",
+    "neck tube",
+    "pashmina",
+    "shawl",
+    "wool stole",
+    "silk stole",
+    "cashmere stole",
+    "cowl scarf"
    ],
    "title_words": [
     "scarf"
@@ -6143,6 +8758,15 @@
     "high tops",
     "skate shoes"
    ],
+   "request_names": [
+    "sand shoes",
+    "sandshoes",
+    "tennis shoes",
+    "gym shoes",
+    "daps",
+    "low tops",
+    "skater shoes"
+   ],
    "title_words": [
     "sneakers",
     "trainers"
@@ -6168,13 +8792,15 @@
     "walking shoes",
     "comfortable shoes",
     "everyday shoes",
-    "work shoes",
     "ballet flats",
-    "nursing shoes",
-    "shoes for standing all day",
     "wide fit shoes",
     "barefoot shoes",
     "minimalist shoes"
+   ],
+   "request_names": [
+    "footwear",
+    "foot wear",
+    "high heels"
    ],
    "hints": [
     "shoes",
@@ -6251,6 +8877,23 @@
     "steel toe shoes",
     "steel toecap boots"
    ],
+   "request_names": [
+    "steel toed boots",
+    "steel toed shoes",
+    "steel-toed boots",
+    "steel-toe boots",
+    "safety trainers",
+    "safety footwear",
+    "construction boots",
+    "builder boots",
+    "builders boots",
+    "site boots",
+    "industrial boots",
+    "protective footwear",
+    "protective boots",
+    "steel toecaps",
+    "composite toe shoes"
+   ],
    "title_words": [
     "work boots"
    ],
@@ -6278,6 +8921,17 @@
     "penny loafers",
     "dress shoe",
     "wedding shoes"
+   ],
+   "request_names": [
+    "smart shoes",
+    "office shoes",
+    "business shoes",
+    "suit shoes",
+    "monk strap",
+    "monk shoes",
+    "wingtips",
+    "wingtip shoes",
+    "captoe shoes"
    ],
    "title_words": [
     "dress shoes",
@@ -6307,6 +8961,12 @@
     "hiking sandals",
     "walking sandals"
    ],
+   "request_names": [
+    "flipflops",
+    "flipflop",
+    "jandals",
+    "pool slides"
+   ],
    "title_words": [
     "sandals"
    ],
@@ -6328,6 +8988,10 @@
     "house slippers",
     "moccasins",
     "slipper boots"
+   ],
+   "request_names": [
+    "house footwear",
+    "home shoes"
    ],
    "title_words": [
     "slippers"
@@ -6352,6 +9016,15 @@
     "muck boots",
     "wellington",
     "galoshes"
+   ],
+   "request_names": [
+    "welly boots",
+    "wellie boots",
+    "wellyboots",
+    "gumboots",
+    "gumboot",
+    "gum boots",
+    "gum boot"
    ],
    "title_words": [
     "wellies",
@@ -6388,6 +9061,10 @@
     "gshock",
     "first watch",
     "pilot watch"
+   ],
+   "request_names": [
+    "timepiece",
+    "chronometer"
    ],
    "hints": [
     "watch"
@@ -6430,6 +9107,12 @@
     "rfid wallet",
     "travel wallet"
    ],
+   "request_names": [
+    "billfold",
+    "card case",
+    "card carrier",
+    "card sleeve"
+   ],
    "title_words": [
     "wallet"
    ],
@@ -6461,6 +9144,19 @@
     "bum bag",
     "fanny pack",
     "sling bag"
+   ],
+   "request_names": [
+    "hand bag",
+    "hand bags",
+    "ladies bag",
+    "womens bag",
+    "hobo bag",
+    "baguette bag",
+    "top handle bag",
+    "evening bag",
+    "mini bag",
+    "designer bag",
+    "luxury bag"
    ],
    "title_words": [
     "handbag",
@@ -6504,6 +9200,14 @@
     "packable daypack",
     "travel daypack"
    ],
+   "request_names": [
+    "back pack",
+    "knapsack",
+    "book bag",
+    "schoolbag",
+    "daysack",
+    "day sack"
+   ],
    "title_words": [
     "backpack",
     "rucksack",
@@ -6536,6 +9240,20 @@
     "laptop briefcase",
     "computer bag",
     "laptop tote"
+   ],
+   "request_names": [
+    "laptop satchel",
+    "laptop carrier",
+    "laptop carry case",
+    "laptop pouch",
+    "computer sleeve",
+    "notebook bag",
+    "notebook sleeve",
+    "notebook case",
+    "pc bag",
+    "attache case",
+    "document case",
+    "courier bag"
    ],
    "title_words": [
     "laptop bag"
@@ -6589,6 +9307,17 @@
     "ray bans",
     "ray-bans"
    ],
+   "request_names": [
+    "sun glasses",
+    "sun-glasses",
+    "polarised glasses",
+    "polarized glasses",
+    "uv glasses",
+    "aviator glasses",
+    "cycling glasses",
+    "running glasses",
+    "fishing glasses"
+   ],
    "title_words": [
     "sunglasses"
    ],
@@ -6621,6 +9350,56 @@
    ]
   },
   {
+   "name": "work shoes",
+   "plural": "work shoes",
+   "category": "general",
+   "department": "clothing",
+   "keywords": [
+    "work shoes",
+    "shoes for work",
+    "shoes for standing all day",
+    "nursing shoes",
+    "shoes for nurses",
+    "hospitality shoes",
+    "non slip work shoes",
+    "non-slip work shoes"
+   ],
+   "title_words": [
+    "work shoes",
+    "shoes for work"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "femalefashionadvice",
+    "malefashionadvice"
+   ]
+  },
+  {
+   "name": "supportive shoes",
+   "plural": "supportive shoes",
+   "category": "general",
+   "department": "clothing",
+   "keywords": [
+    "supportive shoes",
+    "orthopaedic shoes",
+    "orthopedic shoes",
+    "shoes for plantar fasciitis",
+    "arch support shoes",
+    "shoes with arch support",
+    "shoes with good arch support"
+   ],
+   "title_words": [
+    "supportive shoes",
+    "arch support",
+    "plantar fasciitis"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "RunningShoeGeeks",
+    "running"
+   ]
+  },
+  {
    "name": "stroller",
    "plural": "strollers",
    "category": "general",
@@ -6639,6 +9418,10 @@
     "prams",
     "lightweight stroller",
     "running stroller"
+   ],
+   "request_names": [
+    "push chair",
+    "baby carriage"
    ],
    "title_words": [
     "stroller",
@@ -6671,6 +9454,20 @@
     "rear facing car seat",
     "extended rear facing"
    ],
+   "request_names": [
+    "child restraint",
+    "child car restraint",
+    "backless booster",
+    "booster cushion",
+    "i-size seat",
+    "isize seat",
+    "group 1 seat",
+    "group 2 3 seat",
+    "rear facing seat",
+    "rearward facing seat",
+    "forward facing seat",
+    "reboarder"
+   ],
    "title_words": [
     "car seat"
    ],
@@ -6679,9 +9476,6 @@
     "NewParents",
     "beyondthebump",
     "BabyBumps"
-   ],
-   "lookalikes": [
-    "car seat cover"
    ]
   },
   {
@@ -6702,6 +9496,21 @@
     "ergobaby",
     "baby carriers",
     "babywearing"
+   ],
+   "request_names": [
+    "baby back carrier",
+    "child backpack carrier",
+    "carry sling",
+    "wrap carrier",
+    "stretchy wrap",
+    "woven wrap",
+    "mei tai",
+    "meitai",
+    "buckle carrier",
+    "structured carrier",
+    "front carrier",
+    "back carrier",
+    "papoose"
    ],
    "title_words": [
     "baby carrier"
@@ -6725,6 +9534,17 @@
     "baby camera",
     "baby monitors",
     "audio monitor"
+   ],
+   "request_names": [
+    "baby cam",
+    "nursery monitor",
+    "nursery camera",
+    "nursery cam",
+    "baby intercom",
+    "baby breathing monitor",
+    "baby sleep monitor",
+    "baby movement monitor",
+    "baby sound monitor"
    ],
    "title_words": [
     "baby monitor"
@@ -6757,6 +9577,16 @@
     "cribs",
     "cots"
    ],
+   "request_names": [
+    "baby bed",
+    "infant bed",
+    "co sleeper",
+    "cosleeper",
+    "bedside sleeper",
+    "play yard",
+    "baby cradle",
+    "baby basket"
+   ],
    "title_words": [
     "cot",
     "crib",
@@ -6785,6 +9615,11 @@
     "tripp trapp",
     "stokke tripp trapp"
    ],
+   "request_names": [
+    "feeding seat",
+    "weaning chair",
+    "baby dining chair"
+   ],
    "title_words": [
     "high chair"
    ],
@@ -6810,6 +9645,14 @@
     "sippy cup",
     "straw cup"
    ],
+   "request_names": [
+    "infant bottle",
+    "newborn bottle",
+    "formula bottle",
+    "anticolic bottle",
+    "wide neck bottle",
+    "wide-neck bottle"
+   ],
    "title_words": [
     "bottle",
     "bottles"
@@ -6834,6 +9677,20 @@
     "haakaa",
     "elvie",
     "willow pump"
+   ],
+   "request_names": [
+    "breastpump",
+    "breast-pump",
+    "milk pump",
+    "breast milk pump",
+    "breastmilk pump",
+    "milk expressor",
+    "breast expressor",
+    "expressing pump",
+    "hospital grade pump",
+    "hands free pump",
+    "hands-free pump",
+    "silicone pump"
    ],
    "title_words": [
     "breast pump"
@@ -6863,6 +9720,12 @@
     "swim nappies",
     "baby wipes"
    ],
+   "request_names": [
+    "pull up pants",
+    "pull-up pants",
+    "bedwetting pants",
+    "training pants"
+   ],
    "title_words": [
     "nappies",
     "diapers"
@@ -6885,6 +9748,15 @@
     "changing backpack",
     "diaper backpack",
     "baby bag"
+   ],
+   "request_names": [
+    "nappy backpack",
+    "diaper tote",
+    "nappy tote",
+    "baby tote",
+    "changing tote",
+    "changing satchel",
+    "diaper satchel"
    ],
    "title_words": [
     "changing bag"
@@ -6910,6 +9782,20 @@
     "baby bouncers",
     "babybjorn bouncer",
     "bouncer seat"
+   ],
+   "request_names": [
+    "bouncing chair",
+    "infant rocker",
+    "newborn rocker",
+    "bouncy seat",
+    "bouncing seat",
+    "rocker seat",
+    "doorway jumper",
+    "jumparoo",
+    "activity jumper",
+    "infant swing",
+    "newborn swing",
+    "baby recliner"
    ],
    "title_words": [
     "baby bouncer"
@@ -6937,6 +9823,16 @@
     "playpen",
     "play pen"
    ],
+   "request_names": [
+    "baby mat",
+    "baby floor mat",
+    "crawling mat",
+    "crawl mat",
+    "tummy mat",
+    "play blanket",
+    "activity blanket",
+    "sensory mat"
+   ],
    "title_words": [
     "play mat"
    ],
@@ -6958,6 +9854,17 @@
     "toddler sleeping bag",
     "wearable blanket",
     "sleepsack"
+   ],
+   "request_names": [
+    "baby sleep bag",
+    "baby sleeping sack",
+    "baby sleeper bag",
+    "wearable sleeping bag",
+    "wearable sleep bag",
+    "cot sleeping bag",
+    "toddler sleep bag",
+    "newborn sleeping bag",
+    "infant sleeping bag"
    ],
    "title_words": [
     "baby sleeping bag"
@@ -6982,6 +9889,12 @@
     "zip swaddle",
     "swaddle sack"
    ],
+   "request_names": [
+    "swaddling",
+    "swaddling blanket",
+    "swaddling cloth",
+    "swaddling wrap"
+   ],
    "title_words": [
     "swaddle"
    ],
@@ -7004,6 +9917,21 @@
     "stair gates",
     "child gate"
    ],
+   "request_names": [
+    "stairgate",
+    "babygate",
+    "toddler gate",
+    "infant gate",
+    "kids gate",
+    "doorway gate",
+    "walk through gate",
+    "retractable gate",
+    "pressure fit gate",
+    "stair guard",
+    "stair barrier",
+    "baby barrier",
+    "toddler barrier"
+   ],
    "title_words": [
     "baby gate"
    ],
@@ -7020,14 +9948,19 @@
    "department": "baby",
    "keywords": [
     "balance bike",
-    "kids bike",
     "toddler bike",
-    "children's bike",
-    "kids bicycle",
     "first bike",
-    "kids bikes",
-    "balance bikes",
-    "child bike"
+    "balance bikes"
+   ],
+   "request_names": [
+    "running bike",
+    "pedal-less bike",
+    "pedalless bike",
+    "no pedal bike",
+    "glide bike",
+    "runbike",
+    "12 inch bike",
+    "14 inch bike"
    ],
    "title_words": [
     "balance bike"
@@ -7051,6 +9984,18 @@
     "kick scooter",
     "scooter for kids"
    ],
+   "request_names": [
+    "children scooter",
+    "childrens scooter",
+    "3 wheel scooter",
+    "three wheel scooter",
+    "three wheeled scooter",
+    "lean to steer scooter",
+    "lean and steer scooter",
+    "mini scooter",
+    "stunt scooter",
+    "trick scooter"
+   ],
    "title_words": [
     "scooter"
    ],
@@ -7073,6 +10018,16 @@
     "training potty",
     "toddler toilet seat"
    ],
+   "request_names": [
+    "toilet trainer",
+    "kids toilet seat",
+    "child toilet seat",
+    "toilet seat reducer",
+    "toddler toilet",
+    "child toilet",
+    "kids toilet",
+    "chamber pot"
+   ],
    "title_words": [
     "potty"
    ],
@@ -7093,6 +10048,14 @@
     "boppy",
     "breastfeeding pillow",
     "nursing cushion"
+   ],
+   "request_names": [
+    "breastfeeding cushion",
+    "feeding cushion",
+    "nursing support pillow",
+    "nursing support cushion",
+    "nursing wedge",
+    "breastfeeding wedge"
    ],
    "title_words": [
     "nursing pillow"
@@ -7115,6 +10078,10 @@
     "trampolines",
     "mini trampoline"
    ],
+   "request_names": [
+    "trampette",
+    "rebounder"
+   ],
    "title_words": [
     "trampoline"
    ],
@@ -7122,6 +10089,132 @@
     "Mommit",
     "NewParents",
     "BuyItForLife"
+   ]
+  },
+  {
+   "name": "nappy bin",
+   "plural": "nappy bins",
+   "category": "general",
+   "department": "baby",
+   "keywords": [
+    "nappy bin",
+    "nappy bins",
+    "diaper pail",
+    "diaper pails",
+    "diaper bin",
+    "diaper bins",
+    "nappy disposal bin",
+    "diaper genie"
+   ],
+   "title_words": [
+    "nappy bin",
+    "diaper pail",
+    "diaper genie"
+   ],
+   "subreddits": [
+    "NewParents",
+    "beyondthebump",
+    "BabyBumps",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "bottle warmer",
+   "plural": "bottle warmers",
+   "category": "general",
+   "department": "baby",
+   "keywords": [
+    "bottle warmer",
+    "bottle warmers",
+    "baby bottle warmer",
+    "baby bottle warmers",
+    "milk warmer"
+   ],
+   "title_words": [
+    "bottle warmer"
+   ],
+   "subreddits": [
+    "NewParents",
+    "beyondthebump",
+    "BabyBumps"
+   ]
+  },
+  {
+   "name": "lunch box",
+   "plural": "lunch boxes",
+   "category": "general",
+   "department": "baby",
+   "keywords": [
+    "lunch box",
+    "lunch boxes",
+    "lunchbox",
+    "lunchboxes",
+    "bento box",
+    "bento boxes",
+    "bento lunch box",
+    "kids lunch box"
+   ],
+   "title_words": [
+    "lunch box",
+    "lunchbox",
+    "bento"
+   ],
+   "subreddits": [
+    "Mommit",
+    "NewParents",
+    "BuyItForLife",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "baby bath",
+   "plural": "baby baths",
+   "category": "general",
+   "department": "baby",
+   "keywords": [
+    "baby bath",
+    "baby baths",
+    "baby bath seat",
+    "baby bathtub",
+    "baby bath tub",
+    "infant bath",
+    "baby bath support"
+   ],
+   "title_words": [
+    "baby bath",
+    "baby bath seat",
+    "bathtub"
+   ],
+   "subreddits": [
+    "NewParents",
+    "beyondthebump",
+    "BabyBumps"
+   ]
+  },
+  {
+   "name": "night light",
+   "plural": "night lights",
+   "category": "general",
+   "department": "baby",
+   "keywords": [
+    "night light",
+    "night lights",
+    "nightlight",
+    "nightlights",
+    "baby night light",
+    "kids night light",
+    "toddler night light",
+    "plug in night light"
+   ],
+   "title_words": [
+    "night light",
+    "nightlight"
+   ],
+   "subreddits": [
+    "NewParents",
+    "Mommit",
+    "beyondthebump",
+    "Lighting"
    ]
   },
   {
@@ -7138,6 +10231,16 @@
     "harness for dog",
     "front clip harness",
     "car harness for dogs"
+   ],
+   "request_names": [
+    "dog walking harness",
+    "step in harness",
+    "step-in harness",
+    "escape proof harness",
+    "escape-proof harness",
+    "anti pull harness",
+    "dog seat belt harness",
+    "dog car harness"
    ],
    "hints": [
     "harness"
@@ -7174,6 +10277,19 @@
     "hands free leash",
     "hands-free leash"
    ],
+   "request_names": [
+    "puppy lead",
+    "training lead",
+    "walking lead",
+    "extendable lead",
+    "extending lead",
+    "bungee lead",
+    "rope lead",
+    "leather lead",
+    "traffic lead",
+    "reflective lead",
+    "check cord"
+   ],
    "title_words": [
     "leash",
     "lead"
@@ -7198,6 +10314,19 @@
     "leather dog collar",
     "flat collar",
     "cat collar"
+   ],
+   "request_names": [
+    "buckle collar",
+    "quick release collar",
+    "reflective collar",
+    "personalised collar",
+    "personalized collar",
+    "padded collar",
+    "slip collar",
+    "choke chain",
+    "half check collar",
+    "sighthound collar",
+    "head collar"
    ],
    "hints": [
     "collar"
@@ -7231,6 +10360,22 @@
     "dog mattress",
     "dog pillow"
    ],
+   "request_names": [
+    "dog basket",
+    "dog sofa",
+    "dog couch",
+    "dog cushion",
+    "dog cot",
+    "dog nest",
+    "dog cave",
+    "donut bed",
+    "doughnut bed",
+    "pet basket",
+    "pet cushion",
+    "pet sofa",
+    "cat cushion",
+    "cat cave"
+   ],
    "title_words": [
     "dog bed"
    ],
@@ -7255,6 +10400,21 @@
     "crate for dog",
     "puppy pen",
     "dog playpen"
+   ],
+   "request_names": [
+    "dog cage",
+    "puppy cage",
+    "dog pen",
+    "pet crate",
+    "pet kennel",
+    "puppy playpen",
+    "pet playpen",
+    "dog transport box",
+    "car crate",
+    "boot crate",
+    "collapsible crate",
+    "exercise pen",
+    "ex pen"
    ],
    "hints": [
     "crate"
@@ -7287,6 +10447,22 @@
     "snuffle mat",
     "lick mat"
    ],
+   "request_names": [
+    "dog ball",
+    "rope toy",
+    "tug rope",
+    "squeaky ball",
+    "fetch toy",
+    "fetch ball",
+    "dog frisbee",
+    "treat ball",
+    "treat dispensing toy",
+    "enrichment toy",
+    "licking mat",
+    "lick pad",
+    "dog puzzle",
+    "puppy teething toy"
+   ],
    "title_words": [
     "dog toy",
     "toys"
@@ -7312,16 +10488,26 @@
     "cat bowls",
     "raised dog bowl",
     "elevated dog bowl",
-    "automatic feeder",
-    "pet feeder",
-    "cat feeder",
     "dog food bowl",
     "cat food bowl",
     "food bowl"
    ],
+   "request_names": [
+    "dog dish",
+    "cat dish",
+    "pet dish",
+    "dog water bowl",
+    "cat water bowl",
+    "pet water bowl",
+    "dog feeding bowl",
+    "cat feeding bowl",
+    "pet feeding bowl",
+    "dog food dish",
+    "puppy bowl",
+    "puppy dish"
+   ],
    "title_words": [
-    "bowl",
-    "feeder"
+    "bowl"
    ],
    "subreddits": [
     "dogs",
@@ -7341,6 +10527,14 @@
     "cat fountain",
     "dog water fountain",
     "water fountain for cats"
+   ],
+   "request_names": [
+    "cat drinking fountain",
+    "dog drinking fountain",
+    "pet drinking fountain",
+    "circulating water bowl",
+    "flowing water bowl",
+    "cat drinking water fountain"
    ],
    "title_words": [
     "pet water fountain"
@@ -7368,6 +10562,17 @@
     "covered litter box",
     "automatic litter box"
    ],
+   "request_names": [
+    "cat toilet",
+    "cat loo",
+    "cat tray",
+    "cat potty",
+    "cat bathroom",
+    "litter enclosure",
+    "litter cabinet",
+    "litter house",
+    "kitty loo"
+   ],
    "title_words": [
     "litter box"
    ],
@@ -7391,6 +10596,21 @@
     "litter for cats",
     "unscented litter",
     "pine litter"
+   ],
+   "request_names": [
+    "kitty litter",
+    "cat sand",
+    "silica litter",
+    "paper litter",
+    "corn litter",
+    "wheat litter",
+    "walnut litter",
+    "bentonite litter",
+    "scented litter",
+    "lightweight litter",
+    "low dust litter",
+    "dust free litter",
+    "flushable litter"
    ],
    "hints": [
     "litter"
@@ -7420,6 +10640,23 @@
     "cat climbing tree",
     "cat shelves"
    ],
+   "request_names": [
+    "cat activity centre",
+    "cat activity center",
+    "cat climbing frame",
+    "cat climber",
+    "cat climbing tower",
+    "cat scratching tree",
+    "scratch post",
+    "scratching tree",
+    "scratching pole",
+    "scratching board",
+    "cat furniture",
+    "cat gym",
+    "cat playground",
+    "kitty tree",
+    "kitty tower"
+   ],
    "title_words": [
     "cat tree",
     "scratching post"
@@ -7442,6 +10679,21 @@
     "feather wand",
     "kitten toys",
     "interactive cat toy"
+   ],
+   "request_names": [
+    "cat teaser",
+    "teaser wand",
+    "fishing rod toy",
+    "catnip toy",
+    "catnip mouse",
+    "mouse toy",
+    "cat ball",
+    "cat kicker",
+    "kicker toy",
+    "cat tunnel",
+    "cat puzzle",
+    "feather toy",
+    "feather teaser"
    ],
    "title_words": [
     "cat toy"
@@ -7466,6 +10718,22 @@
     "dog car seat",
     "pet car seat",
     "dog backpack carrier"
+   ],
+   "request_names": [
+    "cat transporter",
+    "dog transporter",
+    "pet transporter",
+    "cat travel box",
+    "cat travel carrier",
+    "dog travel carrier",
+    "cat travel bag",
+    "pet travel bag",
+    "dog carry case",
+    "cat carry case",
+    "pet carry case",
+    "cat transport box",
+    "pet transport box",
+    "cat backpack carrier"
    ],
    "title_words": [
     "carrier"
@@ -7497,6 +10765,22 @@
     "pet clippers",
     "dog grooming clippers"
    ],
+   "request_names": [
+    "dog comb",
+    "cat comb",
+    "pet comb",
+    "dog slicker",
+    "deshedder",
+    "de-shedding tool",
+    "de shedding tool",
+    "undercoat brush",
+    "undercoat comb",
+    "shedding blade",
+    "shedding brush",
+    "dematting comb",
+    "mat breaker",
+    "pet grooming kit"
+   ],
    "title_words": [
     "brush",
     "deshedding"
@@ -7524,6 +10808,20 @@
     "nail grinder",
     "nail grinders"
    ],
+   "request_names": [
+    "cat nail trimmer",
+    "pet nail trimmer",
+    "puppy nail clippers",
+    "dog nail cutters",
+    "dog nail scissors",
+    "claw clippers",
+    "claw trimmer",
+    "dog claw clippers",
+    "cat claw clippers",
+    "cat nail scissors",
+    "dog nail file",
+    "claw grinder"
+   ],
    "title_words": [
     "nail clippers",
     "nail grinder"
@@ -7546,6 +10844,17 @@
     "puppy shampoo",
     "dog conditioner"
    ],
+   "request_names": [
+    "dog wash",
+    "cat wash",
+    "pet wash",
+    "puppy wash",
+    "dog soap",
+    "pet soap",
+    "pet conditioner",
+    "cat conditioner",
+    "dog bath wash"
+   ],
    "title_words": [
     "pet shampoo"
    ],
@@ -7566,6 +10875,18 @@
     "treat camera",
     "cat camera",
     "pet cam"
+   ],
+   "request_names": [
+    "dog cam",
+    "cat cam",
+    "dog monitor",
+    "pet monitor",
+    "treat tossing camera",
+    "treat dispensing camera",
+    "puppy camera",
+    "puppy cam",
+    "pet monitoring camera",
+    "pet video monitor"
    ],
    "title_words": [
     "pet camera"
@@ -7593,6 +10914,19 @@
     "tractive",
     "airtag holder"
    ],
+   "request_names": [
+    "dog locator",
+    "pet locator",
+    "cat locator",
+    "gps collar",
+    "gps tracking collar",
+    "tracking collar",
+    "pet gps",
+    "dog tracking device",
+    "pet tracking device",
+    "cat tracking device",
+    "pet finder"
+   ],
    "title_words": [
     "pet tracker"
    ],
@@ -7617,6 +10951,22 @@
     "dog coats",
     "waterproof dog coat"
    ],
+   "request_names": [
+    "dog hoodie",
+    "dog fleece",
+    "dog vest",
+    "dog puffer",
+    "dog parka",
+    "dog onesie",
+    "dog snowsuit",
+    "dog rain jacket",
+    "dog rain coat",
+    "dog body warmer",
+    "dog gilet",
+    "dog clothes",
+    "dog clothing",
+    "dog pajamas"
+   ],
    "title_words": [
     "dog coat"
    ],
@@ -7640,12 +10990,119 @@
     "fish tanks",
     "aquarium heater"
    ],
+   "request_names": [
+    "fish bowl",
+    "fishbowl",
+    "goldfish bowl",
+    "betta bowl",
+    "marine tank",
+    "reef tank",
+    "saltwater tank",
+    "freshwater tank",
+    "planted tank",
+    "community tank",
+    "starter tank"
+   ],
    "title_words": [
     "tank",
     "aquarium"
    ],
    "subreddits": [
     "Aquariums"
+   ]
+  },
+  {
+   "name": "automatic pet feeder",
+   "plural": "automatic pet feeders",
+   "category": "general",
+   "department": "pets",
+   "keywords": [
+    "automatic pet feeder",
+    "automatic pet feeders",
+    "automatic feeder",
+    "automatic feeders",
+    "pet feeder",
+    "pet feeders",
+    "cat feeder",
+    "cat feeders",
+    "automatic cat feeder",
+    "automatic cat feeders",
+    "automatic dog feeder",
+    "automatic dog feeders",
+    "auto feeder",
+    "automatic food dispenser",
+    "pet food dispenser",
+    "cat food dispenser",
+    "dog food dispenser",
+    "timed feeder",
+    "microchip feeder",
+    "smart pet feeder"
+   ],
+   "title_words": [
+    "automatic feeder",
+    "feeder"
+   ],
+   "subreddits": [
+    "cats",
+    "CatAdvice",
+    "dogs",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "dog car seat cover",
+   "plural": "dog car seat covers",
+   "category": "general",
+   "department": "pets",
+   "keywords": [
+    "dog car seat cover",
+    "dog car seat covers",
+    "car seat cover for dogs",
+    "car seat covers for dogs",
+    "dog seat cover",
+    "dog seat covers",
+    "dog hammock",
+    "dog car hammock",
+    "pet seat cover",
+    "pet car seat cover",
+    "back seat cover for dogs",
+    "seat cover for dogs",
+    "seat covers for dogs"
+   ],
+   "title_words": [
+    "dog seat cover",
+    "dog hammock"
+   ],
+   "subreddits": [
+    "dogs",
+    "BuyItForLife",
+    "cars"
+   ]
+  },
+  {
+   "name": "pet hair remover",
+   "plural": "pet hair removers",
+   "category": "general",
+   "department": "pets",
+   "keywords": [
+    "pet hair remover",
+    "pet hair removers",
+    "pet hair roller",
+    "dog hair remover",
+    "cat hair remover",
+    "fur remover",
+    "pet fur remover"
+   ],
+   "title_words": [
+    "pet hair remover",
+    "fur remover",
+    "pet hair roller"
+   ],
+   "subreddits": [
+    "dogs",
+    "cats",
+    "CleaningTips",
+    "BuyItForLife"
    ]
   },
   {
@@ -7667,6 +11124,20 @@
     "daily trainer",
     "stability shoes",
     "cushioned running shoes"
+   ],
+   "request_names": [
+    "jogging shoes",
+    "jogging trainers",
+    "jogging sneakers",
+    "road runners",
+    "racing flats",
+    "race shoes",
+    "super shoes",
+    "plated shoes",
+    "marathon trainers",
+    "tempo shoes",
+    "stability trainers",
+    "pronation shoes"
    ],
    "title_words": [
     "running shoes",
@@ -7691,6 +11162,11 @@
     "yoga mats",
     "fitness mat",
     "non slip yoga mat"
+   ],
+   "request_names": [
+    "stretching mat",
+    "stretch mat",
+    "yoga rug"
    ],
    "title_words": [
     "yoga mat"
@@ -7717,6 +11193,13 @@
     "bowflex dumbbells",
     "powerblock"
    ],
+   "request_names": [
+    "dumb bell",
+    "selectorized weights",
+    "pair of weights",
+    "neoprene weights",
+    "vinyl weights"
+   ],
    "title_words": [
     "dumbbells"
    ],
@@ -7737,6 +11220,10 @@
     "adjustable kettlebell",
     "competition kettlebell",
     "kettle bell"
+   ],
+   "request_names": [
+    "kettle-bell",
+    "girya"
    ],
    "title_words": [
     "kettlebell"
@@ -7763,6 +11250,21 @@
     "ez bar",
     "ez curl bar"
    ],
+   "request_names": [
+    "lifting bar",
+    "weight bar",
+    "weights bar",
+    "powerlifting bar",
+    "squat bar",
+    "deadlift bar",
+    "curl bar",
+    "technique bar",
+    "training bar",
+    "bench press bar",
+    "olympic lifting bar",
+    "gym bar",
+    "weight lifting bar"
+   ],
    "title_words": [
     "barbell"
    ],
@@ -7785,6 +11287,19 @@
     "weight plate",
     "change plates",
     "calibrated plates"
+   ],
+   "request_names": [
+    "barbell plates",
+    "gym plates",
+    "rubber plates",
+    "rubber coated plates",
+    "competition plates",
+    "fractional plates",
+    "plate weights",
+    "weight discs",
+    "weight disc",
+    "disc weights",
+    "lifting plates"
    ],
    "title_words": [
     "plates",
@@ -7812,6 +11327,20 @@
     "folding rack",
     "rogue rack"
    ],
+   "request_names": [
+    "squat cage",
+    "lifting rack",
+    "lifting cage",
+    "barbell rack",
+    "barbell stand",
+    "gym rack",
+    "squat rig",
+    "power rig",
+    "foldaway rack",
+    "fold away rack",
+    "squat frame",
+    "squat station"
+   ],
    "title_words": [
     "rack",
     "squat rack",
@@ -7838,6 +11367,18 @@
     "incline bench",
     "weight benches"
    ],
+   "request_names": [
+    "weights bench",
+    "exercise bench",
+    "training bench",
+    "fitness bench",
+    "dumbbell bench",
+    "utility bench",
+    "decline bench",
+    "lifting bench",
+    "press bench",
+    "multi bench"
+   ],
    "title_words": [
     "weight bench"
    ],
@@ -7859,6 +11400,13 @@
     "treadmills",
     "running machine",
     "incline treadmill"
+   ],
+   "request_names": [
+    "jogging machine",
+    "walking machine",
+    "tread mill",
+    "tread-mill",
+    "desk walker"
    ],
    "title_words": [
     "treadmill"
@@ -7888,6 +11436,20 @@
     "spinning bike",
     "peloton bike"
    ],
+   "request_names": [
+    "exercise cycle",
+    "stationary cycle",
+    "static bike",
+    "static cycle",
+    "gym bike",
+    "fitness bike",
+    "cardio bike",
+    "studio bike",
+    "upright bike",
+    "under desk bike",
+    "desk bike",
+    "desk cycle"
+   ],
    "title_words": [
     "exercise bike",
     "spin bike",
@@ -7914,6 +11476,13 @@
     "rowing machines",
     "rowers",
     "water rower"
+   ],
+   "request_names": [
+    "row machine",
+    "rowing ergometer",
+    "rowing trainer",
+    "row trainer",
+    "rowing exerciser"
    ],
    "title_words": [
     "rower",
@@ -7942,6 +11511,20 @@
     "indoor bike trainer",
     "smart bike trainer"
    ],
+   "request_names": [
+    "cycle trainer",
+    "bicycle trainer",
+    "cycling trainer",
+    "bike turbo",
+    "indoor cycling trainer",
+    "trainer stand",
+    "wheel-on trainer",
+    "wheel on trainer",
+    "fluid trainer",
+    "magnetic trainer",
+    "direct drive turbo",
+    "static trainer"
+   ],
    "title_words": [
     "trainer",
     "turbo trainer",
@@ -7964,9 +11547,21 @@
     "exercise bands",
     "pull up bands",
     "loop bands",
-    "booty bands",
     "workout bands",
     "therabands"
+   ],
+   "request_names": [
+    "stretch band",
+    "stretching band",
+    "hip band",
+    "glute band",
+    "mini band",
+    "resistance tube",
+    "resistance loop",
+    "strength band",
+    "pilates band",
+    "physio band",
+    "rehab band"
    ],
    "title_words": [
     "resistance bands"
@@ -7992,6 +11587,19 @@
     "doorway pull up bar",
     "pull up bars"
    ],
+   "request_names": [
+    "chinning bar",
+    "chin bar",
+    "doorframe bar",
+    "door frame bar",
+    "pull-up station",
+    "pull up station",
+    "pull up frame",
+    "pull up stand",
+    "chin up stand",
+    "pull ups bar",
+    "chin ups bar"
+   ],
    "title_words": [
     "pull up bar",
     "pull-up bar"
@@ -8013,6 +11621,21 @@
     "vibrating foam roller",
     "massage ball",
     "lacrosse ball"
+   ],
+   "request_names": [
+    "muscle roller",
+    "roller stick",
+    "massage stick",
+    "trigger point roller",
+    "trigger point ball",
+    "spiky ball",
+    "myofascial roller",
+    "fascia roller",
+    "fascia ball",
+    "yoga roller",
+    "recovery roller",
+    "recovery ball",
+    "rolling stick"
    ],
    "title_words": [
     "foam roller"
@@ -8038,6 +11661,18 @@
     "deep tissue massager",
     "mini massage gun"
    ],
+   "request_names": [
+    "muscle gun",
+    "muscle massager gun",
+    "recovery gun",
+    "percussive massager",
+    "percussive gun",
+    "massager gun",
+    "massage pistol",
+    "fascia gun",
+    "fascial gun",
+    "percussive therapy gun"
+   ],
    "title_words": [
     "massage gun"
    ],
@@ -8061,6 +11696,21 @@
     "whoop band",
     "fitness trackers",
     "fitness watch"
+   ],
+   "request_names": [
+    "health tracker",
+    "health band",
+    "wearable tracker",
+    "activity band",
+    "activity monitor",
+    "pedometer",
+    "smart band",
+    "smartband",
+    "smart bracelet",
+    "fitness bracelet",
+    "fitness wristband",
+    "wrist tracker",
+    "step tracker"
    ],
    "title_words": [
     "fitness tracker",
@@ -8091,6 +11741,18 @@
     "coros",
     "suunto"
    ],
+   "request_names": [
+    "hiking watch",
+    "cycling watch",
+    "swimming watch",
+    "swim watch",
+    "golf watch",
+    "athletic watch",
+    "training watch",
+    "marathon watch",
+    "sport watch",
+    "runner watch"
+   ],
    "title_words": [
     "running watch",
     "gps watch",
@@ -8116,6 +11778,19 @@
     "polar h10",
     "armband heart rate monitor"
    ],
+   "request_names": [
+    "heart rate sensor",
+    "hr monitor",
+    "hr strap",
+    "hr sensor",
+    "hr band",
+    "heart rate band",
+    "heart rate armband",
+    "heartrate monitor",
+    "heart rate belt",
+    "heart monitor",
+    "pulse monitor"
+   ],
    "title_words": [
     "heart rate monitor"
    ],
@@ -8139,6 +11814,16 @@
     "kickboxing gloves",
     "muay thai gloves"
    ],
+   "request_names": [
+    "boxer gloves",
+    "punching gloves",
+    "punch gloves",
+    "fight gloves",
+    "fighting gloves",
+    "12oz gloves",
+    "14oz gloves",
+    "16oz gloves"
+   ],
    "title_words": [
     "boxing gloves"
    ],
@@ -8161,6 +11846,22 @@
     "free standing punch bag",
     "freestanding punching bag",
     "speed bag"
+   ],
+   "request_names": [
+    "punchbag",
+    "punching sack",
+    "boxing sack",
+    "freestanding bag",
+    "free standing bag",
+    "kick bag",
+    "kickboxing bag",
+    "mma bag",
+    "muay thai bag",
+    "banana bag",
+    "uppercut bag",
+    "double end bag",
+    "double-end bag",
+    "punching dummy"
    ],
    "title_words": [
     "punching bag"
@@ -8215,6 +11916,16 @@
     "firm ground boots",
     "rugby boots"
    ],
+   "request_names": [
+    "football shoes",
+    "soccer shoes",
+    "turf trainers",
+    "astro trainers",
+    "astro shoes",
+    "futsal shoes",
+    "futsal boots",
+    "football trainers"
+   ],
    "title_words": [
     "football boots"
    ],
@@ -8236,6 +11947,19 @@
     "penny board",
     "complete skateboard"
    ],
+   "request_names": [
+    "skate board",
+    "skate deck",
+    "complete board",
+    "skate setup",
+    "mini cruiser",
+    "street board",
+    "trick board",
+    "surfskate",
+    "surf skate",
+    "banana board",
+    "skate cruiser"
+   ],
    "title_words": [
     "skateboard"
    ],
@@ -8255,6 +11979,20 @@
     "goggles for swimming",
     "anti fog goggles",
     "swimming goggle"
+   ],
+   "request_names": [
+    "pool goggles",
+    "swimmers goggles",
+    "swimmer goggles",
+    "open water goggles",
+    "triathlon goggles",
+    "racing goggles",
+    "competition goggles",
+    "mirrored goggles",
+    "anti-fog goggles",
+    "swim glasses",
+    "swimming glasses",
+    "prescription goggles"
    ],
    "title_words": [
     "swimming goggles"
@@ -8276,6 +12014,15 @@
     "jump ropes",
     "skipping ropes",
     "weighted jump rope"
+   ],
+   "request_names": [
+    "jumping rope",
+    "skip rope",
+    "double under rope",
+    "skipping cord",
+    "jump cord",
+    "skip cord",
+    "boxing rope"
    ],
    "title_words": [
     "jump rope"
@@ -8300,6 +12047,20 @@
     "deadlift platform",
     "rubber mats"
    ],
+   "request_names": [
+    "gym floor",
+    "gym floor mats",
+    "gym floor tiles",
+    "rubber floor tiles",
+    "exercise flooring",
+    "workout flooring",
+    "fitness flooring",
+    "weightlifting platform",
+    "lifting platform",
+    "deadlift mat",
+    "lifting mat",
+    "gym floor mat"
+   ],
    "title_words": [
     "flooring",
     "stall mats",
@@ -8322,6 +12083,16 @@
     "weight belt",
     "lifting belts"
    ],
+   "request_names": [
+    "gym belt",
+    "squat belt",
+    "deadlift belt",
+    "weights belt",
+    "power belt",
+    "crossfit belt",
+    "lifter belt",
+    "bodybuilding belt"
+   ],
    "title_words": [
     "lifting belt"
    ],
@@ -8329,6 +12100,95 @@
     "powerlifting",
     "homegym",
     "Fitness"
+   ]
+  },
+  {
+   "name": "shaker bottle",
+   "plural": "shaker bottles",
+   "category": "general",
+   "department": "fitness",
+   "keywords": [
+    "shaker bottle",
+    "shaker bottles",
+    "protein shaker",
+    "protein shakers",
+    "shaker cup",
+    "blender bottle",
+    "protein shaker bottle"
+   ],
+   "title_words": [
+    "shaker bottle",
+    "protein shaker"
+   ],
+   "subreddits": [
+    "Fitness",
+    "homegym",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "sports bra",
+   "plural": "sports bras",
+   "category": "general",
+   "department": "fitness",
+   "keywords": [
+    "sports bra",
+    "sports bras",
+    "high impact sports bra",
+    "running bra",
+    "running bras"
+   ],
+   "title_words": [
+    "sports bra"
+   ],
+   "subreddits": [
+    "ABraThatFits",
+    "xxfitness",
+    "running"
+   ]
+  },
+  {
+   "name": "knee brace",
+   "plural": "knee braces",
+   "category": "general",
+   "department": "fitness",
+   "keywords": [
+    "knee brace",
+    "knee braces",
+    "knee support",
+    "knee supports",
+    "knee sleeve",
+    "knee sleeves"
+   ],
+   "title_words": [
+    "knee brace",
+    "knee sleeve",
+    "knee support"
+   ],
+   "subreddits": [
+    "running",
+    "Fitness",
+    "powerlifting",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "posture corrector",
+   "plural": "posture correctors",
+   "category": "general",
+   "department": "fitness",
+   "keywords": [
+    "posture corrector",
+    "posture correctors",
+    "posture brace",
+    "posture support"
+   ],
+   "title_words": [
+    "posture corrector"
+   ],
+   "subreddits": [
+    "Fitness",
+    "BuyItForLife"
    ]
   },
   {
@@ -8347,6 +12207,10 @@
     "brushless drill",
     "sds drill",
     "drill/driver"
+   ],
+   "request_names": [
+    "drilling machine",
+    "rotary hammer"
    ],
    "title_words": [
     "drill"
@@ -8368,6 +12232,12 @@
     "impact wrench",
     "cordless impact driver"
    ],
+   "request_names": [
+    "impact gun",
+    "impact screwdriver",
+    "rattle gun",
+    "nut runner"
+   ],
    "title_words": [
     "impact driver"
    ],
@@ -8387,6 +12257,13 @@
     "plunge saw",
     "cordless circular saw",
     "circular saws"
+   ],
+   "request_names": [
+    "circ saw",
+    "skilsaw",
+    "worm drive saw",
+    "sidewinder saw",
+    "plunge cut saw"
    ],
    "title_words": [
     "circular saw"
@@ -8411,6 +12288,11 @@
     "mitre saws",
     "miter saws"
    ],
+   "request_names": [
+    "slide saw",
+    "drop saw",
+    "double bevel saw"
+   ],
    "title_words": [
     "mitre saw",
     "miter saw"
@@ -8433,6 +12315,16 @@
     "table saws",
     "sawstop"
    ],
+   "request_names": [
+    "bench saw",
+    "bench top saw",
+    "benchtop saw",
+    "tabletop saw",
+    "table top saw",
+    "hybrid saw",
+    "site saw",
+    "saw table"
+   ],
    "title_words": [
     "table saw"
    ],
@@ -8451,6 +12343,9 @@
     "jig saw",
     "cordless jigsaw",
     "jigsaws"
+   ],
+   "request_names": [
+    "jig-saw"
    ],
    "title_words": [
     "jigsaw"
@@ -8471,6 +12366,17 @@
     "cordless angle grinder",
     "grinder for metal",
     "cutting grinder"
+   ],
+   "request_names": [
+    "disc grinder",
+    "disk grinder",
+    "115mm grinder",
+    "125mm grinder",
+    "230mm grinder",
+    "side grinder",
+    "sidegrinder",
+    "cordless grinder",
+    "battery grinder"
    ],
    "title_words": [
     "angle grinder"
@@ -8497,6 +12403,10 @@
     "drywall sander",
     "mouse sander"
    ],
+   "request_names": [
+    "sanding machine",
+    "sanding tool"
+   ],
    "title_words": [
     "sander"
    ],
@@ -8518,6 +12428,15 @@
     "pocket multitool",
     "multi-tools",
     "multitools"
+   ],
+   "request_names": [
+    "multi purpose tool",
+    "multipurpose tool",
+    "multi-purpose tool",
+    "multi function tool",
+    "multifunction tool",
+    "pocket tool",
+    "folding tool"
    ],
    "title_words": [
     "multitool",
@@ -8552,6 +12471,20 @@
     "folding utility knife",
     "olfa knife"
    ],
+   "request_names": [
+    "razor knife",
+    "razor knives",
+    "retractable cutter",
+    "retractable blade",
+    "carton cutter",
+    "carton knife",
+    "cardboard cutter",
+    "cardboard knife",
+    "trimming knife",
+    "trimming knives",
+    "snap off cutter",
+    "snap-off cutter"
+   ],
    "title_words": [
     "box cutter",
     "stanley knife",
@@ -8577,6 +12510,15 @@
     "multi-cutter",
     "oscillating saw"
    ],
+   "request_names": [
+    "oscillating cutter",
+    "multi cutter",
+    "multicutter",
+    "vibrating saw",
+    "vibrating tool",
+    "renovation tool",
+    "oscillator tool"
+   ],
    "title_words": [
     "oscillating tool"
    ],
@@ -8594,7 +12536,6 @@
     "tool set",
     "tool kit",
     "toolkit",
-    "socket set",
     "mechanics tool set",
     "mechanic tool set",
     "spanner set",
@@ -8603,13 +12544,25 @@
     "household tool kit",
     "basic tool kit",
     "home tool kit",
-    "starter tool kit",
-    "ratchet set"
+    "starter tool kit"
+   ],
+   "request_names": [
+    "toolbox set",
+    "tool collection",
+    "tools set",
+    "home repair kit",
+    "household tools",
+    "hand tools kit",
+    "mechanics kit",
+    "mechanic kit",
+    "spanner kit",
+    "wrench kit",
+    "set of tools",
+    "set of hand tools"
    ],
    "title_words": [
     "tool set",
-    "tool kit",
-    "socket set"
+    "tool kit"
    ],
    "subreddits": [
     "Tools",
@@ -8633,6 +12586,12 @@
     "ifixit kit",
     "precision driver kit"
    ],
+   "request_names": [
+    "screw driver",
+    "screw-driver",
+    "precision driver set",
+    "electronics repair kit"
+   ],
    "title_words": [
     "screwdriver"
    ],
@@ -8652,6 +12611,18 @@
     "laser measure",
     "tape measures",
     "laser distance measure"
+   ],
+   "request_names": [
+    "tape rule",
+    "tape measurer",
+    "tape-measure",
+    "tapemeasure",
+    "laser tape",
+    "distance meter",
+    "laser distance meter",
+    "laser measuring tool",
+    "laser measuring device",
+    "laser measurer"
    ],
    "title_words": [
     "tape measure"
@@ -8675,6 +12646,17 @@
     "rotary laser",
     "laser levels"
    ],
+   "request_names": [
+    "laser line level",
+    "self levelling laser",
+    "self level laser",
+    "laser leveler",
+    "laser leveller",
+    "cross laser",
+    "cross line level",
+    "laser plumb",
+    "laser alignment tool"
+   ],
    "title_words": [
     "laser level"
    ],
@@ -8694,6 +12676,17 @@
     "wall scanner",
     "stud sensor",
     "stud finders"
+   ],
+   "request_names": [
+    "wall detector",
+    "stud locator",
+    "stud searcher",
+    "joist finder",
+    "joist detector",
+    "beam finder",
+    "stud scanner",
+    "wall sensor",
+    "stud identifier"
    ],
    "title_words": [
     "stud finder"
@@ -8719,6 +12712,22 @@
     "wet dry vacuum",
     "shop vacs"
    ],
+   "request_names": [
+    "wet vac",
+    "wet and dry hoover",
+    "wet and dry vac",
+    "wet dry hoover",
+    "workshop vac",
+    "garage vacuum",
+    "garage vac",
+    "industrial vacuum",
+    "industrial hoover",
+    "industrial vac",
+    "builders vac",
+    "builders vacuum",
+    "site vac",
+    "tub vac"
+   ],
    "title_words": [
     "shop vac",
     "dust extractor"
@@ -8741,6 +12750,20 @@
     "pressure washers",
     "electric pressure washer",
     "gas pressure washer"
+   ],
+   "request_names": [
+    "pressure cleaner",
+    "jet cleaner",
+    "jet wash",
+    "jetwash",
+    "high pressure cleaner",
+    "water blaster",
+    "waterblaster",
+    "hydro blaster",
+    "water jet cleaner",
+    "pressure wash machine",
+    "power wash machine",
+    "jet washing machine"
    ],
    "title_words": [
     "pressure washer"
@@ -8766,6 +12789,21 @@
     "little giant ladder",
     "multi-position ladder"
    ],
+   "request_names": [
+    "stepladder",
+    "platform steps",
+    "podium steps",
+    "hop up",
+    "hop-up",
+    "folding steps",
+    "fold away steps",
+    "work platform",
+    "step platform",
+    "stepping stool",
+    "step up stool",
+    "kick stool",
+    "builders steps"
+   ],
    "title_words": [
     "ladder"
    ],
@@ -8788,6 +12826,19 @@
     "pinecil",
     "ts100"
    ],
+   "request_names": [
+    "solder iron",
+    "soldering gun",
+    "solder gun",
+    "soldering pen",
+    "soldering pencil",
+    "soldering tool",
+    "soldering set",
+    "solder station",
+    "solder kit",
+    "solder set",
+    "soldering equipment"
+   ],
    "title_words": [
     "soldering iron"
    ],
@@ -8808,6 +12859,23 @@
     "voltage tester",
     "clamp meter"
    ],
+   "request_names": [
+    "multi meter",
+    "multi-meter",
+    "avometer",
+    "volt meter",
+    "voltmeter",
+    "ammeter",
+    "continuity tester",
+    "electrical tester",
+    "circuit tester",
+    "voltage meter",
+    "dmm",
+    "voltage detector",
+    "volt stick",
+    "electric tester",
+    "test meter"
+   ],
    "title_words": [
     "multimeter"
    ],
@@ -8826,6 +12894,13 @@
     "hot glue gun",
     "glue guns",
     "cordless glue gun"
+   ],
+   "request_names": [
+    "hot melt gun",
+    "glue pistol",
+    "hot glue pistol",
+    "hot melt pistol",
+    "hot melt applicator"
    ],
    "title_words": [
     "glue gun"
@@ -8857,6 +12932,15 @@
     "lawn mowers",
     "lawnmowers"
    ],
+   "request_names": [
+    "lawn cutter",
+    "lawn machine",
+    "lawn tractor",
+    "garden tractor",
+    "zero turn",
+    "mowing machine",
+    "lawn mowing machine"
+   ],
    "title_words": [
     "mower",
     "lawnmower",
@@ -8882,6 +12966,22 @@
     "robotic lawnmower",
     "robot lawnmower",
     "automower"
+   ],
+   "request_names": [
+    "robot lawn cutter",
+    "robotic lawn cutter",
+    "robot grass cutter",
+    "robot grass mower",
+    "robotic grass mower",
+    "self driving mower",
+    "autonomous mower",
+    "autonomous lawn mower",
+    "automatic lawn mower",
+    "automatic mower",
+    "mowing robot",
+    "lawn robot",
+    "lawn mowing robot",
+    "robo mower"
    ],
    "title_words": [
     "robot mower",
@@ -8912,6 +13012,18 @@
     "brush cutter",
     "strimmers"
    ],
+   "request_names": [
+    "weedeater",
+    "weedwacker",
+    "weed trimmer",
+    "weed whip",
+    "whipper snipper",
+    "whippersnipper",
+    "whipper-snipper",
+    "brushcutter",
+    "nylon trimmer",
+    "grass whip"
+   ],
    "title_words": [
     "trimmer",
     "strimmer",
@@ -8935,6 +13047,15 @@
     "cordless hedge trimmer",
     "hedge shears"
    ],
+   "request_names": [
+    "hedge clippers",
+    "hedge clipper",
+    "hedge strimmer",
+    "shrub trimmer",
+    "hedge trimming machine",
+    "hedgecutter",
+    "hedgetrimmer"
+   ],
    "title_words": [
     "hedge trimmer"
    ],
@@ -8957,6 +13078,17 @@
     "backpack blower",
     "cordless leaf blower",
     "garden blower"
+   ],
+   "request_names": [
+    "garden vac",
+    "garden vacuum",
+    "yard vac",
+    "yard vacuum",
+    "leaf sucker",
+    "leaf collector",
+    "leaf remover",
+    "leaf vac",
+    "leaf clearer"
    ],
    "title_words": [
     "leaf blower",
@@ -8985,6 +13117,14 @@
     "cordless chainsaw",
     "battery chainsaw"
    ],
+   "request_names": [
+    "log saw",
+    "logging saw",
+    "petrol saw",
+    "gas saw",
+    "tree cutter",
+    "tree cutting saw"
+   ],
    "title_words": [
     "chainsaw"
    ],
@@ -9011,6 +13151,10 @@
     "retractable hose",
     "hoses"
    ],
+   "request_names": [
+    "garden pipe",
+    "watering pipe"
+   ],
    "title_words": [
     "hose",
     "hosepipe"
@@ -9035,6 +13179,22 @@
     "bypass pruners",
     "felco",
     "pruning saw"
+   ],
+   "request_names": [
+    "pruning snips",
+    "garden snips",
+    "pruning scissors",
+    "garden scissors",
+    "flower snips",
+    "garden clippers",
+    "pruning clippers",
+    "tree pruner",
+    "pole pruner",
+    "branch cutter",
+    "bonsai scissors",
+    "bonsai shears",
+    "rose clippers",
+    "pruning tool"
    ],
    "title_words": [
     "pruners",
@@ -9065,6 +13225,20 @@
     "adirondack chair",
     "sun lounger"
    ],
+   "request_names": [
+    "patio table",
+    "garden set",
+    "garden dining set",
+    "garden dining table",
+    "patio dining set",
+    "outdoor table",
+    "outdoor chair",
+    "outdoor seating",
+    "garden seating",
+    "patio sofa",
+    "rattan set",
+    "outdoor lounge set"
+   ],
    "title_words": [
     "garden furniture",
     "patio furniture",
@@ -9091,6 +13265,21 @@
     "fire pits",
     "fire bowl"
    ],
+   "request_names": [
+    "fire basket",
+    "fire table",
+    "outdoor fireplace",
+    "outdoor fire",
+    "garden fire",
+    "patio fire",
+    "campfire bowl",
+    "campfire pit",
+    "fire ring",
+    "fire cauldron",
+    "chimenea",
+    "chimnea",
+    "outdoor log burner"
+   ],
    "title_words": [
     "fire pit",
     "firepit"
@@ -9111,6 +13300,16 @@
     "wheel barrow",
     "garden cart",
     "wheelbarrows"
+   ],
+   "request_names": [
+    "barrow",
+    "garden barrow",
+    "builders barrow",
+    "garden trolley",
+    "yard cart",
+    "dump cart",
+    "tipping cart",
+    "two wheeled barrow"
    ],
    "title_words": [
     "wheelbarrow"
@@ -9138,6 +13337,13 @@
     "spades",
     "hand trowel"
    ],
+   "request_names": [
+    "digging fork",
+    "border fork",
+    "hand fork",
+    "garden hand fork",
+    "garden digger"
+   ],
    "title_words": [
     "spade",
     "shovel"
@@ -9146,6 +13352,378 @@
     "gardening",
     "BuyItForLife",
     "homeowners"
+   ]
+  },
+  {
+   "name": "workbench",
+   "plural": "workbenches",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "workbench",
+    "workbenches",
+    "work bench",
+    "work benches",
+    "folding workbench",
+    "garage workbench"
+   ],
+   "title_words": [
+    "workbench",
+    "work bench"
+   ],
+   "subreddits": [
+    "woodworking",
+    "Tools",
+    "HomeImprovement",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "toolbox",
+   "plural": "toolboxes",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "toolbox",
+    "toolboxes",
+    "tool box",
+    "tool boxes",
+    "tool chest",
+    "tool chests",
+    "tool bag",
+    "tool bags",
+    "rolling tool box"
+   ],
+   "title_words": [
+    "toolbox",
+    "tool box",
+    "tool chest",
+    "tool bag"
+   ],
+   "subreddits": [
+    "Tools",
+    "HomeImprovement",
+    "MechanicAdvice",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "spirit level",
+   "plural": "spirit levels",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "spirit level",
+    "spirit levels",
+    "bubble level",
+    "bubble levels",
+    "torpedo level"
+   ],
+   "title_words": [
+    "spirit level",
+    "bubble level",
+    "torpedo level"
+   ],
+   "subreddits": [
+    "Tools",
+    "HomeImprovement",
+    "woodworking",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "lubricant spray",
+   "plural": "lubricant sprays",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "lubricant spray",
+    "lubricant sprays",
+    "spray lubricant",
+    "wd40",
+    "wd-40",
+    "wd 40",
+    "penetrating oil",
+    "silicone spray",
+    "multi purpose lubricant",
+    "multi-purpose lubricant"
+   ],
+   "title_words": [
+    "wd40",
+    "wd-40",
+    "lubricant",
+    "penetrating oil"
+   ],
+   "subreddits": [
+    "Tools",
+    "MechanicAdvice",
+    "HomeImprovement",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "socket set",
+   "plural": "socket sets",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "socket set",
+    "socket sets",
+    "ratchet set",
+    "ratchet sets",
+    "socket wrench set",
+    "ratchet and socket set",
+    "impact socket set"
+   ],
+   "request_names": [
+    "socket kit"
+   ],
+   "title_words": [
+    "socket set",
+    "ratchet set"
+   ],
+   "subreddits": [
+    "Tools",
+    "MechanicAdvice",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "cabinet paint",
+   "plural": "cabinet paints",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "cabinet paint",
+    "cupboard paint",
+    "kitchen cabinet paint",
+    "kitchen cupboard paint",
+    "paint for kitchen cupboards",
+    "paint for kitchen cabinets",
+    "paint for cupboards",
+    "paint for cabinets"
+   ],
+   "title_words": [
+    "cabinet paint",
+    "cupboard paint",
+    "painting cabinets",
+    "painting kitchen cabinets"
+   ],
+   "subreddits": [
+    "HomeImprovement",
+    "homeowners",
+    "HomeDecorating"
+   ]
+  },
+  {
+   "name": "raised garden bed",
+   "plural": "raised garden beds",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "raised garden bed",
+    "raised garden beds",
+    "raised bed",
+    "raised beds",
+    "raised planter",
+    "raised planters",
+    "raised vegetable bed",
+    "raised vegetable beds"
+   ],
+   "title_words": [
+    "raised bed",
+    "raised garden bed"
+   ],
+   "subreddits": [
+    "gardening",
+    "BuyItForLife",
+    "HomeImprovement"
+   ]
+  },
+  {
+   "name": "compost bin",
+   "plural": "compost bins",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "compost bin",
+    "compost bins",
+    "composter",
+    "composters",
+    "compost tumbler",
+    "compost tumblers",
+    "hot composter"
+   ],
+   "title_words": [
+    "compost bin",
+    "composter",
+    "compost tumbler"
+   ],
+   "subreddits": [
+    "gardening",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "patio heater",
+   "plural": "patio heaters",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "patio heater",
+    "patio heaters",
+    "outdoor heater",
+    "outdoor heaters",
+    "garden heater",
+    "garden heaters",
+    "gas patio heater",
+    "electric patio heater",
+    "infrared patio heater"
+   ],
+   "title_words": [
+    "patio heater",
+    "outdoor heater"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "homeowners",
+    "HomeImprovement"
+   ]
+  },
+  {
+   "name": "solar garden lights",
+   "plural": "solar garden lights",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "solar garden lights",
+    "solar garden light",
+    "solar lights",
+    "solar light",
+    "garden lights",
+    "garden light",
+    "solar path lights",
+    "solar fairy lights",
+    "outdoor solar lights"
+   ],
+   "title_words": [
+    "solar lights",
+    "garden lights",
+    "solar light"
+   ],
+   "subreddits": [
+    "gardening",
+    "Lighting",
+    "HomeImprovement",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "greenhouse",
+   "plural": "greenhouses",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "greenhouse",
+    "greenhouses",
+    "mini greenhouse",
+    "polytunnel",
+    "polytunnels",
+    "walk-in greenhouse",
+    "lean-to greenhouse"
+   ],
+   "title_words": [
+    "greenhouse",
+    "polytunnel"
+   ],
+   "subreddits": [
+    "gardening",
+    "BuyItForLife"
+   ],
+   "lookalikes": [
+    "greenhouse thermometer",
+    "greenhouse staging",
+    "greenhouse shelving",
+    "greenhouse shelves",
+    "greenhouse fan",
+    "greenhouse blinds",
+    "greenhouse paint",
+    "greenhouse gas",
+    "greenhouse gases",
+    "greenhouse effect",
+    "greenhouse clips",
+    "greenhouse glass",
+    "greenhouse base"
+   ]
+  },
+  {
+   "name": "bird feeder",
+   "plural": "bird feeders",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "bird feeder",
+    "bird feeders",
+    "squirrel proof bird feeder",
+    "window bird feeder",
+    "bird table",
+    "bird tables",
+    "smart bird feeder"
+   ],
+   "title_words": [
+    "bird feeder",
+    "bird table"
+   ],
+   "subreddits": [
+    "birding",
+    "gardening",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "weed killer",
+   "plural": "weed killers",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "weed killer",
+    "weed killers",
+    "weedkiller",
+    "weedkillers",
+    "herbicide",
+    "pet safe weed killer"
+   ],
+   "title_words": [
+    "weed killer",
+    "weedkiller",
+    "herbicide"
+   ],
+   "subreddits": [
+    "gardening",
+    "lawncare",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "pond pump",
+   "plural": "pond pumps",
+   "category": "general",
+   "department": "tools",
+   "keywords": [
+    "pond pump",
+    "pond pumps",
+    "pond filter",
+    "pond filters",
+    "solar pond pump"
+   ],
+   "title_words": [
+    "pond pump",
+    "pond filter"
+   ],
+   "subreddits": [
+    "gardening",
+    "HomeImprovement",
+    "BuyItForLife"
    ]
   },
   {
@@ -9165,6 +13743,17 @@
     "dyson supersonic",
     "supersonic",
     "hair dryers"
+   ],
+   "request_names": [
+    "hair blower",
+    "blower dryer",
+    "hair drying machine",
+    "ionic dryer",
+    "travel dryer",
+    "blow-dryer",
+    "blow-drier",
+    "blowdrier",
+    "hair-dryer"
    ],
    "title_words": [
     "hair dryer",
@@ -9197,6 +13786,11 @@
     "straightening brush",
     "mini straightener"
    ],
+   "request_names": [
+    "straightening tongs",
+    "hair straightening tongs",
+    "straightening plates"
+   ],
    "title_words": [
     "straightener",
     "flat iron"
@@ -9227,6 +13821,13 @@
     "heatless curlers",
     "wand curler"
    ],
+   "request_names": [
+    "curl wand",
+    "hair waver",
+    "wave iron",
+    "beach waver",
+    "curling machine"
+   ],
    "title_words": [
     "curling iron",
     "curling wand",
@@ -9240,7 +13841,8 @@
     "BuyItForLife"
    ],
    "lookalikes": [
-    "eyelash curler"
+    "eyelash curler",
+    "lash curler"
    ]
   },
   {
@@ -9262,6 +13864,18 @@
     "dryer brush",
     "blow dryer brush",
     "blow-dry brush"
+   ],
+   "request_names": [
+    "blowdry brush",
+    "brush dryer",
+    "volumizing brush",
+    "volumising brush",
+    "blow out brush",
+    "one step dryer",
+    "one-step dryer",
+    "one step volumizer",
+    "air styler",
+    "brush hair dryer"
    ],
    "title_words": [
     "hot air brush",
@@ -9295,6 +13909,12 @@
     "wide tooth comb",
     "hair comb"
    ],
+   "request_names": [
+    "styling brush",
+    "cushion brush",
+    "vent brush",
+    "boar brush"
+   ],
    "title_words": [
     "brush",
     "hairbrush"
@@ -9322,6 +13942,15 @@
     "toothbrushes",
     "rechargeable toothbrush"
    ],
+   "request_names": [
+    "tooth brush",
+    "electric tooth brush",
+    "teeth brush",
+    "electric teeth brush",
+    "sonic tooth brush",
+    "oscillating tooth brush",
+    "dental brush"
+   ],
    "title_words": [
     "toothbrush",
     "sonicare",
@@ -9344,6 +13973,19 @@
     "water pick",
     "water flossers",
     "cordless water flosser"
+   ],
+   "request_names": [
+    "dental irrigator",
+    "dental water jet",
+    "water jet flosser",
+    "tooth water jet",
+    "electric flosser",
+    "cordless flosser",
+    "portable flosser",
+    "jet flosser",
+    "water teeth cleaner",
+    "oral jet",
+    "water floss machine"
    ],
    "title_words": [
     "water flosser"
@@ -9370,6 +14012,10 @@
     "razors",
     "shavette",
     "womens razor"
+   ],
+   "request_names": [
+    "manual shaver",
+    "disposable shaver"
    ],
    "title_words": [
     "razor"
@@ -9400,6 +14046,14 @@
     "head shaver",
     "bald head shaver"
    ],
+   "request_names": [
+    "shaving machine",
+    "shave machine",
+    "foil razor",
+    "rotary razor",
+    "dry razor",
+    "rechargeable razor"
+   ],
    "title_words": [
     "shaver",
     "electric razor"
@@ -9429,6 +14083,21 @@
     "stubble trimmer",
     "manscaper",
     "bikini trimmer"
+   ],
+   "request_names": [
+    "beard shaper",
+    "beard styler",
+    "beard groomer",
+    "facial hair trimmer",
+    "stubble shaver",
+    "all in one trimmer",
+    "ear hair trimmer",
+    "ear trimmer",
+    "bikini line trimmer",
+    "body hair trimmer",
+    "hair trimmer",
+    "hair cutting kit",
+    "hair cutting machine"
    ],
    "title_words": [
     "trimmer",
@@ -9461,6 +14130,15 @@
     "aftershave balm",
     "aftershave"
    ],
+   "request_names": [
+    "shaving lather",
+    "shave foam",
+    "shaving butter",
+    "shave butter",
+    "shaving stick",
+    "shaving paste",
+    "shave oil"
+   ],
    "title_words": [
     "shaving cream",
     "shave soap",
@@ -9486,6 +14164,21 @@
     "aluminium free deodorant",
     "aluminum free deodorant",
     "deodorants"
+   ],
+   "request_names": [
+    "anti perspirant",
+    "anti-perspirant",
+    "alum stone",
+    "alum crystal",
+    "sweat blocker",
+    "sweat stick",
+    "sweat spray",
+    "underarm spray",
+    "underarm roll on",
+    "armpit spray",
+    "pit stick",
+    "pit cream",
+    "underarm stick"
    ],
    "title_words": [
     "deodorant",
@@ -9515,6 +14208,13 @@
     "body mist",
     "niche fragrance",
     "designer fragrance"
+   ],
+   "request_names": [
+    "edt",
+    "fragrance mist",
+    "mens fragrance",
+    "womens fragrance",
+    "attar"
    ],
    "hints": [
     "fragrance",
@@ -9547,6 +14247,16 @@
     "tinted moisturizer for coverage",
     "bb cushion"
    ],
+   "request_names": [
+    "bb cream",
+    "cc cream",
+    "liquid makeup",
+    "liquid base",
+    "face base",
+    "complexion makeup",
+    "pancake makeup",
+    "panstick"
+   ],
    "title_words": [
     "foundation",
     "foundations"
@@ -9570,6 +14280,17 @@
     "concealers",
     "colour corrector",
     "color corrector"
+   ],
+   "request_names": [
+    "dark circle cover",
+    "cover stick",
+    "cover up stick",
+    "cover-up stick",
+    "concealing stick",
+    "concealing pen",
+    "concealing cream",
+    "camouflage cream",
+    "camouflage makeup"
    ],
    "title_words": [
     "concealer",
@@ -9597,6 +14318,11 @@
     "mascaras",
     "lash primer"
    ],
+   "request_names": [
+    "lash volumiser",
+    "lash volumizer",
+    "lash lengthener"
+   ],
    "title_words": [
     "mascara",
     "mascaras"
@@ -9623,6 +14349,23 @@
     "lip crayon",
     "lip glosses"
    ],
+   "request_names": [
+    "lippy",
+    "lip colour",
+    "lip color",
+    "lip pencil",
+    "lip paint",
+    "lip stick",
+    "lip rouge",
+    "lip pen",
+    "lip shine",
+    "lip sheen",
+    "lip lacquer",
+    "lipgloss",
+    "lip-gloss",
+    "lipliner",
+    "pillow talk"
+   ],
    "title_words": [
     "lipstick",
     "lipsticks",
@@ -9648,6 +14391,13 @@
     "lip stains",
     "water tint",
     "water tints"
+   ],
+   "request_names": [
+    "lip dye",
+    "lip juice",
+    "lip colour tint",
+    "lip color tint",
+    "lip tinter"
    ],
    "title_words": [
     "lip tint",
@@ -9676,6 +14426,18 @@
     "gel eyeliner",
     "kohl",
     "eyeliners"
+   ],
+   "request_names": [
+    "eye pencil",
+    "kajal",
+    "khol",
+    "kajol",
+    "winged liner",
+    "wing liner",
+    "felt tip liner",
+    "waterline pencil",
+    "waterline liner",
+    "tightline pencil"
    ],
    "community_names": [
     "kohl"
@@ -9709,6 +14471,21 @@
     "eyeshadows",
     "cream eyeshadow"
    ],
+   "request_names": [
+    "lid colour",
+    "lid color",
+    "lid shadow",
+    "eye colour palette",
+    "eye color palette",
+    "eye makeup palette",
+    "shadow palette",
+    "shadow stick",
+    "loose pigment",
+    "cream shadow",
+    "shimmer shadow",
+    "eye crayon",
+    "lid crayon"
+   ],
    "title_words": [
     "eyeshadow",
     "eyeshadows",
@@ -9733,6 +14510,15 @@
     "powder blush",
     "liquid blush",
     "blushes"
+   ],
+   "request_names": [
+    "cheek colour",
+    "cheek color",
+    "cheek stain",
+    "cheek cream",
+    "cheek stick",
+    "cheek balm",
+    "cheek rouge"
    ],
    "title_words": [
     "blush",
@@ -9761,6 +14547,21 @@
     "contour palette",
     "contour powder"
    ],
+   "request_names": [
+    "bronzing powder",
+    "bronzing stick",
+    "bronzing cream",
+    "contour kit",
+    "contouring kit",
+    "contouring stick",
+    "contouring powder",
+    "contouring palette",
+    "contour cream",
+    "contour wand",
+    "sculpting powder",
+    "sculpting stick",
+    "sculpting palette"
+   ],
    "title_words": [
     "bronzer",
     "bronzers",
@@ -9785,6 +14586,22 @@
     "powder highlighter",
     "cream highlighter",
     "illuminator"
+   ],
+   "request_names": [
+    "highlighting powder",
+    "highlighting stick",
+    "highlighting cream",
+    "highlighting drops",
+    "glow powder",
+    "glow balm",
+    "strobe cream",
+    "strobing powder",
+    "strobe stick",
+    "shimmer powder",
+    "shimmer stick",
+    "luminizer",
+    "luminiser",
+    "luminizing powder"
    ],
    "title_words": [
     "highlighter",
@@ -9815,6 +14632,20 @@
     "finishing powder",
     "under eye powder"
    ],
+   "request_names": [
+    "face powder",
+    "facial powder",
+    "compact powder",
+    "powder compact",
+    "mattifying powder",
+    "oil control powder",
+    "shine control powder",
+    "banana powder",
+    "blotting powder",
+    "hd powder",
+    "invisible powder",
+    "sheer powder"
+   ],
    "title_words": [
     "setting powder",
     "translucent powder"
@@ -9836,6 +14667,18 @@
     "setting sprays",
     "fixing spray",
     "makeup setting spray"
+   ],
+   "request_names": [
+    "setting mist",
+    "makeup mist",
+    "makeup fixer",
+    "makeup lock spray",
+    "makeup setter",
+    "makeup set spray",
+    "make up spray",
+    "makeup sealer",
+    "finishing mist",
+    "lock in spray"
    ],
    "title_words": [
     "setting spray",
@@ -9861,6 +14704,20 @@
     "primer for makeup",
     "foundation primer",
     "makeup primers"
+   ],
+   "request_names": [
+    "make up primer",
+    "skin primer",
+    "complexion primer",
+    "grip primer",
+    "smoothing primer",
+    "mattifying primer",
+    "illuminating primer",
+    "hydrating primer",
+    "radiance primer",
+    "priming lotion",
+    "priming spray",
+    "priming serum"
    ],
    "community_names": [
     "primer",
@@ -9896,6 +14753,20 @@
     "eyebrow pen",
     "brow pencils"
    ],
+   "request_names": [
+    "brow definer",
+    "brow liner",
+    "brow powder",
+    "brow filler",
+    "brow cream",
+    "brow palette",
+    "eyebrow powder",
+    "eyebrow filler",
+    "eyebrow definer",
+    "eyebrow liner",
+    "brow stick",
+    "brow crayon"
+   ],
    "title_words": [
     "brow",
     "eyebrow"
@@ -9925,6 +14796,21 @@
     "brow wax",
     "brow mascara"
    ],
+   "request_names": [
+    "brow fixer",
+    "brow setter",
+    "brow styler",
+    "brow styling gel",
+    "eyebrow styling gel",
+    "brow tamer",
+    "eyebrow fixer",
+    "eyebrow setter",
+    "eyebrow soap",
+    "eyebrow mascara",
+    "eyebrow glue",
+    "eyebrow styler",
+    "brow sculpt"
+   ],
    "title_words": [
     "brow gel",
     "brow gels",
@@ -9952,6 +14838,20 @@
     "eyeshadow brushes",
     "make up brushes"
    ],
+   "request_names": [
+    "cosmetic brush",
+    "powder brush",
+    "blush brush",
+    "contour brush",
+    "concealer brush",
+    "eye shadow brush",
+    "eyeliner brush",
+    "lip brush",
+    "stippling brush",
+    "buffing brush",
+    "highlighter brush",
+    "bronzer brush"
+   ],
    "title_words": [
     "brush",
     "brushes"
@@ -9975,6 +14875,17 @@
     "blending sponge",
     "make-up sponge",
     "makeup blender"
+   ],
+   "request_names": [
+    "make up sponge",
+    "cosmetic sponge",
+    "beauty sponge",
+    "foundation sponge",
+    "teardrop sponge",
+    "egg sponge",
+    "makeup egg",
+    "blender sponge",
+    "complexion sponge"
    ],
    "title_words": [
     "sponge",
@@ -10002,6 +14913,15 @@
     "press-on nails",
     "nail lacquer"
    ],
+   "request_names": [
+    "nail enamel",
+    "nail colour",
+    "nail color",
+    "nail paint",
+    "nail gel",
+    "nail strengthener",
+    "nail hardener"
+   ],
    "title_words": [
     "nail polish",
     "top coat",
@@ -10026,6 +14946,20 @@
     "nail dryer",
     "uv led lamp"
    ],
+   "request_names": [
+    "nail curing light",
+    "nail light",
+    "gel curing light",
+    "gel light",
+    "nail uv light",
+    "nail led light",
+    "nail drying lamp",
+    "nail drying light",
+    "uv nail light",
+    "gel polish lamp",
+    "shellac lamp",
+    "nail cure lamp"
+   ],
    "title_words": [
     "nail lamp"
    ],
@@ -10043,6 +14977,15 @@
     "epilators",
     "hair removal epilator",
     "facial epilator"
+   ],
+   "request_names": [
+    "epilation device",
+    "epilating device",
+    "epilation tool",
+    "epilating tool",
+    "plucking device",
+    "electric hair plucker",
+    "hair plucking machine"
    ],
    "title_words": [
     "epilator"
@@ -10071,6 +15014,23 @@
     "philips lumea",
     "ulike"
    ],
+   "request_names": [
+    "intense pulsed light",
+    "pulsed light hair removal",
+    "home laser hair remover",
+    "laser hair remover",
+    "laser hair removal handset",
+    "laser hair removal machine",
+    "laser hair removal at home",
+    "hair removal laser",
+    "hair removal light",
+    "light epilator",
+    "photo epilator",
+    "flash epilator",
+    "permanent hair removal device",
+    "hair reduction device",
+    "light based hair removal"
+   ],
    "title_words": [
     "ipl"
    ],
@@ -10080,6 +15040,43 @@
     "BuyItForLife"
    ],
    "shown": "IPL device"
+  },
+  {
+   "name": "face mask",
+   "plural": "face masks",
+   "category": "general",
+   "department": "beauty",
+   "keywords": [
+    "face mask",
+    "face masks",
+    "sheet mask",
+    "sheet masks",
+    "clay mask",
+    "clay masks",
+    "hydrating mask",
+    "overnight mask",
+    "mud mask",
+    "facial mask",
+    "peel off mask",
+    "peel-off mask"
+   ],
+   "title_words": [
+    "face mask",
+    "sheet mask",
+    "clay mask"
+   ],
+   "subreddits": [
+    "SkincareAddiction",
+    "AsianBeauty",
+    "BuyItForLife"
+   ],
+   "lookalikes": [
+    "surgical face mask",
+    "covid face mask",
+    "disposable face mask",
+    "cloth face mask",
+    "n95 face mask"
+   ]
   },
   {
    "name": "guitar",
@@ -10096,8 +15093,17 @@
     "guitars",
     "acoustic guitars",
     "electric guitars",
-    "travel guitar",
-    "ukulele"
+    "travel guitar"
+   ],
+   "request_names": [
+    "dreadnought",
+    "six string",
+    "6 string",
+    "hollowbody",
+    "semi acoustic",
+    "solid body",
+    "solidbody",
+    "superstrat"
    ],
    "title_words": [
     "guitar"
@@ -10124,6 +15130,19 @@
     "tube amp",
     "guitar amps",
     "headphone guitar amp"
+   ],
+   "request_names": [
+    "combo amp",
+    "combo amplifier",
+    "practice amplifier",
+    "solid state amp",
+    "modeling amp",
+    "modelling amplifier",
+    "amp head",
+    "guitar head",
+    "guitar combo",
+    "guitar cab",
+    "half stack"
    ],
    "hints": [
     "amp"
@@ -10159,6 +15178,24 @@
     "music keyboard",
     "electronic keyboard"
    ],
+   "request_names": [
+    "electronic piano",
+    "weighted key keyboard",
+    "weighted piano",
+    "hammer action keyboard",
+    "hammer action piano",
+    "88 key piano",
+    "88 keys keyboard",
+    "88 note keyboard",
+    "home piano",
+    "starter piano",
+    "beginner piano",
+    "beginner piano keyboard",
+    "first piano",
+    "stage keyboard",
+    "arranger keyboard",
+    "beginner keyboard"
+   ],
    "hints": [
     "piano"
    ],
@@ -10187,6 +15224,16 @@
     "embroidery machine",
     "beginner sewing machine"
    ],
+   "request_names": [
+    "stitching machine",
+    "quilting machine",
+    "tailoring machine",
+    "coverstitch machine",
+    "cover stitch machine",
+    "coverlocker",
+    "overlock machine",
+    "sew machine"
+   ],
    "title_words": [
     "sewing machine"
    ],
@@ -10213,6 +15260,14 @@
     "cooperative board game",
     "tabletop game"
    ],
+   "request_names": [
+    "board-game",
+    "dice game",
+    "trivia game",
+    "murder mystery game",
+    "escape room game",
+    "deck building game"
+   ],
    "title_words": [
     "board game",
     "game"
@@ -10231,6 +15286,20 @@
     "jigsaw puzzles",
     "1000 piece puzzle",
     "puzzle for adults"
+   ],
+   "request_names": [
+    "jig saw puzzle",
+    "500 piece puzzle",
+    "1500 piece puzzle",
+    "2000 piece puzzle",
+    "300 piece puzzle",
+    "100 piece puzzle",
+    "adult puzzle",
+    "family puzzle",
+    "floor puzzle",
+    "giant puzzle",
+    "picture puzzle",
+    "photo puzzle"
    ],
    "title_words": [
     "puzzle",
@@ -10260,6 +15329,14 @@
     "rollerball",
     "gel pens"
    ],
+   "request_names": [
+    "biro",
+    "fineliner",
+    "fine liner",
+    "ball point",
+    "writing instrument",
+    "writing implement"
+   ],
    "title_words": [
     "pen",
     "fountain pen"
@@ -10278,7 +15355,6 @@
    "keywords": [
     "notebook",
     "journal",
-    "planner",
     "notepad",
     "bullet journal",
     "dot grid notebook",
@@ -10286,13 +15362,25 @@
     "moleskine",
     "notebooks",
     "journals",
-    "daily planner",
     "diary"
+   ],
+   "request_names": [
+    "note book",
+    "note pad",
+    "jotter",
+    "writing pad",
+    "exercise book",
+    "composition book",
+    "bujo",
+    "memo pad",
+    "memo book",
+    "steno pad",
+    "legal pad",
+    "commonplace book"
    ],
    "title_words": [
     "notebook",
-    "journal",
-    "planner"
+    "journal"
    ],
    "subreddits": [
     "notebooks",
@@ -10313,6 +15401,18 @@
     "refractor telescope",
     "reflector telescope",
     "smart telescope"
+   ],
+   "request_names": [
+    "stargazing scope",
+    "star scope",
+    "astro scope",
+    "astronomical scope",
+    "newtonian",
+    "newtonian reflector",
+    "maksutov",
+    "schmidt cassegrain",
+    "cassegrain",
+    "refractor"
    ],
    "title_words": [
     "telescope"
@@ -10338,6 +15438,16 @@
     "xp-pen",
     "huion"
    ],
+   "request_names": [
+    "digital drawing pad",
+    "graphic tablet",
+    "graphic pad",
+    "graphics pad",
+    "drawing monitor",
+    "pen monitor",
+    "illustration tablet",
+    "animation tablet"
+   ],
    "title_words": [
     "drawing tablet"
    ],
@@ -10360,6 +15470,15 @@
     "drum set",
     "practice pad",
     "electronic drum set"
+   ],
+   "request_names": [
+    "digital drums",
+    "electric drums",
+    "e drums",
+    "mesh drums",
+    "drumkit",
+    "silent drums",
+    "e kit"
    ],
    "title_words": [
     "drum kit",
@@ -10388,6 +15507,21 @@
     "chip carving knife",
     "sloyd knife",
     "carving knife for wood"
+   ],
+   "request_names": [
+    "whittling blade",
+    "whittling tool",
+    "wood knife",
+    "wood knives",
+    "woodworking knife",
+    "woodworking knives",
+    "carving hook",
+    "whittling kit",
+    "whittling set",
+    "wood carving kit",
+    "wood carving set",
+    "wood carving blade",
+    "chip carving blade"
    ],
    "title_words": [
     "whittling",
@@ -10422,6 +15556,22 @@
     "craft scalpel",
     "scalpel knife"
    ],
+   "request_names": [
+    "craft blade",
+    "craft cutter",
+    "hobby blade",
+    "hobby cutter",
+    "art knife",
+    "art knives",
+    "modeling knife",
+    "modeling knives",
+    "modelling knife",
+    "modelling knives",
+    "model knife",
+    "model knives",
+    "stencil knife",
+    "paper cutting knife"
+   ],
    "title_words": [
     "craft knife",
     "x-acto",
@@ -10431,6 +15581,193 @@
    "subreddits": [
     "BuyItForLife",
     "Tools",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "planner",
+   "plural": "planners",
+   "category": "general",
+   "department": "hobbies",
+   "keywords": [
+    "planner",
+    "planners",
+    "daily planner",
+    "weekly planner",
+    "academic planner"
+   ],
+   "request_names": [
+    "personal organiser",
+    "appointment book"
+   ],
+   "title_words": [
+    "planner"
+   ],
+   "subreddits": [
+    "notebooks",
+    "fountainpens",
+    "pens",
+    "BuyItForLife"
+   ],
+   "lookalikes": [
+    "wedding planner",
+    "financial planner",
+    "event planner",
+    "party planner",
+    "travel planner"
+   ]
+  },
+  {
+   "name": "watercolour paints",
+   "plural": "watercolour paints",
+   "category": "general",
+   "department": "hobbies",
+   "keywords": [
+    "watercolour paints",
+    "watercolor paints",
+    "watercolour paint",
+    "watercolor paint",
+    "watercolours",
+    "watercolors",
+    "watercolour set",
+    "watercolor set",
+    "watercolour palette",
+    "watercolor palette"
+   ],
+   "title_words": [
+    "watercolour",
+    "watercolor"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "knitting needles",
+   "plural": "knitting needles",
+   "category": "general",
+   "department": "hobbies",
+   "keywords": [
+    "knitting needles",
+    "knitting needle",
+    "circular knitting needles",
+    "interchangeable knitting needles",
+    "interchangeable needles",
+    "circular needles"
+   ],
+   "title_words": [
+    "knitting needles"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "cutting machine",
+   "plural": "cutting machines",
+   "category": "general",
+   "department": "hobbies",
+   "keywords": [
+    "cutting machine",
+    "cutting machines",
+    "cricut",
+    "cricut machine",
+    "cricut maker",
+    "cricut joy",
+    "vinyl cutter",
+    "vinyl cutting machine",
+    "craft cutting machine",
+    "silhouette cameo"
+   ],
+   "title_words": [
+    "cricut",
+    "silhouette cameo"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Frugal"
+   ],
+   "lookalikes": [
+    "cricut vinyl",
+    "cricut supplies",
+    "cricut mat",
+    "cricut pen",
+    "cricut blade",
+    "cricut tool",
+    "cricut accessory",
+    "cricut accessories",
+    "cricut project",
+    "cricut design space",
+    "tile cutting machine",
+    "cutting machine for tile",
+    "metal cutting machine",
+    "cutting machine for metal",
+    "wood cutting machine",
+    "cutting machine for wood",
+    "laser cutting machine",
+    "plasma cutting machine",
+    "cnc cutting machine",
+    "glass cutting machine",
+    "stone cutting machine",
+    "pipe cutting machine",
+    "grass cutting machine",
+    "vegetable cutting machine",
+    "meat cutting machine",
+    "key cutting machine",
+    "foam cutting machine"
+   ]
+  },
+  {
+   "name": "lego set",
+   "plural": "lego sets",
+   "category": "general",
+   "department": "hobbies",
+   "keywords": [
+    "lego set",
+    "lego sets",
+    "lego"
+   ],
+   "title_words": [
+    "lego"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Frugal"
+   ],
+   "lookalikes": [
+    "lego storage",
+    "lego table",
+    "lego display case",
+    "lego display",
+    "lego lights",
+    "lego light kit",
+    "lego led lights"
+   ]
+  },
+  {
+   "name": "ukulele",
+   "plural": "ukuleles",
+   "category": "general",
+   "department": "hobbies",
+   "keywords": [
+    "ukulele",
+    "ukuleles",
+    "uke",
+    "ukes",
+    "concert ukulele",
+    "soprano ukulele",
+    "tenor ukulele",
+    "baritone ukulele"
+   ],
+   "title_words": [
+    "ukulele",
+    "uke"
+   ],
+   "subreddits": [
+    "Guitar",
+    "BuyItForLife",
     "Frugal"
    ]
   },
@@ -10448,6 +15785,19 @@
     "dashcams",
     "dash cams",
     "front and rear dash cam"
+   ],
+   "request_names": [
+    "dash-cam",
+    "dash board camera",
+    "dashboard cam",
+    "car cam",
+    "car recorder",
+    "driving recorder",
+    "driving camera",
+    "driving cam",
+    "car dvr",
+    "windscreen camera",
+    "windshield camera"
    ],
    "title_words": [
     "dash cam"
@@ -10468,8 +15818,6 @@
     "tyres",
     "tires",
     "car tires",
-    "winter tyres",
-    "winter tires",
     "all season tyres",
     "all-season tyres",
     "all season tires",
@@ -10478,6 +15826,10 @@
     "tyre",
     "tire",
     "run flat tyres"
+   ],
+   "request_names": [
+    "run flats",
+    "runflats"
    ],
    "title_words": [
     "tyres",
@@ -10516,6 +15868,12 @@
     "jumper cables",
     "jump cables"
    ],
+   "request_names": [
+    "jump start pack",
+    "jump start box",
+    "jump box",
+    "jump start kit"
+   ],
    "title_words": [
     "jump starter"
    ],
@@ -10542,6 +15900,21 @@
     "digital tyre inflator",
     "air compressor"
    ],
+   "request_names": [
+    "tyre compressor",
+    "tire compressor",
+    "car compressor",
+    "car pump",
+    "tyre pressure pump",
+    "tire pressure pump",
+    "wheel inflator",
+    "wheel pump",
+    "12v compressor",
+    "12v air pump",
+    "tyre pressure inflator",
+    "tire pressure inflator",
+    "car air pump"
+   ],
    "title_words": [
     "inflator",
     "compressor"
@@ -10563,6 +15936,16 @@
     "car hoover",
     "car vacuum cleaner",
     "cordless car vacuum"
+   ],
+   "request_names": [
+    "car vac",
+    "vehicle vacuum",
+    "auto vacuum",
+    "automotive vacuum",
+    "car interior vacuum",
+    "car valet vacuum",
+    "12v vacuum",
+    "12v hoover"
    ],
    "title_words": [
     "car vacuum"
@@ -10589,6 +15972,17 @@
     "vent phone mount",
     "phone holder"
    ],
+   "request_names": [
+    "car cradle",
+    "car phone cradle",
+    "car phone clip",
+    "vent holder",
+    "air vent holder",
+    "air vent mount",
+    "cd slot mount",
+    "car phone stand",
+    "vent clip"
+   ],
    "title_words": [
     "phone mount",
     "phone holder"
@@ -10612,6 +16006,14 @@
     "car detailing products",
     "spray wax",
     "quick detailer"
+   ],
+   "request_names": [
+    "auto wax",
+    "paintwork polish",
+    "car sealant",
+    "graphene coating",
+    "detailing spray",
+    "car shine"
    ],
    "title_words": [
     "wax",
@@ -10637,6 +16039,23 @@
     "pre wash",
     "car wash products"
    ],
+   "request_names": [
+    "car wash liquid",
+    "car wash foam",
+    "car washing liquid",
+    "car washing soap",
+    "car washing shampoo",
+    "auto shampoo",
+    "vehicle shampoo",
+    "car cleaning shampoo",
+    "snowfoam",
+    "foam cannon soap",
+    "foam cannon solution",
+    "foam lance soap",
+    "traffic film remover",
+    "car detergent",
+    "car wash detergent"
+   ],
    "title_words": [
     "car shampoo",
     "snow foam",
@@ -10661,6 +16080,21 @@
     "roof boxes",
     "thule box",
     "roof bag"
+   ],
+   "request_names": [
+    "roofbox",
+    "roof-box",
+    "rooftop box",
+    "roof top carrier",
+    "rooftop carrier",
+    "roof cargo carrier",
+    "roof luggage box",
+    "roof luggage carrier",
+    "car top box",
+    "roof pod",
+    "rooftop bag",
+    "roof top bag",
+    "roof cargo bag"
    ],
    "title_words": [
     "roof box"
@@ -10688,6 +16122,22 @@
     "evse",
     "level 2 charger"
    ],
+   "request_names": [
+    "ev charging station",
+    "ev charge point",
+    "ev chargepoint",
+    "ev charging unit",
+    "ev wall charger",
+    "ev wall box",
+    "electric vehicle charger",
+    "electric car charging point",
+    "electric car charging station",
+    "car charging point",
+    "car charging station",
+    "home charging station",
+    "home charge point",
+    "7kw charger"
+   ],
    "title_words": [
     "ev charger",
     "charger"
@@ -10714,6 +16164,20 @@
     "car diagnostic tool",
     "obdii scanner"
    ],
+   "request_names": [
+    "obd tool",
+    "obd2 tool",
+    "obd diagnostic tool",
+    "obd2 diagnostic tool",
+    "obd adapter",
+    "obd2 adapter",
+    "obd2 dongle",
+    "elm327",
+    "check engine scanner",
+    "check engine reader",
+    "car scanner",
+    "vehicle scanner"
+   ],
    "title_words": [
     "obd scanner"
    ],
@@ -10722,6 +16186,204 @@
     "cars"
    ],
    "shown": "OBD scanner"
+  },
+  {
+   "name": "car seat cover",
+   "plural": "car seat covers",
+   "category": "general",
+   "department": "car",
+   "keywords": [
+    "car seat cover",
+    "car seat covers",
+    "seat covers for car",
+    "leather seat covers"
+   ],
+   "title_words": [
+    "car seat cover",
+    "car seat covers"
+   ],
+   "subreddits": [
+    "cars",
+    "AutoDetailing",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "wiper blades",
+   "plural": "wiper blades",
+   "category": "general",
+   "department": "car",
+   "keywords": [
+    "wiper blades",
+    "wiper blade",
+    "windscreen wipers",
+    "windshield wipers",
+    "windscreen wiper",
+    "windshield wiper",
+    "wipers",
+    "wiper",
+    "car wipers"
+   ],
+   "title_words": [
+    "wiper",
+    "wipers",
+    "wiper blades"
+   ],
+   "subreddits": [
+    "cars",
+    "MechanicAdvice",
+    "AutoDetailing"
+   ]
+  },
+  {
+   "name": "car battery charger",
+   "plural": "car battery chargers",
+   "category": "general",
+   "department": "car",
+   "keywords": [
+    "car battery charger",
+    "car battery chargers",
+    "battery charger for car",
+    "trickle charger",
+    "trickle chargers",
+    "battery maintainer",
+    "battery maintainers",
+    "car battery maintainer",
+    "battery tender"
+   ],
+   "title_words": [
+    "battery charger",
+    "trickle charger",
+    "battery maintainer",
+    "battery tender"
+   ],
+   "subreddits": [
+    "MechanicAdvice",
+    "cars",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "sat nav",
+   "plural": "sat navs",
+   "category": "general",
+   "department": "car",
+   "keywords": [
+    "sat nav",
+    "sat navs",
+    "satnav",
+    "satnavs",
+    "gps navigator",
+    "car gps",
+    "gps for car"
+   ],
+   "title_words": [
+    "sat nav",
+    "satnav",
+    "gps"
+   ],
+   "subreddits": [
+    "cars",
+    "Garmin",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "car floor mats",
+   "plural": "car floor mats",
+   "category": "general",
+   "department": "car",
+   "keywords": [
+    "car floor mats",
+    "car floor mat",
+    "car mats",
+    "floor mats for car",
+    "floor mats for my car",
+    "all weather floor mats",
+    "rubber car mats"
+   ],
+   "title_words": [
+    "car floor mats",
+    "car mats"
+   ],
+   "subreddits": [
+    "cars",
+    "AutoDetailing",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "car cover",
+   "plural": "car covers",
+   "category": "general",
+   "department": "car",
+   "keywords": [
+    "car cover",
+    "car covers",
+    "outdoor car cover",
+    "waterproof car cover",
+    "indoor car cover"
+   ],
+   "title_words": [
+    "car cover"
+   ],
+   "subreddits": [
+    "cars",
+    "AutoDetailing",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "engine oil",
+   "plural": "engine oils",
+   "category": "general",
+   "department": "car",
+   "keywords": [
+    "engine oil",
+    "engine oils",
+    "motor oil",
+    "motor oils",
+    "synthetic oil",
+    "fully synthetic oil",
+    "5w30",
+    "5w-30",
+    "0w20",
+    "0w-20"
+   ],
+   "title_words": [
+    "engine oil",
+    "motor oil",
+    "synthetic oil"
+   ],
+   "subreddits": [
+    "MechanicAdvice",
+    "cars",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "winter tyres",
+   "plural": "winter tyres",
+   "category": "general",
+   "department": "car",
+   "keywords": [
+    "winter tyres",
+    "winter tires",
+    "winter tyre",
+    "winter tire",
+    "snow tyres",
+    "snow tires"
+   ],
+   "title_words": [
+    "winter tyres",
+    "winter tires",
+    "snow tires"
+   ],
+   "subreddits": [
+    "Tires",
+    "cars",
+    "MechanicAdvice"
+   ]
   }
  ]
 }

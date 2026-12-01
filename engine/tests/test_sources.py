@@ -1079,7 +1079,9 @@ def test_haircare_need_words():
 
     assert need_words(parse_query("anti-dandruff shampoo")) == ["dandruff"]
     assert need_words(parse_query("sulfate-free shampoo for curly hair")) == ["sulfate", "curly"]
-    assert need_words(parse_query("purple shampoo for blonde hair")) == ["purple", "blonde"]
+    # Changed on purpose 30 Nov 2026 (the 80/20 round, PLAN.md WS-1): purple shampoo is its own type now, so "purple"
+    # is part of its name, as "leave-in" is below, and only "blonde" asks for something. Was: ["purple", "blonde"].
+    assert need_words(parse_query("purple shampoo for blonde hair")) == ["blonde"]
     assert need_words(parse_query("leave-in conditioner for curly hair")) == ["curly"]  # its own name, hyphen and all
 
 
