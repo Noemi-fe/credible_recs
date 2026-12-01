@@ -12,6 +12,9 @@
    re-read not begun, which goes back to its record, due again.
 5. A Gemini rest, and the calls kept for visitors: no re-read starts while Gemini rests; backfill's room counts the
    calls of threads waiting for Gemini; a kind not read yet is read before others' waiting threads are extracted.
+6. What a re-read's visitor is told: never anything false. A re-read under way is told a begun read's wait; one not
+   begun, the day it is really read, in the existing sentence, "used up for now" only when the allowance is; "taking
+   longer than usual" never follows a "check back tomorrow" that was right.
 
 Every text is made up; every service is a stand-in (engine/tests/on_demand_fakes.py, fake_google.py): no test reaches
 the network.
@@ -411,3 +414,114 @@ def test_a_re_reads_threads_left_waiting_wait_behind_the_reading_of_a_kind_not_r
     report = guarded(tmp_path / "next", google, guard, Archive(), Gemini(), now=tomorrow)
     assert report.requests_read == ["electric kettle"] and report.extracted == 3
     assert "gemini" in events and events.index("archive") < events.index("gemini")
+
+
+# --- 6. What a re-read's visitor is told ---
+
+def more_told(when: str) -> str:
+    return on_demand.READING_MORE.format(about="teapots", when=when)
+
+
+HELD = more_told("tomorrow")  # the existing sentence, reused for a re-read held for visitors' reads
+
+
+def used_up(when: str) -> str:
+    return on_demand.WAITING_MORE.format(about="teapots", when=when)
+
+
+def told_now(tmp_path, google, at=NOW) -> dict:
+    return site(tmp_path, google, now=lambda: at).after_answer(answered(TEAPOT, own=10, picks=1)).state
+
+
+def a_re_read(**marks) -> Entry:
+    entry = entry_for(parse_query(TEAPOT), had=10, thin=True, more=True)
+    for name, value in marks.items():
+        setattr(entry, name, value)
+    return entry
+
+
+def test_a_re_read_already_under_way_is_told_the_wait_of_a_read_begun(tmp_path):
+    # The review's finding 10: begun at 100 calls with two kinds not read yet asked about after it, it was told "2
+    # products are ahead of it ... Check back tomorrow", and done 26 minutes later; past 120 calls with nobody else,
+    # "our free reading allowance is used up for now: check back tomorrow", a minute and a half before it was done.
+    google = FakeGoogle()
+    a_queue_with(google, a_re_read(started_at=NOW.isoformat()), gadget(1), gadget(2), calls=100, leased=True)
+    assert told_now(tmp_path, google)["message"] == MORE
+    google = FakeGoogle()
+    a_queue_with(google, a_re_read(read_at=NOW.isoformat()), calls=124)  # its threads wait for Gemini
+    assert told_now(tmp_path / "read", google)["message"] == MORE
+
+
+@pytest.mark.parametrize("calls, message", [(120, MORE), (121, HELD), (300, HELD), (420, HELD),
+                                            (421, used_up("tomorrow"))])
+def test_a_re_read_held_for_visitors_reads_is_never_told_the_allowance_is_used_up(tmp_path, calls, message):
+    # The review's finding 11: "our free reading allowance is used up for now" from 121 calls, with 329 left.
+    google = FakeGoogle()
+    a_queue_with(google, calls=calls)
+    assert told_now(tmp_path, google)["message"] == message
+
+
+MIDNIGHT = NOW.replace(hour=0) + timedelta(days=1)  # 00:00 UTC on 10 October: Gemini's day turns at 08:00
+
+
+@pytest.mark.parametrize("at, unread, ahead, message", [
+    (NOW, 10, 0, HELD),  # the 10 are read today; it is held past 120 calls, read from 08:00 tomorrow ("on 12 October")
+    (NOW, 19, 0, HELD),  # 15 today, 4 tomorrow, then it ("on 13 October")
+    (NOW, 0, 6, HELD),  # 5 re-reads a day: the 7th is read tomorrow
+    (NOW, 0, 4, more_told("in about 2 hours")),  # the 5th today, at 120 calls
+    (NOW, 2, 0, more_told("in about an hour")),
+    (MIDNIGHT, 10, 0, more_told("later today")),  # read from 08:00 the same day ("tomorrow")
+])
+def test_a_re_reads_told_day_is_worked_out_at_the_rate_that_will_really_happen(tmp_path, at, unread, ahead, message):
+    # The review's findings 12 and 22: kinds not read yet ahead of it were counted at 5 a day, and its sentence said the
+    # allowance "covers about 15 a day", neither the rate it is read at.
+    google = FakeGoogle()
+    a_queue_with(google, *[gadget(n) for n in range(unread)], *[gadget(50 + n, more=True) for n in range(ahead)])
+    assert told_now(tmp_path, google, at)["message"] == message
+
+
+def test_a_re_read_waiting_out_a_rest_is_told_when_the_rest_lets_it_start(tmp_path):
+    # The review's finding 15 (1): in a rest it was told the in-line sentence with a day counted at 5 a day.
+    def busy(queue: Queue):
+        queue.gemini_busy_until = (NOW + timedelta(minutes=60)).isoformat()
+
+    def guard(queue: Queue):
+        queue.rest(NOW + timedelta(hours=6), "guard")
+
+    def pace(queue: Queue):
+        queue.rest_backfill(NOW + timedelta(days=3), "pace")
+
+    def share(queue: Queue):
+        queue.usage_now(NOW).update(seconds=77_000, backfill_seconds=77_000)
+
+    for edit, message in ((busy, more_told("later today")), (guard, used_up("later today")),
+                          (pace, used_up("on 12 October")), (share, used_up("on 1 November"))):
+        google = FakeGoogle()
+        QueueStore(bucket(google)).change(edit)
+        assert told_now(tmp_path / edit.__name__, google)["message"] == message, edit.__name__
+
+
+def test_taking_longer_than_usual_never_follows_a_check_back_tomorrow_that_was_right(tmp_path):
+    # The review's finding 14: held overnight with "check back tomorrow", it was "taking longer than usual" from the
+    # morning's first minutes, the 150 minutes counted from the day before.
+    google, at, ticks = FakeGoogle(), [NOW], Ticks()
+    a_queue_with(google, calls=121)
+    reader = site(tmp_path, google, now=lambda: at[0], clock=ticks)
+    assert reader.after_answer(answered(TEAPOT, own=10, picks=1)).state["message"] == HELD
+    morning = on_demand.next_gemini_reset(NOW) + timedelta(minutes=5)
+    later(at, ticks, morning)
+    ticks.now += (morning - NOW).total_seconds()
+    assert reader.after_answer(answered(TEAPOT, own=10, picks=1)).state["message"] == MORE
+    late = morning + timedelta(minutes=config.ON_DEMAND_LATE_MINUTES)
+    later(at, ticks, late)
+    ticks.now += (late - morning).total_seconds()
+    assert reader.after_answer(answered(TEAPOT, own=10, picks=1)).state["state"] == "late"
+
+
+def test_at_backfills_bundle_line_a_waiting_re_read_not_begun_makes_way_at_the_site_too(tmp_path):
+    google = FakeGoogle()
+    a_queue_with(google, a_re_read())
+    QueueStore(bucket(google)).change(lambda queue: setattr(queue, "bundle_threads",
+                                                            config.ON_DEMAND_BACKFILL_BUNDLE_THREADS))
+    assert site(tmp_path, google).after_answer(answered(TEAPOT, own=10, picks=1)) == Outcome(remember=False)
+    assert the_queue(google).waiting() == []

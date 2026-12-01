@@ -368,8 +368,11 @@ def test_with_no_room_left_today_the_site_starts_no_run_for_a_re_read_and_tells_
     google = FakeGoogle()
     a_queue_with(google, calls=121)
     state = site(tmp_path, google).after_answer(answered(TEAPOT, own=10, picks=1)).state
-    assert state["message"] == ("We've read only a little on Reddit about teapots so far. Reading more is on our list, "
-                                "but our free reading allowance is used up for now: check back tomorrow.")
+    # Third fix round (1 Dec 2026, the coordinator's call): the allowance isn't used up, the day's calls are only held
+    # for visitors' reads, so the existing "started reading more" sentence (it was "...used up for now: check back
+    # tomorrow.").
+    assert state["message"] == ("We've read only a little on Reddit about teapots so far, so we've started reading "
+                                "more: check back tomorrow.")
     assert runs_started(google) == 0
     other = FakeGoogle()
     a_queue_with(other, calls=120)

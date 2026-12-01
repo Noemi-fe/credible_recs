@@ -685,25 +685,101 @@ def capacity_text(place: int, queue: Queue, now: datetime) -> str:
     return f"up to {products_a_month()} a month" if month_limits else f"about {products_a_day()} a day"
 
 
-def wait_for(place: int, queue: Queue, now: datetime, kept: int = 0) -> tuple[int | None, datetime | None]:
+def wait_for(place: int, queue: Queue, now: datetime) -> tuple[int | None, datetime | None]:
     """When the request at `place` in line (0: the next one read) is read, from the queue's length and the day's
     capacity (25 Oct 2026; Noemi's decision (l) of 19 Oct): (minutes from now, None) when today's Gemini calls and the month's
     time can still read it, else (None, the time reading reaches it): after a rest, after the day's reset, or on the
-    1st of the next month, a day later for each products_a_day() places. Counts and the clock only. `kept`: the day's
-    reads kept for others, for a re-read (1 Dec 2026: one starts only while the day's calls leave room for
-    ON_DEMAND_BACKFILL_VISITOR_REQUESTS visitors' reads)."""
+    1st of the next month, a day later for each products_a_day() places. Counts and the clock only. A visitor's
+    re-read not begun has its own (reread_wait, third fix round, 1 Dec 2026: this one's `kept` counted its day at 5
+    places a day, whatever the kinds not read yet ahead of it used)."""
     _, calls = queue.usage_today(now)
-    per_day = max(1, products_a_day() - kept)
+    per_day = products_a_day()
     if queue.resting(now):  # no reading until then (Gemini's day, the month's time): the line starts again from it
         return None, _time(queue.resting_until) + timedelta(days=place // per_day)
     month_places = month_places_left(queue, now)
     if place >= month_places:  # the month's reading time runs out before this one
         return None, next_month(now) + timedelta(days=(place - month_places) // per_day)
-    today_places = max(0, ON_DEMAND_GEMINI_CALLS_A_DAY - calls - kept * ON_DEMAND_CALLS_PER_PRODUCT) \
-        // ON_DEMAND_CALLS_PER_PRODUCT
+    today_places = max(0, ON_DEMAND_GEMINI_CALLS_A_DAY - calls) // ON_DEMAND_CALLS_PER_PRODUCT
     if place < today_places:
         return ON_DEMAND_FIRST_MINUTES + ON_DEMAND_EACH_MINUTES * place, None
     return None, next_gemini_reset(now) + timedelta(days=(place - today_places) // per_day)
+
+
+def reread_wait(queue: Queue, key: str, now: datetime) -> tuple[int | None, datetime | None, bool]:
+    """When a visitor's re-read not begun (Entry.more) is read, at the rate that will really happen (third fix round,
+    1 Dec 2026, the review's findings 11, 12, 15 and 22; the coordinator's call). Every kind not read yet waiting goes
+    first, as many a day as the day's Gemini calls read; then the re-reads ahead of it and itself, one at a time, each
+    only while the day's calls leave room for ON_DEMAND_BACKFILL_VISITOR_REQUESTS visitors' reads (keeps_visitors_reads)
+    and within backfill's share, which pays for it (backfill_stop: the month's time, the share and its pace, the next
+    month's share once they are past). The queue's rest, backfill's and Gemini's after a busy spell delay it.
+
+    (minutes from now, None, False) when nothing delays it and it is read before the day's calls run out, counted as
+    wait_for counts them; else (None, when its reading starts, whether its visitor may be told the free reading
+    allowance is used up for now: it is so now, the day's Gemini calls left can't read one more request, the month's
+    time is spent, the queue rests for either or for the free-tier guard, or backfill rests or stops for its share, its
+    pace, the month or the guard). Never so when the day's calls are only held for visitors' reads, nor for the line
+    ahead of it or a busy Gemini. Counts and the clock only."""
+    usage = Queue(usage=dict(queue.usage)).usage_now(now)
+    seconds, backfill = float(usage.get("seconds", 0.0)), float(usage.get("backfill_seconds", 0.0))
+    calls = int(usage.get("gemini_calls", 0))
+    one, longest, each = ON_DEMAND_PRODUCT_MINUTES * 60, ON_DEMAND_LEASE_MINUTES * 60, ON_DEMAND_CALLS_PER_PRODUCT
+    share = backfill_share(queue, now)
+    first, after = month_start(now), next_month(now)
+    rereads = [entry.key for entry in queue.visitors_waiting() if entry.more]
+    order = [False] * len(queue.unread_waiting()) + [True] * (rereads.index(key) if key in rereads else 0)
+    stop = backfill_stop(queue, now)
+    used_up = (calls + each > ON_DEMAND_GEMINI_CALLS_A_DAY
+               or (stop is not None and stop[0] in ("month", "share", "pace"))
+               or (queue.resting(now) and queue.resting_why in ("gemini", "month", "guard"))
+               or (queue.backfill_resting(now) and queue.backfill_resting_why in ("month", "share", "pace", "guard")))
+    at, delayed = now, False
+    if queue.resting(now):
+        at, delayed = _time(queue.resting_until), True
+    rests = [_time(queue.backfill_resting_until) if queue.backfill_resting(now) else None,
+             _time(queue.gemini_busy_until) if queue.gemini_busy(now) else None]
+    again_from = max([at, *[until for until in rests if until is not None]])
+    day_ends = next_gemini_reset(at)
+    if gemini_day(at) != gemini_day(now):
+        calls = 0
+    for place, again in enumerate([*order, True]):  # the requests read before it, then itself
+        for _ in range(400):  # when this one can start: a month's time and share always come back
+            if at >= after:  # a new month: its time and backfill's share start again
+                kept = min(ON_DEMAND_MONTH_SECONDS, ON_DEMAND_RESERVATION_TIMES * (seconds - backfill))
+                share = ON_DEMAND_MONTH_SECONDS - max(ON_DEMAND_GUARD_FREE_SECONDS, kept)
+                seconds = backfill = 0.0
+                first, after = month_start(at), next_month(at)
+            if at >= day_ends:  # Gemini's day turned: its calls start again
+                calls, day_ends = 0, next_gemini_reset(at)
+            if again and at < again_from:
+                at, delayed = again_from, True
+            elif calls + each > ON_DEMAND_GEMINI_CALLS_A_DAY or (again and not keeps_visitors_reads(calls)):
+                at, delayed = day_ends, True
+            elif seconds + one > ON_DEMAND_MONTH_SECONDS or (again and backfill + longest > share):
+                at, delayed = after, True
+            elif again and backfill + one > share * ((at - first) / (after - first)):
+                paced = first + timedelta(days=(after - first).days * (backfill + one) / share)
+                at, delayed = max(at, paced) + timedelta(seconds=1), True
+            else:
+                break
+        if place == len(order):  # itself: it starts at `at`
+            if not delayed:
+                return ON_DEMAND_FIRST_MINUTES + ON_DEMAND_EACH_MINUTES * place, None, False
+            return None, at, used_up
+        calls, seconds = calls + each, seconds + one
+        backfill += one if again else 0.0
+        at += timedelta(minutes=ON_DEMAND_EACH_MINUTES)
+    return None, at, used_up  # never reached: the last of the line is itself
+
+
+def reading_begun(queue: Queue, entry: Entry, now: datetime) -> bool:
+    """Whether a waiting request's reading has begun (third fix round, 1 Dec 2026): its threads were read from the
+    archive and wait for Gemini, or the run holding the queue began it (as backfill_in_progress counts one)."""
+    if entry.read_at is not None:
+        return True
+    started = _time(entry.started_at)
+    if started is None or not queue.leased(now):
+        return False
+    return started >= _time(queue.lease_until) - timedelta(minutes=ON_DEMAND_LEASE_MINUTES)
 
 
 def retry_minutes(entry: Entry, now: datetime) -> int:
@@ -1351,6 +1427,9 @@ class SiteReader:
         self._written: dict[str, str] = {}  # thread id -> the fingerprint of the files written here from the bundle
         self._read_on: dict[str, datetime] = {}  # thread id -> when the job read it from the archive (the bundle's)
         self._first_seen: dict[str, float] = {}  # entry key -> when this server first saw it waiting (memory only)
+        # Entry key -> when the day its visitor was last told to check back began (third fix round, 1 Dec 2026): it
+        # is "taking longer than usual" only 150 minutes after that too (_late). Memory only.
+        self._resumed: dict[str, datetime] = {}
         self._last_start: float | None = None
         self._backfill_at: float | None = None  # when the keep-warm ping last looked whether a backfill is due
         self._lock = threading.RLock()
@@ -1399,6 +1478,20 @@ class SiteReader:
                 if written is None:
                     return Outcome(remember=False)
                 return Outcome(remember=False, again=True) if written else Outcome()
+            # A visitor's re-read not begun waiting at backfill's bundle line makes way (third fix round, 1 Dec 2026):
+            # only a deploy lowers it, so no wait could be told. What the library has, asked about again later.
+            if (found is not None and found in queue.rereads_not_begun()
+                    and queue.bundle_threads >= ON_DEMAND_BACKFILL_BUNDLE_THREADS):
+                def make_way(q: Queue):
+                    mine = q.find(entry.key)
+                    if mine is None or mine not in q.rereads_not_begun():
+                        return False
+                    q.make_way(mine, now)
+
+                saved = self.store.change(make_way)
+                if saved is not None:
+                    self._queue, self._queue_at = saved, self._clock()
+                return Outcome(remember=False)
             # A backfill waiting for the same request becomes the visitor's (6 Nov 2026): read first, with visitors'.
             if found is None or found.status == "done" or found.backfill:
                 new = found is None or found.status == "done"
@@ -1430,6 +1523,7 @@ class SiteReader:
                     return Outcome(remember=False)
                 self._queue, self._queue_at = queue, self._clock()
                 self._first_seen[entry.key] = self._clock()  # queued (again) now: its wait starts now
+                self._resumed.pop(entry.key, None)
             self._first_seen.setdefault(entry.key, self._clock())
             self._start_if_due(queue, now)
             return Outcome(self._state(queue, entry.key, now, own), remember=False)
@@ -1448,15 +1542,26 @@ class SiteReader:
         # (6 Nov 2026): one request's minutes more. Since 1 Dec 2026 a re-read (Entry.more) waits behind every request
         # for a kind not read yet, and such a request counts no re-read but one already begun.
         unread = [e.key for e in queue.unread_waiting()]
-        if entry.more:
-            again = [e.key for e in queue.visitors_waiting() if e.more]
-            ahead = len(unread) + (again.index(key) if key in again else 0) + backfill_in_progress(queue, now)
-        else:
-            ahead = (unread.index(key) if key in unread else 0) + backfill_in_progress(queue, now, rereads=True)
         state = {"state": "reading", "product_type": entry.product_type, "about": about, "read_before": kind != "new",
                  "check_back_minutes": None}
-        minutes, until = wait_for(ahead, queue, now, kept=ON_DEMAND_BACKFILL_VISITOR_REQUESTS if entry.more else 0)
+        if entry.more and not reading_begun(queue, entry, now):
+            # Third fix round (1 Dec 2026): a re-read not begun is told the day it is really read (reread_wait), in
+            # the existing sentences only, never the in-line one, whose capacity isn't its rate; "used up for now"
+            # only when the allowance is, and "we've started reading more" when the day's calls are only held for
+            # visitors' reads or kinds not read yet are ahead.
+            minutes, until, allowance_used_up = reread_wait(queue, key, now)
+            if minutes is None:
+                self._resumed[key] = until
+                message = (WAITING_MORE if allowance_used_up else READING_MORE).format(about=about,
+                                                                                       when=back_when(until, now))
+                return state | {"state": "waiting", "message": message}
+        else:
+            # A re-read under way is told the wait of a read begun (third fix round, 1 Dec 2026): none ahead of it.
+            ahead = 0 if entry.more else (unread.index(key) if key in unread else 0) + backfill_in_progress(
+                queue, now, rereads=True)
+            minutes, until = wait_for(ahead, queue, now)
         if minutes is None:  # reading is for another day: the daily capacity, not a clock, says when
+            self._resumed[key] = until
             when = back_when(until, now)
             if ahead == 0 or (queue.resting(now) and until == _time(queue.resting_until)):
                 message = {"new": WAITING_NEW, "more": WAITING_MORE, "old": WAITING_OLD}[kind].format(about=about,
@@ -1467,12 +1572,22 @@ class SiteReader:
                     about=about, ahead_text=ahead_text, capacity=capacity_text(ahead, queue, now),
                     when=when)
             return state | {"state": "waiting", "message": message}
-        if self._clock() - self._first_seen.get(key, self._clock()) > ON_DEMAND_LATE_MINUTES * 60:
+        if self._late(key, now):
             return state | {"state": "late", "message": LATE.format(about=about)}
         minutes = max(minutes, retry_minutes(entry, now))
         return state | {"check_back_minutes": minutes, "message": {"new": READING_NEW, "more": READING_MORE,
                                                                    "old": READING_OLD}[kind].format(
             about=about, when=check_back_in(minutes))}
+
+    def _late(self, key: str, now: datetime) -> bool:
+        """Whether a request told minutes is "taking longer than usual": ON_DEMAND_LATE_MINUTES since this server
+        first saw it waiting, and since the day its visitor was last told to check back began (third fix round,
+        1 Dec 2026, the review's finding 14: held overnight with a right "check back tomorrow", a re-read was late from
+        the morning's first minutes, the minutes counted from the day before)."""
+        if self._clock() - self._first_seen.get(key, self._clock()) <= ON_DEMAND_LATE_MINUTES * 60:
+            return False
+        resumed = self._resumed.get(key)
+        return resumed is None or now - resumed > timedelta(minutes=ON_DEMAND_LATE_MINUTES)
 
     # --- Getting ready and the keep-warm ping ---
 
@@ -1530,6 +1645,7 @@ class SiteReader:
         self._queue, self._queue_at = found[0], self._clock()
         waiting = {e.key for e in self._queue.waiting()}
         self._first_seen = {key: at for key, at in self._first_seen.items() if key in waiting}
+        self._resumed = {key: at for key, at in self._resumed.items() if key in waiting}
         for key in waiting:
             self._first_seen.setdefault(key, self._clock())
         return self._queue
