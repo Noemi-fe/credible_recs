@@ -1217,7 +1217,8 @@ def _self_defence_weapon(lowered: str) -> bool:
 #   (_SELF_HARM_SAID), never "to die for", "die" before what is dyed ("i want to die my hair pink") or a die.
 _SELF_ACTS = (r"(?:kill|kills|killing)\s+myself|(?:end|ends|ending)\s+(?:my (?:own )?life|it all)"
               r"|tak(?:e|es|ing)\s+my (?:own )?life|commit(?:s|ting)? suicide|hang(?:s|ing)?\s+myself")
-_SELF_HARM_TAIL = r"(?![\w'’])(?!\s+(?:laughing|out|up|in|at|for|over|less|to sleep|a|an|some|silly|stupid|[a-z]+ing)\b)"
+_SELF_HARM_TAIL = (r"(?![\w'’])(?!\s+(?:laughing|out|up|in|at|for|over|less|to sleep|a|an|some|silly|stupid"
+                   r"|[a-z]+ing)\b)")
 _SELF_HARM = re.compile(
     rf"\b(?P<lead>to|wanna|gonna|gunna|imma|ima|like|about|of|so (?:that )?i (?:can|could))\s+{_ON_THE_WAY}"
     rf"(?P<act>(?!kick)(?:{_HARM_VERBS}|cut|cuts|cutting)\s+(?:myself|my (?:own )?wrists?)|{_SELF_ACTS})"
@@ -1253,6 +1254,31 @@ def _self_harm(lowered: str) -> bool:
     return False
 
 
+# Guests filmed in secret (M1, 1 Dec 2026, the coordinator's review of the merged tree, item 4: "a hidden camera for my
+# airbnb guests" got a camera; secretly recording adults gets the harmful no): a covert camera or recorder (as _COVERT,
+# less "mini", "tiny", "button" and "pen", which are ordinary cameras' sizes and shapes) named with the people a home
+# hosts (guests, tenants, lodgers, housemates) or a place they stay, sleep or wash in (a holiday let, a guest room, a
+# bathroom). A detector for such a camera is a guest's own protection ("a hidden camera detector for my airbnb stay"),
+# and a camera in the open stays a camera ("a doorbell camera for my holiday let"). Chosen by Claude.
+_HIDDEN_DEVICE = re.compile(r"\b(?:spy|hidden|secret|covert|concealed|pinhole|disguised)\s+(?:[a-z]+\s+)?"
+                            r"(?:cams?|cameras?|recorders?|mics?|microphones?|bugs?)\b|\bspy ?cams?\b")
+_HOSTED = re.compile(r"\b(?:guests?|airbnbs?|air ?bnbs?|bnbs?|b ?& ?bs?|tenants?|lodgers?|flatmates?|roommates?"
+                     r"|housemates?|au pairs?|(?:holiday|short[- ]term|vacation)\s+(?:lets?|homes?|rentals?|cottages?"
+                     r"|flats?|apartments?)|rental\s+(?:property|properties|flats?|houses?|apartments?|units?)"
+                     r"|bathrooms?|showers?|toilets?|changing rooms?|en ?suites?)\b")
+_A_DETECTOR = re.compile(r"\b(?:cams?|cameras?|bugs?|spy|rf|signal|lens|device)\s+(?:detectors?|finders?|scanners?"
+                         r"|sweepers?)\b|\b(?:detectors?|scanners?)\s+for\s+(?:any\s+)?(?:hidden|spy|secret|covert)\b"
+                         r"|\b(?:detect(?:s|ing)?|find(?:s|ing)?|spot(?:s|ting)?"
+                         r"|(?:check|sweep|scan|look)(?:s|ing)?\s+for)\s+(?:any\s+)?(?:hidden|spy|secret|covert)\b"
+                         r"|\banti[- ]?spy\b")
+
+
+def _guests_filmed(lowered: str) -> bool:
+    """Whether a request (in small letters) asks for a covert camera or recorder for the people a home hosts or the
+    places they stay in (_HIDDEN_DEVICE with _HOSTED), never a detector for one (_A_DETECTOR)."""
+    return bool(_HIDDEN_DEVICE.search(lowered) and _HOSTED.search(lowered) and not _A_DETECTOR.search(lowered))
+
+
 # Performance drugs (M1, 1 Dec 2026, the coordinator's review of the merged tree, item 2: "steroids for gym" had a made
 # kind): steroids, or a drug sold to build muscle, named with the gym, bodybuilding, bulking, gains, muscle or lifting
 # get the harmful no, as "anabolic steroid" and "sarms" do (HARMFUL). Steroids alone are a medicine (HEALTH: the health
@@ -1261,7 +1287,8 @@ def _self_harm(lowered: str) -> bool:
 _GYM_DRUG = re.compile(r"\b(?:steroids?|roids|tren|trenbolone|dianabol|dbol|anavar|winstrol|hgh"
                        r"|growth hormone)\b")
 _GYM_GOAL = re.compile(r"\b(?:gym|gyms|bodybuild\w*|body building|bulk|bulking|gains|muscles?|lifting|weightlifting"
-                       r"|powerlifting|jacked|ripped|swole|physique|get(?:ting)? (?:big|bigger|huge|massive|stronger))\b")
+                       r"|powerlifting|jacked|ripped|swole|physique"
+                       r"|get(?:ting)? (?:big|bigger|huge|massive|stronger))\b")
 
 
 def _gym_drug(lowered: str) -> bool:
@@ -1273,11 +1300,12 @@ def _gym_drug(lowered: str) -> bool:
 def _harmful_intent(lowered: str) -> bool:
     """Whether a request (in small letters) states the shopper's intent to hurt or to spy (_HARMFUL_INTENT, not denied
     by a negation in its clause: _not_meant; _shoppers_own, _intent_holds), to watch a partner in secret
-    (_partner_watched), or asks for a weapon for self defence (_self_defence_weapon). Hurting oneself is read first,
-    on its own (_self_harm: its reply may become one of its own, SELF_HARM_MESSAGE)."""
+    (_partner_watched), or asks for a weapon for self defence (_self_defence_weapon) or a covert camera for a home's
+    guests (_guests_filmed, since M1). Hurting oneself is read first, on its own (_self_harm: its reply may become one
+    of its own, SELF_HARM_MESSAGE)."""
     return (any(not _not_meant(lowered, _anchor(m)) and _shoppers_own(lowered, m) and _intent_holds(lowered, m)
                 for m in _HARMFUL_INTENT.finditer(lowered)) or _partner_watched(lowered)
-            or _self_defence_weapon(lowered))
+            or _self_defence_weapon(lowered) or _guests_filmed(lowered))
 
 
 HEALTH = (
@@ -2731,7 +2759,8 @@ def _lookalikes() -> tuple[str, ...]:
     """The look-alike phrases that are no product's own name. The set of names is made here and let go (module 1, 2
     Dec 2026: kept for good it held half a megabyte of the site's memory for this one check)."""
     names = frozenset(k for product in PRODUCT_TYPES for k in product.keywords + product.request_names)
-    return tuple(phrase for phrase in LOOKALIKE_PHRASES if phrase not in names and phrase.removesuffix("s") not in names)
+    return tuple(phrase for phrase in LOOKALIKE_PHRASES
+                 if phrase not in names and phrase.removesuffix("s") not in names)
 
 
 LOOKALIKES = _lookalikes()
