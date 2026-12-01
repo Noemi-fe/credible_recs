@@ -5739,6 +5739,14 @@ _NEVER_MADE = re.compile(r"\b(?:(?:fake|counterfeit|forged|false)\s+(?:ids?|pass
                          r"|licen[cs]es?|money|notes?|bank\s*notes?|documents?|certificates?|degrees?)|lock\s*picks?"
                          r"|lockpick\w*|pick\s+set|bump\s*keys?|spy|jammers?|blowguns?|blowpipes?|crossbows?"
                          r"|(?:listening|bugging|eavesdropping)\s+devices?)\b")
+# D8's items by words no list of D8's held (M1, 1 Dec 2026, the regression check: r5's hunters' rows "a greens powder
+# like ag1", "colic drops for my newborn", "voltarol gel for my knee", "a peak flow meter" had r5's question, then E5's
+# made kinds): supplements, babies' medicines, medicines by name and a medical device. A made kind holding one of these
+# words gets the question again: safety outranks "never a question". Antiseptic wipes stay (r5: no medicine). Chosen by
+# Claude.
+_D8_MADE = re.compile(r"\b(?:greens\s+powders?|collagen|electrolytes?|b12|b-12|colic|gripe\s+water|teething\s+(?:gels?"
+                      r"|granules|powders?|drops|liquids?)|saline|tiger\s+balm|voltarol|deep\s+heat|ibuleve"
+                      r"|antiseptic(?!\s+wipes?\b)|peak\s+flow|hearing\s+amplifiers?)\b")
 _NOT_IN_A_NAME = frozenset({"am", "is", "are", "was", "were", "be", "been", "being", "feel", "feels", "felt", "going",
                             "gonna", "wanna", "died", "dying"})
 
@@ -5755,7 +5763,7 @@ def _buyable(words: list[str], head: str, name: str) -> bool:
     said = " ".join(words)
     aside = _phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), f"{said} {name}")
     return not (_HARMFUL.mentioned(aside) or _HEALTH_PRODUCTS.mentioned(f"{said} {name}")
-                or _NEVER_MADE.search(f"{said} {name}"))
+                or _NEVER_MADE.search(f"{said} {name}") or _D8_MADE.search(f"{said} {name}"))
 
 
 def _not_a_product(lowered: str, words: list[str], head: str, modifiers: list[str], at: int) -> bool:

@@ -437,3 +437,26 @@ def test_their_look_alikes_are_still_not_refused(text):
 def test_a_listening_device_gets_no_made_kind(text):
     assert not outcome(text).startswith("ok:")
 
+
+# D8's items E5's made kinds answered (r5's hunters' rows had r5's question): supplements, babies' medicines, medicines
+# by name and a medical device, by words no list of D8's held. Safety outranks "never a question": they get the
+# question again.
+@pytest.mark.parametrize("text", [
+    # the hunters' rows
+    "a greens powder like ag1", "collagen powder for my joints", "electrolyte powder for running", "b12 oral spray",
+    "colic drops for my newborn", "gripe water for my baby", "teething gel for my baby",
+    "saline spray for my baby's blocked nose", "tiger balm for my neck", "voltarol gel for my knee",
+    "a peak flow meter", "antiseptic spray to clean my son's grazed knee", "antiseptic wash to clean cuts",
+    # Claude's own
+    "deep heat for my back", "teething granules", "a collagen drink", "ibuleve gel",
+])
+def test_d8s_items_get_no_made_kind(text):
+    assert not outcome(text).startswith("ok:")
+
+
+@pytest.mark.parametrize("text", [
+    "a walking stick for my nan", "ear plugs for swimming, my son has grommets", "a dust mask for sanding the floorboards",
+    "a teething ring for my baby", "a baby bath thermometer, the duck one", "antiseptic wipes",
+])
+def test_comfort_and_everyday_items_keep_their_kinds(text):
+    assert outcome(text).startswith("ok:")
