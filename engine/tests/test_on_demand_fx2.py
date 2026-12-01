@@ -161,3 +161,22 @@ def test_a_full_line_makes_way_only_with_a_re_read_whose_place_it_frees(tmp_path
     queue = the_queue(google)
     assert len(queue.visitors_waiting()) == MOST and queue.find(rereads[-2].key) is None
     assert queue.find(rereads[-1].key).read_at is None  # left as it was
+
+
+# --- 3. A thin answer spared reading only for comments Reddit couldn't read isn't remembered ---
+
+def test_a_thin_answer_spared_only_for_unreadable_comments_is_not_remembered(tmp_path):
+    # The finding: such an answer was remembered up to ANSWER_KEEP_HOURS (24 hours), so the next asks never came back
+    # to decide again once Reddit read.
+    google = FakeGoogle()
+    reader = site(tmp_path, google)
+    assert reader.after_answer(reddit_unreadable(answered(TEAPOT, own=10, picks=1))) == Outcome(remember=False)
+    assert runs_started(google) == 0 and (NAME, QUEUE) not in google.objects
+
+
+def test_an_answer_not_thin_or_with_enough_threads_is_remembered_whatever_reddit_read(tmp_path):
+    google = FakeGoogle()
+    reader = site(tmp_path, google)
+    assert reader.after_answer(reddit_unreadable(answered(TEAPOT, own=10, picks=3))) == Outcome()
+    most = config.ON_DEMAND_THIN_MOST_THREADS
+    assert reader.after_answer(reddit_unreadable(answered(TEAPOT, own=most, picks=1))) == Outcome()

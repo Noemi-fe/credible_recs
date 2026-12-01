@@ -832,6 +832,23 @@ def answer_is_thin(result) -> bool:
     return short and not (getattr(result, "live_dropped", None) or {}).get("unknown")
 
 
+def spared_for_unread_comments(result, now: datetime, min_threads: int = ON_DEMAND_MIN_THREADS) -> bool:
+    """Whether an answer is spared a reading only because the live check couldn't read some of its comments
+    (answer_is_thin): short of picks, under ON_DEMAND_THIN_MOST_THREADS, and not read for another reason
+    (wants_reading). Such an answer isn't remembered (FX2, 1 Dec 2026, review 1201b: it was kept up to
+    ANSWER_KEEP_HOURS, so the next asks never came back to decide again once Reddit read), and its kind is judged again
+    at the next ask.
+    Not bounded yet: a comment Reddit's embed page never reads (a lasting 403 or 404) spares its kind for ever. The
+    bound, a comment unknown for 48 hours counting as gone, needs engine/live_check.py to keep when it first found a
+    comment unreadable (WS-1's, at the merge)."""
+    query = result.query
+    if query.status != "ok" or not query.product_type or wants_reading(result, now, min_threads):
+        return False
+    short = bool(getattr(getattr(result, "answer", None), "needs_more_threads", False))
+    unknown = (getattr(result, "live_dropped", None) or {}).get("unknown")
+    return short and bool(unknown) and result.own_threads_available < ON_DEMAND_THIN_MOST_THREADS
+
+
 def wants_reading(result, now: datetime, min_threads: int = ON_DEMAND_MIN_THREADS) -> bool:
     """Whether on-demand reading reads for an answer, the site's rule (SiteReader.after_answer) that eval/everyday.py
     counts too (third fix round, 1 Dec 2026, the review's finding 18): module 1 understood its kind, and the kind holds
@@ -1493,7 +1510,8 @@ class SiteReader:
         query = result.query
         now = self._now()
         if not wants_reading(result, now, self.min_threads):
-            return Outcome()
+            # Spared only for comments the live check couldn't read: not remembered, judged again at the next ask.
+            return Outcome(remember=not spared_for_unread_comments(result, now, self.min_threads))
         # Only the threads about the type count (25 Oct 2026): one titled as another product just names this one in its
         # post. And a fast-moving type whose newest thread is old is read again for newer ones.
         own = result.own_threads_available

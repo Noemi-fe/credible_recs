@@ -557,7 +557,8 @@ def test_an_answer_short_only_because_reddit_couldnt_be_read_starts_no_paid_read
     # its visitor was told "We've read only a little" and a paid read started, though the threads were there.
     google = FakeGoogle()
     reader = site(tmp_path, google)
-    assert reader.after_answer(reddit_unreadable(answered(TEAPOT, own=10, picks=1))) == Outcome()
+    # Not remembered (FX2, 1 Dec 2026, review 1201b): the next ask decides again.
+    assert reader.after_answer(reddit_unreadable(answered(TEAPOT, own=10, picks=1))) == Outcome(remember=False)
     assert runs_started(google) == 0 and google.asked("POST") == []
     assert (NAME, QUEUE) not in google.objects
     # Once Reddit reads again, a kind that is really thin is still read.
