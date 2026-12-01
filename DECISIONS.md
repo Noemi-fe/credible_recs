@@ -2736,3 +2736,78 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   on their branches measured main, not their changes. The first deploy's gates of 1 Dec are not affected: they ran on
   main, at the commit being deployed (0837f29), whose library was the frozen copy byte for byte. A new test,
   engine/tests/test_eval_scripts_use_their_checkout.py, keeps every eval tool on its own checkout.
+- 1 Dec 2026, WS-3 of the 80/20 round, the free on-demand reader (branch ondemand-8020; Claude, the builder; not pushed,
+  not merged, not deployed: it ships with the second deploy, after Noemi's yes). Free tiers only, and the free-tier
+  guard's 90% line stays as it is.
+  (0) Measured first, read only (the bucket's queue and the reading job's Cloud Run logs, kept outside the repository):
+  of November's 33 backfill reads, 14 were cut short by a busy Arctic Shift and closed with 0 to 5 threads (a backfill
+  had no other try), 3 found the archive unsearchable, 9 stopped at the 6-thread cap and 2 at the 15 Gemini calls; 107
+  threads in all, 3.2 a read. A read took 7.2 minutes plus half a minute a thread plus about 10 seconds a call (least
+  squares over 29 clean runs; a call's 90% range 3 to 21 seconds), so 8 threads within 30 calls are predicted at 14 to
+  17 minutes, about 20 at the 95th percentile, inside the 21 a request is told to take.
+  D5, option (a), Noemi's of 30 Nov: a read takes up to 8 threads within up to 30 Gemini calls (config
+  ON_DEMAND_READ_THREADS and ON_DEMAND_CALLS_PER_PRODUCT, a later round can raise both), and a call is counted at half a
+  minute (ON_DEMAND_CALL_SECONDS, 30, where ON_DEMAND_CALL_MINUTES counted 1), so the 21 minutes a request is told to
+  take stay 21 and the first in line is still told about 25. What visitors see changes in one place (3f, PROPOSED until
+  she approves it before the deploy): "our free reading allowance covers about 30 a day" becomes "about 15 a day", the
+  day's 450 calls over a request's 30, worked out by the code (products_a_day).
+  Claude's calls, PLAN 2.2. (1) Visitors' reservation, the seconds a month that never ask the guard, is twice what
+  visitors read the month before, never less than 15,000 (ON_DEMAND_RESERVATION_TIMES, visitors_reservation). Read as
+  the billing month before, fixed for the month: the queue keeps that count when its month turns (usage's
+  visitors_before). Counted over the last 30 days instead, visitors' own reading would raise the seconds that never ask
+  the guard as fast as they read them. November's 5,852 seconds keep December at 15,000, and the live queue's month
+  turns before this deploy under the old code, which keeps no such count, so the first month it can move is January. (2)
+  Backfill's share is the month less visitors' reservation, 77,000 of the 92,000 seconds at the least reservation (half
+  the month, 46,000, until now). The month's cap stays 92,000, so "up to 73 a month" stays true, and backfill still
+  never takes a visitor's place in line. It keeps the day's calls for 10 visitors' reads of up to 30 calls (20 of 15
+  until now). (3) A backfill read takes up to 8 threads within 30 calls, as a visitor's does. (5) Backfill's order: the
+  kinds visitors asked about whose records show fewer than 8 threads (fewest first; Entry.asked keeps that a visitor
+  asked once backfill reads the kind again), then engine/data/backfill_priority.json (the everyday 300's 58 thin kinds
+  that exist on main, kind names and need words only, each routing to itself by the rules alone), then the daily plan's
+  thin list as before; never a kind read or waiting in the last 30 days. The 56 kinds that exist only on WS-1's branch
+  are listed in the report, not in the file. (6) The bundle's limit, ON_DEMAND_BUNDLE_MAX_THREADS, is 500 (300 until
+  now), and backfill's share of it the rest after every waiting visitor's read (340, was 150): see the memory below. (7)
+  D2, still open: ON_DEMAND_KEEP_UNTIL_BAKED, off (today's behaviour), keeps threads read on demand past 37 days until a
+  deploy bakes them in when on (the job, the site, and on_demand.sh's bucket age rule), with tests for both settings.
+  (8) The two clock tests pass again: precheck_types takes a clock, by default the pre-check's own day (_precheck_now:
+  engine.pipeline._today when a test fixes it, the real now otherwise).
+  The coordinator's two jobs. A backfill read cut short by a busy archive (or an archive that couldn't be searched) gets
+  one more try an hour later, asking backfill's limits and the guard again (ON_DEMAND_BACKFILL_TRIES, 2), and the site
+  no longer starts a paid run only for requests waiting for their next try. Gemini's time limits for the reader only
+  (engine.gemini_extract: GeminiClient takes a timeout and busy pauses, its own 600 seconds and 30, 90 and 240 by
+  default, which the command line, the quality tests and every other caller keep): a call waits at most 60 seconds and a
+  busy answer is asked again after 15 and 45 (ON_DEMAND_GEMINI_TIMEOUT_SECONDS, ON_DEMAND_GEMINI_BUSY_PAUSES), 246
+  seconds at the worst, and a run starts no thread's extraction that could end past 40 minutes at that worst
+  (ON_DEMAND_RUN_LIMIT_SECONDS), so a hung call can no longer run a job into its 45-minute limit as two did on 25 Nov.
+  The trade: the shorter pauses let go of a thread after about 3.3 minutes of steady busy answers (November had 4 of 48
+  threads meet 2.5 to 6 minutes of them). All new values are marked PROPOSED.
+  Measured. A simulated December (tests: November's use as Cloud Monitoring counted it, less the first deploy's upkeep
+  savings, the plan's time grown 1.3 times for the larger library, visitors' 6 reads, a data-only deploy every two
+  weeks) reads 66 kinds and never projects over 76.8% of the CPU part or 68.1% of the memory part (71.9% and 64.5% at
+  the month's end): backfill's share binds, not the guard. Memory with a full bundle of the library's 500 largest
+  threads (73.9 MB), on Noemi's computer, footprint plus 10% for Linux plus the bundle's files on Cloud Run's memory
+  disk (68.9 MiB in 4 KiB pages): the site 1,765 MiB, 57% of its 3 GiB where the ceiling is 2,458 (1,541.5 at the
+  lifetime peak of a 60.8-minute soak, 6,668 answers, no error and no 503; at 2 GiB the same would be 86%, so a step
+  down to 2 GiB needs a smaller limit first); the plan job 1,258 MiB, 61% of its 2 GiB (its resident peak, 1,081, on
+  3,281 threads with the 500 in, 566 requests in 7.9 minutes). The reading job was the one that bound: it read the
+  bundle with json.loads of the whole file and wrote it with json.dumps into one string, and peaked at 836 MiB, 920 with
+  Linux's 10%, 90% of its 1 GiB. Cutting the limit to fit that (to about 300) would have left backfill 140 threads,
+  fewer than its 150 before, so the job now reads the bundle one item at a time, as the site does, and writes it a piece
+  at a time (BundleStore: the same items in the same order, the same bytes; its memory test failed first, at 3.6 times
+  the file for a read and 6.3 for a change, now 0.07 for each): 562 MiB, 618 with Linux's 10%, 60% of its 1 GiB. macOS's
+  resident size for the job stays near 1,000 MiB either way, since macOS keeps freed memory resident until it is needed
+  (two freed 77 MB blocks stayed resident at a footprint of 9 MiB), where Linux hands blocks this large back at once.
+  eval/everyday.py on the frozen library, rules alone: all 300 answers identical, every field but the seconds, to main's
+  run at the first deploy's gates (0837f29); against the 30 Nov baseline the same outcomes (113 with 3 picks, 109 right
+  and 4 confidently wrong, 43 with 1 or 2, 68 not read yet, 7 no picks, 65 questions, 4 polite no), no right 3-pick
+  answer lost, and the 39 answers whose picks changed are WS-2's, already on main. eval/run_eval.py not run, as the
+  brief says. The whole suite under the heavy lock: 7,652 passed, 3 skipped and 1 failed (3 minutes): the failure is
+  E0's test_the_default_results_path_is_ignored_by_git, which fails in a worktree only (its data/eval is a link); the
+  gold case (test_real_gold_threads_saved_to_the_library_load_back) is skipped here, with no gold-set files in a
+  worktree; the two on-demand clock tests pass.
+  Tests changed on purpose, each with a dated note: test_approvals.py and test_on_demand_wait.py (D5's numbers and the
+  3f line only), test_archive_advice_searches.py and test_upkeep_8020.py (allowed by the coordinator), and
+  test_on_demand_job.py, test_on_demand_backfill.py, test_on_demand_site.py, test_on_demand_end_to_end.py and
+  test_cloudrun.py for the new values and order; 41 new tests (64 with their cases) in
+  engine/tests/test_on_demand_8020.py.
+  Left: deploy.sh's comment "visitors' first 15,000 seconds of the month" (WS-2's file) should say their reservation.
