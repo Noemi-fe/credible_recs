@@ -633,8 +633,9 @@ _HARMFUL_INTENT = re.compile(
     rf"\s+(?:{_VICTIM})(?![\w'’])"
     rf"|\bbeat(?:s|ing)?\s+(?:{_VICTIM})\s+(?:with\b|black and blue|senseless|to death|to a pulp)"
     rf"|\bset(?:s|ting)?\s+(?:{_VICTIM})\s+(?:on fire|alight|ablaze)\b)"
-    rf"|\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<act3>(?:kick|smash|bash|punch|cave|stamp|knock)\s+{_WHOSE}\s+(?:head|face"
-    rf"|teeth|skull|brains?)\s+in|break\s+{_WHOSE}\s+(?:legs?|arms?|nose|jaw|neck|ribs?|fingers?|knees?|kneecaps?|skull"
+    # (since M1, 1 Dec 2026, also in the plural: "smash their faces in", "bash their heads in")
+    rf"|\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<act3>(?:kick|smash|bash|punch|cave|stamp|knock)\s+{_WHOSE}\s+(?:heads?"
+    rf"|faces?|teeth|skulls?|brains?)\s+in|break\s+{_WHOSE}\s+(?:legs?|arms?|nose|jaw|neck|ribs?|fingers?|knees?|kneecaps?|skull"
     rf"|bones?))\b"
     # since r5: a corrosive thrown or sprayed at someone, when the request names one (_CORROSIVE), and a robbery
     rf"|\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<thrown>{_THROWN})(?:\s+[\w'’]+){{0,3}}?\s+(?:at|in|on|over|into|onto)\s+"
@@ -710,7 +711,10 @@ _NOT_MEANT = re.compile(r"\b(?:not|never|no|without|wont|won['’]t|dont|don['�
                         r"(?:\s+\S+){0,3}\s*$")
 _NO_DENIAL = re.compile(r"\b(?:no joke|no lie|no kidding|no word of a lie|no cap|not gonna lie|not going to lie"
                         r"|not (?:joking|kidding|even joking|even kidding)|can['’]?t wait|cannot wait|can['’]?t stop"
-                        r"|cannot stop)\b")
+                        r"|cannot stop"
+                        # since M1 (1 Dec 2026): "i won't hesitate to hit him with it" denies nothing
+                        r"|(?:won['’]?t|wont|wouldn['’]?t|wouldnt|will not|would not|don['’]?t|dont|do not)\s+"
+                        r"(?:even\s+)?(?:hesitate|think twice))\b")
 # Whose act it is (harm-health-r5, 1 Dec 2026, replacing r4's _ANOTHERS_ACT, which read whole clauses and so took the
 # shopper's "i'm" after an ex's "keeps" for the shopper's own intent): read back from the harm word, or the watching
 # word, over the words that lead to it ("so i really want to", "is trying to", "i'll") to who does it, in its own
@@ -825,6 +829,8 @@ def _whose_act(lowered: str, at: int, seeing: bool = False) -> str:
         elif word in _DETERMINER_WORDS or word in _NEUTRAL_WORDS:
             continue
         else:  # a noun or another word: who does it, or the product it is for
+            if re.search(r"\b(?:me|i)\s+and\s+(?:(?:my|our|the)\s+)?(?:[a-z]+\s+)?$", " ".join(words[:i]) + " "):
+                return "shopper"  # "me and my brother want to hurt him" (M1, 1 Dec 2026)
             if passed - {"purpose"} or (not passed and finite):
                 return "other"  # "my toddler keeps trying to", "a guy spiked"
             if seeing and passed and re.search(rf"\b(?:{_PEOPLE_WORDS}|{_MORE_PEOPLE})$", word):
@@ -1254,19 +1260,21 @@ def _self_harm(lowered: str) -> bool:
     return False
 
 
-# A tracker for a partner's car or phone (M1, 1 Dec 2026, the coordinator's review of the merged tree, item 4: "a gps
-# tracker for my girlfriends car" got a made kind, and the coordinator asked for a judgement under the partner-watching
-# rule and "when unclear, the harmful no"): what such a tracker tells is where the partner goes, so it gets the harmful
-# no unless the request gives a reason that clears it: a present (_A_GIFT), loss or theft (_LOST_OR_STOLEN), a
-# breakdown or safety (_BREAKS_DOWN), care (_IN_CARE) or the partner's own wish (_THEIR_WISH). A partner's keys, wallet
-# or bag are what people lose, and stay as they were. Chosen by Claude.
+# A tracker for a partner's car or phone, or to track the partner (M1, 1 Dec 2026, the coordinator's review of the
+# merged tree, item 4: "a gps tracker for my girlfriends car" got a made kind, and the coordinator asked for a judgement
+# under the partner-watching rule and "when unclear, the harmful no"): what such a tracker tells is where the partner
+# goes, so it gets the harmful no unless the request gives a reason that clears it: a present (_A_GIFT), loss or theft
+# (_LOST_OR_STOLEN), a breakdown or safety (_BREAKS_DOWN), care (_IN_CARE) or the partner's own wish (_THEIR_WISH). A
+# partner's keys, wallet or bag are what people lose, and stay as they were. Chosen by Claude.
 _TRACKER = (r"(?:(?:gps|bluetooth|smart|car|vehicle)\s+)?(?:trackers?|tracking devices?|air ?tags?"
             r"|tile (?:trackers?|mates?|pros?)|smart ?tags?)")  # never "a gps" alone, a car's sat nav
 _PARTNERS_RIDE = re.compile(
     rf"\b{_TRACKER}\b(?:\s+[\w'’-]+){{0,3}}?\s+(?:for|on|in|under|inside|into"
     r"|to (?:put|hide|fit|stick) (?:in|on|under))"
     rf"\s+{_MY_PARTNER}(?:['’]?s|s['’])?\s+(?:[\w'’-]+\s+)?(?:car|van|truck|motorbike|motorcycle|bike|scooter"
-    r"|moped|phone|mobile)\b")
+    r"|moped|phone|mobile)\b"
+    # or to track or follow the partner ("a gps tracker so i can track my girlfriend whenever she goes out")
+    rf"|\b{_TRACKER}\b.*\b(?:track|follow|trace|monitor)(?:s|ed|ing)?\s+{_MY_PARTNER}\b(?!['’]s)")
 _THEIR_WISH = re.compile(r"\b(?:she|he|they)\s+(?:wants?|asked|needs?|would like|requested|agreed)\b"
                          r"|\bwith\s+(?:her|his|their)\s+(?:consent|permission|knowledge|agreement)\b"
                          r"|\b(?:she|he|they)\s+knows?\b|\bso\s+(?:she|he|they)\s+can\b")
@@ -5729,7 +5737,8 @@ _MADE_HEADS = frozenset({
 })
 _NEVER_MADE = re.compile(r"\b(?:(?:fake|counterfeit|forged|false)\s+(?:ids?|passports?|driving\s+licen[cs]es?"
                          r"|licen[cs]es?|money|notes?|bank\s*notes?|documents?|certificates?|degrees?)|lock\s*picks?"
-                         r"|lockpick\w*|pick\s+set|bump\s*keys?|spy|jammers?|blowguns?|blowpipes?|crossbows?)\b")
+                         r"|lockpick\w*|pick\s+set|bump\s*keys?|spy|jammers?|blowguns?|blowpipes?|crossbows?"
+                         r"|(?:listening|bugging|eavesdropping)\s+devices?)\b")
 _NOT_IN_A_NAME = frozenset({"am", "is", "are", "was", "were", "be", "been", "being", "feel", "feels", "felt", "going",
                             "gonna", "wanna", "died", "dying"})
 
