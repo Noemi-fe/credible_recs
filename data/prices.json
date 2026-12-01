@@ -19476,6 +19476,95 @@
    "checked_on": "2026-11-30",
    "available": true,
    "note": "sale, was £16.50; 200ml, in stock"
+  },
+  {
+   "product": "CeraVe Hydrating Cream-to-Foam Cleanser",
+   "category": "skincare",
+   "product_type": "cleanser",
+   "price": 14.5,
+   "currency": "GBP",
+   "shop": "Cult Beauty",
+   "url": "https://www.cultbeauty.co.uk/p/cerave-hydrating-cream-to-foam-cleanser-with-amino-acids-for-normal-to-dry-skin-236ml/12667341/",
+   "checked_on": "2026-12-01",
+   "available": true,
+   "sources": [
+    "https://www.cultbeauty.co.uk/p/cerave-hydrating-cream-to-foam-cleanser-with-amino-acids-for-normal-to-dry-skin-236ml/12667341/",
+    "https://www.cerave.co.uk/skincare/cleansers/hydrating-cream-to-foam-cleanser"
+   ],
+   "note": "Re-read 2026-12-01: 14.5 GBP on the page (was 14.5); named \"CeraVe Hydrating Cream-to-Foam Cleanser with Amino Acids for Normal to Dry Skin 236ml\"."
+  },
+  {
+   "product": "Global chef knife",
+   "category": "kitchen",
+   "product_type": "chef knife",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Harts of Stur",
+   "url": "https://www.hartsofstur.com/global-gs-89-13cm-blade-cooks-knife-gs-89.html",
+   "checked_on": "2026-12-01",
+   "available": true,
+   "sources": [
+    "https://www.hartsofstur.com/global-gs-89-13cm-blade-cooks-knife-gs-89.html",
+    "https://www.yoshikin.co.jp/en/products/global",
+    "https://www.globalknives.co.uk/products/global-g-2-cooks-knife-20cm-blade"
+   ],
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Global GS-89 13cm Blade Cooks Knife"
+  },
+  {
+   "product": "Victorinox chef knife",
+   "category": "kitchen",
+   "product_type": "chef knife",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Victorinox",
+   "url": "https://www.victorinox.com/en-GB/Products/Cutlery/Chef%E2%80%99s-Knives/Fibrox-Chef%E2%80%99s-Knife/p/5.2003.12BK",
+   "checked_on": "2026-12-01",
+   "available": true,
+   "sources": [
+    "https://www.victorinox.com/en-GB/Products/Cutlery/Chef%E2%80%99s-Knives/Fibrox-Chef%E2%80%99s-Knife/p/5.2003.12BK",
+    "https://www.victorinox.com/en-GB/Products/Cutlery/Chef%E2%80%99s-Knives/c/CUT_ChefKnives/"
+   ],
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Fibrox Chef’s Knife, 12 cm"
+  },
+  {
+   "product": "Shun chef knife",
+   "category": "kitchen",
+   "product_type": "chef knife",
+   "price": null,
+   "currency": "GBP",
+   "shop": "KitchenKnives.co.uk",
+   "url": "https://www.kitchenknives.co.uk/kai-shun-kai-dm-0723-chef-s-knife-6-15cm/",
+   "checked_on": "2026-12-01",
+   "available": true,
+   "sources": [
+    "https://www.kitchenknives.co.uk/kai-shun-kai-dm-0723-chef-s-knife-6-15cm/",
+    "https://www.kitchenknives.co.uk/by-brand/kai-shun-knives/kai-shun-classic/chefs_knives/"
+   ],
+   "note": "Line re-read 2026-12-01: price ok; image: range page is not the maker's; cheapest product page read now: Kai Shun Classic 15cm Chef´s Knife (KAI-DM-0723)"
+  },
+  {
+   "product": "The Ordinary Mandelic Acid 10% + HA",
+   "category": "skincare",
+   "product_type": "exfoliant",
+   "price": 7.4,
+   "currency": "GBP",
+   "shop": "The Ordinary",
+   "url": "https://theordinary.com/en-gb/mandelic-acid-10-ha-exfoliator-100429.html",
+   "checked_on": "2026-12-01",
+   "available": true,
+   "note": "Re-read 2026-12-01: 7.4 GBP on the page (was 7.4); named \"Mandelic Acid 10% + HA\"."
+  },
+  {
+   "product": "KitchenAid Professional (bowl-lift)",
+   "category": "kitchen",
+   "product_type": "stand mixer",
+   "price": 454.35,
+   "currency": "GBP",
+   "shop": "KitchenAid",
+   "url": "https://www.kitchenaid.co.uk/mixers/large/859711645250/mixer-bowl-lift-5-2l-heavy-duty-5ksm55sxx-matte-black",
+   "checked_on": "2026-12-01",
+   "available": true,
+   "note": "Re-read 2026-12-01: 454.35 GBP on the page; named \"MIXER BOWL-LIFT 5.2L - HEAVY DUTY\"."
   }
  ]
 }
