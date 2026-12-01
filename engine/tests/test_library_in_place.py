@@ -907,3 +907,62 @@ def test_what_is_known_of_an_answer_is_kept_only_while_the_answer_is(site):
     age(root, "9wall02.json")
     the_site_hears_of_a_change(root)
     assert web._footprints == {}
+
+
+# --- A category's index being made does not hold up a change (the ping), and misses none ---
+
+def test_a_change_does_not_wait_for_an_index_being_made_and_the_index_made_has_it(monkeypatch):
+    # On the live site an answer makes the general category's index for two minutes. The keep-warm ping brings a change
+    # into the same index: it must not wait those minutes, and the index the answer finishes holds the change.
+    import threading
+
+    rng = random.Random(41)
+    library = {f"t{i}": made_up_thread(rng, f"t{i}") for i in range(12)}
+    kept = library_name_index(everything(library))
+    started, go = threading.Event(), threading.Event()
+    real = gp.NameIndex.__init__
+
+    def slow(self, names):
+        started.set()
+        assert go.wait(20)
+        real(self, names)
+
+    monkeypatch.setattr(gp.NameIndex, "__init__", slow)
+    made = {}
+    builder = threading.Thread(target=lambda: made.update(index=kept["kitchen"]))
+    builder.start()
+    assert started.wait(20)
+    added = library["new"] = made_up_thread(rng, "new")
+    gone = library.pop("t3")
+    began = time.perf_counter()
+    kept.update(added, gone)  # while the index is being made
+    assert time.perf_counter() - began < 5
+    go.set()
+    builder.join(20)
+    monkeypatch.undo()
+    assert what_an_index_says(kept) == what_an_index_says(library_name_index(everything(library)))
+
+
+def test_an_index_made_while_its_last_names_went_is_not_kept(monkeypatch):
+    import threading
+
+    one = [ProductMention("a", "a1", "Fellow Stagg kettle", "kitchen", "recommend", "kettle", "q")]
+    kept = library_name_index(one)
+    started, go = threading.Event(), threading.Event()
+    real = gp.NameIndex.__init__
+    monkeypatch.setattr(gp.NameIndex, "__init__", lambda self, names: (started.set(), go.wait(20), real(self, names))[2])
+    found = {}
+
+    def ask():
+        try:
+            found["index"] = kept["kitchen"]
+        except KeyError:
+            found["index"] = None
+
+    builder = threading.Thread(target=ask)
+    builder.start()
+    assert started.wait(20)
+    kept.update([], one)
+    go.set()
+    builder.join(20)
+    assert found["index"] is None and "kitchen" not in kept and kept.get("kitchen") is None

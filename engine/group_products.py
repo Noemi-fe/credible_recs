@@ -644,24 +644,62 @@ class LibraryNameIndex(Mapping):
         self._in_threads: Counter = Counter() if in_threads is None else in_threads  # thread id -> its mentions held
         self._made: dict[str, NameIndex] = {}
         self._finders: dict[str, _BasesOf] = {}
-        self._lock = threading.RLock()
+        self._building: dict[str, threading.Lock] = {}  # a category -> the lock of whoever is making its index
+        # What came in and went out of the names of a category whose index is being made, to be put to it when it is made:
+        # [(references taken, references let go of), ...] (`update`).
+        self._waiting: dict[str, list[tuple[Counter, Counter]]] = {}
+        self._lock = threading.RLock()  # held only for a moment at a time, never while an index is made
 
     def __getitem__(self, category: str) -> NameIndex:
         made = self._made.get(category)
         if made is None:
-            own = self._names[category]  # KeyError for a category without names: Mapping.get gives None
-            with self._lock:
+            if category not in self._names:
+                raise KeyError(category)  # a category without names: Mapping.get gives None
+            with self._building_lock(category):  # one asker makes it; the others wait for it, as always
                 made = self._made.get(category)
                 if made is None:
-                    finder, held = self._finder(category), Counter()
-                    for words in own:
-                        held[words] += 1
-                        for base in finder.of(words):
-                            held[base] += 1
-                    made = self._made[category] = NameIndex(held)
-                    made.hold_as(held)
-                    forget_names()  # 5 Nov 2026: the features of every name of the category are not needed again
+                    made = self._make(category)
         return made
+
+    def _building_lock(self, category: str) -> threading.Lock:
+        with self._lock:
+            return self._building.setdefault(category, threading.Lock())
+
+    def _make(self, category: str) -> NameIndex:
+        """A category's index, made from its names (minutes on the live site for the general category) without the index's
+        lock held: a change that comes meanwhile (`update`, at the keep-warm ping) doesn't wait for it. It is told to
+        `_waiting`, and the index made takes it in before it is shown to anyone (F2, 1 Dec 2026)."""
+        with self._lock:
+            if category not in self._names:
+                raise KeyError(category)
+            own = dict(self._names[category])
+            self._waiting[category] = []
+            finder = self._finder(category)
+        try:
+            held = Counter()
+            for words in own:
+                held[words] += 1
+                for base in finder.of(words):
+                    held[base] += 1
+            made = NameIndex(held)
+            made.hold_as(held)
+            forget_names()  # 5 Nov 2026: the features of every name of the category are not needed again
+            with self._lock:
+                try:
+                    for taking, letting_go in self._waiting.pop(category):
+                        made.change(taking, letting_go)  # what came and went while it was being made
+                    in_step = True
+                except ValueError:  # the counts disagree with the names: made again, from the names as they are now
+                    in_step = False
+                if in_step:
+                    if category not in self._names:
+                        raise KeyError(category)  # its last names went meanwhile: it has none
+                    self._made[category] = made
+                    return made
+        finally:
+            with self._lock:
+                self._waiting.pop(category, None)
+        return self._make(category)
 
     def __contains__(self, category) -> bool:
         return category in self._names
@@ -735,13 +773,16 @@ class LibraryNameIndex(Mapping):
                     del own[words]
                 else:
                     own[words] = new
-                if (old is None) != (new is None) and category in self._made:
+                if (old is None) != (new is None) and (category in self._made or category in self._waiting):
                     held = taking[category] if old is None else letting_go[category]
                     held[words] += 1
                     for base in self._finder(category).of(words):
                         held[base] += 1
             came, went, made = 0, 0, []
             for category in sorted({*taking, *letting_go}):
+                if category in self._waiting and category not in self._made:
+                    self._waiting[category].append((taking[category], letting_go[category]))  # when it has been made
+                    continue
                 held = len(self._made[category]._number)
                 changing = len(taking[category]) + len(letting_go[category])
                 if changing > max(NAME_INDEX_ALWAYS_IN_PLACE, NAME_INDEX_REBUILD_SHARE * held):
