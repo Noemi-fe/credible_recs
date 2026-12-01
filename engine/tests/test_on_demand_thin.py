@@ -478,9 +478,9 @@ def test_a_backfill_re_read_of_a_visitors_kind_reads_up_to_8_more_threads(tmp_pa
     due = on_demand.backfill_due(the_queue(google), at)
     assert (due.product_type, due.more, due.had) == ("teapot", True, 9)
     QueueStore(bucket(google)).change(lambda queue: queue.add(due) and None)
-    report = on_demand.run_job(bucket(google), the_library(tmp_path), archive(tmp_path / "b", FakeArchive(threads=every)),
-                               gemini(FakeGemini()), now=lambda: at, clock=Ticks(), work_dir=tmp_path / "work-b",
-                               guard=FakeGuard(yes=True))
+    report = on_demand.run_job(bucket(google), the_library(tmp_path),
+                               archive(tmp_path / "b", FakeArchive(threads=every)), gemini(FakeGemini()),
+                               now=lambda: at, clock=Ticks(), work_dir=tmp_path / "work-b", guard=FakeGuard(yes=True))
     [record] = the_queue(google).entries
     assert report.threads_read == 8 and report.backfill and report.backfill[0]["product_type"] == "teapot"
     assert (record.status, record.had, record.found, record.added, record.asked) == ("done", 9, 8, 8, True)

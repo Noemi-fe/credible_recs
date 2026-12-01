@@ -842,9 +842,9 @@ def backfill_due(queue: Queue, now: datetime) -> Entry | None:
     (fewest first), then those the daily pre-check still finds thin with fewer than ON_DEMAND_THIN_MOST_THREADS (fewest
     first, re-reads: visitors_thin_kinds), then the everyday 300's thin kinds (priority_candidates) with fewer than
     ON_DEMAND_READ_THREADS, each starting from the threads it already has (priority_had: its records, or the pre-check's
-    count of the library's, fix round, 1 Dec 2026), then the daily plan's thin list in the day's order, as before. A kind
-    the pre-check finds thin may be read again ON_DEMAND_THIN_AGAIN_DAYS after a reading that added threads (type_taken).
-    The queue is left as it is."""
+    count of the library's, fix round, 1 Dec 2026), then the daily plan's thin list in the day's order, as before. A
+    kind the pre-check finds thin may be read again ON_DEMAND_THIN_AGAIN_DAYS after a reading that added threads
+    (type_taken). The queue is left as it is."""
     if queue.waiting() or queue.resting(now) or queue.backfill_resting(now) or backfill_stop(queue, now) is not None:
         return None
     day = str((queue.backfill or {}).get("day") or now.date().isoformat())
