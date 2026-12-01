@@ -1944,6 +1944,20 @@ BUSY_RETRY_AFTER_SECONDS = 20
 # Hosting's and Cloud Run's own time before the server sees the request, a read already under way at the deadline (about
 # 0.3 s; a hung one stops at the checker's 30 s timeout), re-ranking after a failed check, the last quote check and sending.
 ANSWER_DEADLINE_SECONDS = 45
+# --- F1, the first answer fast (1 Dec 2026, Claude's technical values for the Show HN of 8 Dec; PROPOSED) ---
+# On 1 Dec 2026 a visitor's "leather wallet" took 121.9 s on the live site and Firebase Hosting showed them its own error
+# page at 60 s: the deadline above bounded Reddit's reads, never the engine's own work (a product type whose work the
+# answers' memory didn't hold, worked out on the site's one processor). Now a visitor of the public site is replied to
+# within ANSWER_DEADLINE_SECONDS + ANSWER_REPLY_SLACK_SECONDS of the request coming in, whatever the engine and Reddit
+# do: with the answer when it is ready, else with "checking" (202, with Retry-After), while the answer goes on being
+# worked out and is kept for the visitor's next try (engine/web.py). The slack is the engine's time after Reddit's last
+# read (re-ranking after a failed check, the last quote check, the JSON): 50 s at most, 10 s inside Hosting's 60 for its
+# own time and Cloud Run's before the server sees the request and after it replies. PROPOSED.
+ANSWER_REPLY_SLACK_SECONDS = 5
+# When the page asks again after "checking" (the Retry-After, in seconds): soon, because Cloud Run gives the server its
+# processor only while it answers a request, so the answer under way goes on mostly while the page's next try waits for
+# it. PROPOSED.
+CHECKING_RETRY_SECONDS = 5
 
 # --- The pairwise test (Noemi, 20 Oct 2026; engine/pair_test.py, GET /test, POST /api/test-response) ---
 # A short, blind test friends do in about 4 minutes: 6 comparisons of ours against ChatGPT's or Vetted's answer to a

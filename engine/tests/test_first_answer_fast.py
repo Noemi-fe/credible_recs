@@ -8,6 +8,7 @@ Reddit and the engine do.
 Every page, clock and library here is made up: no test reaches the network.
 """
 
+import json
 import threading
 import time
 import urllib.error
@@ -19,6 +20,7 @@ from engine.live_check import LiveChecker
 from engine.tests.test_live_check import QUOTE, URL, page
 from engine.tests.test_live_check_pace import urls
 from engine.tests.test_web import REQUEST, kettle_library
+from engine.tests.test_web_public import PUBLIC, public_send, start, stop
 
 
 @pytest.fixture(autouse=True)
@@ -146,3 +148,124 @@ def test_a_visitors_answer_is_not_held_by_a_read_that_hangs(tmp_path, monkeypatc
     assert reddit.asked  # its picks' comments were asked for
     assert took < 1.0 + 1.5  # its deadline and a little for the engine after it: never the reads' 10 s
     assert response[0] != 200  # and no quote was shown without its check
+
+
+# --- The visitor is answered by the deadline, however long the engine itself takes (mechanism 2) ---
+# On 1 Dec 2026 the engine's own work was the long part: nothing bounded it. Here a made-up slow engine stands for it.
+
+def short_deadline(monkeypatch, deadline: float = 0.6, slack: float = 0.3) -> None:
+    monkeypatch.setattr(web, "ANSWER_DEADLINE_SECONDS", deadline)
+    monkeypatch.setattr(web, "ANSWER_REPLY_SLACK_SECONDS", slack)
+
+
+def slow_engine(monkeypatch, seconds: float) -> list[str]:
+    """The engine taking `seconds` before its answer (a cold product type on the live site took over a minute); the
+    requests it was asked, in order."""
+    asked, real = [], web.answer_request
+
+    def engine(request, library_dir, **settings):
+        asked.append(request)
+        time.sleep(seconds)
+        return real(request, library_dir, **settings)
+
+    monkeypatch.setattr(web, "answer_request", engine)
+    return asked
+
+
+def no_answer_under_way() -> None:
+    """Waits for an answer still being worked out after its visitor was replied to."""
+    wait_until(lambda: not web._answers_lock.locked())
+
+
+def visitor(request: str, library) -> tuple[tuple[int, str, bytes], float]:
+    began = time.monotonic()
+    response = web.answer_response(request, library, quiet=True, guarded=True)
+    return response, time.monotonic() - began
+
+
+def code_of(response) -> str | None:
+    return json.loads(response[2]).get("code")
+
+
+def test_the_reply_time_fits_inside_hostings_sixty_seconds():
+    # Firebase Hosting cuts a request at 60 s: the deadline and the slack after it come to 50 s at most.
+    assert web.ANSWER_DEADLINE_SECONDS + web.ANSWER_REPLY_SLACK_SECONDS <= 50 < 60
+    assert 1 <= web.CHECKING_RETRY_SECONDS <= 10
+
+
+def test_a_visitor_is_answered_by_the_deadline_however_long_the_engine_takes(tmp_path, monkeypatch):
+    library = kettle_library(tmp_path)
+    short_deadline(monkeypatch)
+    slow_engine(monkeypatch, 2.0)
+    response, took = visitor(REQUEST, library)
+    assert response[0] == 202 and code_of(response) == "checking"  # still being worked out: ask again shortly
+    assert 0.85 <= took < 0.9 + 0.4  # the deadline and its slack, never the engine's 2 s
+    no_answer_under_way()
+
+
+def test_the_answer_worked_out_after_the_reply_is_there_for_the_next_try(tmp_path, monkeypatch):
+    library = kettle_library(tmp_path)
+    short_deadline(monkeypatch)
+    asked = slow_engine(monkeypatch, 1.2)
+    assert visitor(REQUEST, library)[0][0] == 202
+    no_answer_under_way()  # it went on after the reply, and is remembered
+    again, took = visitor(REQUEST, library)
+    assert again[0] == 200 and json.loads(again[2])["answer"]["picks"] and took < 0.2
+    assert asked == [REQUEST]  # worked out once
+
+
+def test_asking_again_while_the_answer_is_worked_out_waits_for_that_answer(tmp_path, monkeypatch):
+    library = kettle_library(tmp_path)
+    short_deadline(monkeypatch)
+    asked = slow_engine(monkeypatch, 1.5)
+    assert visitor(REQUEST, library)[0][0] == 202  # at about 0.9 s
+    again, took = visitor(REQUEST, library)  # at once: the answer under way is ready about 0.6 s later
+    assert again[0] == 200 and took < 0.9
+    assert asked == [REQUEST]  # never worked out twice, and the second visitor didn't queue for a turn of their own
+    no_answer_under_way()
+
+
+def test_an_answer_ready_in_time_is_sent_as_before(tmp_path, monkeypatch):
+    library = kettle_library(tmp_path)
+    short_deadline(monkeypatch, deadline=5.0)
+    response, took = visitor(REQUEST, library)
+    assert response[0] == 200 and json.loads(response[2])["answer"]["picks"]
+    assert not web._answers_lock.locked()  # nothing left running
+
+
+def test_an_answer_under_way_after_its_reply_still_takes_its_turn(tmp_path, monkeypatch):
+    # One answer is worked out at a time, as before: a visitor with another request waits for it, within their limit.
+    library = kettle_library(tmp_path)
+    short_deadline(monkeypatch)
+    monkeypatch.setattr(web, "BUSY_MAX_QUEUE_SECONDS", 0.2)
+    slow_engine(monkeypatch, 2.0)
+    assert visitor(REQUEST, library)[0][0] == 202
+    other, took = visitor("a kettle for a small kitchen", library)
+    assert other[0] == 503 and code_of(other) == "busy" and took < 1.0
+    no_answer_under_way()
+
+
+def test_local_mode_waits_for_a_slow_engine_as_before(tmp_path, monkeypatch):
+    # This computer's own server: one visitor, nothing in front of it to cut a request.
+    library = kettle_library(tmp_path)
+    short_deadline(monkeypatch)
+    slow_engine(monkeypatch, 1.2)
+    began = time.monotonic()
+    response = web.answer_response(REQUEST, library, quiet=True)
+    assert response[0] == 200 and time.monotonic() - began >= 1.2
+
+
+def test_a_checking_reply_over_http_says_when_to_ask_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(web, "PUBLIC_HOST", "127.0.0.1")  # the tests never open a port to the network
+    library = kettle_library(tmp_path)
+    short_deadline(monkeypatch)
+    slow_engine(monkeypatch, 1.5)
+    server = start(web.make_server(port=0, library_dir=library, site=PUBLIC))
+    try:
+        status, headers, data = public_send(server, "/api/answer", {"request": REQUEST},
+                                            headers={"Content-Type": "application/json"})
+    finally:
+        stop(server)
+    assert status == 202 and data["code"] == "checking" and data["error"]
+    assert headers["Retry-After"] == str(web.CHECKING_RETRY_SECONDS)
+    no_answer_under_way()
