@@ -1690,7 +1690,10 @@ _ITS_OWN_PRODUCT = re.compile(
 # shoes" the shoes', "iron to get creases out of my shirts" the shirt's). classify reads its name as context, and the
 # request as the need it states (NEEDS_TO_KINDS: the cat tree, the dog toy, the steam iron), else a question. A pet's
 # only after a pet's word, and only the house's things the dog toy's and the cat tree's rows name: "a dog bed my puppy
-# can't chew" is still a dog bed. Chosen by Claude, reported to Noemi.
+# can't chew" is still a dog bed. Chosen by Claude, reported to Noemi. Since the third re-review of 1 Dec 2026 (items 6
+# and 14) only after a chore's verb (_OUT_OF: get, take, remove, clean... out of), and "off" works as "out of" does:
+# "ran out of my moisturiser" asks for the moisturiser, "out of my depth" is an idiom, and "get cat hair off my sofa"
+# asks for no sofa.
 def _things(things: str) -> str:
     """One or more of `things`, each after "the", "my" or the like: "the sofa and the rug"."""
     one = _THE + r"(?:\w+\s+)?" + things
@@ -1700,7 +1703,10 @@ def _things(things: str) -> str:
 _WORKED_ON = re.compile(r"\bchew(?:s|ing)?\s+(?:up\s+|on\s+|through\s+)?" + _things(_CHEWED)
                         + r"|\bscratch(?:es|ing)?\s+(?:up\s+|at\s+|on\s+)?" + _things(_SCRATCHED))
 _THINGS = re.compile(r"\b(?:" + _CHEWED + "|" + _SCRATCHED + r")\b")
-_OUT_OF = re.compile(r"\bout\s+of\s+(?:my|our|your|his|her|their|a|an|the)\s+")
+_OUT_OF = re.compile(r"\b(?:get|gets|getting|got|take|takes|taking|took|remov(?:e|es|ed|ing)|lift(?:s|ing)?"
+                     r"|pull(?:s|ing)?|shift(?:s|ing)?|clean(?:s|ing)?|wash(?:es|ing)?|brush(?:es|ing)?"
+                     r"|wip(?:e|es|ed|ing)|scrub(?:s|bing)?|suck(?:s|ing)?|vacuum(?:s|ing)?|hoover(?:s|ing)?)\b"
+                     r"(?:\s+[\w'’-]+){0,4}?\s+(?:out\s+of|off(?:\s+of)?)\s+(?:my|our|your|his|her|their|a|an|the)\s+")
 
 
 def _worked_on(lowered: str) -> list[tuple[int, int]]:

@@ -1579,6 +1579,18 @@ def test_what_an_upgrade_is_from_is_the_kind_unless_it_is_to_another(text, produ
     assert routed(text)[:3:2] == ("ok", product_type)
 
 
+# Item 6: "out of" sets its object aside only after a chore's verb (get, take, remove... out of); "ran out of X" asks
+# for X and "out of my depth" is an idiom (main and 2d4e032 gave these, 6709a37 asked). Item 14: "off" works as "out of"
+# does for a chore ("get cat hair off my sofa" asks for no sofa; all three versions gave the sofa).
+@pytest.mark.parametrize("text, product_type", [
+    ("ran out of my moisturiser, need a new one", "moisturiser"), ("just ran out of my shampoo, any recs", "shampoo"),
+    ("im out of my depth choosing a pram", "stroller"), ("my son has grown out of his car seat", "car seat"),
+    ("something to get cat hair off my sofa", None),
+])
+def test_out_of_or_off_sets_its_object_aside_only_after_a_chore(text, product_type):
+    assert routed(text)[0] == ("ok" if product_type else "clarify") and routed(text)[2] == product_type
+
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [
