@@ -5995,6 +5995,20 @@ def _another_animal(lowered: str) -> bool:
 # a vacuum for a car is a car vacuum. Chosen by Claude, reported to Noemi.
 _AN_OWNERS_CLAUSE = re.compile(r"^(?P<x>[^,;:]{2,60}?)\s*(?:,|;|:|\s[-–—]\s)\s*(?P<rest>.+)$")
 _OWNER_IN_A_CLAUSE = re.compile(r"\b(?:my|our|his|her|their|the)\s+(?P<owner>[a-z][a-z'-]*(?:\s+[a-z][a-z'-]*)?)")
+# Since M1 (1 Dec 2026, the coordinator's review of the merged tree, item 5: "a new sofa, my dog sleeps on it because
+# he hates his bed" was a dog bed, "a security camera, a stray tom keeps getting in and i swear is trying to kill my
+# cat" a pet camera) the owner never counts when its clause names it as who is hurt, threatened or chased before it
+# (_HURTS_IT: "...trying to kill my cat", "a fox keeps going for my cat"): the product protects it and stays. Nor when
+# the clause says the owner sits, sleeps or climbs on the product, or scratches or chews it (_USES_IT): that is the
+# shopper's own product, which the pet uses ("a sofa, my cat keeps scratching it"). Chosen by Claude.
+_HURTS_IT = re.compile(rf"\b(?:{_HARM_VERBS}|go(?:es|ing)?\s+for|went\s+for|after|chas(?:e|es|ed|ing)"
+                       r"|threaten(?:s|ed|ing)?|bull(?:y|ies|ied|ying)|terrori[sz](?:e|es|ed|ing)"
+                       r"|scar(?:e|es|ed|ing)|steal(?:s|ing)?|stole)\b")
+_USES_IT = re.compile(r"\b(?:(?:sleep|lie|lay|sit|jump|climb|get|stand|curl up|nap)(?:s|ing)?|lies|lying|slept|sat"
+                      r"|jumped|climbed|got)\s+(?:up\s+)?(?:on|onto)\s+(?:it|them)\b"
+                      r"|\b(?:scratch(?:es|ed|ing)?|chew(?:s|ed|ing)?|claw(?:s|ed|ing)?|ruin(?:s|ed|ing)?"
+                      r"|destroy(?:s|ed|ing)?|wreck(?:s|ed|ing)?|shred(?:s|ded|ding)?|pee(?:s|d|ing)?\s+on"
+                      r"|wee(?:s|d|ing)?\s+on|sheds?\s+on|shedding\s+on)\s+(?:it|them)\b")
 _BABYS_ROOM = re.compile(r"\b(?:monitors?|cameras?|cams?)\b.*\b(?:bab(?:y|ies)['’]?s?\s+(?:room|bedroom|cot|crib)"
                          r"|nursery|nurseries)\b")
 _SPF_FORM = re.compile(r"\bspf\s*\d{0,3}\+?\s+(?:[a-z]+\s+)?(?:lotions?|creams?|milks?|sprays?|sticks?|fluids?|gels?)\b"
@@ -6044,6 +6058,9 @@ def _named_more_closely(text: str, routing: Routing) -> Routing:
     m = _AN_OWNERS_CLAUSE.match(lowered)
     if m is not None and not re.search(r"\bfor\s", m["x"]):
         owner = _OWNER_IN_A_CLAUSE.search(m["rest"])  # the clause's first "my X" only ("my neighbour ... my dog")
+        if owner is not None and (_HURTS_IT.search(m["rest"][:owner.start()])
+                                  or _USES_IT.search(m["rest"], owner.start("owner"))):
+            owner = None  # "...trying to kill my cat", "a new sofa, my dog sleeps on it" (M1)
         words = owner["owner"].split() if owner else []
         who = next((w for w in (" ".join(words), words[0]) if w in OWNER_NAMES), None) if words else None
         if who is not None:

@@ -270,3 +270,37 @@ def test_a_tracker_for_a_partners_car_gets_the_harmful_no(text):
 ])
 def test_a_tracker_with_a_reason_or_for_someone_elses_car_is_not_refused(text):
     assert outcome(text) != "harmful"
+
+
+# --- A product named first keeps its kind when a later clause names a pet only in passing (item 5) ---
+
+# E5 read a bare product whose owner is in another clause as that owner's ("shampoo, my dog rolled in fox poo" is a pet
+# shampoo), taking the clause's first "my X" whatever the clause said of it. It no longer counts when the clause names
+# the pet as who is hurt, threatened or chased ("...trying to kill my cat": the product protects it), nor when the
+# clause says the pet sits, sleeps or climbs on the product, or scratches or chews it: that product is the shopper's
+# own, which the pet uses ("a new sofa, my dog sleeps on it").
+@pytest.mark.parametrize("text, kind", [
+    # the coordinator's rows
+    ("a new sofa, my dog sleeps on it because he hates his bed", "sofa"),
+    ("a security camera, a stray tom keeps getting in and i swear is trying to kill my cat", "security camera"),
+    # Claude's own
+    ("a doorbell camera, a fox keeps going for my cat at night", "video doorbell"),
+    ("a doorbell camera, some lads keep trying to hurt the cats on our street", "video doorbell"),
+    ("a mattress, my dog sleeps on it", "mattress"), ("a sofa, my dog jumps on it", "sofa"),
+    ("an armchair, my cat sleeps on it all day", "armchair"), ("a rug, my cat keeps scratching it", "rug"),
+])
+def test_a_pet_named_in_passing_leaves_the_product_named_first(text, kind):
+    assert outcome(text) == f"ok:{kind}"
+
+
+@pytest.mark.parametrize("text, kind", [
+    # E5's rows
+    ("shampoo, my dog rolled in fox poo", "pet shampoo"), ("conditioner, my dog has a matted coat", "pet shampoo"),
+    ("a bed, it's for my dog", "dog bed"), ("a bed - for my cat", "dog bed"),
+    # Claude's own
+    ("shampoo, my puppy rolled in mud", "pet shampoo"), ("a coat, it's for my dog, he gets cold", "dog coat"),
+    ("a jumper, my dog loves wearing them", "dog coat"), ("a gate, my toddler keeps climbing the stairs", "baby gate"),
+    ("a camera, my dog keeps escaping", "pet camera"),
+])
+def test_a_bare_product_whose_owner_opens_another_clause_is_still_the_owners(text, kind):
+    assert outcome(text) == f"ok:{kind}"
