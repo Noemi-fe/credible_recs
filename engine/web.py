@@ -40,7 +40,10 @@ Public mode (`--public`, for the Hugging Face Space; Noemi's decision of 11 Oct 
   202 "checking" while it goes on being worked out for their next try (the page asks again by itself). An answer whose
   picks couldn't all be checked by the deadline is "checking" too, no longer "busy": its picks' checks go on, up to
   ANSWER_FINISH_SECONDS, while no other visitor waits for a turn; one that ended without them is 503 "checking", asked
-  again after BUSY_RETRY_AFTER_SECONDS.
+  again after BUSY_RETRY_AFTER_SECONDS. A visitor asking for an answer already being worked out (a follower) is held for
+  it ANSWER_FOLLOW_SECONDS at most, in one of the queue's BUSY_MAX_WAITING places, then told "checking" (at once, to ask
+  again in BUSY_RETRY_AFTER_SECONDS, when every place is taken: FX1, 1 Dec 2026), so followers never hold every one of
+  Cloud Run's places.
 Local mode is exactly as before: none of this applies to it (one visitor, nothing in front of it to cut a request).
 
 Visit counts (11 Oct 2026, either mode): when CREDIBLE_RECS_GOATCOUNTER holds Noemi's GoatCounter site code (letters,
@@ -322,10 +325,12 @@ An error is {"error": "<plain words>", "code": "<one word for programs>"}:
     202 checking          POST /api/answer, public mode only (1 Dec 2026): the answer isn't ready by its reply time
                           (ANSWER_DEADLINE_SECONDS + ANSWER_REPLY_SLACK_SECONDS after the request came in) and goes on
                           being worked out; asked again (Retry-After, CHECKING_RETRY_SECONDS), it is there when ready, or
-                          the same request waits for it. Not an error, though it has the same shape
+                          the same request waits for it (ANSWER_FOLLOW_SECONDS at most, in one of the queue's places;
+                          503 "checking" at once when they are all taken). Not an error, though it has the same shape
     503 checking          POST /api/answer, public mode only (1 Dec 2026): the answer ended without its picks' quotes all
                           checked (another visitor waited for the turn, or Reddit's allowance was spent); the checks made
-                          are kept. Asked again after its Retry-After (BUSY_RETRY_AFTER_SECONDS), which the page does
+                          are kept. Or (FX1, 1 Dec 2026) it is being worked out for someone else and every place in the
+                          queue is taken. Asked again after its Retry-After (BUSY_RETRY_AFTER_SECONDS), which the page does
     503 busy              POST /api/answer, public mode only (3 Nov 2026): the site has no room for this answer just now,
                           because the queue for fresh answers is full or the visitor's turn didn't come in time (until 1 Dec
                           2026 also when the answer's picks couldn't be checked before its deadline: now "checking"). Always
@@ -395,7 +400,8 @@ from urllib.parse import urlsplit
 from engine import answer as wording
 from engine import feedback, how_page, pair_test
 from engine.answer import answer_to_dict, quotes_to_check, unverified_claims
-from engine.config import (ANSWER_DEADLINE_SECONDS, ANSWER_FINISH_SECONDS, ANSWER_REPLY_SLACK_SECONDS, ANSWERS_KEPT_BYTES,
+from engine.config import (ANSWER_DEADLINE_SECONDS, ANSWER_FINISH_SECONDS, ANSWER_FOLLOW_SECONDS,
+                           ANSWER_REPLY_SLACK_SECONDS, ANSWERS_KEPT_BYTES,
                            ANSWERS_KEPT_TYPES, BRAND_PICK_MODEL,
                            BUSY_MAX_QUEUE_SECONDS, BUSY_MAX_WAITING, BUSY_RETRY_AFTER_SECONDS, CACHE_MAX_AGE_HOURS,
                            CHECKING_RETRY_SECONDS, DEFAULT_REGION, DID_YOU_MEAN_BUTTONS, PRODUCT_TYPE_SHOWN,
@@ -664,6 +670,10 @@ _answers_lock = threading.Lock()
 # visitor's thread woke). A slice of warming (warm_more) starts no answer while one is waiting.
 _visitors_waiting = 0
 _visitors_lock = threading.Lock()
+# Visitors held for an answer already being worked out for the same request (followers; FX1, 1 Dec 2026): counted with
+# _visitors_waiting against BUSY_MAX_WAITING, but apart from it, since they wait for that answer and not for a turn (an
+# answer going on past its deadline gives way to a visitor waiting for a turn, never to its own followers).
+_followers_held = 0
 
 
 def _visitor_waits(change: int) -> None:
@@ -674,13 +684,37 @@ def _visitor_waits(change: int) -> None:
 
 def _join_queue() -> bool:
     """A place in the queue for the answers' turn, counted as waiting (3 Nov 2026, the load fix before the Show HN); False
-    when BUSY_MAX_WAITING visitors already wait. Counted and checked together, so two arrivals never both take the last place."""
+    when BUSY_MAX_WAITING visitors already wait, followers held included (FX1, 1 Dec 2026). Counted and checked together,
+    so two arrivals never both take the last place."""
     global _visitors_waiting
     with _visitors_lock:
-        if _visitors_waiting >= BUSY_MAX_WAITING:
+        if _visitors_waiting + _followers_held >= BUSY_MAX_WAITING:
             return False
         _visitors_waiting += 1
         return True
+
+
+def _follow(job: "_AnswerJob", reply_by: float) -> tuple[int, str, bytes]:
+    """A visitor asking for the answer `job` is working out for the same request (FX1, 1 Dec 2026): held for it at most
+    ANSWER_FOLLOW_SECONDS (and never past their own reply time), in one of the queue's places (BUSY_MAX_WAITING, shared
+    with the visitors waiting for a turn), then told "checking" (202: ask again in CHECKING_RETRY_SECONDS). With every
+    place taken, told at once: what the job ended with if it has, else "checking" with a 503 (_checking_with_no_room),
+    asked again in BUSY_RETRY_AFTER_SECONDS, so a visitor never held asks about once every 20 s rather than every 5 s,
+    and three minutes of the page's asking stay well inside RATE_LIMIT_ANSWERS."""
+    global _followers_held
+    with _visitors_lock:
+        room = _visitors_waiting + _followers_held < BUSY_MAX_WAITING
+        if room:
+            _followers_held += 1
+    if not room:
+        if job.done.is_set() and job.response is not None:
+            return job.response
+        return _checking_with_no_room()
+    try:
+        return job.reply(min(reply_by, _clock() + ANSWER_FOLLOW_SECONDS))
+    finally:
+        with _visitors_lock:
+            _followers_held -= 1
 
 
 def _take_the_turn(guarded: bool) -> bool:
@@ -822,7 +856,8 @@ class _AnswerJob:
     replied to in time whatever it takes: on 1 Dec 2026 a visitor's answer took 121.9 s on the live site, the engine's
     own work for a product type whose work the answers' memory didn't hold, and Hosting gave them its error page at 60 s.
     The job holds the answers' turn from start to end, as a fresh answer always did (one at a time); whoever asks the
-    same request meanwhile waits for this one instead of queueing for a turn of their own."""
+    same request meanwhile waits for this one instead of queueing for a turn of their own, for ANSWER_FOLLOW_SECONDS at
+    most and in one of the queue's places (_follow; FX1, 1 Dec 2026)."""
 
     def __init__(self):
         self.done = threading.Event()
@@ -845,28 +880,30 @@ _jobs_lock = threading.Lock()
 
 def _answer_in_time(request: str, library_dir: Path, quiet: bool, region: str, key: tuple,
                     arrived: float) -> tuple[int, str, bytes]:
-    """A guarded visitor's fresh answer (1 Dec 2026, F1): the one under way for the same request when there is one, else
-    a new one once the visitor has their turn (_take_the_turn: refused as busy when the queue is full or the turn doesn't
-    come in time), worked out by an _AnswerJob to the deadline; replied to by ANSWER_DEADLINE_SECONDS +
-    ANSWER_REPLY_SLACK_SECONDS after `arrived`, with the answer or with "checking"."""
+    """A guarded visitor's fresh answer (1 Dec 2026, F1): the one under way for the same request when there is one
+    (followed for a short while only, in one of the queue's places: _follow), else a new one once the visitor has their
+    turn (_take_the_turn: refused as busy when the queue is full or the turn doesn't come in time), worked out by an
+    _AnswerJob to the deadline; replied to by ANSWER_DEADLINE_SECONDS + ANSWER_REPLY_SLACK_SECONDS after `arrived`, with
+    the answer or with "checking"."""
     reply_by = arrived + ANSWER_DEADLINE_SECONDS + ANSWER_REPLY_SLACK_SECONDS
     with _jobs_lock:
         job = _jobs.get(key)
-    if job is None:
-        if not _take_the_turn(True):
-            remembered = _answers.get(key)  # worked out for someone else while this visitor waited?
-            if remembered is not None and _clock() < remembered[0]:
-                return remembered[1]
-            return _busy()
-        job = _AnswerJob()
-        with _jobs_lock:
-            _jobs[key] = job
-        work = (job, key, request, library_dir, quiet, region, arrived + ANSWER_DEADLINE_SECONDS,
-                arrived + ANSWER_FINISH_SECONDS)
-        try:
-            threading.Thread(target=_run_job, name="answer", daemon=True, args=work).start()
-        except RuntimeError:  # no thread to be had just now: worked out here, as before, so the turn is never left taken
-            _run_job(*work)
+    if job is not None:
+        return _follow(job, reply_by)
+    if not _take_the_turn(True):
+        remembered = _answers.get(key)  # worked out for someone else while this visitor waited?
+        if remembered is not None and _clock() < remembered[0]:
+            return remembered[1]
+        return _busy()
+    job = _AnswerJob()
+    with _jobs_lock:
+        _jobs[key] = job
+    work = (job, key, request, library_dir, quiet, region, arrived + ANSWER_DEADLINE_SECONDS,
+            arrived + ANSWER_FINISH_SECONDS)
+    try:
+        threading.Thread(target=_run_job, name="answer", daemon=True, args=work).start()
+    except RuntimeError:  # no thread to be had just now: worked out here, as before, so the turn is never left taken
+        _run_job(*work)
     return job.reply(reply_by)
 
 
@@ -896,6 +933,13 @@ def _checking() -> tuple[int, str, bytes]:
     """The reply to a visitor whose answer isn't ready by its reply time (1 Dec 2026, F1): 202, it is still being worked
     out; the handler adds Retry-After (CHECKING_RETRY_SECONDS), when the page asks again."""
     return _error(202, CHECKING, seconds=CHECKING_RETRY_SECONDS)
+
+
+def _checking_with_no_room() -> tuple[int, str, bytes]:
+    """The reply to a visitor whose answer is being worked out for someone else while every place in the queue is taken
+    (FX1, 1 Dec 2026; _follow): "checking", as it is, but with a 503, so the handler's Retry-After is
+    BUSY_RETRY_AFTER_SECONDS: the page asks again in 20 s, not 5, and finds the answer remembered when it is ready."""
+    return _error(503, CHECKING, seconds=BUSY_RETRY_AFTER_SECONDS)
 
 
 def _checking_later() -> tuple[int, str, bytes]:

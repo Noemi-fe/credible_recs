@@ -646,3 +646,129 @@ def test_every_visitor_is_replied_to_by_the_deadline_and_its_slack_with_the_slow
     if pinged is not None:
         pinged.join(10)
     no_answer_under_way()
+
+
+# --- Visitors asking for an answer already under way never hold every place (FX1, 1 Dec 2026) ---
+# The review of 1 Dec 2026 found that a visitor whose request was already being worked out waited for that answer as
+# long as their own reply time (50 s on the live site) and was never counted in the queue: one slow request asked by many
+# visitors held all 8 of Cloud Run's places, and the pages, the keep-warm ping and every other answer waited behind them.
+# Now such a visitor (a follower) is held ANSWER_FOLLOW_SECONDS at most, then told "checking" (the page asks again), and
+# the followers held count against BUSY_MAX_WAITING with the visitors waiting for a turn: past it, "checking" at once,
+# to ask again in BUSY_RETRY_AFTER_SECONDS (a 503), so the page's three minutes of asking stay inside the rate limit.
+
+def held_engine(monkeypatch) -> tuple[threading.Event, threading.Event]:
+    """The engine held until `release` is set (the first answer after a library change: about 2 minutes on the live
+    site); `started` is set once it runs."""
+    started, release, real = threading.Event(), threading.Event(), web.answer_request
+
+    def engine(request, library_dir, **settings):
+        started.set()
+        assert release.wait(30)
+        return real(request, library_dir, **settings)
+
+    monkeypatch.setattr(web, "answer_request", engine)
+    return started, release
+
+
+def asking(request: str, library, replies: dict, name) -> threading.Thread:
+    """A visitor of the public site asking on a thread of their own; their reply lands in replies[name]."""
+    def ask():
+        replies[name] = web.answer_response(request, library, quiet=True, guarded=True)
+
+    thread = threading.Thread(target=ask)
+    thread.start()
+    return thread
+
+
+def test_the_follow_limit_is_about_two_of_the_pages_tries():
+    assert web.ANSWER_FOLLOW_SECONDS == 2 * web.CHECKING_RETRY_SECONDS
+    assert web.ANSWER_FOLLOW_SECONDS < web.ANSWER_DEADLINE_SECONDS + web.ANSWER_REPLY_SLACK_SECONDS
+
+
+def test_a_visitor_asking_for_an_answer_under_way_is_held_a_short_while_then_told_checking(tmp_path, monkeypatch):
+    library = kettle_library(tmp_path)
+    monkeypatch.setattr(web, "ANSWER_DEADLINE_SECONDS", 30.0)  # the reply time is far off: only the follow limit replies
+    monkeypatch.setattr(web, "ANSWER_FOLLOW_SECONDS", 0.2)
+    started, release = held_engine(monkeypatch)
+    replies = {}
+    first = asking(REQUEST, library, replies, "first")
+    try:
+        assert started.wait(10)
+        follower = asking(REQUEST, library, replies, "follower")
+        follower.join(5)  # held 0.2 s; before FX1, until its reply time, 30 s
+        assert not follower.is_alive()
+        assert replies["follower"][0] == 202 and code_of(replies["follower"]) == "checking"
+        assert web._answers_lock.locked() and not release.is_set()  # the answer is still under way
+    finally:
+        release.set()
+    first.join(10)
+    assert replies["first"][0] == 200  # the visitor who started it is answered as before
+    no_answer_under_way()
+
+
+def test_followers_hold_at_most_the_queues_places_and_the_rest_are_told_checking_at_once(tmp_path, monkeypatch):
+    library = kettle_library(tmp_path)
+    monkeypatch.setattr(web, "ANSWER_DEADLINE_SECONDS", 30.0)
+    monkeypatch.setattr(web, "ANSWER_FOLLOW_SECONDS", 30.0)  # the followers held stay held while the test looks
+    monkeypatch.setattr(web, "_followers_held", 0, raising=False)
+    started, release = held_engine(monkeypatch)
+    replies = {}
+    first = asking(REQUEST, library, replies, "first")
+    held, more = [], []
+    try:
+        assert started.wait(10)
+        held = [asking(REQUEST, library, replies, n) for n in range(web.BUSY_MAX_WAITING)]
+        wait_until(lambda: web._followers_held == web.BUSY_MAX_WAITING)
+        more = [asking(REQUEST, library, replies, n) for n in range(10, 30)]  # the probe's crowd: 20 more
+        for each in more:
+            each.join(5)
+        assert not any(each.is_alive() for each in more)  # none held: told at once, to ask again in 20 s
+        assert all(replies[n][0] == 503 and code_of(replies[n]) == "checking" for n in range(10, 30))
+        assert "20 seconds" in json.loads(replies[10][2])["error"]
+        assert web._followers_held == web.BUSY_MAX_WAITING  # never more
+        other, took = visitor("a kettle for a small kitchen", library)  # the followers count in the queue
+        assert other[0] == 503 and code_of(other) == "busy" and took < 5
+    finally:
+        release.set()
+    for each in [first, *held]:
+        each.join(10)
+    assert all(replies[n][0] == 200 for n in ["first", *range(web.BUSY_MAX_WAITING)])  # the answer, when it came
+    assert web._followers_held == 0
+    no_answer_under_way()
+
+
+def test_a_visitor_waiting_for_a_turn_and_the_followers_share_the_queue(tmp_path, monkeypatch):
+    # The other way round: a visitor waits for their turn behind the answer under way, so one place fewer is left for
+    # those following it.
+    library = kettle_library(tmp_path)
+    monkeypatch.setattr(web, "ANSWER_DEADLINE_SECONDS", 30.0)
+    monkeypatch.setattr(web, "ANSWER_FOLLOW_SECONDS", 30.0)
+    monkeypatch.setattr(web, "BUSY_MAX_QUEUE_SECONDS", 30.0)
+    monkeypatch.setattr(web, "_followers_held", 0, raising=False)
+    started, release = held_engine(monkeypatch)
+    replies = {}
+    first = asking(REQUEST, library, replies, "first")
+    threads = []
+    try:
+        assert started.wait(10)
+        threads.append(asking("a kettle for a small kitchen", library, replies, "waiting"))
+        wait_until(lambda: web._visitors_waiting == 1)
+        threads += [asking(REQUEST, library, replies, n) for n in range(web.BUSY_MAX_WAITING - 1)]
+        wait_until(lambda: web._followers_held == web.BUSY_MAX_WAITING - 1)
+        late = asking(REQUEST, library, replies, "late")
+        late.join(5)
+        assert not late.is_alive() and replies["late"][0] == 503 and code_of(replies["late"]) == "checking"
+    finally:
+        release.set()
+    for each in [first, *threads]:
+        each.join(20)
+    assert replies["waiting"][0] == 200  # their turn came, as before
+    no_answer_under_way()
+
+
+def test_three_minutes_of_the_pages_asking_stay_inside_the_rate_limit():
+    # A follower never held asks again after BUSY_RETRY_AFTER_SECONDS, one held after ANSWER_FOLLOW_SECONDS and
+    # CHECKING_RETRY_SECONDS: either way the page's CHECK_FOR_MS of asking is well under RATE_LIMIT_ANSWERS.
+    check_for = int(re.search(r"const CHECK_FOR_MS = (\d+);", page_script()).group(1)) / 1000
+    shortest_cycle = min(web.BUSY_RETRY_AFTER_SECONDS, web.ANSWER_FOLLOW_SECONDS + web.CHECKING_RETRY_SECONDS)
+    assert check_for / shortest_cycle + 1 <= web.RATE_LIMIT_ANSWERS * 0.5

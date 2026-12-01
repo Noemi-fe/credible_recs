@@ -1958,6 +1958,17 @@ ANSWER_REPLY_SLACK_SECONDS = 5
 # processor only while it answers a request, so the answer under way goes on mostly while the page's next try waits for
 # it. PROPOSED.
 CHECKING_RETRY_SECONDS = 5
+# How long a visitor whose request is already being worked out for someone else (a follower) is held for that answer
+# before being told "checking" (FX1, 1 Dec 2026, the review's first finding): about two of the page's tries. A follower
+# used to be held until their own reply time (50 s) and was never counted in the queue, so one slow request asked by
+# many visitors could hold all 8 of Cloud Run's places. Now followers are also counted with the visitors waiting for a
+# turn, against BUSY_MAX_WAITING: past it a follower is told "checking" at once, so followers and waiting visitors hold
+# at most 4 places with the answer's own visitor a 5th, and 3 are always left for the pages, the keep-warm ping and
+# remembered answers. Holding a follower briefly still lets an answer that is nearly ready reach them without another
+# try; the page asks again after CHECKING_RETRY_SECONDS anyway. A follower told at once is told to ask again after
+# BUSY_RETRY_AFTER_SECONDS (a 503 "checking"), not 5 s: asked every 5 s for the page's 3 minutes, 36 tries would pass
+# RATE_LIMIT_ANSWERS (30 in 10 minutes) and end in "too many requests". PROPOSED.
+ANSWER_FOLLOW_SECONDS = 2 * CHECKING_RETRY_SECONDS
 # How long, from the request coming in, the checks of an answer's picks may go on past the deadline (engine/web.py,
 # _TimedChecker): only while no other visitor waits for a turn (a read waited for past the deadline gives way to one at
 # once), so a quiet site finishes the answer for the visitor's next try, and a busy one is never held up by it. Past
