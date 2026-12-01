@@ -10,7 +10,7 @@ never from a comment, and is checked here before it is shown, and again on the p
   config.SEARCH_PAGE_QUERY_KEYS naming the words searched for). Noemi: no search links, so a product not researched
   yet shows no link. Such an address may still be where a researcher checked that a product isn't sold (an entry that is
   never shown), but it is never linked;
-- is_direct_page: both, the test every product link passes.
+- is_direct_page: linkable, not a search and not an affiliate-tagged address, the test every product link passes.
 """
 
 from urllib.parse import parse_qsl, urlsplit
@@ -56,6 +56,15 @@ def is_search_page(url: str) -> bool:
     return bool(keys & set(SEARCH_PAGE_QUERY_KEYS))
 
 
+def is_affiliate_link(url: str) -> bool:
+    """Whether an address carries an affiliate tag or goes through an affiliate network (credibility.AFFILIATE_LINK_MARKERS:
+    "tag=", "affiliate", "awin1.com", ...). A shopper's link never earns anyone a commission (E1b, 1 Dec 2026)."""
+    from engine.credibility import AFFILIATE_LINK_MARKERS  # imported here: credibility loads the whole ranking stack
+    low = url.lower()
+    return any(marker in low for marker in AFFILIATE_LINK_MARKERS)
+
+
 def is_direct_page(url: str | None) -> bool:
-    """Whether an address may be a product's link: linkable (is_linkable) and not a search (is_search_page)."""
-    return is_linkable(url) and not is_search_page(url)
+    """Whether an address may be a product's link: linkable (is_linkable), not a search (is_search_page) and not an
+    affiliate link (is_affiliate_link, since 1 Dec 2026)."""
+    return is_linkable(url) and not is_search_page(url) and not is_affiliate_link(url)

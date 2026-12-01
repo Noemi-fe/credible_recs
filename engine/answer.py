@@ -259,6 +259,9 @@ LINK_TEXT = "see the comment"
 PRICE_LABEL = "Price"
 PRICE = "{amount} at {shop}, checked {date}"
 PRICE_UNKNOWN = "Price not checked yet"
+# PROPOSED (E1b, 1 Dec 2026): a price checked over config.PRICE_SHOWN_MAX_AGE_DAYS days ago is not shown, and neither is a
+# line's "From" price under a named model: the line says where to see today's price instead.
+PRICE_SEE_TODAYS = "See today’s price at {shop}"
 PRICE_LINK_TEXT = "see it at the shop"
 BUDGET_WITHIN = "Within your budget (up to {max})."
 BUDGET_NOT_CHECKED = "Not checked against your budget (up to {max}): {why}."
@@ -934,6 +937,7 @@ def _titled_by_its_model(pick: Pick, lead: LeadingModel, check: "_QuoteCheck", p
     checked = prices.get(model.key)
     if checked is not None and checked.price is not None and checked.price.price is not None:
         pick.price = shown_price(checked, region)
+    pick.price = _without_from_price(pick.price)  # the line's "From" price is not this model's (E1b, 1 Dec 2026)
     sold = shown_availability(checked, pick.price.url, region)
     if sold.available is not None:
         pick.availability = sold
@@ -4026,12 +4030,30 @@ def shown_price(check: PriceCheck | None, region: str = DEFAULT_REGION) -> Shown
         sold = check.availability if check is not None else None
         abroad = sold is not None and sold.available is False and getattr(sold, "not_in_uk", False)
         return ShownPrice("" if abroad else PRICE_UNKNOWN, None, None, None, None, None, budget_status, budget_note)
-    wording = PRICE_FROM if check.from_price else PRICE
-    text = wording.format(amount=_money(price.price, price.currency), shop=price.shop, date=_day(price.checked_on))
     # The price list allows https only; checked again, and never a search (direct links only, 15 Oct 2026).
     url = price.url if is_direct_page(price.url) else None
+    if check.stale:  # too old to show (E1b, 1 Dec 2026): where to see today's price, with no amount and no date
+        return ShownPrice(PRICE_SEE_TODAYS.format(shop=price.shop), None, price.currency, price.shop, url, None,
+                          budget_status, budget_note)
+    wording = PRICE_FROM if check.from_price else PRICE
+    text = wording.format(amount=_money(price.price, price.currency), shop=price.shop, date=_day(price.checked_on))
     return ShownPrice(text, price.price, price.currency, price.shop, url, price.checked_on.isoformat(),
                       budget_status, budget_note, check.from_price)
+
+
+def _without_from_price(price: ShownPrice) -> ShownPrice:
+    """A named model never shows its line's "From" price (E1b, 1 Dec 2026): that is the cheapest of the brand's products of
+    the type, not this model's price. The line says where to see today's price instead, with no amount, no date and no
+    link (the page the cheapest product was read on is not this model's page), and a budget note that quoted the "From"
+    price says the model's price was not checked against the budget. A price that isn't a "From" price is left as it is."""
+    if not price.from_price:
+        return price
+    note, status = price.budget_note, price.budget_status
+    if note and note.startswith("From "):
+        most = re.search(r"up to (.+?)\)\.$", note)
+        note = BUDGET_NOT_CHECKED.format(max=most.group(1) if most else "", why=BUDGET_WHY_UNKNOWN)
+        status = "unknown"
+    return ShownPrice(PRICE_SEE_TODAYS.format(shop=price.shop), None, price.currency, price.shop, None, None, status, note)
 
 
 def shown_range(line: BrandLine | None) -> ShownRange | None:
@@ -4087,10 +4109,13 @@ def _regional_price(check: PriceCheck | None, price, budget_status: str | None, 
         price, from_price = check.us_price, False
     if price is None:
         return ShownPrice(PRICE_UNKNOWN, None, None, None, None, None, budget_status, budget_note)
+    url = price.url if is_direct_page(price.url) else None
+    if check is not None and check.stale and price is check.price:  # too old to show (E1b, 1 Dec 2026)
+        return ShownPrice(PRICE_SEE_TODAYS.format(shop=price.shop), None, price.currency, price.shop, url, None,
+                          budget_status, budget_note)
     place = {"GBP": PRICE_FROM_IN_UK if from_price else PRICE_IN_UK, "USD": PRICE_IN_US}
     words = place.get(price.currency, PRICE_FROM if from_price else PRICE)
     text = words.format(amount=_money(price.price, price.currency), shop=price.shop, date=_day(price.checked_on))
-    url = price.url if is_direct_page(price.url) else None
     return ShownPrice(text, price.price, price.currency, price.shop, url, price.checked_on.isoformat(), budget_status,
                       budget_note, from_price)
 

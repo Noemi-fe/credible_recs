@@ -81,7 +81,7 @@ from engine.brand_lines import DEFAULT_BRAND_LINES, BrandLine, find_brand_line
 from engine.config import (
     IMAGE_CHECK_TIMEOUT_SECONDS, IMAGE_MAX_BYTES, IMAGE_SMALLER_WIDTH, PRODUCT_TYPE_SHOWN, THREAD_CATEGORIES,
 )
-from engine.links import is_direct_page, is_linkable, is_search_page
+from engine.links import is_affiliate_link, is_direct_page, is_linkable, is_search_page
 from engine.match_products import known_aliases, product_words
 from engine.prices import DEFAULT_PRICES, Price, bought_vintage
 from engine.product_pages import DEFAULT_PRODUCT_PAGES, ProductPage
@@ -371,6 +371,9 @@ def _checked(url: str | None, name: str, plan: Plan, direct: bool = False) -> st
         return None
     if direct and is_search_page(url):
         plan.problems.append(f"{name} is a search, never linked (direct links only): {url}")
+        return None
+    if direct and is_affiliate_link(url):
+        plan.problems.append(f"{name} is an affiliate-tagged link, never linked: {url}")
         return None
     return url
 

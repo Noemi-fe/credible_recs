@@ -295,13 +295,15 @@ def test_the_models_own_price_and_availability_are_shown_when_it_has_them(tmp_pa
 
 
 def test_a_model_with_no_price_of_its_own_keeps_the_lines_from_price(tmp_path):
+    # Changed on purpose 1 Dec 2026 (E1b, the buy box): a named model never shows its line's "From" price; it says where to
+    # see today's price. The name and the test's other points (the line's range page stands) are as before.
     line = BrandLine(brand="Victorinox", category="kitchen", product_type="chef knife", sells=True,
                      sources=["https://maker.example/knives", "https://shop.example/knife"], checked_on=TODAY,
                      range_page="https://maker.example/knives", from_price=25.0, from_price_shop="Made-up Cookshop",
                      from_price_url="https://shop.example/knife", from_price_checked_on=TODAY, note="Made up.")
     pick = lead(tmp_path, brand_lines=[line]).answer.picks[0]
     assert pick.name == FIBROX
-    assert pick.price.text == "From £25 at Made-up Cookshop, checked 9 Oct 2026" and pick.price.from_price
+    assert pick.price.text == "See today’s price at Made-up Cookshop" and not pick.price.from_price
     assert pick.range is not None and pick.range.url == "https://maker.example/knives"  # no page of the model's own
 
 

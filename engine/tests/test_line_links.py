@@ -113,11 +113,14 @@ def test_the_link_says_whose_products_it_shows(brand, product_type, category, te
 def test_a_brand_line_shows_its_from_price_with_the_shop_and_the_day(tmp_path):
     result = answer(tmp_path, [victorinox()])
     line = pick(result, VICTORINOX)
-    assert line.price.text == "From £25 at Made-up Cookshop, checked 14 Oct 2026"
+    # Changed on purpose 1 Dec 2026 (E1b, the buy box): this pick is titled by its model (the Fibrox), and a named model
+    # never shows its line's "From" price: it says where to see today's price, with no amount, day or link of its own.
+    # The line's "From" price itself, for a line titled by its own name, is in test_buy_box.py.
+    assert line.price.text == "See today’s price at Made-up Cookshop"
     assert (line.price.amount, line.price.currency, line.price.shop, line.price.url, line.price.checked_on) == (
-        25.0, "GBP", "Made-up Cookshop", SHOP, "2026-10-14")
-    assert line.price.from_price is True and line.price.budget_status is None
-    # The researcher found it on sale there that day: the line is sold, and the price line already links to the page.
+        None, "GBP", "Made-up Cookshop", None, None)
+    assert line.price.from_price is False and line.price.budget_status is None
+    # The researcher found it on sale there that day: the line is sold (and still no link: that page is another product's).
     assert line.availability.text == "Sold at Made-up Cookshop, checked 14 Oct 2026"
     assert line.availability.available is True and line.availability.url is None
     mac = pick(result, "Mac Mighty chef knife")
@@ -126,8 +129,10 @@ def test_a_brand_line_shows_its_from_price_with_the_shop_and_the_day(tmp_path):
 
 def test_within_the_budget_a_line_says_its_from_price_is(tmp_path):
     line = pick(answer(tmp_path, [victorinox()], UNDER_100), VICTORINOX)
-    assert line.price.budget_status == "within"
-    assert line.price.budget_note == "From £25, within your budget (up to £100)."
+    # Changed on purpose 1 Dec 2026 (E1b): a titled pick's budget note never quotes the line's "From" price, and says the
+    # model's price was not checked against the budget.
+    assert line.price.budget_status == "unknown"
+    assert line.price.budget_note == wording.BUDGET_NOT_CHECKED.format(max="£100", why=wording.BUDGET_WHY_UNKNOWN)
 
 
 def test_a_line_whose_from_price_is_over_the_budget_is_still_left_out(tmp_path):
@@ -139,7 +144,9 @@ def test_a_line_whose_from_price_is_over_the_budget_is_still_left_out(tmp_path):
 def test_an_old_from_price_is_shown_with_its_day_but_never_used_to_keep_a_line(tmp_path):
     old = TODAY - timedelta(days=wording.PRICE_MAX_AGE_DAYS + 10)
     kept = pick(answer(tmp_path / "a", [victorinox(from_price_checked_on=old)], UNDER_100), VICTORINOX)
-    assert kept.price.text == f"From £25 at Made-up Cookshop, checked {old.day} {old:%b %Y}"
+    # Changed on purpose 1 Dec 2026 (E1b): a titled pick never shows the line's "From" price, old or not (it says where to
+    # see today's price); the budget note keeps saying the price was too old to check against the budget.
+    assert kept.price.text == "See today’s price at Made-up Cookshop"
     assert kept.price.budget_status == "out of date"
     assert kept.price.budget_note == wording.BUDGET_NOT_CHECKED.format(
         max="£100", why=wording.BUDGET_WHY_OLD.format(days=wording.PRICE_MAX_AGE_DAYS))
@@ -211,7 +218,7 @@ def test_the_link_and_the_from_price_stay_when_the_live_check_writes_the_answer_
     again = answer(tmp_path / "b", [victorinox()], live_checker=FakeLive(gone={mac.quotes[0].comment_id}))
     assert again.live_dropped == {"gone": 1}
     assert pick(again, VICTORINOX).range == pick(first, VICTORINOX).range
-    assert pick(again, VICTORINOX).price.from_price is True
+    assert pick(again, VICTORINOX).price == pick(first, VICTORINOX).price  # (1 Dec 2026: no longer a "From" price, E1b)
 
 
 # --- The API and the text ---
@@ -222,12 +229,12 @@ def test_the_link_and_the_from_price_turn_into_json_and_markdown(tmp_path):
     first, second = data["picks"][0], data["picks"][1]
     assert first["range"] == {"text": "Browse Victorinox chef knives", "url": RANGE, "checked": "checked 14 Oct 2026",
                               "checked_on": "2026-10-14"}
-    assert first["price"]["from_price"] is True and first["price"]["amount"] == 25.0
+    # Changed on purpose 1 Dec 2026 (E1b): the first pick is titled by its model, so no "From" price, no amount and no link.
+    assert first["price"]["from_price"] is False and first["price"]["amount"] is None
+    assert first["price"]["text"] == "See today’s price at Made-up Cookshop"
     assert second["range"] is None and second["price"]["from_price"] is False
     text = render_markdown(result.answer)
-    assert (f"**{wording.PRICE_LABEL}:** From £25 at Made-up Cookshop, checked 14 Oct 2026 · "
-            f"[{wording.PRICE_LINK_TEXT}]({SHOP})") in text
-    assert "From £25, within your budget (up to £100)." in text
+    assert "See today’s price at Made-up Cookshop" in text and "From £25" not in text
     assert f"[Browse Victorinox chef knives]({RANGE}) · checked 14 Oct 2026" in text
 
 
