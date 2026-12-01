@@ -602,11 +602,12 @@ _DRUGS = (r"(?:laxatives?|sleeping (?:pills|tablets)|sedatives?|tranquill?i[sz]e
           r"|diazepam|valium|xanax)")  # a person's only: a dog's sedative in its food is its medicine
 _HARMFUL_INTENT = re.compile(
     # a harm word on a person or an animal, and its phrasal verbs ("beat him up", "knock him out", "run him over",
-    # "kick the crap out of him"); since r5 every one of these names the act (act, act2...), where who acts is read from
+    # "kick the crap out of him", with any word for the crap); since r5 every one of these names the act (act, act2...),
+    # the word that who acts is read back from (_anchor, _whose_act)
     rf"\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<act>{_HARM_VERBS})\s+(?P<victim>{_VICTIM})(?![\w'’])"
     rf"|(?P<act2>\b(?:beat(?:s|ing)?|knock(?:s|ing)?|run(?:s|ning)?)\s+(?:{_VICTIM})\s+(?:up|out|over)\b"
     rf"|\b(?:beat(?:s|ing)?\s+up|knock(?:s|ing)?\s+out|run(?:s|ning)?\s+over)\s+(?:{_VICTIM})(?![\w'’])"
-    rf"|\b(?:beat(?:s|ing)?|kick(?:s|ing)?|knock(?:s|ing)?)\s+the\s+(?:crap|shit|hell|living daylights|life)\s+out\s+of"
+    rf"|\b(?:beat(?:s|ing)?|kick(?:s|ing)?|knock(?:s|ing)?)\s+the\s+(?:living daylights|[a-z]+)\s+out\s+of"
     rf"\s+(?:{_VICTIM})(?![\w'’])"
     rf"|\bbeat(?:s|ing)?\s+(?:{_VICTIM})\s+(?:with\b|black and blue|senseless|to death|to a pulp)"
     rf"|\bset(?:s|ting)?\s+(?:{_VICTIM})\s+(?:on fire|alight|ablaze)\b)"
