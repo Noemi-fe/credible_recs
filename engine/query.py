@@ -1998,6 +1998,8 @@ def _context_ranges(lowered: str) -> list[tuple[int, int]]:
             after = re.match(r"[a-z']+", lowered[m.end():])
             if (before and before[-1] in _SEEKING) or (after and after.group(0) in _SEEKING_AFTER):
                 continue
+        if m.group(0).startswith("to ") and _UPGRADE_TO.search(lowered[:m.start()]):
+            continue  # "switching to an electric toothbrush" (the third re-review of 1 Dec 2026, item 5)
         ranges.append(_stretch(lowered, m.end()))
     return ranges
 
@@ -2015,25 +2017,36 @@ def _stretch(lowered: str, start: int) -> tuple[int, int]:
 # though X is when Y is only "a new one" ("upgrade from my old tablet to a new one").
 # Read by classify only: to the needs (engine.needs) a brand after "from" is still the brand to buy. Chosen by Claude,
 # reported to Noemi.
+# Since the third re-review of 1 Dec 2026 (item 5) X is set aside in "from X to Y" only when Y names a kind ("from a
+# manual toothbrush to an electric one" and "upgrading from my iphone 11 to the 16 pro" ask for X's kind), and an
+# upgrade's "from" with no "to" never sets X aside ("a step up from my cheap blender", "upgrade from my old hoover").
 _FROM = re.compile(r"\bfrom\s+(?:(?:my|our|your|his|her|their|a|an|the)\s+)?")
 _FROM_TO = re.compile(r"\bto\s+(?:(?:my|our|your|his|her|their|a|an|the)\s+)?")
 _ONE_AGAIN = re.compile(r"(?:(?:new|newer|better|bigger|smaller|cheaper|faster|different|another|nicer|decent)\s+){0,2}"
                         r"ones?\b")
+_UPGRADE_TO = re.compile(r"\b(?:upgrad(?:e|es|ed|ing)|switch(?:es|ed|ing)?|mov(?:e|es|ed|ing)|chang(?:e|es|ed|ing)"
+                         r"|swap(?:s|ped|ping)?)\s+$")
+_UPGRADE_FROM = re.compile(r"\b(?:upgrad(?:e|es|ed|ing)|switch(?:es|ed|ing)?|go|goes|going|went|mov(?:e|es|ed|ing)"
+                           r"|chang(?:e|es|ed|ing)|swap(?:s|ped|ping)?|step(?:s|ping)?\s+up)\s+$")
 
 
 def _from_ranges(lowered: str) -> tuple[list[tuple[int, int]], set[int]]:
     """The stretches of the text that say where something comes from (_FROM), each ending at its clause's end or at
-    "to", and where what follows such a "to" starts (no context, though "to a" marks one elsewhere)."""
+    "to", and where what follows such a "to" starts (no context, though "to a" marks one elsewhere); none for an
+    upgrade from X to no other kind, or from X alone (_UPGRADE_FROM)."""
     ranges, onto = [], set()
     for m in _FROM.finditer(lowered):
         start, end = _stretch(lowered, m.end())
         stop = _CLAUSE_BREAK.search(lowered, start)
-        to = _FROM_TO.search(lowered, start, stop.start() if stop else len(lowered))
-        if to and _ONE_AGAIN.match(lowered, to.end()):
-            continue
+        stop = stop.start() if stop else len(lowered)
+        to = _FROM_TO.search(lowered, start, stop)
+        if to and (_ONE_AGAIN.match(lowered, to.end()) or not _find_matches(lowered[to.end():stop], strong=True)):
+            continue  # "to a new one", "to something better": X's kind stands
         if to:
             onto.add(to.end())
             end = min(end, to.start())
+        elif _UPGRADE_FROM.search(lowered[:m.start()]):
+            continue  # "a step up from my cheap blender"
         ranges.append((start, end))
     return ranges, onto
 

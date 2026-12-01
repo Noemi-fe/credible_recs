@@ -1563,6 +1563,22 @@ def test_a_heartbeat_or_pulse_monitor_for_a_body_gets_the_polite_no(text):
     assert parse_query(text, model=None).message == HEALTH_MESSAGE
 
 
+# Item 5: in "from X to Y" X is set aside only when Y names another kind; when Y names none ("an electric one",
+# "something better", "the 16 pro") X's kind stands, and with no "to", "a step up from" and "upgrade from" keep X's kind
+# (main and 2d4e032 gave these, 6709a37 asked). A shop or a source after "from" is still set aside.
+@pytest.mark.parametrize("text, product_type", [
+    ("switching from a manual toothbrush to an electric one", "electric toothbrush"),
+    ("upgrading from my old kettle to something better", "electric kettle"),
+    ("upgrading from my iphone 11 to the 16 pro", "phone"), ("a step up from my cheap blender", "blender"),
+    ("going from a 1080p tv to a 4k one", "tv"), ("upgrade from my old hoover", "vacuum cleaner"),
+    ("switching from a manual toothbrush to a water flosser", "water flosser"),
+    # and what an upgrade is to is the product, never what it is for (a question on all three versions)
+    ("switching to an electric toothbrush from a manual one", "electric toothbrush"),
+])
+def test_what_an_upgrade_is_from_is_the_kind_unless_it_is_to_another(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [
