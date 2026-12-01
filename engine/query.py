@@ -1490,7 +1490,7 @@ def classify(text: str) -> Routing:
     if lips:
         named = sorted([m for m in named if not any(m[0] < e and s < m[1] for s, e, _ in lips)] + lips,
                        key=lambda match: match[0])
-    turned = _reversed_name(aside)
+    turned = _reversed_name(_with_watching(aside, lowered))
     if turned is not None and not any(s <= turned[0] and turned[1] <= e and e - s > turned[1] - turned[0]
                                        and not _loose(aside[s:e])  # "a cordless grinder for coffee": _LOOSE_NAMES
                                        for s, e, _ in named):  # "robot vacuum for pet hair" is a robot vacuum
@@ -1514,7 +1514,7 @@ def classify(text: str) -> Routing:
             own_clues = [m for m in own_clues if m[0] < ended.start()]
     # A clue word gives way to an animal who owns the product (30 Nov 2026, the 80/20 round): "a bed for my rabbit" is
     # asked about, not answered with bed frames; a pet's own product found by a clue word stays.
-    if not own_named and own_clues and _animal_owner(aside):
+    if not own_named and own_clues and _animal_owner(_with_watching(aside, lowered)):
         own_clues = [m for m in own_clues if m[2].department == "pets"]
     found = [product for _, _, product in _heads(own_named, aside)] if own_named else [p for _, _, p in own_clues]
     if treating:  # nor, read the other way round, "mask for my sleep apnoea" a sleep mask, nor is another product named
@@ -2232,8 +2232,11 @@ def _in_context(match: tuple[int, int, ProductType], ranges: list[tuple[int, int
 
 
 # Since the second re-review of 1 Dec 2026 (item 17) also "X to practise Y" and "X to play Y": "small amp to practise
-# guitar at home" is a guitar amp, never the guitar. Chosen by Claude, reported to Noemi.
-_REVERSED = re.compile(r"\b([a-z][a-z'-]*?)(s?)\s+(?:for|to\s+(?:practi[sc]e|play))\s+"
+# guitar at home" is a guitar amp, never the guitar. Chosen by Claude, reported to Noemi. Since the third (item 14) also
+# X to watch, monitor, keep an eye on or check on my or our Y: "a camera to watch my dog while im at work" is a pet
+# camera, "binoculars to watch birds" still binoculars.
+_REVERSED = re.compile(r"\b([a-z][a-z'-]*?)(s?)\s+(?:for|to\s+(?:practi[sc]e|play)"
+                       r"|to\s+(?:watch|monitor|keep\s+an\s+eye\s+on|check\s+on)(?=\s+(?:my|our)\s))\s+"
                        r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?([a-z0-9'-]+(?:\s+[a-z0-9'-]+){0,2})")
 # The shop a product comes from, before "for", is never what it is for (the third re-review of 1 Dec 2026, item 14: "a
 # bike from decathlon for my 3 year old" is a balance bike): read past, as spaces, before X and its owner are read.
@@ -2242,6 +2245,17 @@ _FROM_A_SHOP = re.compile(r"\s+from\s+(?:the\s+)?[a-z0-9'&.-]+(?:\s+[a-z0-9'&.-]
 
 def _past_shops(lowered: str) -> str:
     return _FROM_A_SHOP.sub(lambda m: " " * len(m.group(0)), lowered)
+
+
+# "To watch" and "to monitor" are set aside as no watch and no monitor, so put back, before my or our, where an owner is
+# read ("a camera to watch my dog", item 14).
+_WATCHING = re.compile(r"\bto\s+(?:watch|monitor|keep\s+an\s+eye\s+on|check\s+on)(?=\s+(?:my|our)\s)")
+
+
+def _with_watching(aside: str, lowered: str) -> str:
+    for m in _WATCHING.finditer(lowered):
+        aside = aside[:m.start()] + m.group(0) + aside[m.end():]
+    return aside
 
 
 # Owners (30 Nov 2026, the 80/20 round, PLAN.md WS-1): in "X for my Y", an animal or a young child is who X is for, and

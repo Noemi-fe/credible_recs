@@ -1836,6 +1836,23 @@ def test_a_shop_before_an_owner_is_read_past(text, product_type):
 def test_a_pets_tablets_from_a_shop_get_the_polite_no():
     assert parse_query("tablets from boots for my dog", model=None).message == HEALTH_MESSAGE
 
+# A product to watch, keep an eye on or check on my pet is the pet's (the third re-review of 1 Dec 2026, item 14: "a
+# camera to watch my dog while im at work" was a camera on every version); never without "my" or "our"
+@pytest.mark.parametrize("text, product_type", [
+    ("a camera to watch my dog while im at work", "pet camera"), ("a camera to keep an eye on my dog", "pet camera"),
+    ("a camera to check on my cat", "pet camera"), ("a camera to watch my puppy", "pet camera"),
+    ("a camera to monitor our dog", "pet camera"), ("a camera to watch my baby", "baby monitor"),
+    ("a monitor to watch my baby", "baby monitor"), ("a camera to monitor my baby", "baby monitor"),
+    ("binoculars to watch birds", "binoculars"), ("a tv to watch football", "tv"),
+])
+def test_a_product_to_watch_my_pet_is_the_pets(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
+
+
+@pytest.mark.parametrize("text", ["something to monitor my baby", "a device to monitor my heart rate"])
+def test_to_monitor_names_no_computer_monitor(text):
+    assert routed(text)[2] != "monitor"
+
 # The 25 loose phrasings of 30 Nov 2026 (query-understanding.md: hers and 24 written for the test), each with the kind a
 # person would expect. Ten were right on the live site, two confidently wrong and thirteen questions.
 LOOSE_PHRASINGS = [
