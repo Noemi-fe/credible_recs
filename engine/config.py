@@ -1958,6 +1958,13 @@ ANSWER_REPLY_SLACK_SECONDS = 5
 # processor only while it answers a request, so the answer under way goes on mostly while the page's next try waits for
 # it. PROPOSED.
 CHECKING_RETRY_SECONDS = 5
+# How long, from the request coming in, the checks of an answer's picks may go on past the deadline (engine/web.py,
+# _TimedChecker): only while no other visitor waits for a turn (a read waited for past the deadline gives way to one at
+# once), so a quiet site finishes the answer for the visitor's next try, and a busy one is never held up by it. Past
+# this, what is left of the answer is given up (the reads made kept) and the next try starts afresh. 120 s covers the
+# slowest pace Reddit sets (a read every 4 s once its 10 minutes are nearly spent: 18 reads after the deadline) and the
+# page's asking again for up to 3 minutes. PROPOSED.
+ANSWER_FINISH_SECONDS = 120
 
 # --- The pairwise test (Noemi, 20 Oct 2026; engine/pair_test.py, GET /test, POST /api/test-response) ---
 # A short, blind test friends do in about 4 minutes: 6 comparisons of ours against ChatGPT's or Vetted's answer to a

@@ -15,11 +15,12 @@ import urllib.error
 
 import pytest
 
-from engine import web
+from engine import pipeline, web
 from engine.live_check import LiveChecker
 from engine.tests.test_live_check import QUOTE, URL, page
 from engine.tests.test_live_check_pace import urls
 from engine.tests.test_web import REQUEST, kettle_library
+from engine.tests.test_web_busy import shown_links
 from engine.tests.test_web_public import PUBLIC, public_send, start, stop
 
 
@@ -133,21 +134,39 @@ def test_a_read_back_in_time_is_used_at_once(tmp_path):
     assert time.monotonic() - began < 1.0  # no waiting for the whole time left
 
 
+def test_a_read_waited_for_gives_way_as_soon_as_it_is_told_to(tmp_path):
+    # An answer going on past its deadline gives way to a visitor waiting for their turn (mechanism 3): its read is
+    # "later" at once, and goes on by itself as any read not waited for does.
+    reddit = HangingReddit()
+    live = real_checker(tmp_path, reddit)
+    told = threading.Event()
+    threading.Timer(0.2, told.set).start()
+    began = time.monotonic()
+    result = live.check(URL, QUOTE, wait_at_most=5, back_within=5, give_up=told.is_set)
+    took = time.monotonic() - began
+    reddit.release.set()
+    assert result.status == "later" and 0.15 <= took < 0.6
+    wait_until(lambda: live.checked_at(URL) is not None)  # its check is kept when Reddit answers
+
 # --- A visitor's answer is held to its deadline, whatever Reddit does ---
 
 def test_a_visitors_answer_is_not_held_by_a_read_that_hangs(tmp_path, monkeypatch):
-    # Every read hangs (Reddit answers after 10 s): the answer stops waiting at its deadline, never at the read's end.
+    # Every read hangs (Reddit answers after 10 s): the visitor is replied to by their reply time (the deadline and its
+    # slack, 0.6 + 0.3 s here), never at the reads' end. (Mechanism 1 alone gave up the reads at the deadline; since
+    # mechanism 3 the picks' reads may go on after the reply while nobody else waits, the reply still on time.)
     library = kettle_library(tmp_path)
     reddit = HangingReddit()
     monkeypatch.setattr(web, "live", real_checker(tmp_path, reddit))
-    monkeypatch.setattr(web, "ANSWER_DEADLINE_SECONDS", 1.0)
+    monkeypatch.setattr(web, "ANSWER_DEADLINE_SECONDS", 0.6)
+    monkeypatch.setattr(web, "ANSWER_REPLY_SLACK_SECONDS", 0.3)
     began = time.monotonic()
     response = web.answer_response(REQUEST, library, quiet=True, guarded=True)
     took = time.monotonic() - began
     reddit.release.set()
     assert reddit.asked  # its picks' comments were asked for
-    assert took < 1.0 + 1.5  # its deadline and a little for the engine after it: never the reads' 10 s
-    assert response[0] != 200  # and no quote was shown without its check
+    assert took < 0.9 + 0.4  # never the reads' 10 s
+    assert response[0] == 202 and code_of(response) == "checking"  # and no quote was shown without its check
+    no_answer_under_way()
 
 
 # --- The visitor is answered by the deadline, however long the engine itself takes (mechanism 2) ---
@@ -269,3 +288,87 @@ def test_a_checking_reply_over_http_says_when_to_ask_again(tmp_path, monkeypatch
     assert status == 202 and data["code"] == "checking" and data["error"]
     assert headers["Retry-After"] == str(web.CHECKING_RETRY_SECONDS)
     no_answer_under_way()
+
+
+# --- The picks' checks carry on after the reply, and the visitor is told "checking", never "busy" (mechanism 3) ---
+
+class SlowReddit:
+    """Reddit answering each read with the comment's own words after `seconds` (and after `release`, when given)."""
+
+    def __init__(self, library, seconds: float, release: threading.Event | None = None):
+        self.bodies = {c["id"]: c["body"] for path in (library / "threads").glob("*.json")
+                       for c in json.loads(path.read_text(encoding="utf-8"))["comments"]}
+        self.seconds, self.release, self.read, self._lock = seconds, release, [], threading.Lock()
+
+    def __call__(self, url, headers):
+        comment_id = url.split("/comment/")[1].split("/")[0]
+        if self.release is not None:
+            self.release.wait(10)
+        time.sleep(self.seconds)
+        with self._lock:
+            self.read.append(comment_id)
+        return 200, page(self.bodies[comment_id]), {}
+
+
+def slow_reddit(tmp_path, monkeypatch, library, seconds: float, release=None) -> tuple[SlowReddit, LiveChecker]:
+    """The site's checker on a slow Reddit, one read at a time (the kettle answer's 9 comments take 9 reads in turn)."""
+    reddit = SlowReddit(library, seconds, release)
+    live = real_checker(tmp_path, reddit)
+    monkeypatch.setattr(web, "live", live)
+    monkeypatch.setattr(pipeline, "LIVE_CHECK_PARALLEL", 1)
+    return reddit, live
+
+
+def test_the_checks_may_go_on_after_the_reply_but_not_for_ever():
+    assert web.ANSWER_DEADLINE_SECONDS + web.ANSWER_REPLY_SLACK_SECONDS < web.ANSWER_FINISH_SECONDS <= 180
+
+
+def test_picks_not_checked_by_the_deadline_are_checked_on_and_the_visitor_is_told_checking(tmp_path, monkeypatch):
+    library = kettle_library(tmp_path)
+    short_deadline(monkeypatch)
+    monkeypatch.setattr(web, "ANSWER_FINISH_SECONDS", 5.0)
+    reddit, live = slow_reddit(tmp_path, monkeypatch, library, 0.15)  # 9 reads in turn: about 1.4 s
+    response, took = visitor(REQUEST, library)
+    assert response[0] == 202 and code_of(response) == "checking" and took < 0.9 + 0.4  # never "busy"
+    no_answer_under_way()  # the picks' checks went on after the reply
+    again, _ = visitor(REQUEST, library)
+    data = json.loads(again[2])
+    assert again[0] == 200 and len(data["answer"]["picks"]) == 3
+    links = shown_links(data)
+    assert links and all(live.checked_at(link) is not None for link in links)  # never a quote shown unchecked
+    assert len(reddit.read) == len(set(reddit.read)) >= 9  # each comment read once
+
+
+def test_an_answer_going_on_past_its_deadline_gives_way_to_a_visitor_waiting_for_their_turn(tmp_path, monkeypatch):
+    library = kettle_library(tmp_path)
+    short_deadline(monkeypatch)
+    monkeypatch.setattr(web, "ANSWER_FINISH_SECONDS", 10.0)
+    reddit, _ = slow_reddit(tmp_path, monkeypatch, library, 0.4)  # 9 reads in turn: 3.6 s
+    assert visitor(REQUEST, library)[0][0] == 202  # at 0.9 s, its picks' checks going on
+    other, took = visitor("what is the capital of France", library)  # needs no check: waits only for its turn
+    assert other[0] == 200 and took < 1.0  # the answer under way gave way within a read, not after its 3.6 s
+    no_answer_under_way()
+    assert len(reddit.read) < 9  # its checks stopped there, those made kept for its visitor's next try
+
+
+def test_the_checks_stop_at_the_finish_and_the_next_try_starts_afresh(tmp_path, monkeypatch):
+    library = kettle_library(tmp_path)
+    short_deadline(monkeypatch)
+    monkeypatch.setattr(web, "ANSWER_FINISH_SECONDS", 1.5)
+    release = threading.Event()
+    reddit, live = slow_reddit(tmp_path, monkeypatch, library, 0.0, release)  # Reddit doesn't answer until released
+    began = time.monotonic()
+    assert visitor(REQUEST, library)[0][0] == 202
+    no_answer_under_way()
+    assert time.monotonic() - began < 1.5 + 0.6  # given up at the finish, not held by the reads
+    release.set()  # Reddit answers: the read under way keeps its check
+    wait_until(lambda: reddit.read)
+    again = None
+    for _ in range(20):  # each try reads what it can by its deadline and leaves the rest going on
+        again, _ = visitor(REQUEST, library)
+        if again[0] == 200:
+            break
+        no_answer_under_way()
+    data = json.loads(again[2])
+    assert again[0] == 200 and len(data["answer"]["picks"]) == 3
+    assert all(live.checked_at(link) is not None for link in shown_links(data))

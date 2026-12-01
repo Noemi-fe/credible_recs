@@ -37,7 +37,9 @@ Public mode (`--public`, for the Hugging Face Space; Noemi's decision of 11 Oct 
   a passing check from the last 48 hours. What the deadline couldn't cut was the engine's own work and a read already
   begun: since 1 Dec 2026 (F1, a visitor's answer of 121.9 s) a read must be back by the deadline too, and (3) a visitor
   is replied to by ANSWER_DEADLINE_SECONDS + ANSWER_REPLY_SLACK_SECONDS whatever the engine does: with the answer, or
-  202 "checking" while it goes on being worked out for their next try (the page asks again by itself).
+  202 "checking" while it goes on being worked out for their next try (the page asks again by itself). An answer whose
+  picks couldn't all be checked by the deadline is "checking" too, no longer "busy": its picks' checks go on, up to
+  ANSWER_FINISH_SECONDS, while no other visitor waits for a turn.
 Local mode is exactly as before: none of this applies to it (one visitor, nothing in front of it to cut a request).
 
 Visit counts (11 Oct 2026, either mode): when CREDIBLE_RECS_GOATCOUNTER holds Noemi's GoatCounter site code (letters,
@@ -305,8 +307,9 @@ An error is {"error": "<plain words>", "code": "<one word for programs>"}:
                           being worked out; asked again (Retry-After, CHECKING_RETRY_SECONDS), it is there when ready, or
                           the same request waits for it. Not an error, though it has the same shape
     503 busy              POST /api/answer, public mode only (3 Nov 2026): the site has no room for this answer just now,
-                          because the queue for fresh answers is full, the visitor's turn didn't come in time, or the answer's
-                          picks couldn't be checked before its deadline. Always with a Retry-After header, in seconds
+                          because the queue for fresh answers is full or the visitor's turn didn't come in time (until 1 Dec
+                          2026 also when the answer's picks couldn't be checked before its deadline: now "checking"). Always
+                          with a Retry-After header, in seconds
                           (BUSY_RETRY_AFTER_SECONDS); never for a remembered answer. No answer is kept, but the live checks
                           already made are, so the next try finds them
         feedback_unavailable (the feedback couldn't be kept just now), test_closed (the pairwise test has no cards)
@@ -366,7 +369,7 @@ from urllib.parse import urlsplit
 from engine import answer as wording
 from engine import feedback, how_page, pair_test
 from engine.answer import answer_to_dict, quotes_to_check, unverified_claims
-from engine.config import (ANSWER_DEADLINE_SECONDS, ANSWER_REPLY_SLACK_SECONDS, ANSWERS_KEPT_BYTES,
+from engine.config import (ANSWER_DEADLINE_SECONDS, ANSWER_FINISH_SECONDS, ANSWER_REPLY_SLACK_SECONDS, ANSWERS_KEPT_BYTES,
                            ANSWERS_KEPT_TYPES, BRAND_PICK_MODEL,
                            BUSY_MAX_QUEUE_SECONDS, BUSY_MAX_WAITING, BUSY_RETRY_AFTER_SECONDS, CACHE_MAX_AGE_HOURS,
                            CHECKING_RETRY_SECONDS, DEFAULT_REGION,
@@ -719,10 +722,11 @@ def answer_response(request: str, library_dir: Path, quiet: bool = False,
 
 
 def _work_out(request: str, library_dir: Path, quiet: bool, region: str, key: tuple,
-              deadline: float | None = None) -> tuple[int, str, bytes] | None:
+              deadline: float | None = None, finish_by: float | None = None) -> tuple[int, str, bytes] | None:
     """The answer to `request`, by whoever holds the answers' turn (_answers_lock): the one remembered meanwhile, or a
-    fresh one, remembered when it is whole. None when its picks couldn't be checked by `deadline` (AnswerCutShort):
-    nothing of it is shown, and the checks made are kept for the next try."""
+    fresh one, remembered when it is whole. None when its picks couldn't be checked in time (`deadline`, or `finish_by`
+    for the picks while nobody else waits: _TimedChecker; AnswerCutShort): nothing of it is shown, and the checks made
+    are kept for the next try."""
     remembered = _answers.get(key)
     if remembered is not None and _clock() < remembered[0]:  # worked out for someone else while this one waited
         return remembered[1]
@@ -732,6 +736,8 @@ def _work_out(request: str, library_dir: Path, quiet: bool, region: str, key: tu
         settings = {} if region == DEFAULT_REGION else {"region": region}
         if deadline is not None:
             settings["deadline"] = deadline
+        if finish_by is not None:
+            settings["finish_by"] = finish_by
         response, keep = _fresh_answer(request, library_dir, quiet, **settings)
     except AnswerCutShort:  # its picks' checks ran out of time (_TimedChecker): nothing of it is shown
         return None
@@ -788,7 +794,8 @@ def _answer_in_time(request: str, library_dir: Path, quiet: bool, region: str, k
         job = _AnswerJob()
         with _jobs_lock:
             _jobs[key] = job
-        work = (job, key, request, library_dir, quiet, region, arrived + ANSWER_DEADLINE_SECONDS)
+        work = (job, key, request, library_dir, quiet, region, arrived + ANSWER_DEADLINE_SECONDS,
+                arrived + ANSWER_FINISH_SECONDS)
         try:
             threading.Thread(target=_run_job, name="answer", daemon=True, args=work).start()
         except RuntimeError:  # no thread to be had just now: worked out here, as before, so the turn is never left taken
@@ -797,14 +804,13 @@ def _answer_in_time(request: str, library_dir: Path, quiet: bool, region: str, k
 
 
 def _run_job(job: _AnswerJob, key: tuple, request: str, library_dir: Path, quiet: bool, region: str,
-             deadline: float) -> None:
+             deadline: float, finish_by: float) -> None:
     """The job's thread: the answer worked out (_work_out), then the turn given back, then the job marked done, so
-    whoever it wakes finds the turn free."""
+    whoever it wakes finds the turn free. An answer whose picks couldn't be checked in time ends with nothing (None):
+    its visitor is told "checking", never "busy" (1 Dec 2026), and their next try starts afresh, finding the checks made."""
     response = None
     try:
-        response = _work_out(request, library_dir, quiet, region, key, deadline)
-        if response is None:  # its picks couldn't be checked by the deadline: nothing shown, the checks made kept
-            response = _busy()
+        response = _work_out(request, library_dir, quiet, region, key, deadline, finish_by)
     finally:
         job.response, job.finished_at = response, _clock()
         with _jobs_lock:
@@ -826,9 +832,10 @@ def _checking() -> tuple[int, str, bytes]:
 
 
 class AnswerCutShort(Exception):
-    """An answer's picks could not all be checked before its deadline (3 Nov 2026): it can't be finished, and is refused
-    as busy. Showing it would mean a quote without its check from the last 48 hours; leaving the quotes' comments out
-    as unreadable would change the picks without saying why."""
+    """An answer's picks could not all be checked before its deadline (3 Nov 2026): it can't be finished, and was refused
+    as busy (since 1 Dec 2026 its visitor is told "checking" and the page asks again; _TimedChecker's finish_by). Showing
+    it would mean a quote without its check from the last 48 hours; leaving the quotes' comments out as unreadable would
+    change the picks without saying why."""
 
 
 class _TimedChecker:
@@ -844,12 +851,20 @@ class _TimedChecker:
     (engine.live_check.LiveChecker.check, back_within). For the comments only
     "Also worth a look" and the summaries quote, that is the road already built (engine.pipeline._check_live): what stands
     on them is left out and the answer isn't remembered. For the comments the picks need, the answer can't be finished
-    without showing a quote unchecked or changing the picks, so AnswerCutShort ends it ("busy"). The checks made are
-    kept, so the visitor's next try finds them."""
+    without showing a quote unchecked or changing the picks, so AnswerCutShort ends it ("busy"; "checking" since 1 Dec
+    2026). The checks made are kept, so the visitor's next try finds them.
 
-    def __init__(self, checker, deadline: float | None = None):
+    With `finish_by` too (1 Dec 2026, F1; the public site's answers: ANSWER_FINISH_SECONDS after the request came in),
+    the picks' checks go on past the deadline, up to finish_by, while no other visitor waits for a turn: a check starts
+    only then, and a read waited for past the deadline gives way at once to a visitor who starts waiting
+    (engine.live_check's give_up). So on a quiet site an answer whose picks Reddit was slow to let through is finished
+    for its visitor's next try (they are told "checking" by their reply time), and on a busy one it ends at the deadline
+    as before. The extras' checks keep the deadline."""
+
+    def __init__(self, checker, deadline: float | None = None, finish_by: float | None = None):
         self._checker = checker
         self._deadline = deadline
+        self._finish_by = finish_by
         self._spans: list[tuple[float, float]] = []
         self._lock = threading.Lock()
 
@@ -864,16 +879,30 @@ class _TimedChecker:
                 self._spans.append((started, time.perf_counter()))
 
     def _check_by_the_deadline(self, comment_url: str, quote: str, args: tuple, kwargs: dict):
-        left = self._deadline - _clock()
+        picks = kwargs.get("wait", True)  # a comment the picks need (the pipeline asks it to wait)
+        until = self._deadline
+        if picks and self._finish_by is not None and not _visitors_waiting:
+            until = max(self._deadline, self._finish_by)  # past the deadline only while nobody else waits for a turn
+        left = until - _clock()
         if left > 0:
-            result = self._checker.check(comment_url, quote, *args, wait_at_most=left, back_within=left, **kwargs)
+            # Never longer than the checker's own limit on a wait for Reddit's allowance (past it, a read is taken as
+            # unreadable and its quote dropped): a longer wait is "later", as it always was within the deadline.
+            longest = getattr(self._checker, "max_wait", None)
+            waits = left if longest is None else min(left, longest)
+            result = self._checker.check(comment_url, quote, *args, wait_at_most=waits, back_within=left,
+                                         give_up=self._gives_way, **kwargs)
         else:  # the time is up: only a check already saved can answer, and no read is started
             result = self._checker.saved_check(comment_url, quote)
             if result is None:
                 result = LiveResult("later", "not read: the answer's time was up")
-        if result.status == "later" and kwargs.get("wait", True):  # a comment the picks need (the pipeline asks it to wait)
+        if result.status == "later" and picks:
             raise AnswerCutShort(comment_url)
         return result
+
+    def _gives_way(self) -> bool:
+        """Whether a read waited for stops being waited for now: past the deadline, once another visitor waits for a
+        turn (before it, the time is this visitor's own)."""
+        return _clock() >= self._deadline and _visitors_waiting > 0
 
     def __getattr__(self, name):  # anything else the pipeline asks the checker goes to the real one
         return getattr(self._checker, name)
@@ -896,18 +925,19 @@ class _TimedChecker:
 
 
 def _fresh_answer(request: str, library_dir: Path, quiet: bool = False, region: str = DEFAULT_REGION,
-                  deadline: float | None = None) -> tuple[tuple[int, str, bytes], float]:
+                  deadline: float | None = None, finish_by: float | None = None) -> tuple[tuple[int, str, bytes], float]:
     """Runs the pipeline, then checks every quote once more; one that fails refuses the whole answer. Also how many
     seconds the answer may be remembered (_keep_seconds, 17 Oct 2026), or 0 when it isn't whole: something in it was
     left out because its live check would have waited (13 Oct 2026), or since 14 Oct 2026 it is an answer on-demand
     reading is about to change (engine/on_demand.py: a request queued for reading, or one whose queue couldn't be
     read): such an answer is worked out again next time. `deadline` (3 Nov 2026): when its live checks must stop waiting
     for Reddit, on _clock (_TimedChecker); a check not made in time is a check that would have waited, so such an answer
-    isn't remembered either. Raises AnswerCutShort when its picks could not be checked in time."""
+    isn't remembered either. Raises AnswerCutShort when its picks could not be checked in time. `finish_by` (1 Dec
+    2026): how long the picks' checks may go on past the deadline while nobody else waits (_TimedChecker)."""
     with_profiles = {} if profiles is None else {"profiles": profiles}
     if region != DEFAULT_REGION:  # the UK is asked exactly as before (24 Oct 2026)
         with_profiles["region"] = region
-    timed = _TimedChecker(live, deadline) if live is not None else None
+    timed = _TimedChecker(live, deadline, finish_by) if live is not None else None
     if timed is not None:
         with_profiles["live_checker"] = timed
     started = time.perf_counter()

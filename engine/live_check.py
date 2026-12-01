@@ -126,6 +126,7 @@ _BLOCK_TAG = re.compile(r"</?(?:p|br|div|li|ul|ol|blockquote|h[1-6]|pre|table|th
 _GONE = ("[deleted]", "[removed]")
 _PUT_OFF = object()  # _comment_text: not read, since reading it would have waited (check's wait=False)
 _NOT_BACK = object()  # _comment_text: read, but Reddit hadn't answered within the time the answer had left (1 Dec 2026)
+GIVE_UP_LOOK_SECONDS = 0.1  # how often a read waited for asks its give_up whether to stop waiting (1 Dec 2026)
 
 
 @dataclass(frozen=True)
@@ -411,7 +412,7 @@ class LiveChecker:
         self._lock = threading.Lock()
 
     def check(self, comment_url: str, quote: str, max_age: timedelta = MAX_AGE, wait: bool = True,
-              wait_at_most: float | None = None, back_within: float | None = None) -> LiveResult:
+              wait_at_most: float | None = None, back_within: float | None = None, give_up=None) -> LiveResult:
         """Whether `quote` can be shown: its comment is still on Reddit and still says it, word for word. A saved check
         made within `max_age` answers (never one over 48 hours old, whatever is asked); else Reddit is read. With
         wait=False, Reddit is read only if that needs no wait for its allowance, else the check is "later". With
@@ -422,8 +423,11 @@ class LiveChecker:
         read must also be back within that many seconds, its wait for Reddit's turn included, however Reddit behaves (a
         quiet connection, a slow page): one that isn't is "later" for this answer and goes on by itself on a thread of
         its own, its check kept when Reddit answers, so the visitor's next try finds it. Without it, a read is waited
-        for as before (each step of the page bounded by its own 30-second timeout)."""
-        body = self._comment_text(comment_url, min(max_age, MAX_AGE), wait, wait_at_most, back_within)
+        for as before (each step of the page bounded by its own 30-second timeout). `give_up` (with back_within; 1 Dec
+        2026): a function of no arguments, asked while the read is waited for; once it says True the read is "later" at
+        once, as one not back in time (engine.web: an answer going on past its deadline gives way to a visitor waiting
+        for their turn)."""
+        body = self._comment_text(comment_url, min(max_age, MAX_AGE), wait, wait_at_most, back_within, give_up)
         if body is _PUT_OFF:
             return LiveResult("later", "not read now: it would have waited for Reddit's allowance")
         if body is _NOT_BACK:
@@ -517,7 +521,7 @@ class LiveChecker:
             return window.left - self._in_flight
 
     def _comment_text(self, comment_url: str, max_age: timedelta, wait: bool = True,
-                      wait_at_most: float | None = None, back_within: float | None = None) -> str | None:
+                      wait_at_most: float | None = None, back_within: float | None = None, give_up=None) -> str | None:
         """The comment's text as Reddit shows it now, from a check saved within `max_age` when there is one; None if
         unreadable; _PUT_OFF if there is none and reading it would wait (wait=False) or wait longer than `wait_at_most`;
         _NOT_BACK if it was read but not back within `back_within` seconds of being asked (_read_in_time)."""
@@ -531,9 +535,9 @@ class LiveChecker:
             return turn  # None: it would have waited longer than max_wait, so it is unreadable now (not saved)
         if back_within is None:
             return self._read(url, *turn)
-        return self._read_in_time(url, turn, back_within - (time.monotonic() - asked))
+        return self._read_in_time(url, turn, back_within - (time.monotonic() - asked), give_up)
 
-    def _read_in_time(self, url: str, turn: tuple, seconds: float):
+    def _read_in_time(self, url: str, turn: tuple, seconds: float, give_up=None):
         """A visitor's read (1 Dec 2026, F1): made on a thread of its own, and waited for `seconds` at most (the answer's
         time left, its wait for Reddit's turn included). Back in time, its text (None: unreadable). Not back, _NOT_BACK:
         the read goes on by itself and keeps its check when Reddit answers, as any read does (or nothing, when it fails),
@@ -549,9 +553,13 @@ class LiveChecker:
                 done.set()
 
         threading.Thread(target=read, name="live-check-read", daemon=True).start()
-        if done.wait(max(0.0, seconds)):
-            return got[0] if got else None
-        return _NOT_BACK
+        end = time.monotonic() + max(0.0, seconds)
+        while True:
+            left = max(0.0, end - time.monotonic())
+            if done.wait(left if give_up is None else min(left, GIVE_UP_LOOK_SECONDS)):
+                return got[0] if got else None
+            if time.monotonic() >= end or give_up is not None and give_up():
+                return _NOT_BACK
 
     def _read(self, url: str, start: datetime, now: datetime) -> str | None:
         """The page read at its turn (_turn): its comment's text, kept as a check; None when it couldn't be read."""
