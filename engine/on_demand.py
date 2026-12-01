@@ -9,9 +9,12 @@ How it works, in four parts:
    as another type; and a fast-moving type whose newest thread is over ON_DEMAND_OLD_YEARS old is queued too, to be read
    again for newer ones: 25 Oct 2026), or since 1 Dec 2026 its answer shows fewer than 3 picks while the kind holds
    fewer than ON_DEMAND_THIN_MIN_THREADS (the library's threads and those read on demand, whatever
-   ON_DEMAND_MIN_THREADS says: Noemi's "yes on the 8 plus threads"), the site adds an entry to the queue, one small
-   object in the private bucket CREDIBLE_RECS_ON_DEMAND_BUCKET (on_demand/queue.json), and starts the reading job at
-   once (Cloud Run's jobs:run, with its service account's token). The answer says so in plain words ("We haven't read
+   ON_DEMAND_MIN_THREADS says: Noemi's "yes on the 8 plus threads"), or fewer than ON_DEMAND_THIN_MOST_THREADS (her
+   "even more if possible": a re-read, ON_DEMAND_THIN_AGAIN_DAYS after the kind's last reading that added threads,
+   read after every visitor's request for a kind under ON_DEMAND_THIN_MIN_THREADS and only while the day's Gemini
+   calls leave room for ON_DEMAND_BACKFILL_VISITOR_REQUESTS visitors' reads), the site adds an entry to the queue, one
+   small object in the private bucket CREDIBLE_RECS_ON_DEMAND_BUCKET (on_demand/queue.json), and starts the reading job
+   at once (Cloud Run's jobs:run, with its service account's token). The answer says so in plain words ("We haven't read
    Reddit about teapots yet, so we've started: check back in about an hour."; the wait comes from the queue's length and
    the day's capacity, wait_for), and isn't remembered: the next ask works it out again. An entry holds only what
    finding threads needs (Noemi's rule of 11 Oct 2026: no access logs of visitors): the product type module 1
@@ -142,7 +145,9 @@ from engine.config import (
     ON_DEMAND_SEARCH_CALLS,
     ON_DEMAND_START_EVERY_SECONDS,
     ON_DEMAND_START_SECONDS,
+    ON_DEMAND_THIN_AGAIN_DAYS,
     ON_DEMAND_THIN_MIN_THREADS,
+    ON_DEMAND_THIN_MOST_THREADS,
     REMOVED_THREADS,
 )
 from engine.free_tier import month_key, month_start, next_month
@@ -267,18 +272,27 @@ class Entry:
     # possible)"): it is read while its kind holds fewer than ON_DEMAND_THIN_MIN_THREADS threads, whatever
     # ON_DEMAND_MIN_THREADS says (SiteReader.after_answer, _read_entry).
     thin: bool = False
+    # True for a thin answer's kind read again though it holds ON_DEMAND_THIN_MIN_THREADS threads or more, while under
+    # ON_DEMAND_THIN_MOST_THREADS (1 Dec 2026, "even more if possible"): read after every visitor's request for a kind
+    # under them (the job's order, Gemini's, the told waits, a full queue), and only while the day's Gemini calls leave
+    # room for ON_DEMAND_BACKFILL_VISITOR_REQUESTS visitors' reads (keeps_visitors_reads).
+    more: bool = False
+    # The threads its last reading added (1 Dec 2026): a thin answer's kind may be read again ON_DEMAND_THIN_AGAIN_DAYS
+    # after a reading that added some (thin_due). For a visitor's request queued again, `found` also counts its earlier
+    # readings' threads still in the bundle (Queue.add), so it can't tell.
+    added: int = 0
 
     @classmethod
     def waiting_for(cls, query: ParsedQuery, had: int, refresh: bool = False, backfill: bool = False,
-                    thin: bool = False) -> "Entry":
+                    thin: bool = False, more: bool = False) -> "Entry":
         """The entry for an understood request (module 1's ParsedQuery), whose library has `had` extracted threads about
         it; `refresh`: its threads are old, so newer ones are wanted; `backfill`: nobody asked for it (a thin answer the
-        daily pre-check found); `thin`: its answer showed fewer than 3 picks."""
+        daily pre-check found); `thin`: its answer showed fewer than 3 picks; `more`: and its kind is read again."""
         needs = need_words(query)[:ON_DEMAND_NEED_WORDS]
         return cls(key=key_of(query.category, query.product_type, needs), category=query.category,
                    product_type=query.product_type, subreddits=list(query.subreddits), needs=needs,
                    ingredient_led=query.ingredient_led, had=had, refresh=refresh, backfill=backfill,
-                   asked=not backfill, thin=thin)
+                   asked=not backfill, thin=thin, more=more)
 
     def query(self) -> ParsedQuery:
         """The request as module 2 reads it, made again from the entry: its product type, category and subreddits, and
@@ -287,12 +301,15 @@ class Entry:
                            product_type=self.product_type, search_terms=[self.product_type],
                            subreddits=list(self.subreddits), ingredient_led=self.ingredient_led)
 
-    def finish(self, now: datetime, found: int, failed: bool = False, note: str | None = None) -> None:
+    def finish(self, now: datetime, found: int, failed: bool = False, note: str | None = None,
+               added: int | None = None) -> None:
         """Done: read again after ON_DEMAND_READ_AGAIN_DAYS if its library is still thin then, or after
         ON_DEMAND_RETRY_DAYS when its reading failed (backfill waits longer after failed readings in a row:
-        backfill_rests)."""
+        backfill_rests); for a thin answer, ON_DEMAND_THIN_AGAIN_DAYS after a reading that added threads (thin_due:
+        `added`, the threads read since it was queued, `found` when not given)."""
         wait = timedelta(days=ON_DEMAND_RETRY_DAYS if failed else ON_DEMAND_READ_AGAIN_DAYS)
         self.status, self.done_at, self.found = "done", now.isoformat(), found
+        self.added = found if added is None else added
         self.read_again_after, self.note, self.before = (now + wait).isoformat(), note, None
         self.failed_reads = self.failed_reads + 1 if failed else 0
 
@@ -313,10 +330,19 @@ class Entry:
         after = _time(self.read_again_after)
         return self.status == "done" and (after is None or now >= after)
 
-    def wait_again(self, had: int, refresh: bool = False, thin: bool = False) -> None:
-        """Queued again, from the start, with the new request's marks."""
+    def thin_due(self, now: datetime) -> bool:
+        """Whether a done entry may be queued again for an answer with fewer than 3 picks (1 Dec 2026): as due_again,
+        or ON_DEMAND_THIN_AGAIN_DAYS after a reading that added threads, whoever it was read for, so a visitor isn't
+        held ON_DEMAND_READ_AGAIN_DAYS (a reading that added none still waits those)."""
+        done = _time(self.done_at)
+        return self.due_again(now) or (self.status == "done" and self.added > 0 and done is not None
+                                       and now >= done + timedelta(days=ON_DEMAND_THIN_AGAIN_DAYS))
+
+    def wait_again(self, had: int, refresh: bool = False, thin: bool = False, more: bool = False) -> None:
+        """Queued again, from the start, with the new request's marks. Its done_at stays until its reading is done
+        again: the threads read since then are this reading's (_since_queued)."""
         self.status, self.had, self.tries, self.tried_at, self.read_at, self.note = "waiting", had, 0, None, None, None
-        self.refresh, self.started_at, self.thin = refresh, None, thin
+        self.refresh, self.started_at, self.thin, self.more = refresh, None, thin, more
 
     def tried_lately(self, now: datetime) -> bool:
         """Whether its last failed try was under ON_DEMAND_RETRY_MINUTES ago: the next run tries others first."""
@@ -385,6 +411,11 @@ class Queue:
         """The waiting requests visitors asked for (backfill left out), in the order they were queued."""
         return [entry for entry in self.waiting() if not entry.backfill]
 
+    def unread_waiting(self) -> list[Entry]:
+        """Of those, the ones for a kind not read up to ON_DEMAND_THIN_MIN_THREADS yet (re-reads left out: 1 Dec
+        2026), in the order they were queued."""
+        return [entry for entry in self.visitors_waiting() if not entry.more]
+
     def add(self, entry: Entry) -> Entry:
         """Queues `entry`, or queues again a done entry of the same request (to the end of the line); the queue's
         entry. One already waiting stays as it is, unless it is a backfill a visitor now asks for: it is the visitor's
@@ -404,13 +435,13 @@ class Queue:
             # (_read_entry), so its record's found would be counted twice.
             had = max(entry.had, found.had + found.found) if entry.backfill else entry.had
             before = found.as_json() if entry.backfill else None
-            found.wait_again(had, entry.refresh, entry.thin)
+            found.wait_again(had, entry.refresh, entry.thin, entry.more)
             found.backfill, found.before = entry.backfill, before
             self.entries.remove(found)
             self.entries.append(found)
         elif found.backfill and not entry.backfill:
             found.backfill, found.had, found.refresh, found.asked = False, entry.had, entry.refresh, True
-            found.thin = entry.thin
+            found.thin, found.more = entry.thin, entry.more
             found.before = None  # the visitor's request now: never backfill's to put back
             self.entries.remove(found)
             self.entries.append(found)
@@ -585,6 +616,14 @@ def products_a_day() -> int:
     return max(1, ON_DEMAND_GEMINI_CALLS_A_DAY // ON_DEMAND_CALLS_PER_PRODUCT)
 
 
+def keeps_visitors_reads(calls: int) -> bool:
+    """Whether one more read, at its most calls, leaves the day's Gemini calls (`calls` of them used) room for
+    ON_DEMAND_BACKFILL_VISITOR_REQUESTS visitors' reads: a backfill read starts only then (6 Nov 2026), and since 1 Dec
+    2026 a re-read of a thin kind too (Entry.more), so neither takes the room of a visitor's kind not read yet."""
+    kept = ON_DEMAND_CALLS_PER_PRODUCT * (1 + ON_DEMAND_BACKFILL_VISITOR_REQUESTS)
+    return calls + kept <= ON_DEMAND_GEMINI_CALLS_A_DAY
+
+
 def products_a_month() -> int:
     """Requests a whole month's job time can read (ON_DEMAND_MONTH_SECONDS, at the time one request is told to take)."""
     return max(1, ON_DEMAND_MONTH_SECONDS // (ON_DEMAND_PRODUCT_MINUTES * 60))
@@ -611,19 +650,22 @@ def capacity_text(place: int, queue: Queue, now: datetime) -> str:
     return f"up to {products_a_month()} a month" if month_limits else f"about {products_a_day()} a day"
 
 
-def wait_for(place: int, queue: Queue, now: datetime) -> tuple[int | None, datetime | None]:
+def wait_for(place: int, queue: Queue, now: datetime, kept: int = 0) -> tuple[int | None, datetime | None]:
     """When the request at `place` in line (0: the next one read) is read, from the queue's length and the day's
     capacity (25 Oct 2026; Noemi's decision (l) of 19 Oct): (minutes from now, None) when today's Gemini calls and the month's
     time can still read it, else (None, the time reading reaches it): after a rest, after the day's reset, or on the
-    1st of the next month, a day later for each products_a_day() places. Counts and the clock only."""
+    1st of the next month, a day later for each products_a_day() places. Counts and the clock only. `kept`: the day's
+    reads kept for others, for a re-read (1 Dec 2026: one starts only while the day's calls leave room for
+    ON_DEMAND_BACKFILL_VISITOR_REQUESTS visitors' reads)."""
     _, calls = queue.usage_today(now)
-    per_day = products_a_day()
+    per_day = max(1, products_a_day() - kept)
     if queue.resting(now):  # no reading until then (Gemini's day, the month's time): the line starts again from it
         return None, _time(queue.resting_until) + timedelta(days=place // per_day)
     month_places = month_places_left(queue, now)
     if place >= month_places:  # the month's reading time runs out before this one
         return None, next_month(now) + timedelta(days=(place - month_places) // per_day)
-    today_places = max(0, ON_DEMAND_GEMINI_CALLS_A_DAY - calls) // ON_DEMAND_CALLS_PER_PRODUCT
+    today_places = max(0, ON_DEMAND_GEMINI_CALLS_A_DAY - calls - kept * ON_DEMAND_CALLS_PER_PRODUCT) \
+        // ON_DEMAND_CALLS_PER_PRODUCT
     if place < today_places:
         return ON_DEMAND_FIRST_MINUTES + ON_DEMAND_EACH_MINUTES * place, None
     return None, next_gemini_reset(now) + timedelta(days=(place - today_places) // per_day)
@@ -782,8 +824,7 @@ def backfill_stop(queue: Queue, now: datetime, run_seconds: float = 0.0, run_bac
         return "share", after
     if backfill + one > share * ((now - first) / (after - first)):
         return "pace", first + timedelta(days=(after - first).days * (backfill + one) / share)
-    calls = int(usage.get("gemini_calls", 0))
-    if calls + ON_DEMAND_CALLS_PER_PRODUCT * (1 + ON_DEMAND_BACKFILL_VISITOR_REQUESTS) > ON_DEMAND_GEMINI_CALLS_A_DAY:
+    if not keeps_visitors_reads(int(usage.get("gemini_calls", 0))):
         return "gemini", next_gemini_reset(now)
     if (queue.bundle_threads if bundle_threads is None else bundle_threads) >= ON_DEMAND_BACKFILL_BUNDLE_THREADS:
         return "bundle", now + timedelta(days=1)
@@ -864,17 +905,26 @@ def type_taken(queue: Queue, entry: Entry, now: datetime) -> bool:
                for other in queue.entries)
 
 
-def backfill_in_progress(queue: Queue, now: datetime) -> bool:
-    """Whether the run holding the queue has begun a backfill read (it counts in a visitor's told wait: up to one
-    request's minutes)."""
+def backfill_in_progress(queue: Queue, now: datetime, rereads: bool = False) -> bool:
+    """Whether the run holding the queue has begun a backfill read, or with `rereads` a backfill read or a visitor's
+    re-read (Entry.more, 1 Dec 2026): it counts in a visitor's told wait, up to one request's minutes, when their line
+    doesn't count it."""
     if not queue.leased(now):
         return False
     began = _time(queue.lease_until) - timedelta(minutes=ON_DEMAND_LEASE_MINUTES)  # when this run took the queue
     for entry in queue.waiting():
         started = _time(entry.started_at)
-        if entry.backfill and started is not None and started >= began:
+        if (entry.backfill or (rereads and entry.more)) and started is not None and started >= began:
             return True
     return False
+
+
+def kind_read_lately(queue: Queue, entry: Entry, now: datetime) -> bool:
+    """Whether another request for the same kind (other need words) waits, or was read inside a thin answer's wait
+    (Entry.thin_due): a re-read (Entry.more) isn't queued then (1 Dec 2026), so two readings of a kind are
+    ON_DEMAND_THIN_AGAIN_DAYS apart at least, and ON_DEMAND_READ_AGAIN_DAYS after one that added nothing."""
+    return any(other.key != entry.key and (other.category, other.product_type) == (entry.category, entry.product_type)
+               and (other.status == "waiting" or not other.thin_due(now)) for other in queue.entries)
 
 
 def precheck_backfill(environ, entries: list[Entry], now: datetime, bucket: Bucket | None = None) -> Entry | None:
@@ -1223,7 +1273,8 @@ class SiteReader:
         """What on-demand reading adds to an answer (engine.pipeline's PipelineResult). A request module 1 didn't
         understand, or whose library isn't thin, costs nothing: no call at all. Thin is fewer than `min_threads`
         threads about its kind, or since 1 Dec 2026 fewer than ON_DEMAND_THIN_MIN_THREADS for an answer with fewer than
-        3 picks (its `answer`'s needs_more_threads), whatever `min_threads` says."""
+        3 picks (its `answer`'s needs_more_threads), whatever `min_threads` says; and such an answer's kind is read
+        again while it holds fewer than ON_DEMAND_THIN_MOST_THREADS (a re-read, Entry.more)."""
         query = result.query
         if query.status != "ok" or not query.product_type:
             return Outcome()
@@ -1232,23 +1283,28 @@ class SiteReader:
         # post. And a fast-moving type whose newest thread is old is read again for newer ones.
         own = result.own_threads_available
         old = threads_are_old(query.product_type, result.newest_own_thread, now)
-        # An answer with fewer than 3 picks (1 Dec 2026, Noemi: "yes on the 8 plus threads"): its kind is read while it
-        # holds fewer than ON_DEMAND_THIN_MIN_THREADS threads, the library's and those read on demand.
+        # An answer with fewer than 3 picks (1 Dec 2026, Noemi: "yes on the 8 plus threads (even more if possible)"):
+        # its kind is read while it holds fewer than ON_DEMAND_THIN_MIN_THREADS threads, the library's and those read on
+        # demand, and read again while it holds fewer than ON_DEMAND_THIN_MOST_THREADS.
         thin = bool(getattr(getattr(result, "answer", None), "needs_more_threads", False))
-        if own >= self.min_threads and not old and not (thin and own < ON_DEMAND_THIN_MIN_THREADS):
+        if own >= self.min_threads and not old and not (thin and own < ON_DEMAND_THIN_MOST_THREADS):
             return Outcome()
+        refresh = old and own >= self.min_threads
+        more = thin and not refresh and own >= max(self.min_threads, ON_DEMAND_THIN_MIN_THREADS)
         with self._lock:
             # What the job counts as the library's (4 Nov 2026): the threads baked into the image only. The ones this
             # folder holds from the bundle are counted by the job as the bundle's; counted here too, a request with 4
             # threads read on demand counted 8 and was closed as "enough threads about it already", unread.
             ids = getattr(result, "own_thread_ids", None)
             baked = own if ids is None else sum(1 for tid in ids if tid not in self._written)
-            entry = Entry.waiting_for(query, had=baked, refresh=old and own >= self.min_threads, thin=thin)
+            entry = Entry.waiting_for(query, had=baked, refresh=refresh, thin=thin, more=more)
             queue = self._read_queue(ON_DEMAND_QUEUE_FRESH_SECONDS)
             if queue is None:
                 return Outcome(remember=False)  # the bucket can't be read just now: asked again next time
             found = queue.find(entry.key)
-            if found is not None and found.status == "done" and not found.due_again(now):
+            # Read already: asked again after its wait, a thin answer's the shorter one (1 Dec 2026, Entry.thin_due).
+            due = found is not None and (found.thin_due(now) if thin else found.due_again(now))
+            if found is not None and found.status == "done" and not due:
                 if not found.found:
                     return Outcome()  # read already, and Reddit's archive had nothing new: what the library has
                 written = self.load_threads()
@@ -1257,8 +1313,15 @@ class SiteReader:
                 return Outcome(remember=False, again=True) if written else Outcome()
             # A backfill waiting for the same request becomes the visitor's (6 Nov 2026): read first, with visitors'.
             if found is None or found.status == "done" or found.backfill:
-                # A full queue counts visitors' requests only (a backfill never takes a visitor's place).
-                if (found is None or found.status == "done") and len(queue.visitors_waiting()) >= ON_DEMAND_MAX_WAITING:
+                new = found is None or found.status == "done"
+                # A re-read (1 Dec 2026) waits while another request of its kind waits or is inside its wait.
+                if new and more and kind_read_lately(queue, entry, now):
+                    return Outcome()  # what the library has; the kind's other reading brings its threads in
+                # A full queue counts visitors' requests only (a backfill never takes a visitor's place), and for a kind
+                # not read yet only the others like it (1 Dec 2026): a re-read never takes its place, and joins only
+                # while a place is free.
+                line = queue.visitors_waiting() if more else queue.unread_waiting()
+                if new and len(line) >= ON_DEMAND_MAX_WAITING:
                     return Outcome(remember=False)  # a full queue: what the library has, asked about again later
                 queue = self.store.change(lambda q: q.add(entry) and None)
                 if queue is None:
@@ -1280,12 +1343,17 @@ class SiteReader:
         about = plural(entry.product_type)
         kind = "old" if entry.refresh else "more" if entry.had > 0 or own > 0 else "new"
         # Visitors' requests only are ahead of it (backfill is read after them), and a backfill read already begun
-        # (6 Nov 2026): one request's minutes more.
-        waiting = [e.key for e in queue.visitors_waiting()]
-        ahead = (waiting.index(key) if key in waiting else 0) + backfill_in_progress(queue, now)
+        # (6 Nov 2026): one request's minutes more. Since 1 Dec 2026 a re-read (Entry.more) waits behind every request
+        # for a kind not read yet, and such a request counts no re-read but one already begun.
+        unread = [e.key for e in queue.unread_waiting()]
+        if entry.more:
+            again = [e.key for e in queue.visitors_waiting() if e.more]
+            ahead = len(unread) + (again.index(key) if key in again else 0) + backfill_in_progress(queue, now)
+        else:
+            ahead = (unread.index(key) if key in unread else 0) + backfill_in_progress(queue, now, rereads=True)
         state = {"state": "reading", "product_type": entry.product_type, "about": about, "read_before": kind != "new",
                  "check_back_minutes": None}
-        minutes, until = wait_for(ahead, queue, now)
+        minutes, until = wait_for(ahead, queue, now, kept=ON_DEMAND_BACKFILL_VISITOR_REQUESTS if entry.more else 0)
         if minutes is None:  # reading is for another day: the daily capacity, not a clock, says when
             when = back_when(until, now)
             if ahead == 0 or (queue.resting(now) and until == _time(queue.resting_until)):
@@ -1378,9 +1446,12 @@ class SiteReader:
         # still starts one, which reads the archive meanwhile.
         gemini_rests = queue.gemini_busy(now)
         for_gemini = queue.gemini_waiting > 0 and not gemini_rests
+        # Nor only for a visitor's re-read the day's calls have no room for (1 Dec 2026, keeps_visitors_reads).
+        room = keeps_visitors_reads(queue.usage_today(now)[1])
         if not for_gemini and not [entry for entry in queue.waiting()
                                    if not entry.waits_for_its_try(now)
-                                   and not (gemini_rests and entry.read_at is not None)]:
+                                   and not (gemini_rests and entry.read_at is not None)
+                                   and not (entry.more and not entry.backfill and entry.read_at is None and not room)]:
             return
         if self._last_start is not None and self._clock() - self._last_start < ON_DEMAND_START_EVERY_SECONDS:
             return
@@ -1755,7 +1826,12 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
             report.notes.append("This run's time for new readings is up: the rest waits for the next run.")
             return
         ready = [e for e in queue.waiting() if e.read_at is None and not e.tried_lately(moment) and e.key not in refused]
-        entry = next((e for e in ready if not e.backfill), None) or next((e for e in ready if e.backfill), None)
+        # Visitors first (6 Nov 2026), and among them (1 Dec 2026) the kinds not read yet before re-reads, which start
+        # only while the day's calls leave room for ON_DEMAND_BACKFILL_VISITOR_REQUESTS visitors' reads.
+        room = keeps_visitors_reads(int(usage.get("gemini_calls", 0)))
+        entry = (next((e for e in ready if not e.backfill and not e.more), None)
+                 or next((e for e in ready if not e.backfill and e.more and room), None)
+                 or next((e for e in ready if e.backfill), None))
         if entry is None:
             return
         if len(bundle.threads) >= ON_DEMAND_BUNDLE_MAX_THREADS:
@@ -1789,18 +1865,20 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
                 report.notes.append(f"Past visitors' first {ON_DEMAND_GUARD_FREE_SECONDS:,} seconds this month, the "
                                     f"free-tier guard said no ({verdict.why}): reading rests.")
                 return
+        if entry.more and not entry.backfill:  # a re-read begun counts in the told wait of a kind not read yet
+            _change_entry(queues, entry.key, lambda e: setattr(e, "started_at", moment.isoformat()))
         _read_entry(entry, queue, bundle, queues, bundles, library_dir, _ArchiveWithinRun(archive, clock, started), now,
                     work, report)
         _count_step(report, entry.key, entry.product_type, entry.backfill, clock() - step)
 
 
 def waiting_for_gemini(bundle: Bundle, queue: Queue) -> list[str]:
-    """The bundle's threads waiting for Gemini, visitors' first (6 Nov 2026), and among them those Gemini has been busy
-    at fewer times first (fix round, 1 Dec 2026: a thread it always fails at never holds up the rest), each kind in the
-    bundle's order."""
-    backfill = {entry.key for entry in queue.entries if entry.backfill}
+    """The bundle's threads waiting for Gemini, visitors' first (6 Nov 2026), theirs for a kind not read yet before a
+    re-read's (1 Dec 2026), and among them those Gemini has been busy at fewer times first (fix round, 1 Dec 2026: a
+    thread it always fails at never holds up the rest), each kind in the bundle's order."""
+    lane = {entry.key: 2 if entry.backfill else 1 if entry.more else 0 for entry in queue.entries}
     waiting = [tid for tid, item in bundle.threads.items() if item.extraction is None]
-    return sorted(waiting, key=lambda tid: (bundle.threads[tid].entry in backfill, bundle.threads[tid].busy))
+    return sorted(waiting, key=lambda tid: (lane.get(bundle.threads[tid].entry, 0), bundle.threads[tid].busy))
 
 
 def _count_step(report: RunReport, key: str, product_type: str, backfill: bool, seconds: float,
@@ -1944,6 +2022,16 @@ def _threads_of(entry: Entry, bundle: Bundle) -> list[str]:
             and (since is None or (_time(item.added_at) or since) > since)]
 
 
+def _since_queued(entry: Entry, bundle: Bundle, tids: Iterable[str]) -> list[str]:
+    """Of `tids` (the bundle's threads read for `entry`), those read since it was queued (1 Dec 2026): all of them for
+    a first reading, for one queued again those read after its last reading was done (Entry.wait_again keeps that
+    time). A visitor's request queued again counts its earlier readings' threads still in the bundle among what it
+    found (Queue.add), but they are not this reading's: they take none of its threads or Gemini calls, and a reading
+    that adds none waits ON_DEMAND_READ_AGAIN_DAYS (Entry.thin_due)."""
+    since = _time(entry.done_at)
+    return [tid for tid in tids if since is None or (_time(bundle.threads[tid].added_at) or since) > since]
+
+
 def _finish_complete(queues: QueueStore, now, report: RunReport) -> bool:
     """Marks done every waiting request whose threads were read and are all in the bundle with their extraction (a
     thread let go after failing counts for nothing, and so does one of Noemi's removed threads, config.REMOVED_THREADS:
@@ -1967,7 +2055,8 @@ def _finish_complete(queues: QueueStore, now, report: RunReport) -> bool:
                 entry.finish(now(), found=0, failed=True, note="its threads were let go before Gemini extracted any")
                 done.append(entry.product_type)
             elif all(bundle.threads[tid].extraction is not None for tid in mine):
-                entry.finish(now(), found=len(mine), note=f"{len(mine)} threads read and extracted")
+                entry.finish(now(), found=len(mine), note=f"{len(mine)} threads read and extracted",
+                             added=len(_since_queued(entry, bundle, mine)))
                 done.append(entry.product_type)
         if not done:
             return False
@@ -2027,8 +2116,14 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
     extracted = [tid for tid in bundle.extracted(entry.product_type)
                  if tid not in REMOVED_THREADS and bundle.threads[tid].entry != key]
     # A backfill (6 Nov 2026) is for an answer with fewer than 3 picks, whatever its threads: it is read all the same.
-    # A visitor's thin answer (1 Dec 2026) is read until its kind holds ON_DEMAND_THIN_MIN_THREADS, whatever the bar.
-    enough = max(ON_DEMAND_MIN_THREADS, ON_DEMAND_THIN_MIN_THREADS) if entry.thin else ON_DEMAND_MIN_THREADS
+    # A visitor's thin answer (1 Dec 2026) is read until its kind holds ON_DEMAND_THIN_MIN_THREADS, whatever the bar,
+    # and a re-read until it holds ON_DEMAND_THIN_MOST_THREADS.
+    if entry.more:
+        enough = ON_DEMAND_THIN_MOST_THREADS
+    elif entry.thin:
+        enough = max(ON_DEMAND_MIN_THREADS, ON_DEMAND_THIN_MIN_THREADS)
+    else:
+        enough = ON_DEMAND_MIN_THREADS
     if not entry.refresh and not entry.backfill and entry.had + len(extracted) >= enough:
         _change_entry(queues, key, lambda e: close(e, found=0, note="enough threads about it already"))
         if not own_waiting:
@@ -2055,7 +2150,10 @@ def _read_entry(entry: Entry, queue: Queue, bundle: Bundle, queues: QueueStore, 
     skip = saved | set(bundle.threads) | unlabelled_gold_ids() | set(REMOVED_THREADS)  # Noemi's removed two, 5 Nov 2026
     # Read on an earlier try (4 Nov 2026), never a removed thread: it takes no place among the request's own threads,
     # nor any of its Gemini calls (round 3, 6 Nov 2026, from the rules review of fix 2), and is never read again (fix 1).
-    mine = {tid for tid, item in bundle.threads.items() if item.entry == key and tid not in REMOVED_THREADS}
+    # Only this reading's tries count (1 Dec 2026, _since_queued): a request queued again reads up to
+    # ON_DEMAND_READ_THREADS more, its earlier readings' threads never read again.
+    mine = set(_since_queued(entry, bundle, [tid for tid, item in bundle.threads.items()
+                                             if item.entry == key and tid not in REMOVED_THREADS]))
     fresh = [post for post in ranked if _plain_id(post) not in skip or _plain_id(post) in mine]
     if entry.refresh:  # the library's threads are old: only threads posted since count (an unknown date isn't old)
         oldest = _years_before(moment, ON_DEMAND_OLD_YEARS)
@@ -2508,7 +2606,8 @@ def status_text(queue: Queue, now: datetime) -> str:
     """The queue in a few lines: counts and product types, never a request's words beyond its need words."""
     waiting = queue.waiting()
     done = [e for e in queue.entries if e.status == "done"]
-    lines = [f"Waiting: {len(waiting)} ({', '.join(e.product_type for e in waiting) or 'none'}).",
+    names = ", ".join(entry.product_type + (" (again)" if entry.more else "") for entry in waiting)
+    lines = [f"Waiting: {len(waiting)} ({names or 'none'}).",
              f"Read: {len(done)} ({', '.join(f'{e.product_type} ({e.found})' for e in done[-10:]) or 'none'}"
              f"{', ...' if len(done) > 10 else ''})."]
     if queue.resting(now):

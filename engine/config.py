@@ -2284,6 +2284,16 @@ ON_DEMAND_OLD_YEARS = 2
 # fewer than this many threads (the library's and those read on demand), whatever ON_DEMAND_MIN_THREADS says, and the
 # job reads it until the kind holds that many. Her decision.
 ON_DEMAND_THIN_MIN_THREADS = 8
+# "Even more if possible": a kind still under 3 picks is read again, up to ON_DEMAND_READ_THREADS more threads a read,
+# while it holds fewer than ON_DEMAND_THIN_MOST_THREADS (her D5's "at least 25 or so": it ends with 24 to 31), and a
+# thin answer's kind is read again ON_DEMAND_THIN_AGAIN_DAYS after a reading that found threads, so a visitor isn't held
+# ON_DEMAND_READ_AGAIN_DAYS (one that found nothing new still waits those). A re-read is never queued while another
+# request of its kind waits or is inside its wait, comes after every visitor's request for a kind under
+# ON_DEMAND_THIN_MIN_THREADS (the job's order, Gemini's, the told waits, a full queue), and starts only while the day's
+# Gemini calls leave room for ON_DEMAND_BACKFILL_VISITOR_REQUESTS visitors' reads, as a backfill read does. The month's
+# time, the day's calls and the free-tier guard's 90% line don't change. PROPOSED.
+ON_DEMAND_THIN_MOST_THREADS = 24
+ON_DEMAND_THIN_AGAIN_DAYS = 7
 # What the queue keeps of a request: its product type, category and subreddits (module 1's), and at most this many of its
 # need words (engine.sources.need_words: its own words less the product's name, filler words and numbers), for a
 # need-led choice of threads. Never the request as typed, never a time or an address (Noemi's rule of 11 Oct 2026).
