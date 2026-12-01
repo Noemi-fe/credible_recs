@@ -718,3 +718,25 @@ def test_a_dogs_kind_asked_for_by_its_name_stays_whoever_it_is_for(text, product
 def test_a_cats_breed_names_the_made_kind_for_a_cat(text, product_type):
     query = parse_query(text, model=None)
     assert (query.status, query.product_type, query.department) == ("ok", product_type, "pets")
+
+
+# Watching: "so I can" or "so we can" watch or check on, and the dog, the cat or the baby as well as my or our.
+@pytest.mark.parametrize("text, product_type", [
+    ("a camera so i can check on my cat when im at work", "pet camera"),  # CL19
+    ("a monitor so i can check on my cat while i'm at work", "pet camera"),  # HE18
+    ("a camera to watch the dog while we're out", "pet camera"),  # OW20
+    ("a camera so we can keep an eye on the puppy", "pet camera"), ("a camera so that i can watch my dog", "pet camera"),
+    ("a camera to watch the baby", "baby monitor"), ("a monitor so i can check on the baby", "baby monitor"),
+])
+def test_a_camera_or_monitor_to_watch_an_animal_or_a_baby_is_theirs(text, product_type):
+    assert kind_of(text) == product_type
+
+
+@pytest.mark.parametrize("text, product_type", [
+    ("binoculars to watch birds", "binoculars"), ("binoculars so i can watch birds", "binoculars"),
+    ("a tv to watch the football", "tv"), ("a tv so we can watch films", "tv"),
+    ("a tablet so i can watch netflix", "tablet"), ("a monitor so i can code", "monitor"),
+    ("a watch so i can track my runs", "watch"),
+])
+def test_watching_anything_else_keeps_the_kind_named(text, product_type):
+    assert kind_of(text) == product_type

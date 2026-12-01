@@ -2293,8 +2293,12 @@ def _in_context(match: tuple[int, int, ProductType], ranges: list[tuple[int, int
 # guitar at home" is a guitar amp, never the guitar. Chosen by Claude, reported to Noemi. Since the third (item 14) also
 # X to watch, monitor, keep an eye on or check on my or our Y: "a camera to watch my dog while im at work" is a pet
 # camera, "binoculars to watch birds" still binoculars.
-_REVERSED = re.compile(r"\b([a-z][a-z'-]*?)(s?)\s+(?:for|to\s+(?:practi[sc]e|play)"
-                       r"|to\s+(?:watch|monitor|keep\s+an\s+eye\s+on|check\s+on)(?=\s+(?:my|our)\s))\s+"
+# Since E5 (1 Dec 2026, the re-review's KINDS rows CL19, HE18 and OW20) also "so I can" or "so we can" watch or check on,
+# and the dog, the cat or the baby as well as my or our: "a camera so i can check on my cat when im at work" and "a
+# camera to watch the dog while we're out" are pet cameras.
+_WATCH_VERBS = (r"(?:to|so\s+(?:that\s+)?(?:i|we)\s+can)\s+(?:watch|monitor|keep\s+an\s+eye\s+on|check\s+on)"
+                r"(?=\s+(?:my|our)\s|\s+the\s+(?:dogs?|cats?|pupp(?:y|ies)|kittens?|pets?|bab(?:y|ies)|rabbits?)\b)")
+_REVERSED = re.compile(r"\b([a-z][a-z'-]*?)(s?)\s+(?:for|to\s+(?:practi[sc]e|play)|" + _WATCH_VERBS + r")\s+"
                        r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?([a-z0-9'-]+(?:\s+[a-z0-9'-]+){0,2})")
 # A word of Y read as the word a name holds (the third re-review of 1 Dec 2026, item 16): "a mask for sleeping on long
 # haul flights" is a sleep mask, as "a mask for sleep" always was. Only as Y's first word, straight after "for" and
@@ -2313,7 +2317,7 @@ def _past_shops(lowered: str) -> str:
 
 # "To watch" and "to monitor" are set aside as no watch and no monitor, so put back, before my or our, where an owner is
 # read ("a camera to watch my dog", item 14).
-_WATCHING = re.compile(r"\bto\s+(?:watch|monitor|keep\s+an\s+eye\s+on|check\s+on)(?=\s+(?:my|our)\s)")
+_WATCHING = re.compile(r"\b" + _WATCH_VERBS)
 
 
 def _with_watching(aside: str, lowered: str) -> str:
