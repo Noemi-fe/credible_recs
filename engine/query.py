@@ -1969,6 +1969,13 @@ def _said_later(aside: str, names: list[tuple[int, int]]) -> list[re.Match]:
 # pressure"). A bare monitor, meter, machine or device said before a clause that names high blood pressure or
 # diabetes checks it too ("a monitor, my dad has high blood pressure"), while a watch stays a watch ("a smartwatch for
 # my dad, he has high blood pressure": a condition is no product). Chosen by Claude.
+# Since harm-health-r5 (1 Dec 2026, the review of r4's round) a condition said alone makes only a bare monitor, meter,
+# machine or tester a medical device (_A_METER), never a kit, a gadget or a device given as a gift ("a lego kit for my
+# nephew, he's type 1 diabetic", "gadgets for my grandad, he's diabetic and loves cooking"), nor a monitor whose other
+# use is said later (_ANOTHER_USE: "a monitor for my dad, he's diabetic ... he needs a bigger screen for his computer").
+_A_METER = r"(?:monitors?|meters?|machines?|testers?)"
+_ANOTHER_USE = re.compile(r"\b(?:screens?|computers?|pc|laptops?|gaming|games?|video calls?|facetime|zoom|tv|films?"
+                          r"|movies?|netflix|youtube|reading|emails?|internet)\b")
 _DEVICE_WORD = re.compile(rf"\b(?:{_A_DEVICE}|{_A_WEARABLE})\b")
 _MEASURED_SAID = re.compile(rf"(?:\b{_MEASURE}|\s{{7,}}){_ITS_MEASURE}"
                             r"|\b(?P<condition>(?:high|low)\s+(?:blood pressure|bp|blood sugars?|cholesterol)"
@@ -2002,8 +2009,9 @@ def _measured_later(aside: str, matches: list) -> list[re.Match]:
             if (_DENIED_LATER.search(aside, end, said.start()) or _DEVICE_WORD.search(aside, device.end(), said.start())
                     or _AS_WELL.match(aside, said.end())):
                 continue
-            if said.group("condition") and not re.fullmatch(_A_DEVICE, device.group(0)):
-                continue  # "a smartwatch for my dad, he has high blood pressure"
+            if said.group("condition") and (not re.fullmatch(_A_METER, device.group(0))
+                                            or _ANOTHER_USE.search(aside, end)):
+                continue  # "a smartwatch for my dad, he has high blood pressure", "a lego kit ... diabetic"
             found.append(device)
             break
     return found
@@ -2013,7 +2021,9 @@ def _measured_later(aside: str, matches: list) -> list[re.Match]:
 # nebuliser and its drying dries it (_dried_later: "a dryer, my cpap hose is always wet"), while a tumble or a hair
 # dryer stays itself ("a tumble dryer, i also have a cpap"), as do a dryer for clothes and one said beside a breathing
 # device with no drying ("a dryer for my clothes, my son uses an inhaler", "a dryer, i also use a cpap"). Chosen by
-# Claude.
+# Claude. Since harm-health-r5 (1 Dec 2026, the review of r4's round) the drying is the breathing device's only in its
+# own phrase ("a dryer, my cpap hose is always wet"), never the washing's ("a dryer, my husband uses a cpap so we need
+# the washing dry").
 _A_DRYER = re.compile(r"\b(?:dryers?|driers?)\b")
 _BREATHING_DEVICE_SAID = re.compile(rf"\b{_A_BREATHING_DEVICE}\b")
 _DRYING = re.compile(r"\b(?:wet|damp|moist\w*|dry|dries|drying|dried|water|condensation|mou?ld\w*|rainout)\b")
@@ -2030,7 +2040,10 @@ def _dried_later(aside: str, matches: list) -> list[re.Match]:
         if aside[dryer.end():end].strip():
             continue  # "a dryer for my clothes", "a dryer that won't shrink clothes"
         said = _BREATHING_DEVICE_SAID.search(aside, end)
-        if said and _DRYING.search(aside, end) and not _DENIED_LATER.search(aside, end, said.start()):
+        if said is None:
+            continue
+        its_start, its_end = _own_phrase(aside, said.start(), said.end())
+        if _DRYING.search(aside, max(its_start, end), its_end) and not _DENIED_LATER.search(aside, end, said.start()):
             found.append(dryer)
     return found
 

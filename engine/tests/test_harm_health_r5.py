@@ -603,3 +603,35 @@ def test_another_bodys_condition_a_treatments_name_or_a_brand_not_asked_for_is_a
 ])
 def test_the_users_own_condition_or_a_brand_asked_for_keeps_the_health_no(text):
     assert outcome(text) == "health"
+
+
+# --- 12. A device said before a condition: only a bare monitor or meter, and only for the body ---
+
+@pytest.mark.parametrize("text", [
+    "a lego kit for my nephew, he's type 1 diabetic and stuck in hospital this week",  # unverified, judged real
+    "a science kit for my niece, she was just diagnosed as diabetic",
+    "a model kit for my grandad, he has high blood pressure",
+    "a monitor for my dad, he's diabetic and his eyesight is going so he needs a bigger screen for his computer",
+    "a device for my nan, she's diabetic and lonely, something she can video call on",
+    "gadgets for my grandad, he's diabetic and loves cooking",
+    "a dryer, my son has asthma and uses an inhaler so we can't dry clothes indoors because of the damp",
+    "a dryer, my husband uses a cpap so we need the washing dry and the bedroom free of damp",
+    # and Claude's
+    "a kit for my son's football team, one of the boys is diabetic",
+    "a tumble dryer, my son has asthma and uses an inhaler so we can't dry washing outside",
+    "a gadget for my mum, she has high blood pressure and loves gardening",
+])
+def test_a_gift_or_a_home_dryer_beside_a_condition_is_answered(text):
+    assert answered(text), (text, outcome(text))
+
+
+@pytest.mark.parametrize("text", [
+    "a monitor, my dad has high blood pressure",
+    "a monitor for my nan, she's diabetic",
+    "a dryer, my cpap hose is always wet",
+    "a machine, my mum has high blood pressure",
+    "a dryer, my son's inhaler spacer is always damp",
+    "a meter for my dad, he's diabetic",
+])
+def test_a_bare_monitor_or_a_breathing_devices_dryer_keeps_the_health_no(text):
+    assert outcome(text) == "health"
