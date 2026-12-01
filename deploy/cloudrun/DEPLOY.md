@@ -113,7 +113,10 @@ site a plan: a job is billed for its whole run, and two thirds of the old daily 
   time), and every deploy empties the bundle of what the new image holds.
 - **The reading job** (Cloud Run job `credible-recs-reader`): the site's own image, running `python -m engine.on_demand
   run`. No schedule of its own: the site starts it (Cloud Run's jobs:run) as soon as it queues a request, and the
-  keep-warm ping starts it again when a start failed. For each waiting request it finds threads with Arctic Shift's
+  keep-warm ping starts it again when a start failed. Since 1 Dec 2026 the ping starts it only when a run has something
+  to do now: a request whose try is due, or threads waiting for Gemini at the job's last look (a try cut short by a
+  busy archive can leave some, fix round of 1 Dec 2026), never while Gemini rests after a busy spell, and never only for
+  a request waiting an hour for its next try. For each waiting request it finds threads with Arctic Shift's
   free title search and reads them from its archive (the library's own archive reader, at its 10 s pace; no Bright
   Data, no Parse), has Gemini extract each within the free allowance, checks every quote word for word, slims them when
   the lean library is there, and adds them to the bundle; the site takes them in within 5 minutes. Its one secret is

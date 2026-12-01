@@ -690,6 +690,79 @@ def test_the_site_never_starts_the_job_for_a_request_only_waiting_for_its_next_t
     assert [url for url in google.asked("POST") if url.endswith(":run")]
 
 
+class SlowSearchesFail(SearchesFail):
+    """A busy archive (most searches fail) whose threads take `per_thread` seconds each to read, on the job's clock."""
+
+    def __init__(self, ticks, per_thread, **kwargs):
+        super().__init__(**kwargs)
+        self.ticks, self.per_thread = ticks, per_thread
+
+    def __call__(self, url, headers):
+        if "/comments/tree" in url:
+            self.ticks.now += self.per_thread
+        return super().__call__(url, headers)
+
+
+def runs_started(google) -> int:
+    return len([url for url in google.asked("POST") if url.endswith(":run")])
+
+
+def test_threads_a_cut_short_try_left_waiting_for_gemini_start_the_job_at_the_next_ping(tmp_path, monkeypatch):
+    # The review's free-tier finding 2 (fix round, 1 Dec 2026): a visitor's try cut short by a busy archive, its threads
+    # read so slowly that the run's time was up before Gemini saw them. The request waits an hour for its next try, but
+    # its threads wait only for Gemini: the job counts them as it lets go of the queue, and the site starts it at its
+    # next ping. Once nothing waits for Gemini, the request starts no run until its try is due.
+    every = more_teapots(monkeypatch)
+    google, ticks = FakeGoogle(), Ticks()
+    queued(google, TEAPOT)
+    first = run_job(bucket(google), the_library(tmp_path),
+                    archive(tmp_path / "a", SlowSearchesFail(ticks, 1_100, threads=every)), gemini(FakeGemini()),
+                    now=lambda: NOW, clock=ticks, work_dir=tmp_path / "w1")
+    [entry] = the_queue(google).entries
+    waiting = [item for item in the_bundle(google).threads.values() if item.extraction is None]
+    assert entry.status == "waiting" and entry.read_at is None and entry.tries == 1 and len(waiting) == 2
+    assert any(note.startswith("This run's time is nearly up") for note in first.notes)
+    assert the_queue(google).gemini_waiting == 2
+    assert "2 of them waiting for Gemini." in on_demand.status_text(the_queue(google), NOW)
+    moment, site_ticks = {"now": NOW + timedelta(minutes=5)}, Ticks()
+    site = SiteReader(bucket(google), tmp_path / "site", job=JobStarter(JOB, bucket(google), request=google),
+                      clock=site_ticks, now=lambda: moment["now"])
+    site.on_ping()
+    assert runs_started(google) == 1
+    later = run_job(bucket(google), the_library(tmp_path), archive(tmp_path / "b", FakeArchive(threads=every)),
+                    gemini(FakeGemini()), now=lambda: moment["now"], clock=Ticks(), work_dir=tmp_path / "w2")
+    assert later.extracted == 2 and later.threads_read == 0 and the_queue(google).gemini_waiting == 0
+    moment["now"] = NOW + timedelta(minutes=30)
+    site_ticks.now += config.ON_DEMAND_START_EVERY_SECONDS
+    site.on_ping()
+    assert runs_started(google) == 1  # nothing for Gemini, and the request's try not due: no paid run for it
+    moment["now"] = NOW + timedelta(minutes=61)
+    site_ticks.now += config.ON_DEMAND_START_EVERY_SECONDS
+    site.on_ping()
+    assert runs_started(google) == 2
+
+
+def test_threads_waiting_for_gemini_start_no_run_while_gemini_rests(tmp_path):
+    google, ticks = FakeGoogle(), Ticks()
+    entry = Entry.waiting_for(parse_query(TEAPOT), had=0)
+    entry.tries, entry.tried_at = 1, (NOW - timedelta(minutes=10)).isoformat()
+
+    def setup(queue: Queue):
+        queue.add(entry)
+        queue.gemini_waiting, queue.gemini_busy_until = 2, (NOW + timedelta(minutes=5)).isoformat()
+
+    QueueStore(bucket(google)).change(lambda queue: setup(queue) and None)
+    moment = {"now": NOW}
+    site = SiteReader(bucket(google), tmp_path / "site", job=JobStarter(JOB, bucket(google), request=google),
+                      clock=ticks, now=lambda: moment["now"])
+    site.on_ping()
+    assert runs_started(google) == 0
+    moment["now"] = NOW + timedelta(minutes=5)  # Gemini's rest is over
+    ticks.now += config.ON_DEMAND_START_EVERY_SECONDS
+    site.on_ping()
+    assert runs_started(google) == 1
+
+
 # --- 5. Gemini's time limits for the reader ---
 
 def test_the_readers_client_has_short_time_limits_and_the_command_lines_keep_theirs(monkeypatch):

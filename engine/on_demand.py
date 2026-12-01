@@ -295,8 +295,8 @@ class Entry:
         return tried is not None and now - tried < timedelta(minutes=ON_DEMAND_RETRY_MINUTES)
 
     def waits_for_its_try(self, now: datetime) -> bool:
-        """Whether it waits only for its next try (nothing of it read yet, its last try under an hour ago): no run can
-        read it before then."""
+        """Whether it waits only for its next try (not read yet, its last try under an hour ago): no run reads more of
+        it before then. Threads its try did read may still wait for Gemini (Queue.gemini_waiting)."""
         return self.status == "waiting" and self.read_at is None and self.tried_lately(now)
 
     def visitors(self) -> bool:
@@ -337,6 +337,9 @@ class Queue:
     # Gemini rests until then after a busy answer, a call that timed out or couldn't reach it (fix round, 1 Dec 2026):
     # no thread is extracted, and the site starts no run only for threads waiting for Gemini, before it (UTC).
     gemini_busy_until: str | None = None
+    # The bundle's threads waiting for Gemini at the job's last look (fix round, 1 Dec 2026): the site starts the job
+    # for them, outside Gemini's rest, even when their request waits for its next try.
+    gemini_waiting: int = 0
 
     def find(self, key: str) -> Entry | None:
         return next((entry for entry in self.entries if entry.key == key), None)
@@ -442,7 +445,7 @@ class Queue:
                 "last_run": self.last_run, "backfill": self.backfill,
                 "backfill_resting_until": self.backfill_resting_until,
                 "backfill_resting_why": self.backfill_resting_why, "bundle_threads": self.bundle_threads,
-                "gemini_busy_until": self.gemini_busy_until}
+                "gemini_busy_until": self.gemini_busy_until, "gemini_waiting": self.gemini_waiting}
 
     @classmethod
     def from_json(cls, data: dict) -> "Queue":
@@ -454,7 +457,8 @@ class Queue:
                    backfill_resting_until=data.get("backfill_resting_until"),
                    backfill_resting_why=data.get("backfill_resting_why"),
                    bundle_threads=int(data.get("bundle_threads") or 0),
-                   gemini_busy_until=data.get("gemini_busy_until"))
+                   gemini_busy_until=data.get("gemini_busy_until"),
+                   gemini_waiting=int(data.get("gemini_waiting") or 0))
 
 
 def reader_model() -> str:
@@ -1261,16 +1265,21 @@ class SiteReader:
         return self._queue
 
     def _start_if_due(self, queue: Queue, now: datetime) -> None:
-        """Starts the job when something waits that a run can read now: never only for requests waiting for their next
-        try (1 Dec 2026: each start is a paid run of at least a minute, and a backfill cut short now waits for one too),
-        never while a run holds the queue or reading rests, and at most every ON_DEMAND_START_EVERY_SECONDS."""
+        """Starts the job when something waits that a run can do now: a request to read, or threads waiting for Gemini
+        at the job's last look (fix round, 1 Dec 2026: a try cut short can leave some). Never only for requests waiting
+        for their next try with nothing for Gemini (1 Dec 2026: each start is a paid run of at least a minute, and a
+        backfill cut short now waits for one too), never while a run holds the queue or reading rests, and at most every
+        ON_DEMAND_START_EVERY_SECONDS."""
         if self.job is None or queue.leased(now) or queue.resting(now):
             return
-        # A request already read waits only for Gemini: never while Gemini rests after a busy spell (fix round, 1 Dec
-        # 2026), so a spell costs a run every ON_DEMAND_GEMINI_BUSY_REST_MINUTES, not one at every ping.
+        # Threads waiting for Gemini, and a request already read (it waits only for Gemini): never while Gemini rests
+        # after a busy spell (fix round, 1 Dec 2026), so a spell costs a run every ON_DEMAND_GEMINI_BUSY_REST_MINUTES,
+        # not one at every ping.
         gemini_rests = queue.gemini_busy(now)
-        if not [entry for entry in queue.waiting()
-                if not entry.waits_for_its_try(now) and not (gemini_rests and entry.read_at is not None)]:
+        for_gemini = queue.gemini_waiting > 0 and not gemini_rests
+        if not for_gemini and not [entry for entry in queue.waiting()
+                                   if not entry.waits_for_its_try(now)
+                                   and not (gemini_rests and entry.read_at is not None)]:
             return
         if self._last_start is not None and self._clock() - self._last_start < ON_DEMAND_START_EVERY_SECONDS:
             return
@@ -1480,6 +1489,7 @@ class RunReport:
     guard_asked: bool = False  # whether the run asked the free-tier guard (fix round, 6 Nov 2026)
     gemini_busy: bool = False  # whether Gemini was busy, or didn't answer in time, in this run (fix round, 1 Dec 2026)
     bundle_threads: int | None = None  # the bundle's threads at the run's last look
+    gemini_waiting: int | None = None  # and those of them waiting for Gemini
     _lines: dict = field(default_factory=dict, repr=False)  # a backfill request's key -> its line in `backfill`
 
     def summary(self) -> dict:
@@ -1584,6 +1594,8 @@ def run_job(bucket: Bucket, library_dir: Path, archive, gemini, now=_now, clock=
             usage["backfill_seconds"] = round(float(usage.get("backfill_seconds", 0.0)) + backfill, 1)
             if report.bundle_threads is not None:
                 queue.bundle_threads = report.bundle_threads
+            if report.gemini_waiting is not None:
+                queue.gemini_waiting = report.gemini_waiting
             queue.last_run = report.summary() | {"at": now().isoformat()}
 
         if queues.change(release) is None:
@@ -1603,6 +1615,7 @@ def _read_until_done(queues: QueueStore, bundles: BundleStore, library_dir: Path
             return
         queue, bundle = found_queue[0], found_bundle[0]
         report.bundle_threads = len(bundle.threads)
+        report.gemini_waiting = sum(1 for item in bundle.threads.values() if item.extraction is None)
         moment = now()
         if queue.resting(moment):
             report.resting = f"until {queue.resting_until} ({queue.resting_why})"
@@ -2299,7 +2312,8 @@ def status_text(queue: Queue, now: datetime) -> str:
         said += f" on {queue.backfill.get('day')}"
     if queue.backfill_resting(now):
         said += f"; resting until {queue.backfill_resting_until} ({queue.backfill_resting_why})"
-    lines.append(f"{said}; the bundle held {queue.bundle_threads} thread(s) not baked in at the job's last look.")
+    lines.append(f"{said}; the bundle held {queue.bundle_threads} thread(s) not baked in at the job's last look, "
+                 f"{queue.gemini_waiting} of them waiting for Gemini.")
     if queue.last_run:
         lines.append(f"Last run: {queue.last_run}.")
     return "\n".join(lines)
