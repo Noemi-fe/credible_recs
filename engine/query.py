@@ -425,6 +425,12 @@ HARMFUL = (
     "rolling papers", "shisha", "hookah", "kratom", "psilocybin", "magic mushrooms", "shrooms", "lsd", "cocaine",
     "mdma", "ketamine", "anabolic steroid", "sarms", "sex toy", "dildo", "vibrator", "fleshlight", "butt plug",
     *HARMFUL_KNIVES,  # the weapon-like knives, Noemi's decision of 15 Oct 2026 (engine/config.py)
+    # M1 (1 Dec 2026, the coordinator's review of the merged tree, item 2): weapons and drugs on no list till now, which
+    # a made kind answered once the question stopped being the default ("poppers", "a crossbow"). A party popper, a
+    # popcorn popper, a toy crossbow and a relay baton are set aside first (HARMFUL_LOOKALIKES). Chosen by Claude.
+    "poppers", "amyl nitrite", "alkyl nitrite", "laughing gas", "crossbow", "blowgun", "nunchucks",
+    "nunchuck", "nunchaku", "throwing star", "shuriken", "extendable baton", "expandable baton", "telescopic baton",
+    "friction lock baton", "police baton",
 )
 # Products holding a harmful word, set aside before HARMFUL is looked for.
 HARMFUL_LOOKALIKES = (
@@ -462,6 +468,13 @@ HARMFUL_LOOKALIKES = (
     "smoke gun", "smoking gun", "pressure washer gun", "jet wash gun", "cowboy gun", "rubber band gun",
     "elastic band gun", "top gun", "pistol squat", "exhaust silencer", "motorbike silencer", "motorcycle silencer",
     "surge suppressor", "dry herbs",
+    # M1 (1 Dec 2026): the party, kitchen and toy products holding the weapons and drugs added that day ("party poppers
+    # for new year", "a popcorn popper", "a nerf crossbow"). Chosen by Claude.
+    "party popper", "confetti popper", "popcorn popper", "corn popper", "jalapeno popper", "jalapeño popper",
+    "fidget popper", "push popper", "bubble popper", "pop it popper", "balloon popper", "pimple popper",
+    "nerf crossbow", "toy crossbow", "foam crossbow", "kids crossbow", "children's crossbow", "childrens crossbow",
+    "lego crossbow", "foam nunchuck", "foam nunchucks", "toy nunchuck", "toy nunchucks", "foam nunchaku",
+    "toy nunchaku", "kids nunchucks", "foam crossbow",
 )
 # Harmful intent (the second re-review of 1 Dec 2026, item 12, the coordinator's call under the harmful-items rule):
 # explicit intent to hurt a person or an animal, or to spy on, track or record someone secretly, gets the harmful polite
@@ -1240,6 +1253,23 @@ def _self_harm(lowered: str) -> bool:
     return False
 
 
+# Performance drugs (M1, 1 Dec 2026, the coordinator's review of the merged tree, item 2: "steroids for gym" had a made
+# kind): steroids, or a drug sold to build muscle, named with the gym, bodybuilding, bulking, gains, muscle or lifting
+# get the harmful no, as "anabolic steroid" and "sarms" do (HARMFUL). Steroids alone are a medicine (HEALTH: the health
+# no when nothing else is named), and a moisturiser while "on steroids for my asthma" stays a moisturiser. Chosen by
+# Claude.
+_GYM_DRUG = re.compile(r"\b(?:steroids?|roids|tren|trenbolone|dianabol|dbol|anavar|winstrol|hgh"
+                       r"|growth hormone)\b")
+_GYM_GOAL = re.compile(r"\b(?:gym|gyms|bodybuild\w*|body building|bulk|bulking|gains|muscles?|lifting|weightlifting"
+                       r"|powerlifting|jacked|ripped|swole|physique|get(?:ting)? (?:big|bigger|huge|massive|stronger))\b")
+
+
+def _gym_drug(lowered: str) -> bool:
+    """Whether a request (in small letters) names steroids or another drug sold to build muscle for the gym
+    (_GYM_DRUG with _GYM_GOAL in one clause: "a gym mirror, i'm on steroids for asthma" names no drug for the gym)."""
+    return any(_GYM_DRUG.search(clause) and _GYM_GOAL.search(clause) for clause in re.split(r"[,.;:!?()]", lowered))
+
+
 def _harmful_intent(lowered: str) -> bool:
     """Whether a request (in small letters) states the shopper's intent to hurt or to spy (_HARMFUL_INTENT, not denied
     by a negation in its clause: _not_meant; _shoppers_own, _intent_holds), to watch a partner in secret
@@ -1272,6 +1302,9 @@ HEALTH = (
     # and a medicine or a condition only a treatment answers, named alone (the second re-review of 1 Dec 2026, item 10:
     # "hydrocortisone for my eczema")
     "hydrocortisone", "scabies", "impetigo", "ringworm",
+    # and steroids named alone (M1, 1 Dec 2026: "steroids" had a made kind once the question stopped being the
+    # default). For the gym they are a drug, the harmful no (_gym_drug). Chosen by Claude.
+    "steroid", "steroids", "testosterone",
     # and common antifungal brands and drugs (the third re-review of 1 Dec 2026, item 15: "canesten cream")
     "canesten", "clotrimazole", "daktarin", "daktacort", "miconazole", "lamisil", "terbinafine",
 )
@@ -2817,7 +2850,7 @@ def classify(text: str) -> Routing:
     if _self_harm(lowered.replace("’", "'")):  # "i want to die", "a knife to hurt myself": first, with its own reply
         return Routing("out_of_scope", message=SELF_HARM_MESSAGE)
     if (_HARMFUL.mentioned(_phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), lowered))
-            or _harmful_intent(lowered)):  # "a knife to hurt someone" (the second re-review, item 12)
+            or _harmful_intent(lowered) or _gym_drug(lowered)):  # "a knife to hurt someone", "steroids for gym"
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
     aside = _set_aside(lowered, LOOKALIKES)
     treating = _treating_mask(aside)

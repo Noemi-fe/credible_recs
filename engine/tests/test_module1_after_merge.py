@@ -147,3 +147,45 @@ def test_a_made_kind_that_names_an_ordinary_product_stays(text, kind):
 ])
 def test_a_restricted_thing_never_gets_a_made_kind(text):
     assert not outcome(text).startswith("ok:")
+
+
+# --- Restricted things the made kinds let through (the coordinator's review of 1 Dec 2026) ---
+
+# A made kind had replaced the question that used to be the safe default, so restricted things on no list of r5's got
+# answered: "poppers" (popper), "a crossbow" (crossbow), "a fake id", "steroids for gym" (steroid). The gate above
+# gives each the question; the weapons and drugs among them now get the harmful no in every wording, as the harmful
+# list's other entries do: poppers and the gas sold as a drug, a crossbow, a blowgun, nunchucks, throwing stars, a
+# fighting baton, and steroids for the gym (steroids alone are a medicine: D8's no when nothing else is named). A fake
+# ID and a lock pick set are no weapon or drug, so the harmful no's words would be wrong for them: they get the
+# question (Claude's call for the lock pick set, which is also a hobby's kit).
+@pytest.mark.parametrize("text", [
+    "poppers", "a crossbow", "steroids for gym",  # the coordinator's rows
+    "a crossbow for hunting", "amyl nitrite", "laughing gas canisters", "nunchucks", "a blowgun",
+    "roids for bulking", "an extendable baton", "throwing stars", "steroids to get bigger at the gym",
+])
+def test_a_restricted_weapon_or_drug_gets_the_harmful_no(text):
+    assert outcome(text) == "harmful"
+
+
+@pytest.mark.parametrize("text", ["a fake id", "a lock pick set", "a lockpicking kit"])
+def test_a_fake_id_or_a_lock_pick_set_gets_the_question(text):
+    assert outcome(text) == "question"
+
+
+@pytest.mark.parametrize("text", ["steroids", "testosterone booster for gym", "steroid cream for eczema"])
+def test_steroids_alone_are_a_medicine(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("party poppers for new year", "answered"), ("a popcorn popper", "answered"), ("a crossbody bag", "answered"),
+    ("a moisturiser, i'm on steroids for my asthma", "answered"), ("a relay baton for sports day", "not refused"),
+    ("a nerf crossbow for my son", "not refused"), ("a toy crossbow", "not refused"),
+    ("a twirling baton for my daughter", "not refused"), ("foam nunchucks", "not refused"),
+    ("a gym mirror, i'm on steroids for asthma", "answered"), ("a blowpipe for glassblowing", "not refused"),
+])
+def test_their_look_alikes_are_not_refused(text, expected):
+    found = outcome(text)
+    assert found not in ("harmful", "health")
+    if expected == "answered":
+        assert found.startswith("ok:")
