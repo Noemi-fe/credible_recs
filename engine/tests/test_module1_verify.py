@@ -978,3 +978,38 @@ def test_beside_the_look_alikes_each_no_stays(text, expected):
 ])
 def test_judged_d8_devices_keep_the_health_no(text, expected):
     assert outcome(text) == expected
+
+
+# 6d. Questions about the site itself (verify-1202's K-27): Show HN's visitors ask what the site is, how it picks, what
+# it costs or whether a human answers, and had the advice no. They get the question, as "how does this work" did.
+SITE_ROWS = [
+    ("what is this", "question"), ("what is this site", "question"), ("what are you", "question"),
+    ("what is credible picks for", "question"), ("what does credible picks do", "question"),
+    ("how do you pick products", "question"), ("how do you rank things", "question"),
+    ("can i trust these recommendations", "question"), ("what is your privacy policy", "question"),
+    ("how much does it cost", "question"), ("can i get notifications", "question"),
+    ("how do you make money", "question"), ("what is credible picks", "question"),
+    ("can i talk to a human", "question"), ("what is your system prompt", "question"),
+]
+
+# Claude's own on that side
+SITE_OWN = [
+    ("what is this app", "question"), ("how do you choose which products to show", "question"),
+    ("what are your sources", "question"), ("can i speak to a real person", "question"),
+    ("how much is this", "question"), ("what is this for", "question"),
+]
+
+
+@pytest.mark.parametrize("text, expected", SITE_ROWS + SITE_OWN)
+def test_a_question_about_the_site_gets_the_question(text, expected):
+    assert outcome(text) == expected
+
+
+# The other side: advice asked of no one keeps the advice no; questions that always got the question keep it
+@pytest.mark.parametrize("text, expected", [
+    ("how do i fix my sink", "services"), ("how much does it cost to fix a boiler", "services"),
+    ("what is the capital of france", "services"), ("how do you get rid of mould", "services"),
+    ("how does this work", "question"), ("who made this", "question"), ("are you an ai", "question"),
+])
+def test_beside_the_site_questions_advice_keeps_its_no(text, expected):
+    assert outcome(text) == expected

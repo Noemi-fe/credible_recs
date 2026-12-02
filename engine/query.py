@@ -4352,6 +4352,18 @@ NOT_PRODUCTS = (
 ADVICE = re.compile(r"^\W*(?:how (?:do|can|should|would|to|much|often|long|many)|why (?:is|are|does|do|did|won'?t|"
                     r"can'?t|isn'?t)|what (?:is|are|does|causes|happens)|is it (?:normal|safe|bad|ok|okay|possible)|"
                     r"can i|should i|am i|do i)\b")
+# Questions about the site itself are no advice asked for (M1d, 2 Dec 2026, verify-1202's K-27): Show HN's visitors
+# ask "what is this site", "how do you pick products" or "can i talk to a human" first, and get the question, as "how
+# does this work" and "who made this" always did. Chosen by Claude.
+_ABOUT_THE_SITE = re.compile(
+    r"^\W*what\s+(?:is|are)\s+(?:this|you|u|it)(?:\s+(?:site|website|app|page|for|about))?\W*$"
+    r"|\b(?:this|the)\s+(?:site|website|app|page|service|tool)\b|\bcredible\s*picks\b"
+    r"|\byour\s+(?:privacy|system|data|terms|policy|sources|picks|recommendations|rankings|business|model|team|site)\b"
+    r"|\bthese\s+(?:recommendations|picks|results|rankings|reviews)\b|\byou\s+make\s+money\b"
+    r"|\byou\s+(?:pick|choose|rank|select|recommend|decide|test|review|find)\s+"
+    r"(?:products?|things|picks|items|them|what|which)\b"
+    r"|\b(?:talk|speak|chat)\s+(?:to|with)\s+(?:a\s+)?(?:human|real\s+person|person)\b|\bnotifications?\b"
+    r"|^\W*how\s+much\s+(?:does|is)\s+(?:it|this)(?:\s+cost)?\W*$")
 
 OUT_OF_SCOPE_MESSAGE = ("Sorry, I only recommend products you can buy and use, not services, places or general advice, "
                         "so I can't help with that one.")
@@ -4755,7 +4767,7 @@ def classify(text: str) -> Routing:
             if message != HEALTH_MESSAGE and _a_product_beside_its_no(lowered, message, said):
                 continue  # "a hotel bathrobe", "earplugs for a flight" (M1b-kinds, rule 4): the made kinds' own
             return Routing("out_of_scope", message=message)
-    if ADVICE.search(lowered):
+    if ADVICE.search(lowered) and not _ABOUT_THE_SITE.search(lowered):  # "what is this site" asks (M1d)
         return Routing("out_of_scope", message=OUT_OF_SCOPE_MESSAGE)
     long_tail = _long_tail_product(lowered)
     if long_tail is not None:
