@@ -2986,6 +2986,11 @@ def classify(text: str) -> Routing:
              and not any(s <= m[0] and m[1] <= e for s, e in owners)]
     own_named = [m for m in named if not _in_context(m, context)]
     own_clues = [m for m in clues if not _in_context(m, context)]
+    # A known kind is the product's own head, in the first clause that names a product (M1b-kinds, rule 3)
+    own_named = [m for m in own_named if not _in_a_longer_product(aside, m, every_name)]
+    own_clues = [m for m in own_clues if not _in_a_longer_product(aside, m, every_name)]
+    if _named_first_elsewhere(aside, own_named + own_clues):
+        own_named, own_clues = [], []
     # A household thermometer's own phrase says what it measures (the third re-review of 1 Dec 2026, item 8): a kind
     # named after that phrase, in a reason, is no product asked for ("a thermometer for my husband, he's really into
     # bbq"), though one named beside it is ("a thermometer and a timer").
@@ -3010,6 +3015,10 @@ def classify(text: str) -> Routing:
         names, found = [], []  # "boots for my dog", "a horse rug" (the third re-review of 1 Dec 2026, item 14)
     if found and _for_another_animal(aside, found):
         names, found = [], []  # "a head collar for my horse" is no dog collar: the open kinds name it (E5, OW19)
+    if found and _not_this_kind(aside, found):  # "a racket for padel" is no tennis racket: the made kinds name it
+        return Routing("clarify", question=VAGUE_QUESTION)  # (M1b-kinds)
+    if names and _asks_nothing_of_it(lowered):
+        return Routing("clarify", question=VAGUE_QUESTION)  # "my bed is comfy", "the sun is shining" (M1b-kinds)
     asked = [(s, e) for s, e, _ in own_named] + [(s, e) for s, e, _ in _find_matches(aside, strong=False)
                                                  if not _in_context((s, e, None), context)]
     if names and _of_its_own(lowered, items, items_context, every_name, asked):  # "Laptop: paracetamol" (item 11)
@@ -3033,6 +3042,8 @@ def classify(text: str) -> Routing:
             return Routing("out_of_scope", message=HEALTH_MESSAGE)
         if reading == "question":
             return Routing("clarify", question=VAGUE_QUESTION)
+    if names and _a_neighbour(aside, own_named + own_clues, names[0]):
+        return Routing("clarify", question=VAGUE_QUESTION)  # "a toilet seat" is no toilet: the made kinds name it
     if names:
         product = next(p for p in found if p.name == names[0])
         hints = () if own_named else tuple(h for h in product.hints if _mentions_any(aside, (h,)))
@@ -4009,6 +4020,159 @@ def _for_another_animal(aside: str, found: list) -> bool:
     return (all(p.department == "pets" and p.name.split()[0] in ("dog", "cat") for p in found)
             and (_ANIMAL_IT_IS_FOR.search(aside) or _ANIMAL_NEEDS_IT.search(aside)) is not None
             and not _DOG_WORDS.search(aside) and not _CAT_WORDS.search(aside))
+
+
+# --- A known kind is the product's own head (M1b-kinds, 2 Dec 2026, the coordinator's rules 2, 3, 5 of 1 Dec 2026) ---
+# A kind of ours was found on one word of a longer product ("a toilet seat" was a toilet, "a drill bit set" a drill, "a
+# cake knife" a chef knife, "a rock tumbler" a travel mug) or on a later clause ("a rounders bat so i can hit the boys
+# for six at the family bbq" was a barbecue). Now a kind's name stays out when:
+# - another product's noun follows it in the same phrase ("drill bit set", "candle making kit", "bbq tool set"), unless
+#   that noun only says how many (_COLLECTIVE: "a knife set");
+# - a product's or a food's word comes before it that none of that kind's own names hold ("cake knife", "bread bin",
+#   "nail drill", "fabric shaver", "bbq tool set"; "pedal bin" is a bin's own name, "dog bed" no product's word);
+# - it is one of _NEIGHBOURS: a name of ours for a product beside it, not it ("a sippy cup" is no baby bottle);
+# - a kind for another pet or another sport, or a car's, is found without its own words (_NOT_WITHOUT);
+# - the first clause names a product of its own and ours come only after it;
+# - the request is a statement that something is fine, or a question, with no word of shopping ("my bed is comfy").
+# The made kinds then name the product in its own words. Chosen by Claude within the coordinator's rules.
+_COLLECTIVE = frozenset({"set", "kit", "pack", "bundle", "pair", "combo", "collection", "range", "selection", "lot",
+                         "box", "starter"})
+_NEIGHBOURS = (  # here, not in product_types.json: the kinds' keywords also group the reader's mentions, which stay
+    "toilet seat", "sippy cup", "straw cup", "playpen", "play pen", "monitor stand", "garden fork", "digging fork",
+    "border fork", "hand fork", "garden hand fork", "rock tumbler", "immersion heater", "money belt", "tea towel",
+    "oven thermometer", "padel racket", "padel racquet", "pickleball paddle", "pickleball racket", "badminton racket",
+    "squash racket", "squash racquet", "casserole dish", "luggage tag", "luggage scale", "luggage trolley", "frisbee",
+    "cat collar", "cat bell collar", "kitten collar", "bbq tool set", "bbq tools", "bbq tool", "barbecue tool set",
+    "barbecue tools",
+)  # not a muffin tin (the cake tin is bakeware's kind, a routing audit's decided row) nor a scratching post (the cat
+# tree's, decided in the 80/20 round's tests): a kind for the products beside it, shown under a name that fits them
+_FOOD_BEFORE = frozenset("""
+    cake cakes bread muffin cupcake pizza cheese butter egg steak fish burger sandwich cookie biscuit pie cocktail
+    whisky whiskey
+""".split())  # a food or a spirit that makes another product of a kind's ("a bread bin", "a whisky tumbler"), never
+# what a tool works on or holds ("a vegetable peeler", "a tea flask", "a beer fridge": the peeler, flask and fridge)
+_NOT_WITHOUT = {  # a kind found whose request has none of its own words, or one of another's
+    "tennis racket": (None, re.compile(r"\b(?:padel|pickleball|squash|badminton|table\s+tennis|ping\s*pong)\b")),
+    "electric toothbrush": (None, re.compile(r"\b(?:dogs?|puppy|puppies|cats?|kittens?|pets?)\b")),
+    "car phone mount": (re.compile(r"\b(?:cars?|vans?|vent|dash(?:board)?|driving|windscreen|windshield|sat ?nav)\b"),
+                        None),
+}
+
+
+def _neighbours_aside(aside: str) -> str:
+    """The text with _NEIGHBOURS blanked out, said either way round ("a thermometer for my oven")."""
+    for m in list(_phrases_pattern(_NEIGHBOURS).finditer(aside)) + list(_NEIGHBOURS_TURNED.finditer(aside)):
+        aside = aside[:m.start()] + " " * (m.end() - m.start()) + aside[m.end():]
+    return aside
+
+
+_NEIGHBOURS_TURNED = re.compile("|".join(
+    rf"\b{re.escape(n.split()[1])}s?\s+for\s+(?:my|our|the|a|an|his|her|their)\s+{re.escape(n.split()[0])}s?\b"
+    for n in _NEIGHBOURS if len(n.split()) == 2))
+
+
+def _a_neighbour(aside: str, matches: list, name: str) -> bool:
+    """Whether the kind found was found only inside one of _NEIGHBOURS."""
+    spans = [(m.start(), m.end()) for m in _phrases_pattern(_NEIGHBOURS).finditer(aside)]
+    spans += [(m.start(), m.end()) for m in _NEIGHBOURS_TURNED.finditer(aside)]
+    return any(s <= start and end <= e for start, end, p in matches if p.name == name for s, e in spans) and all(
+        any(s <= start and end <= e for s, e in spans) for start, end, p in matches if p.name == name)
+
+
+def _own_words(product: ProductType) -> set[str]:
+    return {word for name in (product.name,) + product.keywords + product.request_names for word in name.split()}
+
+
+def _in_a_longer_product(aside: str, match: tuple, every_name: list) -> bool:
+    """Whether a kind's name found at match is only a word of a longer product (see above)."""
+    start, end, product = match
+    if any(s <= start < e for s, e in _wish_words(aside)):
+        return False  # "cast iron" of a cast iron pan is what it is made of
+    phrase = re.match(r"(?:(?!\s{2})[^,;:.!?()])*", aside[end:end + 60]).group(0)  # to a stop or a word set aside
+    after = []
+    for word in re.findall(r"[a-z0-9][a-z0-9'-]*", phrase):
+        if _ends_a_name(word) or (word in _OPEN_FUNCTION and word != "set") or word == "no":
+            break
+        after.append(word)
+    if after[:1] == ["making"]:
+        return True  # "a candle making kit"
+    if any(_a_product_noun(word) and _one(word) not in _COLLECTIVE and not _says_little(word) for word in after):
+        return True  # "a toilet seat cover", "a drill bit set"
+    if product.category in ("skincare", "haircare") or _says_little(aside[start:end].split()[-1]):
+        return False  # named by what it holds: "retinol serum", "barrier cream", "iron tablets"
+    before = re.search(r"(?:^|(?<=\s))(?:([a-z0-9'-]+)\s)?([a-z][a-z'-]*)\s$", aside[max(0, start - 40):start])
+    if before is None or any(s <= start - 2 < e for s, e, _ in every_name):
+        return False  # the word before is ours too ("toilet tablets", "potty training pants": module 1's heads)
+    first, word = before.group(1), before.group(2)
+    if first is not None and first not in _BEFORE_ITS_MODIFIER and (first not in _OPEN_QUALITIES or first == "top"):
+        return False  # "zoom lens camera", "4 slice toaster", "non iron shirts", "bean to cup": what it is like
+    if (word in _OPEN_QUALITIES or (word in _OPEN_NEVER and word not in _FOOD_BEFORE) or word in _TOO_WIDE_ALONE
+            or word in _BODY_PARTS or word in _SAID_OF_IT or _says_little(word)
+            or any(s <= start - 2 < e for s, e in _wish_words(aside))):
+        return False
+    return ((_a_product_noun(word) or word in _FOOD_BEFORE) and word not in _own_words(product)
+            and _one(word) not in _own_words(product))
+
+
+def _says_little(word: str) -> bool:
+    """Whether a word beside a kind's name says only its form, size, power or what it is like (see above)."""
+    return (word in _HEAD_NEEDS or _one(word) in _HEAD_NEEDS or word in _FORMS or _one(word) in _FORMS
+            or word in _SIZES or word in _ALSO_ADJECTIVES or word in _POWERS or _one(word) in _WATCHING_HEADS)
+
+
+_BEFORE_ITS_MODIFIER = frozenset({
+    "a", "an", "the", "some", "any", "my", "our", "your", "his", "her", "their", "this", "that", "these", "those",
+    "another", "need", "want", "get", "buy", "recommend"})
+_FORMS = frozenset("""
+    spray lotion cream gel oil balm serum stick mist powder wash liquid tablet pod capsule drop wipe pad refill bar
+    soap foam mousse patch strip sheet armband wristband
+""".split())
+_SIZES = frozenset("king queen double single super size sized twin full small medium large xl xxl".split())
+_ALSO_ADJECTIVES = frozenset("light safe proof free friendly ready compatible approved resistant plastic wedge".split())
+_POWERS = frozenset("battery electric cordless usb rechargeable solar gas manual wireless smart digital mains".split())
+_BODY_PARTS = frozenset("ankle knee wrist neck head hand foot face eye lip hair back leg arm chest shoulder".split())
+
+
+_A_CLAUSE_ENDS = re.compile(r"[,;:!?()]|\.(?!\d)|\s[-–—]+\s"
+                            r"|\b(?:so|because|cos|coz|since|as|but|though|although|while|whilst)\b")
+
+
+def _named_first_elsewhere(aside: str, matches: list) -> bool:
+    """Whether the first clause names a product of its own, ours named only after it (see above)."""
+    if not matches:
+        return False
+    first = _A_CLAUSE_ENDS.search(aside)
+    if first is None or any(m[0] < first.start() for m in matches):
+        return False
+    made = _made_name(aside[:first.start()])
+    if not made:
+        return False
+    head = _one(made[-1][0])
+    return _a_product_noun(head) and (len(made) > 1 or (head not in _OPEN_TOO_WIDE and head not in _TOO_WIDE_ALONE))
+
+
+def _not_this_kind(aside: str, found: list) -> bool:
+    """Whether every kind found is another sport's or needs words the request lacks (_NOT_WITHOUT)."""
+    def wrong(product: ProductType) -> bool:
+        needed, not_with = _NOT_WITHOUT.get(product.name, (None, None))
+        return bool((needed is not None and not needed.search(aside))
+                    or (not_with is not None and not_with.search(aside)))
+    return all(wrong(product) for product in found)
+
+
+_FINE = re.compile(r"^\s*(?:the|my|our|this|that)\s+(?:[a-z'-]+\s+){1,3}?(?:is|are|was|were|looks?|feels?)\s+"
+                   r"(?:so\s+|really\s+|very\s+)?(?:comfy|comfortable|great|good|nice|lovely|fine|perfect|amazing"
+                   r"|shining|sunny|warm|cosy|cozy|beautiful|gorgeous|working|ok|okay|brilliant|fab|fabulous|wonderful"
+                   r"|out)\b[^,;.!?]*[.!]*\s*$")
+
+
+def _asks_nothing_of_it(lowered: str) -> bool:
+    """Whether a request of one clause is a statement that something is fine, or a question or a statement with no word
+    of shopping (rule 2): "my bed is comfy", "the sun is shining", "do you like kettles"."""
+    text = lowered.replace("’", "'").strip()
+    if re.search(r"[,;]|\.\s", text.rstrip(".!?")):
+        return False
+    return bool(_FINE.match(text)) or (bool(_A_QUESTION.match(text)) and _asks_for_nothing(text.rstrip(".!?")))
 
 
 def _breed_at(words: list[str], last: bool) -> bool:
@@ -5868,8 +6032,10 @@ _TOO_WIDE_ALONE = frozenset("""
 # violin for a beginner", "best violin for a child"). Never a word said only of it ("killer heels", "a stronger
 # hutch") or a number word ("two wooden spoons"), and never a verb before its object ("dye my hair blue").
 _A_QUESTION = re.compile(
-    r"^\s*(?:(?:and|but|so|also|lol|haha|ok|okay|well|hey|hi)\s+)?(?:are|is|am|do|does|did|can|could|will|would"
-    r"|should|shall|have|has|was|were|who|whom|whose|who's|whos|where|where's|wheres|when|why|how(?!\s+(?:much|many)\b)"
+    r"^\s*(?:(?:and|but|so|also|lol|haha|ok|okay|well|hey|hi)\s+)?(?:(?:are|is|am|do|does|did|can|could|will|would"
+    r"|should|shall|have|has|was|were)\s+(?:you|u|i|we|it|this|that|these|those|there|he|she|they|a|an|the|my|your"
+    r"|anyone|someone|somebody|anybody)\b|who|whom|whose|who's|whos|where|where's|wheres|when|why"
+    r"|how(?!\s+(?:much|many)\b)"
     r"|what(?:'s|s)|what\s+(?:is|are|was|were|do|does|did|should|can|could|would|will|shall|if|about|happened"
     r"|happens|time|day))\b")
 _A_STATEMENT = re.compile(
@@ -5931,6 +6097,7 @@ _OPEN_JOINED = (
     (r"door\s+stop(s?)\b", r"doorstop\1"), (r"book\s+end(s?)\b", r"bookend\1"), (r"go\s+kart(s?)", r"go-kart\1"),
     (r"yo\s+yo(s?)\b", r"yo-yo\1"), (r"bum\s+bag(s?)\b", r"bumbag\1"), (r"felt\s+tip(s?)\b", r"felt-tip\1"),
     (r"heavy\s+duty", "heavy-duty"), (r"(?:deck|pack)\s+of\s+cards", "playing cards"),
+    (r"fancy\s+dress", "fancy-dress"),
 )
 # "dressing" of a dressing gown, a dressing table or a salad is no wound's dressing (_OPEN_MEDICAL).
 _NOT_MEDICAL = re.compile(r"\bdressing\s+(?:gowns?|tables?)\b|\b(?:salad|window)\s+dressings?\b")
@@ -6133,7 +6300,8 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
     if animal is not None and not any(_OPEN_BY_MODIFIER.get(w) == "pets" for w in modifiers):
         modifiers = [_one(animal["animal"])] + modifiers[-1:]  # "a blanket for my horse" is a horse blanket
     elif not modifiers:
-        modifiers = _what_it_is_for(lowered, head, end, any_head=head in _HEAD_NEEDS or head in _TOO_WIDE_ALONE)
+        modifiers = _what_it_is_for(lowered, head, end, any_head=head in _HEAD_NEEDS or head in _TOO_WIDE_ALONE
+                                    or head in _PARTS_OF_ANOTHER)
     named = _open_named(lowered, head, said if said else modifiers)
     if named is None and not said and modifiers and animal is None and not (
             modifiers[0] in _OPEN_BY_MODIFIER or modifiers[0] in _OPEN_KITCHEN_MODIFIERS):
@@ -6144,8 +6312,13 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
                        department=department)
     if _not_a_product(lowered, words, head, modifiers, at):
         return None
-    blocked = [(s, e) for strong in (True, False) for s, e, _ in _find_matches(lowered, strong) if s <= at < e]
-    blocked += [(s, e) for s, e in _set_aside_by_its_words(lowered) if s <= at < e]
+    ours_here = [(s, e, p) for strong in (True, False) for s, e, p in _find_matches(_neighbours_aside(lowered), strong)
+                 if s <= at < e]  # a neighbour of a kind of ours is its own product (M1b-kinds, _NEIGHBOURS)
+    blocked = [(s, e) for s, e, _ in ours_here] + [(s, e) for s, e in _set_aside_by_its_words(lowered) if s <= at < e]
+    # a kind refused for want of its own words names nothing else (M1b-kinds, _NOT_WITHOUT): "a phone holder" with no
+    # car is a phone holder, "a phone mount for my bike" a bike phone mount
+    refused_only = (bool(ours_here) and len(blocked) == len(ours_here)
+                    and _not_this_kind(lowered, [p for *_, p in ours_here]))
     if blocked:  # one of module 1's names, set aside on purpose: named more closely, or asked about as before
         animal = _its_animal(lowered, at)
         if head in _SET_ASIDE_STAYS:
@@ -6155,7 +6328,7 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
         elif not any(not any(s <= start < e for s, e in blocked) for _, start in made):
             target = modifiers if modifiers and not said else _what_it_is_for(lowered, head, end, any_head=True,
                                                                               products=False)
-            if not target:
+            if not target and not refused_only:
                 return None  # "a vac for my hot tub", "cutting machine for leather"
             modifiers = target + [w for w in said if w not in target]  # "a cutting machine for cakes"
         # else a word of its own before module 1's name names another product ("cake cutting machine")
@@ -6202,6 +6375,9 @@ def _what_it_is_for(lowered: str, head: str, end: int, any_head: bool = False, p
         pest = re.search(r"\b(?:" + "|".join(sorted(_OPEN_PESTS, key=len, reverse=True)) + r")\b", lowered)
         if pest is not None:
             return [_one(pest.group(0))]
+    game = _ITS_GAME.match(lowered, end) if head in _GAME_KIT else None
+    if game is not None:
+        return [game["game"]]  # "a racket for padel" is a padel racket (M1b-kinds, K-15)
     if head not in _OPEN_TOO_WIDE and not any_head:
         return []
     breed = _A_BREED.match(lowered, end)
@@ -6214,7 +6390,7 @@ def _what_it_is_for(lowered: str, head: str, end: int, any_head: bool = False, p
         y = following.group(1) if following else ""
         if products and x.endswith("'s") and _a_product_noun(y) and head not in _WATCHING_HEADS:
             return [_one(y)]  # "a thermometer for my baby's bath" is a bath thermometer (M1b-kinds)
-        if any_head and x in _A_PERSONS_AGE and head not in _OPEN_TOO_WIDE:
+        if any_head and x in _A_PERSONS_AGE and head not in _OPEN_TOO_WIDE and head not in _PARTS_OF_ANOTHER:
             return [_one(x)]  # "a harness for my toddler" is a toddler harness (M1b-kinds)
         if x.removesuffix("'s") in _OPEN_PEOPLE | _A_PERSONS_AGE:
             continue  # "for my dad", "for my toddler": whose, never what
@@ -6231,6 +6407,16 @@ def _what_it_is_for(lowered: str, head: str, end: int, any_head: bool = False, p
     return []
 
 
+# A part or a piece of kit named by the product or the game it is for (M1b-kinds, 2 Dec 2026, the coordinator's rule 3
+# of 1 Dec 2026, review-1202's K-15 and K-17): "a string for my guitar" is a guitar string, "a bell for my bike" a bike
+# bell, "a racket for padel" or "a racket to play padel" a padel racket. A person it is for never names it ("a battery
+# for my dad" stays a battery).
+_PARTS_OF_ANOTHER = frozenset({"string", "strings", "lid", "blade", "bulb", "battery", "remote", "reed", "mouthpiece",
+                               "bow", "bell", "basket", "cushion", "lens", "nib", "wheel", "saddle", "handlebar"})
+_GAME_KIT = frozenset({"racket", "racquet", "paddle", "bat", "ball", "net", "shoe", "grip", "string", "strings"})
+_ITS_GAME = re.compile(r"\s*(?:for|to\s+play|for\s+playing)\s+(?:my\s+|our\s+)?(?P<game>padel|pickleball|squash"
+                       r"|badminton|tennis|table\s+tennis|ping\s+pong|cricket|rounders|baseball|softball|lacrosse"
+                       r"|hockey)\b")
 _A_PERSONS_AGE = frozenset({"baby", "babies", "toddler", "toddlers", "kids", "kid", "child", "children", "newborn",
                             "infant", "elderly", "grandparents"})
 
@@ -6271,22 +6457,33 @@ def _owners_kind(lowered: str, name: str, department: str | None) -> ProductType
     """Our kind a made name is with its owner's word ("water bowl": a dog's, a cat's or a pet's is the pet bowl): the
     request's own animal's, else the one every owner's name gives; False when they give different kinds (the question
     stays); None when none is ours."""
-    ours = _name_of(name)
+    if _phrases_pattern(_NEIGHBOURS).fullmatch(name):
+        return None  # a neighbour of a kind of ours is its own product ("a playpen": M1b-kinds)
+    ours = _ours(name, lowered)
     if ours is not None:
         return ours  # "car mat" (a mat for my car) is one of the car floor mats' names
     animals = [word for word, said in (("dog", _DOG_WORDS), ("cat", _CAT_WORDS)) if said.search(lowered)]
     if re.search(r"\bpets\b", lowered) and not animals:
         animals = ["pet"]  # "a food dispenser so the pets eat on time" is the automatic pet feeder
-    if len(animals) == 1 and (kind := _name_of(f"{animals[0]} {name}")) is not None:
+    if len(animals) == 1 and (kind := _ours(f"{animals[0]} {name}", lowered)) is not None:
         return kind  # "a toy my dog can't choke on" is a dog toy
     owners = {None: ("dog", "cat", "pet", "baby"), "pets": ("dog", "cat", "pet"), "baby": ("baby",),
               "car": ("car",)}.get(department, ())
-    kinds = {word: kind for word in owners if (kind := _name_of(f"{word} {name}")) is not None}
+    kinds = {word: kind for word in owners if (kind := _ours(f"{word} {name}", lowered)) is not None}
     if not kinds:
         return None
     if len({kind.name for kind in kinds.values()}) == 1:
         return next(iter(kinds.values()))
     return False
+
+
+def _ours(name: str, lowered: str) -> ProductType | None:
+    """Our kind of that name, never for a neighbour of it ("a playpen", "a cat collar") nor one the request lacks the
+    words of ("a phone holder" with no car: M1b-kinds, _NEIGHBOURS and _NOT_WITHOUT)."""
+    if _phrases_pattern(_NEIGHBOURS).fullmatch(name):
+        return None
+    kind = _name_of(name)
+    return None if kind is not None and _not_this_kind(lowered, [kind]) else kind
 
 
 _KIND_NAMES = frozenset(kind.name for kind in PRODUCT_TYPES)  # module 1's own kinds (an open kind is none)

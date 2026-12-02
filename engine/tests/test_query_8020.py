@@ -1641,7 +1641,9 @@ def test_out_of_or_off_sets_its_object_aside_only_after_a_chore(text, product_ty
 @pytest.mark.parametrize("text, product_type", [
     ("a video doorbell, my ex has threatened to hurt my kids", "video doorbell"),
     ("a doorbell camera, my neighbour keeps threatening to kill my dog", "video doorbell"),
-    ("a cat collar with a bell, she keeps trying to kill birds", "dog collar"),
+    # Changed on purpose 2 Dec 2026 (M1b-kinds, review-1202's C-6, the coordinator's rule 3 of 1 Dec 2026): a cat
+    # collar is a made kind of its own, never the dog collar. Was: "dog collar".
+    ("a cat collar with a bell, she keeps trying to kill birds", "cat collar"),
     ("a baby gate to keep my dog away from the cat, he tries to attack her", "baby gate"),
     ("which harness is least likely to hurt my puppy", "dog harness"),
     ("my puppy chews everything, need a pet camera so i can spy on him while im at work", "pet camera"),

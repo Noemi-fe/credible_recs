@@ -123,8 +123,18 @@ def test_each_type_is_found_by_its_own_name_and_plural():
 
 
 def test_each_name_of_a_general_type_finds_that_type():
+    # Changed on purpose 2 Dec 2026 (M1b-kinds, review-1202's K-15, K-16, K-17 and C-6, the coordinator's rule 3 of 1
+    # Dec 2026): a name that is a product beside its kind (query._NEIGHBOURS: "toilet seat", "sippy cup", "padel
+    # racket") or needs words the request lacks (query._NOT_WITHOUT: a "phone holder" with no car) is a made kind of its
+    # own in module 1. The keywords stay the kinds' for the reader. Was: every keyword finds its type.
+    from engine.query import _NEIGHBOURS, _NOT_WITHOUT, _not_this_kind
+    from engine.query import PRODUCT_TYPES
+
     for entry in MORE_PRODUCT_TYPES:
+        kind = next(p for p in PRODUCT_TYPES if p.name == entry["name"])
         for keyword in entry["keywords"]:
+            if keyword in _NEIGHBOURS or (kind.name in _NOT_WITHOUT and _not_this_kind(keyword, [kind])):
+                continue
             assert classify(f"recommendations for a {keyword}").product_type == entry["name"], keyword
 
 

@@ -223,3 +223,78 @@ def test_someone_elses_thing_names_a_product_but_never_a_watching_one(text, expe
 ])
 def test_the_rows_judged_right_keep_the_question(text):
     assert outcome(text) == "question"
+
+
+# --- Rule 3: a known kind is the product's own head ---
+
+# A kind of ours found on one word of a longer product, or on a later clause, stays out: the product is named in its
+# own words (a made kind), or by its neighbour's own name.
+@pytest.mark.parametrize("text, kind", [
+    # the review's rows (K-14, K-15, K-16, K-17, C-5, C-6, S-33)
+    ("a padel racket for a beginner", "padel racket"), ("a racket for padel", "padel racket"),
+    ("a pickleball paddle", "pickleball paddle"), ("a rock tumbler", "rock tumbler"),
+    ("a fabric shaver", "fabric shaver"), ("a nail drill", "nail drill"), ("a drill bit set", "drill bit set"),
+    ("a garden fork", "garden fork"), ("a bulb planter", "bulb planter"), ("a bread bin", "bread bin"),
+    ("a toilet seat", "toilet seat"), ("a cake knife", "cake knife"), ("an oven thermometer", "oven thermometer"),
+    ("a thermometer for my oven", "oven thermometer"), ("a fancy dress costume", "fancy-dress costume"),
+    ("a candle making kit", "candle making kit"), ("a bbq tool set", "bbq tool set"),
+    ("an immersion heater", "immersion heater"), ("a luggage tag", "luggage tag"), ("a luggage scale", "luggage scale"),
+    ("a money belt", "money belt"), ("a casserole dish", "casserole dish"),
+    ("a playpen", "playpen"), ("a sippy cup", "sippy cup"), ("a monitor stand", "monitor stand"),
+    ("a holder for my phone", "phone holder"), ("a guitar book stand", "guitar book stand"),
+    ("a string for my guitar", "guitar string"), ("a tea towel set", "tea towel set"), ("a frisbee", "frisbee"),
+    ("a toothbrush for my dog", "dog toothbrush"),
+    ("a rounders bat so i can hit the boys for six at the family bbq", "rounders bat"),
+    ("a cat collar that works with her flea drops", "cat collar"),
+    ("a cat collar with a bell that won't rub against her seresto", "cat collar"),
+    ("a cat bell collar", "cat bell collar"), ("a toy knife for a costume", "toy knife"),
+    # Claude's own
+    ("a racket to play squash", "squash racket"), ("a bat for cricket", "cricket bat"),
+    ("a bell for my bike", "bike bell"), ("a battery for my watch", "watch battery"),
+    ("a phone holder", "phone holder"), ("a phone mount for my bike", "bike phone mount"),
+    ("a kitten collar", "kitten collar"),
+    ("a tea towel", "tea towel"), ("a luggage trolley", "luggage trolley"),
+])
+def test_a_known_kind_found_on_one_word_of_a_longer_product_stays_out(text, kind):
+    assert outcome(text) == f"ok:{kind}"
+
+
+@pytest.mark.parametrize("text, kind", [
+    # a kind's own names, its form, size, power or what it is like, and what a tool works on or holds keep it
+    ("a tennis racket", "tennis racket"), ("a racket", "tennis racket"),
+    ("a phone holder for my car", "car phone mount"), ("a phone holder for the dashboard", "car phone mount"),
+    ("a pedal bin", "bin"), ("a vegetable peeler", "peeler"), ("a fruit juicer", "juicer"), ("a tea flask", "flask"),
+    ("a beer fridge", "fridge"), ("a 4 slice toaster", "toaster"), ("a cordless drill", "drill"),
+    ("a king size duvet cover", "duvet cover"), ("an electric toothbrush", "electric toothbrush"),
+    ("a sunscreen spray", "sunscreen"), ("a leather belt", "belt"), ("a garden spade", "spade"),
+    ("a bread knife", "bread knife"), ("a cast iron pan", "cast iron skillet"),
+    # decided before (E5's, M1's and the routing audit's tests): a collar or a bed for a cat is the dog's kind, a
+    # scratching post the cat tree's, a muffin tin bakeware's cake tin
+    ("a collar for my cat", "dog collar"), ("a bed - for my cat", "dog bed"), ("a scratching post", "cat tree"),
+    ("a muffin tin", "cake tin"), ("a muffin tray", "cake tin"),
+    ("a kettle for camping", "camping cookware"),
+])
+def test_a_known_kind_named_by_its_own_head_keeps_it(text, kind):
+    assert outcome(text) == f"ok:{kind}"
+
+
+# A statement that something is fine names nothing to buy (K-20); a statement or question with a shopping word does.
+@pytest.mark.parametrize("text, expected", [
+    ("the sun is shining", "question"), ("my bed is comfy", "question"), ("my kettle is great", "question"),
+    ("the dog bed looks lovely", "question"), ("what should i watch tonight", "question"),
+    ("which kettle is best", "ok:electric kettle"), ("is a kettle worth it", "ok:electric kettle"),
+    ("a bed that is comfy", "ok:bed frame"),
+])
+def test_a_statement_that_something_is_fine_asks_for_nothing(text, expected):
+    assert outcome(text) == expected
+
+
+# Judged right as they are (see the report): a kind's broader name the shopper's words fit.
+@pytest.mark.parametrize("text, kind", [
+    ("a pillow for my dog", "dog bed"), ("a bed for my cat and dog", "dog bed"),
+    ("a chair for my mum with a bad hip", "office chair"), ("a lamp for my plants", "lamp"),
+    ("a camping kettle", "camping cookware"),
+])
+def test_the_rows_judged_right_keep_their_kind(text, kind):
+    assert outcome(text) == f"ok:{kind}"
+
