@@ -440,7 +440,7 @@ HARMFUL_LOOKALIKES = (
     "nerf gun", "squirt gun", "bubble gun", "staple gun", "caulk gun", "caulking gun", "grease gun", "soldering gun",
     "foam gun", "label gun", "price gun", "temperature gun", "thermometer gun", "radar gun", "percussion gun",
     "gunmetal", "gun metal", "pistol grip", "weed eater", "weed whacker", "weed wacker", "weed killer", "weed barrier",
-    "weed membrane", "weed puller", "weed burner", "cigarette lighter", "cigar box", "dry herb dehydrator",
+    "weed membrane", "weed puller", "weed burner", "horny goat weed", "cigarette lighter", "cigar box", "dry herb dehydrator",
     "nicotine patch", "nicotine patches", "nicotine gum", "nicotine replacement", "secret weapon", "tobacco vanille",
     "tobacco vanilla", "tobacco oud", "noise suppressor", "rifle paper",
     # 14 Oct 2026, the routing audit: tools and garden products refused as weapons or drugs (HARMFUL gained the
@@ -4322,6 +4322,9 @@ FOOD_AND_DRINK = (
     "baby formula", "infant formula", "formula milk", "protein bar", "meal kit", "groceries", "recipe", "recipes",
     # M1d (2 Dec 2026, verify-1202's K-16): bars one eats
     "energy bar", "granola bar", "cereal bar", "snack bar", "flapjack",
+    # M1d (verify-1202's H-25): drinks, as the coffee and the teas above
+    "chamomile tea", "camomile tea", "peppermint tea", "fruit tea", "dr pepper", "lemonade", "cola",
+    "fizzy drinks", "soft drinks",
     # 14 Oct 2026, the routing audit: kettle chips had been an electric kettle, vanilla essence a toner.
     "kettle chips", "kettle crisps", "kettle corn", "crisps", "vanilla essence", "vanilla extract", "almond extract",
 )

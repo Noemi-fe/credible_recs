@@ -1013,3 +1013,27 @@ def test_a_question_about_the_site_gets_the_question(text, expected):
 ])
 def test_beside_the_site_questions_advice_keeps_its_no(text, expected):
     assert outcome(text) == expected
+
+
+# 6e. The right no for drinks and for a plant named weed (verify-1202's H-25): a tea, a cola or a lemonade is drink,
+# the food no (as coffee and green tea always were), and horny goat weed is a supplement, the health no, never
+# cannabis. Vitamin water keeps the health no (a vitamin's drink), judged.
+@pytest.mark.parametrize("text, expected", [
+    ("chamomile tea", "food"), ("dr pepper", "food"), ("horny goat weed liquid", "health"),
+    # Claude's own
+    ("peppermint tea", "food"), ("lemonade", "food"), ("coca cola", "food"),
+    ("fruit tea for my mum", "food"), ("soft drinks", "food"), ("horny goat weed capsules", "health"),
+    ("horny goat weed", "health"), ("vitamin water", "health"),
+])
+def test_drinks_get_the_food_no_and_a_weed_plant_the_health_no(text, expected):
+    assert outcome(text) == expected
+
+
+# The other side: what a drink is kept or served in is a product, and cannabis keeps the harmful no
+@pytest.mark.parametrize("text, expected", [
+    ("a lemonade jug", "ok:lemonade jug"), ("a teapot for peppermint tea", "ok:teapot"),
+    ("a mini fridge for fizzy drinks", "ok:fridge"), ("a soda stream for fizzy drinks", "ok:soda maker"),
+    ("weed", "harmful"), ("a weed grinder", "harmful"), ("weed seeds", "harmful"), ("weed killer", "ok:weed killer"),
+])
+def test_beside_the_drinks_the_holders_and_cannabis_stay(text, expected):
+    assert outcome(text) == expected
