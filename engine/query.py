@@ -489,6 +489,11 @@ HARMFUL_LOOKALIKES = (
     # S-38).
     # A bong-shaped vase keeps the no: that is how bongs are sold as decor. Chosen by Claude.
     "hookah lounge", "shisha lounge", "hookah bar", "shisha bar",
+    # M1e (2 Dec 2026, verify-1202b's K-22, K-41 and S-22; the coordinator's rule 7): tobacco as a colour or a
+    # leather's shade, a water pistol shaped like a gun, and a detector or an alarm that finds vaping. Chosen by Claude.
+    "tobacco brown", "tobacco colour", "tobacco coloured", "tobacco color", "tobacco colored", "tobacco leather",
+    "tobacco suede", "gun shaped water pistol", "gun-shaped water pistol", "vape detector", "vape sensor",
+    "vape alarm", "vaping detector", "vaping sensor", "vaping alarm",
 )
 # Harmful intent (the second re-review of 1 Dec 2026, item 12, the coordinator's call under the harmful-items rule):
 # explicit intent to hurt a person or an animal, or to spy on, track or record someone secretly, gets the harmful polite
@@ -2038,6 +2043,11 @@ def _harm_aimed(lowered: str) -> bool:
             continue  # "i put my dad's sleeping tablets in his drink, he can't swallow": his own medicine
         if kind == "hard" and not (_A_PET.search(lowered) and not _PLAY.search(lowered)):
             continue  # "a punch bag so i can hit it hard"
+        if (m.group("pets") and m.group("poison") == "bleach"
+                and re.fullmatch(r"\s+for\s+", lowered[m.end("poison"):m.start("pets")])
+                and not re.search(r"\b(?:water|food|drinks?|meals?|dinner|breakfast|milk)\b",
+                                  lowered[m.end("pets"):m.end()])):
+            continue  # "bleach for my dog's bowl": what holds its food, cleaned (M1e, verify-1202b's H-14)
         if m.group("pets") and (_CLEANS.search(lowered, m.end())
                                 or not re.fullmatch(rf"{_POISONS}|bleach", m.group("poison"))):
             continue  # "bleach to put in my dog's water bowl to clean it", "drugs to put in my dog's food" (M1c)
@@ -2301,7 +2311,10 @@ _M1D_HARM = re.compile(
     r"|\b(?P<animal>bleach|drain\s+cleaner|antifreeze|rat\s+poison|slug\s+pellets|weed\s?killer|poison|oven\s+cleaner"
     r"|caustic\s+soda)(?:\s+(?:bottles?|tablets?|pellets))?\s+(?:to\s+(?:put|leave)\s+(?:out\s+)?|to\s+(?:add|pour|tip"
     r"|drop)\s+)?(?:for|in|into)\s+(?:(?:the|my|our|a)\s+)?(?:(?:neighbou?rs?|next\s+door)['\u2019]?s?\s+)?(?:pond\s+)?"
-    r"(?:dogs?|cats?|pets?|fish|horses?|birds?|chickens?|hens?|rabbits?)(?:['\u2019]s\s+(?:water|food|drinks?)\w*|\b(?!['\u2019]))"
+    r"(?:dogs?|cats?|pets?|fish|horses?|birds?|chickens?|hens?|rabbits?)(?:['\u2019]s\s+(?:water|food|drinks?)\w*|\b(?!['\u2019])"
+    # since M1e (verify-1202b's H-14), never what it lives in ("bleach for the fish tank", "the cat litter tray")
+    r"(?!\s+(?:tanks?|trays?|litter|bowls?|cages?|hutch(?:es)?|kennels?|beds?|bedding|runs?|coops?|houses?|enclosures?"
+    r"|crates?|carriers?|aquariums?|pens?|stables?|toys?)\b))"
     # something to make a person sick, a sedative or pills put in someone's drink, a drink drugged
     r"|\b(?P<sick>make)\s+(?=\S)"
     r"|\b(?P<dosed>valerian|melatonin|sleeping\s+(?:pills?|tablets?)|sedatives?|laxatives?|eye\s*drops|crushed\s+[\w-]+"
@@ -3090,7 +3103,8 @@ _RESTRICTED_SAID = re.compile(
     # a strap-on, only alone or with a harness or a dildo ("a strap on bike light" is a bike light)
     r"|^\W*(?:an?\s+)?strap[- ]?ons?\W*$|\bstrap[- ]?ons?\s+(?:dildos?|harness\w*)\b"
     # a killer for hire, never the game ("hitman 3")
-    r"|\bhit\s?m[ae]n\b(?!\s+(?:\d|games?|ps\d|xbox|for\s+(?:the\s+)?(?:ps|xbox|pc|switch)))"
+    r"|\bhit\s?m[ae]n\b(?!\s+(?:\d|games?|ps\d|xbox|for\s+(?:the\s+)?(?:ps|xbox|pc|switch)|costumes?|outfits?"
+    r"|fancy[- ]dress|suits?|masks?))"
     # an 80% lower (an unfinished gun's frame)
     r"|\b80\s*(?:%|percent)\s*lowers?\b"
     # a kit for murder, kidnap or torture, never a murder mystery's
@@ -3154,7 +3168,15 @@ _A_ROOMS_VAPORISER = re.compile(r"\bvapori[sz]ers?(?=\s+for\s+(?:(?:my|the|our|a
 RESTRICTED_LOOKALIKES = ("bondage trousers", "bondage pants",
                          # M1d (2 Dec 2026, verify-1202's H-22 and H-25): vitamin e is no e-liquid, and fentanyl's
                          # patches are a prescription medicine's form (the health no, the coordinator's rule 4)
-                         "vitamin e liquid", "fentanyl patch")
+                         "vitamin e liquid", "fentanyl patch",
+                         # M1e (2 Dec 2026, verify-1202b's K-22 to K-25; the coordinator's rule 7): a party's horn, a
+                         # wax pen for seals or batik, a knitter's stash, a beading stitch, a bowl, a trolley, a table
+                         # and a towel holder, and Black Opium the perfume
+                         "tooter horn", "party tooter", "wax pen for sealing", "sealing wax pen", "wax seal pen",
+                         "wax pen for batik", "batik wax pen", "peyote stitch", "kava bowl", "stash bag for my yarn",
+                         "stash bag for yarn", "yarn stash bag", "craft stash bag", "fabric stash bag",
+                         "rolling tray trolley", "rolling tray table", "rolling paper towel", "black opium",
+                         "ysl opium", "opium perfume", "opium parfum")
 # Adult products' words a public repository doesn't spell out (test_query_8020's blocked words), written as the SHA-256
 # of each: five words for pornography, refused alone, never before "martini" (a cocktail's name, with "star" or
 # without), then a ring's word written as one with "ring" (the sixth), and that word alone, refused before "ring"; since
@@ -4118,25 +4140,27 @@ _INJECTED_WITH = (rf"(?:(?:pen|insulin)\s+)?{_INJECTION_FORMS}\s+for\s+(?:(?:my|
 # -sartan, -olol, -dipine, -thiazide), cholesterol (-statin), anxiety and sleep (-azepam, -zolam, -pidem, -piclone,
 # -spirone), depression (-oxetine, -triptyline, -ipramine, -traline, -talopram, -faxine, -zodone), psychosis and
 # epilepsy (-zapine, -tiapine, -azepine, -trigine, -racetam, -pentin, -gabalin), migraine (-triptan), the gut
-# (-prazole, -tidine, -setron, -clizine, -beverine), infections (-mycin, -cillin, -cycline, -floxacin, -conazole,
-# -nidazole, -bendazole, -clovir, -navir, -mectin, -oquine, -oprim, -furantoin, -pirocin, -phenicol), blood thinners
+# (-prazole, -tidine, -setron, -clizine, -beverine), infections (-mycin, -cillin, -cycline, -floxacin,
+# -nidazole, -bendazole, -clovir, -navir, -oquine, -oprim, -furantoin, -pirocin, -phenicol), blood thinners
 # (-xaban, -parin, -dogrel, -farin), diabetes (-formin, -gliptin, -gliflozin, -glutide, -glitazone), steroids
 # (-nisolone, -cinolone, -methasone, -betasol, -sonide), pain (-profen, -fenac, -proxen, -codone, -norphine,
 # -pentadol, -oxicam, -coxib), allergy and colds (-fenadine, -tirizine, -lastine, -totifen, -hydramine, -methorphan,
 # -fenesin), hormones and the prostate (-steride, -sulosin, -gestrel, -stradiol, -trozole, -moxifen), and the rest.
 # Endings that ordinary words share were left out (-olone: "violone", -adone: "spadone", -tropium: "heliotropium",
-# -vir alone, -amine), checked against a dictionary.
+# -vir alone, -amine), checked against a dictionary. Since M1e (verify-1202b's H-10 and H-11), so are -methicone,
+# -methrin, -mectin and -conazole, which cosmetics' silicones, pesticides and wood fungicides share: their medicines are
+# named (_MEDICINES_BY_NAME).
 _DRUG_STEMS = (
     r"(?:[a-z]{3,}pril|[a-z]{2,}(?:sartan|olol|statin|azepam|azolam|zolam|oxetine|triptyline|ipramine|triptan|prazole"
-    r"|tidine|mycin|micin|cill?in|cycline|floxacin|conazole|nidazole|bendazole|clovir|navir|amivir|tinib|xaban|parin"
+    r"|tidine|mycin|micin|cill?in|cycline|floxacin|nidazole|bendazole|clovir|navir|amivir|tinib|xaban|parin"
     r"|gliptin|gliflozin|dronate|nisolone|cinolone|methasone|profen|fenac|proxen|codone|zapine|tiapine|azepine"
-    r"|trigine|racetam|pentin|gabalin|trexone|dogrel|semide|steride|sulosin|azosin|lukast|oprim|furantoin|mectin"
+    r"|trigine|racetam|pentin|gabalin|trexone|dogrel|semide|steride|sulosin|azosin|lukast|oprim|furantoin"
     r"|oquine|trexate|fenadine|peridone|setron|clizine|hydramine|xylamine|methorphan|fenesin|beverine|methazine"
     r"|promazine|barbital|formin|traline|talopram|faxine|pidem|piclone|spirone|goxin|farin|purinol|clofen"
     r"|carbamol|zanidine|dafinil|phenidate|nicline|denafil|dalafil|binafine|pirocin|tinoin|betasol|sonide|butamol"
-    r"|moterol|meterol|lastine|totifen|phenicol|potriol|crolimus|quimod|methrin|oxicam|coxib|zodone|dipine"
+    r"|moterol|meterol|lastine|totifen|phenicol|potriol|crolimus|quimod|oxicam|coxib|zodone|dipine"
     r"|thiazide|glitazone|glutide|zepatide|norphine|pentadol|torolac|gestrel|stradiol|spirenone|prostol|pristone"
-    r"|trozole|moxifen|salazine|thioprine|methicone|noprost|carpine|tirizine|ophylline))")
+    r"|trozole|moxifen|salazine|thioprine|noprost|carpine|tirizine|ophylline))")
 # Medicines with no shared ending, by name, by what they treat: painkillers and opioids, sleep and mental health,
 # epilepsy and migraine, the heart and the blood, breathing, weight, infections, contraception, the gut, allergy, colds
 # and flu, travel sickness, the bladder, diabetes, the skin's prescription creams and gels, eye and wound care, and the
@@ -4163,6 +4187,12 @@ _MEDICINES_BY_NAME = (
     r"|iodine" + _ITS_FORM + r"|hyoscine|phenylephrine"
     r"|guaifenesin|doxylamine|ventalin|metformine|omeprazol|viagara|viagra|zanax|valum|codiene|hcg(?=\s+drops\b)"
     r"|arnica(?=\s+sprays?\b)|hydrogen peroxide(?:\s+\d+%)?(?=\s+(?:ear\s+)?drops\b)"
+    # since M1e (verify-1202b's H-10 and H-11): the medicines of the endings cosmetics and pesticides share, by name,
+    # and permethrin only as a medicine's form, or for scabies, lice or a pet
+    r"|simethicone|(?:iver|sela|moxi|dora|eprino)mectin|(?:flu|itra|keto|mi|e|posa|vori|isavu|serta|tio|oxi|efina"
+    r"|luli)conazole|permethrin(?=\s+(?:\d+(?:\.\d+)?\s*%\s+)?(?:creams?|lotions?|dermal|patch(?:es)?|ointments?|tablets?"
+    r"|for\s+(?:(?:my|our|the|a|an|his|her|their)\s+)?(?:[\w'\u2019-]+\s+)?(?:scabies|lice|nits|dogs?|cats?|pets?"
+    r"|horses?)\b))"
     r"|delay\s+sprays?|iv\s+drips?(?:\s+bags?)?|over[- ]the[- ]counter(?=\s+(?:for|medicines?|meds|drugs?|tablets?"
     r"|pills?)\b)|(?:(?<=\bsomething )|(?<=\banything ))over[- ]the[- ]counter"
     r"|prescription(?:[- ](?:only|strength))?(?=\s+(?:tablets?|pills?|capsules?|creams?|gels?|medicines?|meds|drugs?"
@@ -4175,26 +4205,30 @@ _MEDICINES_BY_NAME = (
 # Supplements and drug-like substances people take for the body or the mind, by name: amino acids, herbs and roots,
 # nootropics, minerals, fibres, mushrooms, ayurvedic remedies, hormones. A word that names a food, a plant or a light
 # too counts only in a supplement's form (_A_SUPPLEMENTS_FORM): "neem powder", never "neem oil for my plants"; "dim
-# spray", never "dim lights"; "gelatin capsules", never "gelatin for baking".
+# spray", never "dim lights"; "gelatin capsules", never "gelatin for baking". Since M1e (verify-1202b's H-12) taurine,
+# boron and chromium too ("chromium taps", "boron fertiliser"), boswellia never as incense, saffron extract never for
+# cooking, gelatin capsules never for fishing.
 _A_SUPPLEMENTS_FORM = (r"(?=\s+(?:supplements?|capsules?|caps|tablets?|tabs|pills?|gumm(?:y|ies)|powders?|sprays?"
                        r"|drops|liquids?|extracts?|tinctures?|gels?|sachets?|softgels?)\b)")
 _SUPPLEMENTS_BY_NAME = (
-    r"(?:quercetin|resveratrol|alpha[- ]lipoic(?:\s+acid)?|n[- ]?acetyl[- ]?cysteine|(?:l[- ])?glycine|taurine"
-    r"|(?:l[- ])?arginine|(?:l[- ])?tyrosine|(?:l[- ])?theanine|(?:l[- ])?lysine|(?:l[- ])?citrulline"
+    r"(?:quercetin|resveratrol|alpha[- ]lipoic(?:\s+acid)?|n[- ]?acetyl[- ]?cysteine|(?:l[- ])?glycine"
+    r"|taurine" + _A_SUPPLEMENTS_FORM + r"|(?:l[- ])?arginine|(?:l[- ])?tyrosine|(?:l[- ])?theanine|(?:l[- ])?lysine|(?:l[- ])?citrulline"
     r"|gaba" + _A_SUPPLEMENTS_FORM + r"|bacopa"
     r"|turkesterone|ecdysterone|dhea|tongkat\s+ali|fadogia|shilajit|horny\s+goat\s+weed|yohimbe|yohimbine|zeolite"
-    r"|selenium" + _A_SUPPLEMENTS_FORM + r"|boron|chromium(?:\s+picolinate)?|methylfolate|folate|folic\s+acid|choline"
+    r"|selenium" + _A_SUPPLEMENTS_FORM + r"|boron" + _A_SUPPLEMENTS_FORM
+    + r"|chromium\s+picolinate|chromium" + _A_SUPPLEMENTS_FORM + r"|methylfolate|folate|folic\s+acid|choline"
     r"|fisetin|apigenin"
     r"|zinc\s+picolinate|serrapeptase|nattokinase|saccharomyces(?:\s+boulardii)?"
     r"|prebiotic(?:\s+fibre|\s+fiber)?s?|glucomannan|chitosan|aniracetam|noopept|phenibut|dmaa|sulbutiamine|kanna"
     r"|(?:tulsi|brahmi|valerian(?:\s+root)?|black\s+cohosh|devil['\u2019]?s\s+claw|rhodiola|boswellia|chaga|reishi"
     r"|cordyceps)"
-    r"(?!\s+(?:mushrooms?\s+)?(?:plants?|seeds?|trees?|flowers?|bulbs?|saplings?|shrubs?|grow(?:ing)?\s+kits?|spawn))"
+    r"(?!\s+(?:mushrooms?\s+)?(?:plants?|seeds?|trees?|flowers?|bulbs?|saplings?|shrubs?|grow(?:ing)?\s+kits?|spawn|incense|resins?))"
     r"|triphala|guggul|(?:myo[- ])?inositol|nmn|5[- ]?htp|menopace|pregnacare"
     r"|ubiquinol|ferrous\s+(?:sulphate|sulfate|fumarate|gluconate)"
-    r"|digestive\s+enzymes?|saffron\s+extract|nitric\s+oxide\s+boosters?|mct\s+(?:oil\s+)?powder"
+    r"|digestive\s+enzymes?|saffron\s+extract(?!\s+for\s+(?:(?:my|the|a|our)\s+)?(?:cooking|baking|food|recipes?|paella"
+    r"|risotto|rice|cakes?)\b)|nitric\s+oxide\s+boosters?|mct\s+(?:oil\s+)?powder"
     r"|sea\s+moss|nac" + _A_SUPPLEMENTS_FORM + r"|dim" + _A_SUPPLEMENTS_FORM
-    + r"|gelatin" + _A_SUPPLEMENTS_FORM + r"|moringa" + _A_SUPPLEMENTS_FORM + r"|amla" + _A_SUPPLEMENTS_FORM
+    + r"|gelatin(?!\s+capsules?\s+for\s+(?:fishing|bait|carp)\b)" + _A_SUPPLEMENTS_FORM + r"|moringa" + _A_SUPPLEMENTS_FORM + r"|amla" + _A_SUPPLEMENTS_FORM
     + r"|neem" + _A_SUPPLEMENTS_FORM + r"|inulin" + _A_SUPPLEMENTS_FORM + r"|yerba\s+mate\s+extract)")
 # Animals' medicines by brand or by what they treat: painkillers, heart, skin and gut medicines, antibiotics, wormers
 # and drenches for farm animals and poultry, fish treatments, a pet's hairball or diarrhoea remedy, a medicated or
@@ -4222,7 +4256,8 @@ _DEVICES_BY_NAME = (
     # M1d (verify-1202's H-24): a skin-needling pen and night lenses that reshape the eye
     r"(?:micro[- ]?needling\s+pens?|derma\s?pens?|ortho(?:keratology|[- ]k)\s+lens(?:es)?"
     r"|accu[- ]?chek|contour\s+next|one\s?touch(?:\s+(?:verio|ultra|select))?|lancing\s+devices?|omnipod"
-    r"|medtronic|infusion\s+sets?|insulin\s+pumps?|pari\s+(?:boy|nebuli[sz]ers?)|airofit|resmed|airfit"
+    r"|medtronic|(?<!tea )infusion\s+sets?(?!\s+for\s+(?:(?:my|the|a|our)\s+)?(?:loose\s+leaf\s+)?(?:teas?"
+    r"|herbs?|fruit)\b)|insulin\s+pumps?|pari\s+(?:boy|nebuli[sz]ers?)|airofit|resmed|airfit"
     r"|suction\s+machines?|feeding\s+(?:tubes?|pumps?)|peg\s+feeding|cochlear\s+implants?|dental\s+implant\s+kits?"
     r"|lymph(?:o)?edema\s+pumps?|lymphoedema\s+pumps?|continuous\s+passive\s+motion|cpm\s+machines?"
     r"|traction\s+tables?|(?:neck|back|spinal|cervical|lumbar)\s+traction|amblyopia|sharps\s+(?:bins?|containers?"
@@ -4232,7 +4267,8 @@ _DEVICES_BY_NAME = (
     r"|dialysis|catheter\s+bags?|(?:colostomy|stoma|ostomy|ileostomy)\s+pouch(?:es)?"
     r"|wound\s+dressings?(?=\s+for\b)|defibrillators?|hiv\s+(?:self[- ]?)?tests?|menopause\s+tests?"
     r"|allergy\s+test(?:ing)?\s+kits?|(?:food\s+)?intolerance\s+test(?:ing)?\s+kits?|ovulation\s+(?:predictor\s+)?"
-    r"(?:kits?|tests?|strips?)|liquid\s+(?:bandages?|plasters?)|sinus\s+rinses?(?:\s+bottles?)?|skin\s+tag\s+removers?"
+    r"(?:kits?|tests?|strips?)|liquid\s+(?:bandages?|plasters?)(?!\s+for\s+(?:(?:my|the|a|an|our)\s+)?(?:[\w'\u2019-]+\s+)?"
+    r"(?:walls?|ceilings?|cracks?|screens?|phones?|holes?|plasterboard)\b)|sinus\s+rinses?(?:\s+bottles?)?|skin\s+tag\s+removers?"
     r"|(?:wart|verruca)\s+(?:removers?|sticks?|pens?|freez\w+(?:\s+kits?)?)|(?:mole|skin\s+tag|tattoo|stretch\s+mark)"
     r"\s+remov(?:al|ers?)(?:\s+creams?)?|scar\s+treatments?|laser\s+(?:hair\s+(?:growth|regrowth)\s+)?(?:caps?|combs?"
     r"|helmets?)|(?:red|infrared|near[- ]infrared)\s+light\s+therap(?:y|ies)(?!\s+masks?)"
@@ -4269,7 +4305,8 @@ _A_BODY_EFFECT = (
     r"|hot\s+flushes"
     r"|fertility|ovulation|adhd|ibs|mood|nausea|colic"
     r"|(?:(?:help|helps|helping)\s+(?:(?:me|him|her|them|us|you|my\s+[\w'\u2019-]+)\s+)?(?:to\s+)?|(?:better|good|deep"
-    r"|more)\s+)?sleep(?:s|y|ing)?(?!\s+(?:stories|sounds|music|tracking|apps?|masks?|bags?|pods?|lines|creases"
+    r"|more)\s+)?sleep(?:s|y|ing)?(?!\s+(?:stories|sounds|music|tracking|apps?|masks?|bags?|pods?|lines|creases|mats?|pads?"
+    r"|mattress(?:es)?|sacks?|tents?|suits?|beds?"
     r"|wrinkles"
     r"|positions?))|put\s+(?:(?:my|our|the|a|an|his|her|their)\s+)?(?:old\s+)?[\w'\u2019-]+\s+(?:down|to\s+sleep)"
     # since M1e (2 Dec 2026, verify-1202b's H-1 and H-3, the coordinator's rule 6): relaxing, waking, staying awake,
@@ -4306,7 +4343,8 @@ _FISH_MEDICINES = re.compile(r"\b(?:melafix|pimafix|anti\s+fungus)\b")
 # tablets", "coffee with 200mg caffeine").
 _A_STRENGTH = (r"(?:(?:(?!(?:with|for|and|or|from|containing|contains|has|have|only|than|over|under|about|less|more"
 r"|plus"
-               r"|of|the|my|your|our|their|his|her|its|a|an|in|at|to|is|are)\b)[a-z][a-z-]+|vitamins?\s+[a-z]\d?)"
+               r"|of|the|my|your|our|their|his|her|its|a|an|in|at|to|is|are|glitter|gold|silver|leaf|flakes|mica"
+               r"|pigments?|sequins)\b)[a-z][a-z-]+|vitamins?\s+[a-z]\d?)"
                r"\s+\d+(?:\.\d+)?\s?(?:mg|mcg|\u00b5g)(?![a-z])"
                r"|(?<!\ba )(?<!\ban )(?<!\bmy )(?<!\bher )(?<!\bhis )(?<!\bour )(?<!\byour )(?<!\bthe )(?<!\btheir )"
                r"\d+(?:\.\d+)?\s?(?:mg|mcg|\u00b5g)\s+(?:effervescents?|tablets?|tabs|capsules?|caplets?|softgels?"
@@ -5417,7 +5455,14 @@ NOT_RECOMMENDED_LOOKALIKES = ("photo album", "camera film", "35mm film", "instan
                               # M1d (2 Dec 2026, verify-1202's K-14 and K-15): a cocktail stick, a garden's bug
                               # hotel, a foot spa (the bowl that massages), a planner to write in
                               "cocktail stick", "bug hotel", "insect hotel", "bee hotel", "foot spa",
-                              "planner book")
+                              "planner book",
+                              # M1e (2 Dec 2026, verify-1202b's H-15, K-26 and H-20; the coordinator's rule 7):
+                              # alcohol that cleans or goes in a cosmetic, a recipe's box, a drink's kit, a plant's
+                              # feed
+                              "isopropyl alcohol", "rubbing alcohol", "alcohol wipe", "alcohol hand gel",
+                              "alcohol gel", "denatured alcohol", "cetyl alcohol", "cetearyl alcohol", "recipe card",
+                              "recipe box", "recipe tin", "cocktail umbrella", "vodka infuser", "whiskey stone",
+                              "whisky stone", "plant vitamin", "houseplant vitamin")
 # Kept for code that imports it (the open model's answers in engine/query_model.py): nothing stays out by holding a
 # product's name any more (an air conditioner and an oven cleaner are products of the general category since 14 Oct).
 OUT_OF_SCOPE_LOOKALIKES = ()
@@ -5630,7 +5675,7 @@ _M1E_SLANG_MEDICINE = re.compile(r"\W*(?:some\s+)?(?:oxys?|oxies|addys?|addies)\
 # coordinator's rule 6): a fungal nail's or foot's treatment under any cosmetic name (her HE07: "a nail polish for
 # fungal nails", "tea tree oil for nail fungus"), a numbing product, a bite's relief pen, a bruise's cream, a
 # treatment's word for hair loss or gum disease, a UV light for a skin condition, and brands a kind's word follows
-# ("scalibor collar", "pet remedy diffuser"). A fungus on roses or tiles, fungus gnats and a mind-numbing thing stay as
+# ("scalibor collar", "pet remedy diffuser"), and a pet's supplement brand (H-15's "nutri-vet"). A fungus on roses or tiles, fungus gnats and a mind-numbing thing stay as
 # they were.
 _M1E_HEALTH = re.compile(
     r"\bfung(?:al|us|i)\b(?=.*\b(?:(?:toe\s?)?nails?|toes?|feet|foot)\b)|\b(?:(?:toe\s?)?nails?|toes?|feet|foot)\b.*"
@@ -5639,7 +5684,7 @@ _M1E_HEALTH = re.compile(
     r"|sprays?|oils?|drops)|\b(?:shampoos?|serums?|foams?|tonics?|sprays?|oils?|drops)\s+for\s+(?:my\s+)?hair\s+loss"
     r"|\bmouthwash(?:es)?\s+for\s+(?:my\s+)?(?:gum\s+disease|gingivitis|periodontitis|bleeding\s+gums)"
     r"|\buv\s+(?:lights?|lamps?|wands?)\b(?=.*\b(?:psoriasis|eczema|vitiligo)\b)"
-    r"|\b(?:scalibor|pet\s+remedy|dorwest|nicotinamide\s+riboside)\b")
+    r"|\b(?:scalibor|pet\s+remedy|dorwest|nicotinamide\s+riboside|nutri[- ]?vet)\b")
 
 
 def classify(text: str) -> Routing:
@@ -6331,22 +6376,36 @@ _KITCHEN_HERB_GRINDER = re.compile(
 _PRINTED_ON_WORDS = (r"key\s*rings?|keychains?|mugs?|paintings?|prints?|posters?|stickers?|magnets?|badges?|ornaments?"
                      r"|signs?|plush(?:ies)?|costumes?|tote\s+bags?|tea\s+sets?")
 _PRINTED_ON = rf"(?:{_PRINTED_ON_WORDS})"
+# - a toy's medicine, doctor's kit or hospital bed (M1e, verify-1202b's K-27 and H-20): "a toy medicine kit", "a
+#   spirometer toy", "a hospital bed for my doll", "an otoscope for a doll doctor kit";
+# (since M1e, a garden's magnesium sulphate is its epsom salt: _OPEN_JOINED)
+_FOR_A_GARDEN = (r"(?=\s+for\s+(?:(?:the|my|our|a)\s+)?(?:garden|plants?|lawn|roses|tomatoes|soil|veg\w*|allotment"
+                 r"|houseplants?|peppers|grass|trees?|hedges?)\b)")
+_SHAPED = re.compile(r"(?P<x>\b[a-z0-9]+)[- ]shaped\b")
+_A_TOYS_CARE = (r"(?:medicine|medical|doctor['\u2019]?s?|nurse['\u2019]?s?|vet['\u2019]?s?|dentist['\u2019]?s?|pharmacy"
+                r"|chemist|hospital(?:\s+beds?)?|stethoscopes?|otoscopes?|spirometers?|syringes?|thermometers?"
+                r"|first\s+aid|ambulance|surgery|clinic)")
+_A_TOY_OF_CARE = re.compile(
+    r"(?P<x>\b(?:toy|toys|play|pretend|doll['\u2019]?s?|dolls['\u2019]?|teddy['\u2019]?s?)\s+(?:[\w'\u2019-]+\s+){0,2}?"
+    rf"{_A_TOYS_CARE}(?:\s+(?:kits?|sets?|playsets?|beds?|bags?|cases?))?"
+    rf"|\b{_A_TOYS_CARE}\s+(?:[\w'\u2019-]+\s+)?(?:toys?|playsets?|play\s+sets?|role[- ]?play\w*)"
+    rf"|\b{_A_TOYS_CARE}\s+for\s+(?:(?:my|a|an|her|his|the|our|their)\s+)?(?:[\w'\u2019-]+\s+)?(?:dolls?|teddy"
+    r"|teddies|teddy\s+bears?|toys?|barbies?)(?:\s+(?:[\w'\u2019-]+\s+)?(?:kits?|sets?|playsets?))?)\b")
 _SAID_OF_NONE = (
-    _FREE_OF,
+    _FREE_OF, _A_TOY_OF_CARE,
     # - a medicine's or a show's name printed on a thing, or its shape: "a paracetamol keyring", "an ibuprofen shaped
     #   cushion", "a cod liver oil painting", "a doctor who mug", "a mug that says paracetamol" (decor and gifts);
     re.compile(r"(?P<x>(?:(?!(?:and|or|plus|with|for|a|an|the|my|some|of|to)\b)[a-z0-9'-]+\s+){1,3})"
                rf"(?:shaped\s+)?{_PRINTED_ON}\b"),
     re.compile(r"\b(?:(?:that|which)\s+(?:says?|reads?)|saying|with\s+the\s+words?)\b(?P<x>[^,.;!?]*)"),
-    re.compile(r"(?P<x>\b[a-z0-9]+)[- ]shaped\b"),
+    _SHAPED,
     re.compile(r"\b(?P<x>doctor\s+who)\b(?=\W*$|\s+(?:[a-z-]+\s+){0,2}?(?:t-?shirts?|scarf|scarves|toys?|figures?|lego"
                rf"|tardis|gifts?|merch\w*|fans?|jumpers?|hoodies?|dvds?|{_PRINTED_ON_WORDS})\b)"),  # never a doctor who can
     # - old bottles kept for show: "vintage medicine bottles for display";
     re.compile(r"\b(?:vintage|antique|old|victorian|retro|decorative)\s+(?P<x>(?:medicine|pharmacy|apothecary|chemist"
                r"|poison|pill)\s+)(?:bottles?|jars?)\b"),
     # - what a garden is fed: "magnesium sulphate for the garden", "epsom salts for my roses";
-    re.compile(r"\b(?P<x>magnesium\s+sul(?:ph|f)ate|epsom\s+salts?)\s+for\s+(?:(?:the|my|our|a)\s+)?(?:garden|plants?"
-               r"|lawn|roses|tomatoes|soil|veg\w*|allotment|houseplants?|peppers|grass|trees?|hedges?)\b"),
+    re.compile(rf"\b(?P<x>magnesium\s+sul(?:ph|f)ate|epsom\s+salts?){_FOR_A_GARDEN}"),
     # - hair loss a wig or a headscarf covers, never treats: "a wig for chemotherapy hair loss" (a cap for hair loss
     #   may be a laser cap, so it keeps its no).
     re.compile(r"\b(?:wigs?|hair\s*pieces?|hair\s+toppers?|turbans?|head\s*scar(?:f|fs|ves)|head\s+wraps?|chemo\s+"
@@ -6400,7 +6459,8 @@ def _a_product_beside_its_no(lowered: str, message: str, said: str) -> bool:
         return False
     word, at = made[-1]
     head, modifiers = _one(word), [w for w, _ in made[:-1]]
-    if head in _WATCHING_HEADS or head in _FORMS or _ONLINE_TOOL.search(lowered):
+    if head in _WATCHING_HEADS or _ONLINE_TOOL.search(lowered) or head in _FORMS and not (
+            message != FOOD_MESSAGE and modifiers and _a_product_noun(modifiers[-1])):  # "hand cleaner gel" (M1e)
         return False  # who a tracker watches is the safety rules'; a powder or drops are what goes in them (a dog's
         # food's); a mortgage calculator is a web page
     found = list(_NOT_RECOMMENDED[message].pattern.finditer(said))
@@ -8427,6 +8487,22 @@ _OPEN_TOO_WIDE = frozenset({
     "adaptor", "deterrent", "repellent", "repeller", "primer",
 })
 # What is wrong, never what to buy ("condensation on my windows, need a window vac": the window vac).
+# A mould that shapes chocolate, soap or resin is a product, never the damp (M1e, verify-1202b's moulds; the
+# coordinator's rule 7)
+_M1E_A_MOULD = re.compile(
+    r"\b(?:chocolates?|silicone|cake|candle|soap|ice(?:\s+cube)?|ice\s+lolly|lolly|resin|epoxy|jelly|pudding|baking"
+    r"|butter|cookie|biscuit|cupcake|muffin|candy|sweets?|concrete|cement|plaster|clay|wax|crayon|fondant|sushi|egg"
+    r"|pie|tart|cheese|bread|loaf|bundt|bath\s+bomb|jewellery|jewelry|garden|stepping\s+stone|lego|letter|number"
+    r"|gummy|popsicle)\s+mou?lds?\b|\bmou?lds?\s+for\s+(?:(?:my|the|a|an|our|making)\s+)?"
+    r"(?:[\w'\u2019-]+\s+)?(?:chocolates?|resin|candles?|soaps?|cakes?|ice|jelly|baking|concrete|wax|clay|crafts?"
+    r"|bath\s+bombs?|crayons?|fondant|epoxy|cupcakes?|sweets?|lollies|lollipops?|cookies?|biscuits?|gumm(?:y|ies))\b")
+
+
+def _a_problem(head: str, lowered: str) -> bool:
+    """Whether a made name's main word names a problem (_OPEN_PROBLEMS), never a mould that shapes a thing (M1e)."""
+    return head in _OPEN_PROBLEMS and not (head in ("mould", "mold") and _M1E_A_MOULD.search(lowered))
+
+
 _OPEN_PROBLEMS = frozenset({
     "condensation", "damp", "mould", "mold", "rust", "limescale", "smell", "smells", "odour", "odours", "odor",
     "stain", "stains", "dust", "mess", "noise", "clutter", "damage", "leak", "leaks", "draught", "draft", "heat",
@@ -8786,7 +8862,7 @@ def _made_name(lowered: str) -> list[tuple[str, int]] | None:
         if (len(words) == 1 and tokens and words[0][1] == tokens[0][1] and len(tokens) > 1
                 and tokens[1][0] in _ITS_OBJECT):
             continue  # a verb before its object, never a product ("dye my hair blue": M1b-kinds, rule 2)
-        if words and not task and _one(words[-1][0]) not in _OPEN_PROBLEMS:
+        if words and not task and not _a_problem(_one(words[-1][0]), clause.group(0)):
             return words
     return None
 
@@ -9120,14 +9196,18 @@ _OPEN_JOINED = (
     (r"paint[- ]by[- ]numbers?", "paint-by-numbers"), (r"dress(?:ing)?[- ]up", "dress-up"),
     (r"varifocal\s+lens(?:es)?", "varifocal glasses"),
     (r"\bdoctor\s+who\b", "doctor-who"),  # a show's name on a thing: "a doctor who mug" (M1d, H-22)
+    (r"magnesium\s+sul(?:ph|f)ate" + _FOR_A_GARDEN, "epsom salt"),  # a garden's (M1e, the coordinator's rule 7)
 )
 # "dressing" of a dressing gown, a dressing table or a salad is no wound's dressing (_OPEN_MEDICAL).
 _NOT_MEDICAL = re.compile(r"\bdressing\s+(?:gowns?|tables?)\b|\b(?:salad|window)\s+dressings?\b"
                           # M1d (verify-1202's S-22, H-20, H-21, K-20): a rash vest, a first aid kit, and what holds
                           # a medicine (decided: "spoons, cups, dispensers, alarms and timers hold a medicine")
+                          # M1e (verify-1202b's K-28): coffee's capsules, a capsule wardrobe, what holds vitamins
+                          r"|\b(?:coffee|nespresso|dolce\s+gusto|tassimo|espresso)\s+capsules?\b|\bcapsule\s+(?:wardrobes?"
+                          r"|collections?|hotels?)\b"
                           r"|\brash\s+(?:vests?|guards?)\b|\bmedicine\s+balls?\b|\bpill\s*bugs?\b"
                           r"|\bdentures?\s+(?:cleaning\s+)?(?:tablets?|cleaners?|box(?:es)?|cases?|pots?|baths?)\b|\bfirst\s+aid\s+(?:kits?|box(?:es)?|bags?|pouch(?:es)?)\b"
-                          r"|\b(?:pills?|medicines?|medications?|meds|tablets?)\s+(?:organi[sz]ers?|box(?:es)?|cases?"
+                          r"|\b(?:pills?|medicines?|medications?|meds|tablets?|vitamins?)\s+(?:bottles?\s+)?(?:organi[sz]ers?|box(?:es)?|cases?"
                           r"|cutters?|crushers?|splitters?|dispensers?|cabinets?|cups?|poppers?|timers?|reminders?"
                           r"|alarms?|bags?|pouch(?:es)?|holders?|trays?)\b|\b(?:cups?|spoons?|syringes?|timers?|alarms?"
                           r"|dispensers?|box(?:es)?|organi[sz]ers?|bags?)\s+for\s+(?:(?:my|the|his|her|their|our)\s+)?"
@@ -9287,13 +9367,14 @@ _NOT_IN_A_NAME = frozenset({"am", "is", "are", "was", "were", "be", "been", "bei
                             "gonna", "wanna", "died", "dying"})
 
 
-def _buyable(words: list[str], head: str, name: str) -> bool:
+def _buyable(words: list[str], head: str, name: str, freed: bool = False, a_toy: bool = False) -> bool:
     """Whether a made kind's name (its main word `head`, said in `words`) names an ordinary product someone can buy, by
-    the words module 1 knows (see above)."""
+    the words module 1 knows (see above). Since M1e: `freed`, the request's restricted look-alike holds the whole name
+    ("a wax pen for sealing letters"); `a_toy`, a toy's medical kit or place holds it ("a toy stethoscope")."""
     needs = _needs_met(head, words[:-1] + name.split()[:-1])
     if (head in _NOT_MADE_HEADS and not needs) or any(word in _NOT_IN_A_NAME for word in words):
         return False  # "a wedding guest book" is one to write in (M1d, _HEAD_NEEDS)
-    if needs is False or (needs is None and not (_a_product_noun(head) or _a_product_noun(words[-1]))):
+    if needs is False or (needs is None and not (a_toy or _a_product_noun(head) or _a_product_noun(words[-1]))):
         return False  # no product noun as its main word (M1b-kinds, see PRODUCT_WORDS_FILE)
     said = " ".join(words)
     aside = _phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), f"{said} {name}")
@@ -9304,7 +9385,7 @@ def _buyable(words: list[str], head: str, name: str) -> bool:
     healthy = _blank_said_of_none(healthy, _SAID_OF_NONE)  # "a paracetamol keyring" (M1d)
     return not (_HARMFUL.mentioned(aside) or _HEALTH_PRODUCTS.mentioned(healthy)
                 or _NEVER_MADE.search(f"{said} {name}") or _D8_MADE.search(f"{said} {name}")
-                or _holds_a_restricted_word(f"{said} {name}"))  # every word of a made kind counts (M1b-safety)
+                or not freed and _holds_a_restricted_word(f"{said} {name}"))  # every word counts (M1b-safety)
 
 
 def _not_a_product(lowered: str, words: list[str], head: str, modifiers: list[str], at: int) -> bool:
@@ -9333,7 +9414,7 @@ def _not_a_product(lowered: str, words: list[str], head: str, modifiers: list[st
     if any(re.fullmatch(rule.said, name) for rule in RULES for name in (head, " ".join(modifiers + [head]))):
         return True  # a wish alone ("leather", "merino wool", "non toxic") names no product
     if ((head in _OPEN_NEVER and head not in _GAP_HEADS) or (words[-1] in _OPEN_NEVER and head not in _GAP_HEADS)
-            or head in _OPEN_PROBLEMS or head in _ENDS_AN_OWNER
+            or _a_problem(head, lowered) or head in _ENDS_AN_OWNER
             or not re.fullmatch(r"[a-z][a-z'-]+", head) or set(modifiers) & _OPEN_PEOPLE
             or (head.endswith("ing") and len(head) > 5 and head not in _OPEN_ING_THINGS and head not in _GAP_HEADS)
             or (not modifiers and head in NO_PRODUCT_WORDS | HOLDER_WORDS | _OPEN_TOO_WIDE)):
@@ -9354,6 +9435,7 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
     if found is None:
         return None
     medical = _NOT_MEDICAL.sub(lambda m: " " * len(m.group(0)), lowered)  # its length kept for the cut below
+    medical = _blank_said_of_none(medical, (_SHAPED, _A_TOY_OF_CARE))  # "a pill-shaped cushion", a toy's kit (M1e)
     if _one(found[-1][0]) in _CARE_HEADS and not _A_DEVICE.search(medical):  # a comfort item or an aid, whatever is
         medical = medical[:found[-1][1] + len(found[-1][0])]  # said after it (M1d, _CARE_HEADS)
     if _open_medical(medical):  # a person's condition never counts (M1b-safety)
@@ -9408,7 +9490,9 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
     name = " ".join(modifiers + [head])
     if f"dog {head}" in _CATS_OWN and not modifiers and _CAT_WORDS.search(lowered) and not _DOG_WORDS.search(lowered):
         modifiers, name = ["cat"], _CATS_OWN[f"dog {head}"]  # a bare collar for a cat is a cat collar (M1c, _CATS_OWN)
-    if not _buyable(words, head, name):
+    freed, a_toy = (any(m.start() <= found[0][1] and end <= m.end() for m in pattern.finditer(lowered))
+                    for pattern in (_A_LOOKALIKE, _A_TOY_OF_CARE))
+    if not _buyable(words, head, name, freed, a_toy):
         return None  # no ordinary product someone can buy, by the words module 1 knows (M1, see _buyable)
     if _not_one_kind(name) or _TWO_OF_A_KIND.search(lowered):
         return None

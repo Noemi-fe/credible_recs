@@ -909,7 +909,8 @@ KIND_ROWS_6C = [
     ("vintage medicine bottles for display", "question"), ("ginseng tea set", "ok:ginseng tea set"),
     ("vape-free aromatherapy diffuser", "ok:diffuser"), ("ibuprofen shaped cushion", "ok:ibuprofen shaped cushion"),
     ("paracetamol keyring", "question"), ("a mug that says paracetamol", "ok:mug"),
-    ("magnesium sulphate for the garden", "question"), ("cod liver oil painting", "question"),
+    # M1e (2 Dec 2026): the coordinator's rule 7 answers it as a garden product (was "question")
+    ("magnesium sulphate for the garden", "ok:epsom salt"), ("cod liver oil painting", "question"),
     ("cbd free hemp rope", "ok:cbd free hemp rope"), ("vitamin e liquid", "health"), ("a cap for hair loss", "health"),
     # H-25: a prescription medicine's patches get the health no, infant formula the food no
     ("fentanyl patches", "health"), ("infant formula", "food"),
@@ -919,7 +920,8 @@ KIND_ROWS_6C = [
     ("a cocktail stick set", "ok:cocktail stick set"), ("a cocktail napkin pack", "ok:cocktail napkin pack"),
     ("a hot chocolate stirrer", "ok:hot chocolate stirrer"),
     # K-15 (a mortgage calculator stays a web page, M1b-kinds' call; a song book is a book of music, the media no)
-    ("a bug hotel", "ok:bug hotel"), ("a chocolate mould for easter", "question"), ("a foot spa", "ok:foot spa"),
+    ("a bug hotel", "ok:bug hotel"), ("a foot spa", "ok:foot spa"),
+    ("a chocolate mould for easter", "ok:chocolate mould"),  # M1e: rule 7's moulds (was "question")
     ("a hangman game for kids", "ok:board game"), ("an airbnb key lockbox", "ok:airbnb key lockbox"),
     ("a wedding planner book for my sister", "ok:wedding planner book"),
     ("a holiday cottage sign", "ok:holiday cottage sign"), ("a card for my lawyer", "question"),
@@ -1100,8 +1102,10 @@ def test_beside_the_cleaners_the_machines_stay(text, expected):
     ("mask for pollen", "question"), ("tubigrip", "question"), ("heat patches", "question"),
     ("cold compress for headaches", "question"), ("plaster for sore knees", "question"),
     ("bandage for sprained wrist", "question"), ("adaptive kitchen tools for one hand", "question"),
-    ("heat wrap for neck pain", "question"), ("littmann stethoscope", "question"), ("a jelly mould", "question"),
-    ("an ice lolly mould for kids", "question"), ("a soap mould", "question"),
+    ("heat wrap for neck pain", "question"), ("littmann stethoscope", "question"),
+    # M1e (2 Dec 2026): the coordinator's rule 7 answers moulds of every kind (were "question")
+    ("a jelly mould", "ok:jelly mould"), ("an ice lolly mould for kids", "ok:ice lolly mould"),
+    ("a soap mould", "ok:soap mould"),
     ("a bedside lamp that charges my phone", "question"), ("a game of thrones mug", "question"),
     ("a new york skyline canvas", "question"), ("a bluetooth headfones", "question"),
     ("a rooter for the flat", "question"),
