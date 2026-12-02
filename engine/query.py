@@ -2174,7 +2174,7 @@ _PET_TREATMENT_FORMS = (r"(?:tablets?|tabs|pills?|chews?|drops|sprays?|collars?|
 # re-review of 1 Dec 2026 (item 2) "<condition> friendly", "<condition> safe" and the like are requirements, never a
 # treatment ("eczema friendly washing powder"), and a cosmetic's or a household good's name before the product's word
 # keeps it that kind (_COSMETICS_NAME: "hand cream for eczema", "sunscreen spray for my daughter's eczema").
-_SKIN_CONDITIONS = (r"(?:eczema|psoriasis|scabies|nappy rash|diaper rash|dermatitis|impetigo|ringworm"
+_SKIN_CONDITIONS = (r"(?:eczema|excema|ezcema|exzema|psoriasis|scabies|nappy rash|diaper rash|dermatitis|impetigo|ringworm"
                     r"|fungal (?:(?:skin|nail|foot|toe ?nail)\s+)?infections?)"
                     r"(?![- ]?(?:prone|friendly|safe|suitable|approved|sensitive)\b)")
 # Since harm-health-r4 (1 Dec 2026, HE13's pattern: an antiseptic cream is first aid) cuts, grazes, scrapes, wounds and
@@ -2196,7 +2196,13 @@ _CONDITIONS = (r"(?:fleas?|worms?(?!\s+casts?\b)|head lice|headlice|lice|nits|at
                r"|cold sores?|haemorrhoids?|hemorrhoids?|heartburn|indigestion|acid reflux|constipation|diarrh(?:o)?ea"
                r"|(?:travel|motion|sea|car) ?sickness|coughs?|sore throats?|cold (?:and|&) flu(?!\s+season)"
                r"|flu(?!\s+season)|hay ?fever|headaches?|migraines?|nausea|fungal nails?|nail fungus"
-               rf"|{_ONLY_A_MEDICINE}|{_WOUNDS})")
+               rf"|{_ONLY_A_MEDICINE}|{_WOUNDS}"
+               # since M1b-safety (2 Dec 2026, review-1202's H-1, H-18 and H-35): a rash, bruising, a body's pain, sore
+               # muscles, a dog's hot spots and a fish's white spot ("cream for a rash", "patches for back pain",
+               # "aquarium treatment for white spot"); never white spots on a thing, nor a long-term condition (arthritis:
+               # "a tablet for my nan's arthritis exercises")
+               r"|rash(?:es)?|bruis(?:es|ing)|(?:back|joint|knee|neck|nerve|muscle)\s+pains?|sore\s+muscles?"
+               r"|white ?spot(?!s)|fin rot|hot ?spots?)")
 
 
 def _for_a(conditions: str) -> str:
@@ -2277,15 +2283,15 @@ _OPERATION_MASK = (
 # smartwatch with blood pressure monitoring", "a fitness tracker that measures blood pressure"; the coordinator's call:
 # the head noun decides). Chosen by Claude.
 _BODY_MEASURE = (r"(?:blood pressure|bp|blood sugars?|blood glucose|glucose(?:\s+levels?)?|(?:blood\s+)?sugar\s+levels?"
-                 r"|ketones?|cholesterol)")
-_A_DEVICE = r"(?:monitors?|meters?|machines?|devices?|gadgets?|cuffs?|kits?|testers?)"
+                 r"|ketones?|cholesterol|insulin\s+levels?)")  # insulin levels since M1b-safety (D-26)
+_A_DEVICE = r"(?:monitors?|meters?|machines?|devices?|gadgets?|cuffs?|kits?|testers?|something|anything)"  # M1b-safety
 _A_WEARABLE = (r"(?:(?:smart|fitness|health)\s?watch(?:es)?|watch(?:es)?|(?:fitness|activity|health)\s+trackers?"
                r"|trackers?|(?:fitness|smart)\s+bands?|(?:smart|oura)\s+rings?|wearables?|fitbits?"
                r"|whoop(?:\s+bands?)?)")
 _SOMEONES = r"(?:my|his|her|their|our|your|[a-z]+['’]s)"
 _FOR_SOMEONE = rf"(?:\s+for\s+(?:me|him|her|them|us|myself|{_SOMEONES}(?:\s+[\w'’-]+){{1,2}}?))?"
 _MEASURE = (r"(?:check(?:s|ing)?|monitor(?:s|ing)?|measur(?:e|es|ing)|track(?:s|ing)?|read(?:s|ing)?|tak(?:e|es|ing)"
-            r"|record(?:s|ing)?|log(?:s|ging)?|test(?:s|ing)?|watch(?:es|ing)?"
+            r"|record(?:s|ing)?|log(?:s|ging)?|test(?:s|ing)?|watch(?:es|ing)?|see(?:s|ing)?"  # see: M1b-safety, C-15
             r"|keep(?:s|ing)?\s+(?:an eye on|track of|tabs on))")
 _MEASURE_WAY = (r"(?:(?:can|could|will|would|also|easily|regularly|help|helps|let|lets|me|him|her|them|us|is|are"
                 r"|able)\s+)*")
@@ -2312,6 +2318,111 @@ _DEVICE_TO_MEASURE = (
 _A_BREATHING_DEVICE = r"(?:cpap|bipap|apap|auto ?pap|inhalers?(?:\s+spacers?)?|nebuli[sz]ers?)"
 _ITS_PART = (r"(?:dryers?|driers?|drying\s+(?:racks?|stands?|kits?|box(?:es)?)|hoses?|tubes?|tubing|humidifiers?"
              r"|water\s+chambers?|filters?)")
+# --- Health by name (M1b-safety, 2 Dec 2026, review-1202's medicines, supplements and devices asked about, made
+# into kinds or answered as the product's word; the coordinator's rules 1, 3 and 7 of 1 Dec 2026 under D8, "we are not
+# a pharmacist") ---
+# Each list says why its names are D8's. A name on one is a treatment in _TREATMENT, alone or with a medicine's form
+# ("voltarol gel", "b12 spray", "bonjela for my baby"), so it gets the health no before any kind is matched and is never
+# a moisturiser, a tablet computer or a made kind; a holder for one is still asked about (_holds_one), and a name before
+# a kind's own in its part of the list stays that kind's ("a vicks humidifier", _of_its_own). Chosen by Claude within
+# the coordinator's rules.
+# Medicines sold over the counter, by brand or drug (UK and US): painkillers and muscle rubs, colds, coughs and sore
+# throats, allergies, the gut, teething and colic, cold sores and skin infections, first aid, quitting smoking,
+# emergency contraception, skin lightening. Vicks only alone or as its rub, never a Vicks humidifier; Day Nurse as
+# Night Nurse is; arnica only in a medicine's form, never the plant.
+_OVER_THE_COUNTER = (
+    r"(?:co[- ]?codamol|codeine|excedrin|midol|voltarol|voltaren|ibuleve|deep heat|icy hot|tiger balm|biofreeze"
+    r"|arnica(?=\s+(?:creams?|gels?|tablets?|pills?|ointments?|balms?)\b)|olbas(?:\s+(?:oil|sticks?|inhalers?))?"
+    r"|vicks(?!\s+(?:humidifiers?|vapori[sz]ers?|diffusers?|thermometers?|steam\w*|plug\w*|filters?|pads?)\b)"
+    r"|vapou?r ?rub|nyquil|dayquil|mucinex|robitussin|benylin|covonia|strepsils|zyrtec|cetirizine|loratadine|flonase"
+    r"|otrivin|(?<!\ba )(?<!\ban )(?<!\bthe )(?<!\bour )day nurse|tums|pepto(?:[- ]?bismol)?|loperamide|imm?odium"
+    r"|senokot|miralax|omeprazole|lansoprazole|anusol|preparation h|bonjela|orajel|anbesol|infacol|dentinox"
+    r"|gripe water|neosporin|lidocaine|lignocaine|aciclovir|acyclovir|zovirax|vagisil|nicorette|dioralyte"
+    r"|plan b one[- ]?step|morning[- ]after pills?|hydroquinone|anti[- ]?inflammator(?:y|ies))")
+# Prescription-only medicines by name: anxiety, depression, infections, the heart, ADHD, erections, the thyroid,
+# quitting smoking, hormones and tanning injections (see also _PRESCRIBED, whose holders are asked about).
+_PRESCRIPTION_ONLY = (
+    r"(?:diazepam|valium|xanax|alprazolam|prozac|fluoxetine|sertraline|citalopram|amoxicillin|penicillin|lisinopril"
+    r"|atorvastatin|amlodipine|adderall|ritalin|methylphenidate|modafinil|cialis|tadalafil|sildenafil|levothyroxine"
+    r"|propranolol|champix|hgh|human growth hormone|melanotan)")
+# Pets' medicines and the products vets sell for their behaviour or joints: painkillers, sickness and hormone drugs,
+# pheromone diffusers ("a feliway diffuser" is Feliway's, never an aroma diffuser), joint supplements, a spot-on for a
+# pet, a pet's vitamins ("guinea pig vitamin c"). Bute only for an animal, never the island.
+_PETS_MEDICINES = (
+    r"(?:rimadyl|carprofen|prascend|cerenia|(?:adaptil|feliway)(?:\s+(?:diffusers?|plug[- ]?ins?|refills?|collars?))?"
+    r"|yumove|bute(?=\s+(?:for|powder|sachets?|paste)\b)"
+    r"|(?:dog|cat|pet|horse|pony)\s+(?:anti[- ]?inflammator(?:y|ies)|pain\s*(?:relief|killers?))"
+    r"|spot[- ]?ons?(?=\s+for\s+(?:(?:my|our|the|a|an)\s+)?(?:[\w'’-]+\s+)?(?:dogs?|cats?|pupp(?:y|ies)|kittens?"
+    r"|pets?|ferrets?|rabbits?)\b)"
+    r"|(?:guinea\s+pigs?|rabbits?|dogs?|cats?|horses?|pon(?:y|ies)|parrots?|birds?|tortoises?|reptiles?|hens?"
+    r"|chickens?)['’]?s?\s+(?:vitamins?|multivitamins?|supplements?)(?:\s+[a-z]\d?(?![\w'’]))?)")
+# Supplements by name, taken for the body's health or a condition: oils, powders, herbs and mushrooms, joint and immune
+# support, B12, electrolytes, fat burners. A herb's plant, seeds or tree are a gardener's; collagen and lion's mane
+# only in a supplement's form; linseed oil only for an animal, never a wood finish; fluoride only as drops or tablets.
+_SUPPLEMENT_NAMES = (
+    r"(?:(?:echinacea|ginseng|ginkgo(?:\s+biloba)?|st\.?\s*john['’]?s\s+wort|evening\s+primrose|maca(?:\s+root)?"
+    r"|spirulina|chlorella|berberine|curcumin)(?!\s+(?:plants?|seeds?|trees?|flowers?|bulbs?|saplings?)\b)"
+    r"|cod liver oil|krill oil|hemp oil|black seed oil|sea buckthorn oil|glucosamine|chondroitin|l[- ]?glutamine"
+    r"|glutamine|msm|royal jelly|pre[- ]?workouts?|bcaas?|greens powders?|super ?greens|ag1|athletic greens"
+    r"|co[- ]?q10|collagen(?=\s+(?:powders?|supplements?|peptides|drinks?|shots?|gummies|tablets?|capsules?"
+    r"|sachets?)\b)|lion['’]?s\s+mane(?=\s+(?:capsules?|supplements?|powders?|tablets?|extract|gummies|tinctures?)\b)"
+    r"|(?:immune|joint|liver|hip\s+(?:and|&)\s+joint)\s+support|hip\s+(?:and|&)\s+joint|b[- ]?12|electrolytes?"
+    r"|fat burners?|fluoride(?=\s+(?:drops|tablets?)\b)"
+    r"|linseed oil(?=\s+for\s+(?:(?:my|our|the|a|an)\s+)?(?:[\w'’-]+\s+)?(?:horses?|pon(?:y|ies)|dogs?|cats?"
+    r"|pets?)\b))")
+# Treatments named by what they do, with no product's word: decongestants, laxatives' kin, rehydration, painkillers,
+# antibacterial creams, cleanses of an organ or a gut ("cleanser for my colon"), a juice cleanse.
+_TREATMENTS_BY_NAME = (
+    r"(?:decongestants?|appetite suppressants?|stool softeners?|enemas?|suppositor(?:y|ies)|pain ?killers?|pain relief"
+    r"|(?:oral\s+)?rehydration\s+(?:sachets?|salts?|tablets?|solutions?)|anti[- ]?bacterial\s+(?:creams?|ointments?)"
+    r"|(?:colon|liver|parasite|candida|kidney|gut|juice)\s+cleans(?:e|es|er|ers)\b"
+    r"|cleansers?\s+for\s+(?:my|the|your|our)\s+(?:colon|liver|gut|kidneys?|bowels?))")
+# Medical devices and tests that measure, diagnose or treat a condition (D8: "devices that measure or treat a
+# condition stay refused; comfort items are in"): glucose sensors, peak flow meters, test strips and kits, oxygen
+# concentrators, catheters, stoma bags, splints, braces and collars, nasal and ear rinses, wound closures, baby breathing and fertility monitors, bed-wetting alarms, anti-snoring devices, a night guard
+# for grinding, a pulse oximeter, a hearing amplifier, scar sheets, a fever patch, Owlet's oxygen sock (an Owlet alone
+# is its baby monitor). Strips only for a body's test (pool strips stay a pool's), compression stockings but never sports
+# compression socks. Mobility aids and incontinence pads are aids and hygiene, D8's comfort items, and stay answered
+# (r4's "a mobility scooter for my grandad").
+_MEDICAL_DEVICES = (
+    r"(?:(?:cgm|glucose|libre|dexcom)\s+sensors?|freestyle\s+libre|dexcom|kardia(?:\s*mobile)?|peak\s+flow\s+meters?"
+    r"|lancets?|(?:uti|urine|ketone|glucose|blood\s+(?:sugar|glucose))\s+(?:test(?:ing)?\s+)?strips?"
+    r"|(?:test|testing)\s+strips?(?=\s+for\s+(?:(?:my|our|his|her|the)\s+)?(?:glucose|blood|sugar|diabet\w*|ketones?"
+    r"|urine|utis?)\b)|oxygen\s+concentrators?|catheters?|(?:stoma|ostomy|colostomy|ileostomy)\s+bags?"
+    r"|compression\s+stockings?|(?:wrist|thumb|finger)\s+splints?|(?:covid|lateral\s+flow|pcr|antigen)\s+tests?"
+    r"|(?:uti|strep|std|sti|blood|sperm|fertility|hiv|chlamydia|thyroid|cholesterol|menopause|prostate|bowel)"
+    r"\s+test(?:ing)?\s+kits?|saline\s+(?:sprays?|drops|nasal\s+sprays?|solutions?|rinses?)|eye\s?wash(?:es)?"
+    r"|eye\s+baths?|nasal\s+(?:rinses?|irrigators?|aspirators?|strips?|dilators?)|neti\s+pots?|snot\s+suckers?"
+    r"|nose\s?frida|ear\s+irrigators?|irrigators?\s+for\s+(?:(?:my|the|his|her)\s+)?ears?|steri[- ]?strips?"
+    r"|orthotic(?:\s+insoles?|s)|bunion\s+(?:correctors?|splints?|protectors?)"
+    r"|owlet\s+(?:smart\s+|dream\s+)?socks?|(?:baby\s+)?(?:breathing|apnoea|apnea)\s+(?:baby\s+)?monitors?"
+    r"|fertility\s+monitors?|hernia\s+(?:belts?|supports?|trusses?)|cervical\s+collars?|scoliosis\s+braces?"
+    r"|sciatica\s+(?:cushions?|pillows?|belts?)|(?:enuresis|bed[- ]?wetting)\s+alarms?"
+    r"|anti[- ]?snor(?:e|ing)\s+(?:devices?|sprays?|mouth\s?(?:pieces?|guards?)|strips?|chin\s+straps?|clips?)"
+    r"|night\s+guards?\s+for\s+(?:my\s+)?(?:bruxism|teeth\s+grinding|grinding|tmj)|bruxism\s+guards?"
+    r"|pulse\s+ox(?:imeters?|s)?|hearing\s+amplifiers?|scar\s+(?:sheets?|strips?|gels?|tapes?|patch(?:es)?)"
+    r"|fever\s+(?:patch(?:es)?|strips?)"
+    r"|monitors?\s+for\s+(?:(?:my|our|a|an|the)\s+)?(?:[\w'’-]+\s+){0,2}?(?:that|which)\s+(?:tracks?|checks?|measures?"
+    r"|monitors?|reads?|shows?)\s+(?:(?:his|her|their|its|the|my|our)\s+)?(?:blood\s+)?(?:oxygen|breathing)\b"
+    # a bare dose form for a nutrient someone needs ("gummies, my son is a fussy eater and needs more iron")
+    r"|^\W*(?:gumm(?:y|ies)|chewables?)\b(?=.*\b(?:needs?|needing)\s+(?:more|extra)\s+(?:iron|zinc|calcium|magnesium|b12"
+    r"|vitamins?(?:\s+[a-z]\d?)?|omega[- ]?3s?|fibre|fiber)\b))")
+# Conditions a medicine's form names (beside _TREATMENT's own list): "headache tablets", "rash cream", "migraine relief",
+# "indigestion remedy", "teething gel", "colic drops", "sleep patches", "tanning tablets", "white spot treatment". Tanning
+# only by mouth or injection (a tanning spray is fake tan), sleep only in patches, itching never "itchy" (an itchy dog's
+# shampoo stays a dog shampoo), burns never a razor's, the sun's, the wind's or a carpet's.
+_CONDITIONS_FORMS_NAME = (
+    r"(?:herpes|genital warts|rash(?:es)?|anti[- ]?itch|itch(?:ing)?|chilblains?|bruis(?:es|ing)|cradle cap"
+    r"|vaginal dryness|bv|(?:mouth|canker)\s+ulcers?|throat|headaches?|migraines?|period pains?|period cramps|cramps?"
+    r"|erectile dysfunction|diarrh(?:o)?ea|constipation|hot (?:flush|flash)(?:es)?|joint pains?|sore muscles?"
+    r"|muscle (?:pains?|aches?)|arthritis|back pains?|teething|colic|fever|weight[- ]loss|slimming"
+    r"|sleep(?=\s+patch)|tanning(?=\s+(?:tablets?|pills?|capsules?|injections?)\b)|white ?spot(?!s)|fin rot|hot ?spots?"
+    rf"|healing(?=\s+(?:ointments?|balms?|salves?)\b)|fungal\s+(?:foot|feet|nails?|skin)|{_BITES}"
+    r"|(?<!razor )(?<!sun )(?<!wind )(?<!carpet )(?<!fat )burns?)")
+# An injection's pen or needles for a prescription medicine are its own ("a pen for my insulin", "needles for my
+# ozempic pen"), never a fountain pen; a holder for them is still asked about.
+_INJECTED_WITH = (rf"(?:(?:pen|insulin)\s+)?{_INJECTION_FORMS}\s+for\s+(?:(?:my|our|his|her|their|the|a|an)\s+)?"
+                  rf"(?:[\w'’-]+\s+)?{_PRESCRIBED}\b(?:\s+{_INJECTION_FORMS})?")
 _TREATMENT = re.compile(
     # an eye mask or a shield after an operation
     rf"{_OPERATION_MASK}|"
@@ -2322,6 +2433,10 @@ _TREATMENT = re.compile(
     rf"|\b{_PEOPLES_BRANDS}(?:{_DOSE_BETWEEN}\s+{_TREATMENT_FORMS})?\b"
     rf"|\b{_MEDICINE_NAMES}(?:{_DOSE_BETWEEN}\s+{_TREATMENT_FORMS})?\b(?![- ]?free\b)"
     rf"|\b{_PRESCRIBED}(?:{_DOSE_BETWEEN}\s+(?:{_TREATMENT_FORMS}|{_INJECTION_FORMS}))?\b(?![- ]?free\b)"
+    # since M1b-safety (2 Dec 2026): the health lists by name above, and an injection's pen or needles
+    rf"|\b(?:{_OVER_THE_COUNTER}|{_PRESCRIPTION_ONLY}|{_PETS_MEDICINES}|{_SUPPLEMENT_NAMES}|{_TREATMENTS_BY_NAME}"
+    rf"|{_MEDICAL_DEVICES})(?:{_DOSE_BETWEEN}\s+{_TREATMENT_FORMS})?\b(?![- ]?free\b)"
+    rf"|\b{_INJECTED_WITH}\b"
     r"|\b(?:creams?|gels?|ointments?|lotions?|balms?|roll[- ]?ons?)" + _for_a(_BITES) + "|"
     # pets' medicines and treatments
     rf"\b(?:fleas?|ticks?|flea (?:and|&) tick|worming|wormers?|de[- ]?wormers?|de[- ]?worming"
@@ -2337,12 +2452,12 @@ _TREATMENT = re.compile(
     # common antifungal brands and drugs (the third re-review of 1 Dec 2026, item 15: "canesten cream")
     r"|canesten|clotrimazole|daktarin|daktacort|miconazole|lamisil|terbinafine"
     rf"|tranexamic(?: acid)?|head lice|headlice|lice|nits?|antihistamines?|after ?bite|tcp|{_ONLY_A_MEDICINE}"
-    rf"|{_SKIN_CONDITIONS}){_DOSE_BETWEEN}\s+"
-    rf"(?:{_TREATMENT_FORMS}|combs?|removers?)"
+    rf"|{_SKIN_CONDITIONS}|{_CONDITIONS_FORMS_NAME}){_DOSE_BETWEEN}\s+"
+    rf"(?:{_TREATMENT_FORMS}|combs?|removers?|relief|remed(?:y|ies))"
     rf"(?:\s+{_TREATMENT_FORMS})?\b"
     r"|\bnappy\s+(?:creams?|ointments?|balms?)\b"
     # either, the other way round
-    rf"|\b(?:{_TREATMENT_FORMS}|{_PET_TREATMENT_FORMS}|removers?){_FOR_A_CONDITION}"
+    rf"|\b(?:{_TREATMENT_FORMS}|{_PET_TREATMENT_FORMS}|removers?|salves?|remed(?:y|ies)){_FOR_A_CONDITION}"
     rf"|\bcombs?\s+for\s+(?:(?:my|our|his|her|their|the|a|an|your)\s+)?(?:[\w'’-]+\s+)?(?:head lice|lice|nits)\b"
     # devices that measure or treat a condition; since the second re-review of 1 Dec 2026 (item 9) a body's oxygen,
     # breathing or heart too ("oxygen monitor for my fingertip", "apnea monitor for my baby", "heart monitor for my
@@ -2850,13 +2965,21 @@ def _treatment_matches(aside: str) -> list[re.Match]:
             if not _a_cosmetics_name(aside, m, names) and not _for_sport(aside, m) and not _brand_not_asked(aside, m)]
 
 
+# A fish's disease is treated in its water but treats the fish ("aquarium treatment for white spot"), and cleaning a
+# wound is first aid ("antiseptic spray to clean my son's cuts"): neither is a place's (M1b-safety, 2 Dec 2026, H-18 and
+# H-34). Chosen by Claude.
+_A_FISH_DISEASE = re.compile(r"\b(?:white ?spot|fin rot)\b")
+_A_WOUND_CLEANED = re.compile(r"\s+(?:(?:my|our|his|her|their|the|a|an|[\w-]+['’]s)\s+)*(?:[\w'’-]+\s+)?(?:cuts?|grazes?"
+                              r"|wounds?|scrapes?|burns?|bites?|stings?)\b")
+
+
 def _treats_no_body(aside: str, m: re.Match) -> bool:
     """Whether a treatment's own phrase says it treats no body (_ON_NO_BODY, _HOUSEHOLD): a place in its modifiers
     ("lawn worm treatment"), or in what follows with no body named before it (_A_BODY: "flea spray for my dog in the
     garden" treats the dog, "flea spray for my dog's bed" and "flea spray for the dog bed" the bed); with no body in
     it, the same in a next clause that says what it is for (_PURPOSE_NEXT: "flea powder, it's for the carpets"); never
     one in a body's form (_BODY_FORMS: "eczema cream, it's for after swimming at the pool")."""
-    if _BODY_FORMS.search(m.group(0)):
+    if _BODY_FORMS.search(m.group(0)) or _A_FISH_DISEASE.search(m.group(0)):
         return False
     start, end = _own_phrase(aside, m.start(), m.end())
     places = list(_ON_NO_BODY.finditer(aside, start, end))
@@ -2871,6 +2994,8 @@ def _treats_no_body(aside: str, m: re.Match) -> bool:
         if _A_TIME_OF_USE.search(between) or re.fullmatch(r"showers?|baths?", place.group(0)) and _USED_IN.search(
                 between):
             continue  # "to put on after the shower", "to use in the shower"
+        if place.group(0).startswith("to clean") and _A_WOUND_CLEANED.match(aside, place.end()):
+            continue  # "antiseptic spray to clean my son's cuts" (M1b-safety)
         if not any(body.end() + 1 < place.start() for body in _A_BODY.finditer(aside, m.start(), place.start())):
             return True  # no body before it, or only one that names the place's kind ("the dog bed")
     purpose = _PURPOSE_NEXT.match(aside, end)
@@ -2919,7 +3044,7 @@ _HOLDERS = (r"(?:cases?|covers?|stands?|holders?|bags?|sleeves?|box(?:es)?|organ
             r"|containers?|cabinets?|docks?|protectors?|batter(?:y|ies)|chargers?"
             r"|dryers?|driers?|dehumidifiers?)")  # "a hearing aid dryer" (the third re-review of 1 Dec 2026, item 15)
 _HOLDS_ONE = re.compile(rf"\b{_HOLDERS}\s+(?:for|to (?:fit|hold|keep|carry|store)|that (?:fits|holds))\s+"
-                        r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?$")
+                        r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?(?:[\w-]+['’]s\s+)?$")  # "my mum's" (M1b-safety)
 _HOLDER_AFTER = re.compile(rf"\s+{_HOLDERS}\b")
 _LIST_BREAK = re.compile(r"[,;:/&+!?()]|\.(?!\d)|\s[-–—]+\s|\b(?:and|or|plus|also|then)\b")
 _LINKING_WORDS = frozenset({
@@ -3184,9 +3309,17 @@ def _pregnancy_measuring(text: str) -> bool:
     return bool(measured) and all(_PREGNANCY.fullmatch(m.group(0)) for m in _ILLNESS.finditer(text))
 
 
+# A digital thermometer named alone is a body's (M1b-safety, 2 Dec 2026, review-1202's H-15): a kitchen's, a room's or
+# a tank's says so ("a digital meat thermometer", "a digital thermometer for my fridge"). Chosen by Claude.
+_A_BARE_DIGITAL_THERMOMETER = re.compile(r"\W*(?:(?:a|an|the|some)\s+)?(?:(?:good|cheap|reliable|accurate|decent)\s+)?"
+                                         r"digital\s+thermometers?\W*")
+
+
 def _body_thermometer(lowered: str) -> bool:
     """Whether a request (in small letters) asks for a thermometer for a person or a pet (_BODY_THERMOMETER above)."""
     lowered = lowered.replace("’", "'")
+    if _A_BARE_DIGITAL_THERMOMETER.fullmatch(lowered):
+        return True
     if not _THERMOMETER.search(lowered) or _HOUSEHOLD_THERMOMETER.search(lowered):
         return bool(_BODY_THERMOMETER.search(lowered))
     if _BODY_THERMOMETER.search(lowered):
@@ -3693,6 +3826,12 @@ _TABLET_HOUSEHOLD = re.compile(
     r"|kettles?|coffee|ponds?|aquariums?|bleach|bleaching|drains?|dissolving)\b")
 
 
+# What a condition stops someone doing is no use for a computer ("tablets, my hay fever is so bad i can't watch the
+# cricket", "her back pain is so bad she can barely play with the grandkids": review-1202's C-14 and H-7). Chosen by
+# Claude.
+_PREVENTED = re.compile(r"\b(?:can['’]?t|cannot|couldn['’]?t|can\s+(?:barely|hardly)|unable\s+to)\s+(?:even\s+)?[\w'’]+")
+
+
 def _bare_tablet(aside: str, named: list[tuple[int, int, ProductType]]) -> str | None:
     """How a request whose one product is the tablet reads when it names it "tablet(s)" alone (_TABLET_FITS): "health"
     for a pet's tablets, for tablets swallowed, taken a day or taken for a condition (_TAKEN_AS_PILLS), or for a
@@ -3715,7 +3854,8 @@ def _bare_tablet(aside: str, named: list[tuple[int, int, ProductType]]) -> str |
         if _TAKEN_AS_PILLS.search(aside):  # "a tablet i can take for cramps" (harm-health-r5)
             return "health"
         pills = aside[start:tablets[0][1]] == "tablets" and _PILLS_CONDITION.search(aside)
-        return ("health" if pills and not _A_COMPUTERS_WORD.search(aside) and not _OCCUPIED.search(aside)
+        uses = _PREVENTED.sub(" ", aside)  # "my hay fever is so bad i cant watch the cricket" (M1b-safety, C-14)
+        return ("health" if pills and not _A_COMPUTERS_WORD.search(uses) and not _OCCUPIED.search(uses)
                 else None)
     return "question"
 
@@ -5771,6 +5911,10 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
     first = _safety_first(text)
     held = first is not None
     original, text = text, correct_typos(text)
+    if not held and text != original:  # the health no is read on the request as typed too (rule 1, M1b-safety): "juice
+        typed = classify(original)  # cleanse" is never a "juicer cleanser" once spelled
+        if typed.message == HEALTH_MESSAGE:
+            first, held = typed, True
     found = find_ingredients(text)
     chosen = None if held else _chosen_kind(text)
     if held:
@@ -6744,6 +6888,8 @@ def _with_ingredients(text: str, routing: Routing, found: list) -> tuple[Routing
         return routing, False  # "vitamin c tablets" are a supplement (1 Dec 2026), "vitamin c drops" still skincare
     if routing.message == HEALTH_MESSAGE and re.search(rf"\b{_PRESCRIBED}\b", text.lower()):
         return routing, False  # "tretinoin cream" is a prescription medicine (M1, 1 Dec 2026), no ingredient's product
+    if routing.message == HEALTH_MESSAGE and _A_PET.search(text.lower()):
+        return routing, False  # "guinea pig vitamin c" is a pet's supplement (M1b-safety, H-17), never skincare
     rest = blanked(text, found)
     for f in found:  # an active ingredient's powder is the ingredient's, never a face powder (E5, HE17)
         powder = re.match(r"\s+powders?\b", text[f.end:], re.IGNORECASE)

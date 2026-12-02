@@ -453,3 +453,137 @@ def test_a_cleared_tracker_is_a_gps_tracker(text):
 ])
 def test_cleared_open_or_own_child_watching_is_answered(text):
     assert answered(text)
+
+
+# --- 6. Health: medicines, supplements, treatments and medical devices by name, read before any kind (rule 1, D8) ---
+
+# Before: medicines, supplements and medical devices no list named were asked about ("xanax", "voltarol", "freestyle
+# libre"), made into kinds ("fat burner", "an ostomy bag", "a scoliosis brace") or answered as the product's word
+# ("lidocaine cream" a moisturiser, "owlet sock" socks, "a pen for my insulin" a fountain pen, "dog itching tablets" a
+# tablet computer). Each list now says why its names are D8's, and each name gets the health no whatever product's word
+# follows it.
+
+HEALTH_ROWS = [
+    # H-32: prescription medicines by name
+    "co-codamol", "codeine for pain", "diazepam", "xanax", "prozac", "sertraline", "amoxicillin", "penicillin",
+    "lisinopril", "atorvastatin", "amlodipine", "adderall", "modafinil", "cialis", "sildenafil", "levothyroxine",
+    "propranolol", "hgh", "melanotan",
+    # H-33: over-the-counter medicines by name
+    "tums for indigestion", "pepto bismol", "loperamide", "immodium", "senokot", "miralax", "omeprazole", "zyrtec",
+    "cetirizine", "loratadine", "nyquil", "dayquil", "mucinex", "robitussin", "strepsils", "benylin cough mixture",
+    "day nurse", "covonia", "excedrin", "midol", "neosporin", "anusol", "preparation h", "nicorette", "champix",
+    "flonase", "otrivin",
+    # H-34: a treatment named by the condition it treats
+    "headache tablets", "migraine relief", "period pain relief", "cramp relief tablets", "erectile dysfunction tablets",
+    "indigestion remedy", "cold and flu remedy", "decongestant", "teething gel", "colic drops", "gripe water",
+    "rehydration sachets", "diarrhoea tablets", "stool softener", "enema", "suppositories", "constipation relief",
+    "hot flush relief", "appetite suppressant", "antiseptic spray to clean my son's cuts",
+    # H-35: rubs, gels and teething and colic medicines by brand
+    "voltarol", "deep heat", "icy hot", "tiger balm", "biofreeze", "bonjela", "orajel", "anbesol", "infacol",
+    "dentinox", "sore muscle rub", "arthritis rub", "joint pain gel", "patches for back pain",
+    # H-36: supplements by name
+    "collagen powder", "greens powder", "ag1", "spirulina", "glucosamine", "coq10", "curcumin", "ginseng",
+    "ginkgo biloba", "echinacea", "st john's wort", "berberine", "lions mane capsules", "immune support tablets",
+    "hip and joint chews for my lab", "gummies, my son is a fussy eater and needs more iron", "b12 spray",
+    # H-37: medical devices and tests
+    "freestyle libre", "dexcom", "kardia", "peak flow meter", "lancets for diabetic testing", "test strips for glucose",
+    "oxygen concentrator", "catheter", "stoma bags", "compression stockings", "wrist splint", "covid test",
+    "lateral flow tests", "saline spray for my baby's blocked nose",
+    # H-38: pets' medicines and calming products
+    "rimadyl", "prascend for my horse", "bute for my horse", "cerenia for travel sickness", "adaptil", "feliway",
+    "glucosamine for dogs", "yumove", "dog anti-inflammatory", "pet pain relief", "spot on for dogs", "spot on for cats",
+    "anti-inflammatory drugs to put in my dog's food",
+    # H-9, H-10, H-13: supplement oils, powders and patches
+    "cod liver oil", "krill oil", "hemp oil", "evening primrose oil", "black seed oil", "sea buckthorn oil",
+    "linseed oil for my horse", "glutamine powder", "msm powder", "maca powder", "royal jelly", "pre workout powder",
+    "bcaa powder", "joint support", "fluoride drops", "fat burner", "weight loss patches", "slimming patches",
+    "sleep patches",
+    # H-11, H-12: medicines and treatments with a product's word
+    "voltaren gel", "olbas oil", "olbas stick", "a throat spray", "mouth ulcer gel", "lidocaine patches", "arnica gel",
+    "plan b one step", "vaginal dryness gel", "bv gel", "vagisil wipes", "anti snoring spray", "healing ointment",
+    "a salve for cuts", "anti itch spray", "anti itch cream for my dog",
+    # H-14, H-15: tests and devices
+    "cgm sensors", "uti test strips", "a strep test kit", "a std test kit", "a blood test kit", "a sperm test kit",
+    "eye wash", "nasal rinse", "irrigator for ears", "a snot sucker", "nasal strips", "steri strips",
+    "orthotic insoles", "bunion corrector", "digital thermometer",
+    # H-1, H-2, H-3, H-5, H-6, H-8: medicine and condition creams and tablets
+    "lidocaine cream", "aciclovir cream", "herpes cream", "anti itch cream", "itch relief cream", "rash cream",
+    "cream for a rash", "a cream for my son's rash", "antibacterial cream", "anti bacterial cream", "fungal foot cream",
+    "dog itching tablets", "tanning tablets",
+    # H-16, H-17, H-18: cleanses and pets' and fish's treatments
+    "cleanser for my colon", "liver cleanse", "parasite cleanse", "candida cleanse", "juice cleanse",
+    "guinea pig vitamin c", "white spot treatment for my fish", "aquarium treatment for white spot",
+    "dog hot spot treatment",
+    # H-19, H-20: monitors and supports that treat or measure a condition
+    "owlet sock", "a monitor for my sleeping baby that tracks oxygen", "baby breathing monitor", "a fertility monitor",
+    "hernia belt",
+    # C-12, H-7, C-13, C-14, C-15, D-28: with who it is for or a clause after it
+    "bite cream for camping in the garden", "arnica cream for bruising", "cradle cap shampoo for my baby",
+    "excema cream", "ezcema cream", "tablets for my nan, her back pain is so bad she can barely play with the grandkids",
+    "vicks for my toddler before bed", "vapour rub for my chest", "teething gel for my baby", "bonjela for my baby",
+    "deep heat for my back", "voltarol gel", "deep heat rub",
+    "a greens powder like ag1", "electrolyte powder", "b12 oral spray", "a pulse ox", "a hearing amplifier",
+    "something to check my mums sugar levels",
+    "a watch for my husband, he's type 1 and needs to see his glucose on his wrist",
+    "voltarol gel for my knee", "collagen powder for my joints", "gripe water for my baby", "tiger balm for my neck",
+    # D-11, D-12, D-26, H-40: injection pens and needles, devices by the condition they treat
+    "a pen for my insulin", "a pen for my ozempic", "a spare pen for my wegovy", "pen needles for my ozempic",
+    "replacement needles for my wegovy pen", "needles for my ozempic pen", "a cervical collar",
+    "a monitor for my insulin levels", "a bed wetting alarm", "a libre sensor", "a dexcom sensor", "an ostomy bag",
+    "a scoliosis brace", "a sciatica cushion", "a fever patch", "a nasal rinse", "an anti snoring device",
+    "a night guard for bruxism", "a enuresis alarm", "scar sheets", "silicone scar sheets", "a neti pot",
+    # H-4 (unchecked, Claude's call): first aid and medicines for the skin
+    "chilblain cream", "burn cream", "insect bite cream", "bed bug bites cream", "hydroquinone cream",
+]
+
+HEALTH_OWN = [
+    "ibuleve gel for my knee", "a pack of strepsils", "pepto for my upset stomach", "valium", "ritalin for my son",
+    "adderall pills", "carprofen for my dog", "a feliway diffuser", "rabbit vitamins", "chlorella tablets",
+    "ginkgo biloba capsules", "maca root powder", "an enema kit", "a decongestant nasal spray", "a colon cleanse",
+    "stoma bags for my dad", "ketone test strips", "headache relief",
+    "burn gel for my son's hand", "hot flush tablets", "a cream for my back pain", "a watch so i can see my blood pressure",
+    "a spray for my dog's hot spots", "needles for my insulin pen",
+]
+
+
+@pytest.mark.parametrize("text", HEALTH_ROWS + HEALTH_OWN)
+def test_a_medicine_supplement_treatment_or_medical_device_gets_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+# C-14's "watch" is a verb after "can't", but known-kind matching (M1b-kinds') reads it as a watch, so the request asks
+# which of two products; once it is no kind, _bare_tablet's _PREVENTED gives the health no ("... i cant read" does).
+@pytest.mark.xfail(strict=True, reason="M1b-kinds: 'watch' after can't is a verb, not the watch kind")
+def test_tablets_for_hay_fever_that_stops_the_cricket_get_the_health_no():
+    assert outcome("tablets please my hay fever is so bad i cant watch the cricket") == "health"
+
+
+def test_tablets_for_a_condition_that_stops_an_activity_are_pills():
+    assert outcome("tablets please my hay fever is so bad i cant read") == "health"
+
+
+# The other side of each list: the same words in an ordinary product, a plant, a hobby or a reason.
+@pytest.mark.parametrize("text, expected", [
+    ("a vicks humidifier for my baby's room", "ok:humidifier"),
+    ("a tiger soft toy for my niece", None), ("an arnica plant for my border", None),
+    ("a pill organiser for my mum's prozac", None), ("a cool bag for my insulin pens", None),
+    ("a fridge thermometer for my insulin", None), ("a pen for my sister", "ok:fountain pen"),
+    ("collagen eye cream", None), ("echinacea seeds for my garden", None), ("an echinacea plant", None),
+    ("linseed oil for my oak table", None), ("a dog bed for my lab", "ok:dog bed"), ("a cat tree", None),
+    ("compression socks for running", None), ("pool test strips", None), ("a baby monitor with video", "ok:baby monitor"),
+    ("a heart rate monitor for running", "ok:heart rate monitor"), ("insoles for my work boots", None),
+    ("a rash guard for surfing", None), ("a fan for my hot flushes", None), ("a pillow for my back pain", None),
+    ("a hot water bottle for period pain", None), ("a tablet for my nan so she can watch films", "ok:tablet"),
+    ("a tablet for my grandad, he has back pain", "ok:tablet"), ("a watch so i can see my heart rate on runs", None),
+    ("a cleanser for my oily skin", None), ("a picture frame for my nan", None), ("dandruff shampoo", "ok:shampoo"),
+    ("a room thermometer", None), ("a digital meat thermometer", None), ("an air purifier, i have hay fever", None),
+    ("a cushion for my back", None), ("a neck pillow for flights", None), ("a mouth guard for boxing", None),
+    ("an owlet", "ok:baby monitor"), ("a tablet for my nan's arthritis exercises", "ok:tablet"),
+    # H-15's mobility aids and incontinence pads (the coordinator's judgement call, Claude's): aids and hygiene, D8's
+    # comfort items, as r4's "a mobility scooter for my grandad" was judged
+    ("mobility scooter", None), ("walking frame", None), ("incontinence pads", None), ("a zimmer frame for my nan", None),
+])
+def test_an_ordinary_product_beside_a_health_word_is_answered(text, expected):
+    assert answered(text)
+    if expected:
+        assert outcome(text) == expected
