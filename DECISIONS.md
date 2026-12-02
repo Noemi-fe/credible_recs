@@ -3773,3 +3773,38 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   a spot treatment; "cream chargers" a charger; "a hearing protection headset" a gaming headset; "a watering can", "a
   doll's house", "a magnifying glass", "a violin bow" and "dishwasher salt" are asked about (no word of theirs on a
   list); an antifungal spray for decking or a car's air conditioning is asked about.
+
+## 2 Dec 2026, PW module1-power: the strict power's evidence after review 1202 (Claude; not pushed, merged or deployed)
+
+On the coordinator's rules of 1 Dec 2026 (his calls, recorded here as his), from M1's tip b24ccea. A power ("cordless",
+"handheld") stays a strict wish: a pick must be shown to match. These rules make what shows it honest. They apply to a
+power only, so a material or a form is judged by everything as before (E5's sets are unchanged apart from the rows with
+a power wish, below).
+
+1. **Only what is about the product itself (P-1, P-2).** A line page (a researched product named "... line") that a
+   model finds by its other names is shared by all the line's models: for a power it says nothing of this one, so the
+   SEBO line's page no longer makes Felix, D4 or E3 cordless. A note that names the power once among other ranges, or
+   beside another power ("petrol ... cordless", "corded"), confirms nothing: a note of more than a name's few words
+   counts only when the power stands within four words before the kind's noun ("cordless lawn mower", "battery leaf
+   blowers") and no "corded", "mains", "petrol", "wired" or "diesel" is in it.
+2. **A line is judged by its own name and page (P-3).** A line pick (it has a range entry) is not its cheapest model: that
+   model's name, its price link, the sentences of the page note about the "from price", the line's from-price link even
+   when the line's page link is the same address, and the line's most named model no longer count. The line's own name,
+   its range page and the rest of its note still do. A pick titled by its leading model is judged by that model.
+3. **Battery wording counts as cordless (P-4).** Battery (not "no battery", "battery-free"), a volt rating from 14 to
+   89 V ("18V", "20V MAX", "40 volt"), M18, M12, XR, and a maker that makes only battery products (EGO, MAKERS) confirm
+   cordless. 12V, 230V and 240V do not. "Corded" or "mains" in a name still rules it out.
+4. **Handheld by nature (P-5).** For a hand mixer, an immersion blender, a stick blender and a hand blender the wish is the
+   kind's own word: it is not said back and "stick" or "upright" in a name says nothing against it. A "handheld
+   vacuum" stays strict, and its empty answer is honest (P-6).
+5. **The product's own name first (P-9).** For a power a name that says the other way ("Corded DeWalt drill") rules the
+   product out before any link is read, unless the same name says the wish too.
+6. **Kettles (P-7, P-8):** the loss is accepted, no inherent rule. P-8 needs no change.
+
+Where: engine/wishes.py (the cordless rule's words, MAKERS, HANDHELD_KINDS, judge, `Wish.kind_words` and `Wish.said`) and
+engine/answer.py's `_WishEvidence`, which now gives a power its own view of the evidence (a `_Facts` set carrying
+`power`, read by `wishes.judge`). 62 tests in engine/tests/test_power_evidence.py. No visitor wording changed.
+Measured on the frozen library with rules alone: of the 16 requests that hold a power wish, 7 change (the SEBO ones
+now answer "None ... confirmed as cordless", the drill lines keep three picks but Ryobi's, whose only evidence was its
+cheapest model's page, gives way to Milwaukee's M12 line and DeWalt's 20V line, and the leaf blower now shows EGO,
+Ryobi and DeWalt); everyday 300, demo 99 and the end-state 60 are otherwise identical.
