@@ -3561,12 +3561,37 @@ _TAKEN = (rf"|\b{_ORAL_HEALTH_WORDS}{_ORAL_HEALTH_BETWEEN}\s+{_ORAL_FORMS}\b"
           rf"|\b(?:{_SWALLOWED_FORMS}|chewable)\s+(?:form\s+)?(?:{_SUPPLEMENT_WORDS}|{_INGREDIENT_WORDS})\b"
           rf"|\b(?:{_SUPPLEMENT_WORDS}|{_INGREDIENT_WORDS}|{_ORAL_HEALTH_WORDS}){_DOSE_BETWEEN}\s+in\s+(?:a\s+)?"
           rf"{_SWALLOWED_FORMS}(?:\s+form)?\b")
-_HEALTH_DOSE = re.compile(
+
+
+class _Either:
+    """Two patterns read as one, `first|second`: the leftmost match, the first's where both start at one place, as a
+    single alternation's finditer gives (M1e, 2 Dec 2026: _TAKEN, 8,000 characters, was compiled into both
+    _HEALTH_DOSE and _ORAL_DOSE; compiled once, it keeps 0.07 MB less, with the same matches)."""
+
+    __slots__ = ("first", "second")
+
+    def __init__(self, first: re.Pattern, second: re.Pattern):
+        self.first, self.second = first, second
+
+    def finditer(self, text: str):
+        at = 0
+        while at <= len(text):
+            one, two = self.first.search(text, at), self.second.search(text, at)
+            found = one if two is None or one is not None and one.start() <= two.start() else two
+            if found is None:
+                return
+            yield found
+            at = found.end() if found.end() > found.start() else found.end() + 1
+
+
+_TAKEN_PATTERN = re.compile(_TAKEN.removeprefix("|"))
+_HEALTH_DOSE = _Either(re.compile(
     rf"\b{_SUPPLEMENT_WORDS}{_DOSE_BETWEEN}\s+(?:{_ORAL_FORMS}|drops)\b"
     rf"|\b(?:sleep|sleeping){_DOSE_BETWEEN}\s+(?:pills?|tablets?|gummies|gummy|drops|capsules?)\b"
-    rf"|\b{_INGREDIENT_WORDS}{_DOSE_BETWEEN}\s+{_ORAL_FORMS}\b" + _TAKEN)
+    rf"|\b{_INGREDIENT_WORDS}{_DOSE_BETWEEN}\s+{_ORAL_FORMS}\b"), _TAKEN_PATTERN)
 # A dose taken by mouth, of a supplement or a skincare ingredient: never read again as skincare (_with_ingredients).
-_ORAL_DOSE = re.compile(rf"\b(?:{_SUPPLEMENT_WORDS}|{_INGREDIENT_WORDS}){_DOSE_BETWEEN}\s+{_ORAL_FORMS}\b" + _TAKEN)
+_ORAL_DOSE = _Either(re.compile(rf"\b(?:{_SUPPLEMENT_WORDS}|{_INGREDIENT_WORDS}){_DOSE_BETWEEN}\s+{_ORAL_FORMS}\b"),
+                     _TAKEN_PATTERN)
 # A skincare ingredient in capsules, caplets or softgels is a serum in single doses (the re-review of 1 Dec 2026, item
 # 2: "ceramide capsules", "retinol capsules for my face" had been given the polite no since the fix round): skincare,
 # unless the request says it is swallowed or a supplement (_SWALLOWED: taken, a supplement, a dose, a strength in mg, or
@@ -3686,7 +3711,7 @@ def _no_dose(lowered: str, m: re.Match) -> bool:
     return tablets and _COMPUTER_USE.search(lowered, m.end(), end) is not None
 
 
-def _doses(pattern: re.Pattern, lowered: str) -> list[re.Match]:
+def _doses(pattern: "_Either", lowered: str) -> list[re.Match]:
     """A dose's pattern's matches in a request (in small letters), a skincare ingredient's capsules only when they are
     swallowed (_SKIN_CAPSULES, _swallowed): each match holding their word is read as they are; none that is no dose
     by its own phrase (_no_dose); each with the bedtime it is taken at (_with_bedtime)."""
