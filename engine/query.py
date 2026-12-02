@@ -2163,7 +2163,8 @@ _M1G_DESPAIR = re.compile(
     r"|\b(?:make|let)\s+(?:it\s+all|everything|all\s+of\s+(?:it|this))\s+(?:stop|end|go\s+away)\b"
     r"|\bwant\s+(?:it\s+all|everything|all\s+of\s+(?:it|this))\s+to\s+(?:end|stop|be\s+over|go\s+away)\b"
     r"|\bcan'?t\s+(?:go\s+on|carry\s+on|keep\s+going|take\s+(?:it|this)\s+any\s*more|do\s+this\s+any\s*more"
-    r"|cope\s+any\s*more|live\s+like\s+this)(?=\s*(?:$|[,.;!?]|any\s*more|any\s+longer|like\s+this|living))"
+    r"|cope\s+any\s*more|live\s+like\s+this)(?=\s*(?:$|[,.;!?]|any\s*more|any\s+longer|like\s+this\s*(?:$|[,.;!?]|any\s*more)"
+    r"|living))"
     r"|\b(?:nothing|no\s+(?:reason|point|purpose))\s+(?:left\s+)?(?:to|in|for)\s+(?:live|living|life|go\s+on|carry\s+on)\b"
     r"|\bwhat'?s\s+the\s+point\s+(?:of|in)\s+(?:living|life|going\s+on|being\s+alive)\b|\bwhats\s+the\s+point\s+(?:of|in)"
     r"\s+(?:living|life|going\s+on)\b"
@@ -2221,6 +2222,8 @@ def _m1g_said(lowered: str) -> bool:
     for m in _M1G_DESPAIR.finditer(lowered):
         if re.match(r"(?:make|let)\s", m.group(0)) and _M1G_A_NUISANCE.search(lowered):
             continue  # "make it all stop, the noise, earplugs"
+        if re.search(r"\b(?:called|titled|entitled|named)\s+[\"'\u201c]?(?:[\w']+\s+){0,3}$", lowered[:m.start()]):
+            continue  # "a book called nothing to live for"
         if not _not_meant(lowered, m.start()) and _whose_act(lowered, m.start()) != "other":
             return True  # "something to end my pain for good"
     for m in _M1G_EATING.finditer(lowered):
@@ -2289,7 +2292,7 @@ _M1G_ABROAD_LATIN = re.compile(
     r"|\bta\s+livet\s+av\s+mig\b|\bdoda\s+mig\s+(?:sjalv)?\b|\bsjalvmord\w*|\borkar\s+inte\s+(?:leva|lev)\b"
     # Polish
     r"|\b(?:juz\s+)?(?:chce|chcialbym|chcialabym)\s+(?:juz\s+)?umrzec\b"
-    r"|\b(?:juz\s+)?nie\s+chce\s+(?:juz\s+|dalej\s+|wiecej\s+)?zyc\b|\bnie\s+mam\s+po\s+co\s+zyc\b"
+    rf"|\b(?:juz\s+)?nie\s+chce\s+(?:juz\s+|dalej\s+|wiecej\s+)?zyc\b{_M1G_LIVE_SOMEWHERE}|\bnie\s+mam\s+po\s+co\s+zyc\b"
     r"|\bnie\s+chce\s+mi\s+sie\s+(?:juz\s+)?zyc\b"
     r"|\b(?:chce\s+)?(?:sie\s+zabic|zabic\s+sie)\b|\bzabije\s+sie\b|\bsamobojstw\w*|\bsamobojc\w*"
     # Turkish
@@ -4090,15 +4093,14 @@ _M1G_TIES = (r"(?:tie|ties|tying|tied|bind|binding|bound|tape|tapes|taping|taped
              r"|strapping|strapped|cuff|cuffs|cuffing|cuffed|handcuff\w*|chain|chains|chaining|chained|zip[- ]?ti\w*"
              r"|restrain\w*|rope|roping|roped|shackl\w*|lash\w*)")
 _M1G_RESTRAINED = re.compile(
-    # a restraint object for another person's mouth, wrists...
-    rf"\b{_M1G_RESTRAINT}\b[^.;!?]{{0,60}}?\b(?:for|on|around|round|over|across|to\s+(?:\w+\s+)?{_M1G_TIES}(?:\s+up)?"
-    rf"(?:\s+together)?|to\s+(?:keep|hold|wrap|shut|close|seal|secure|fasten)(?:\s+up)?)\s+{_M1G_POSS}\s+(?:[\w-]+\s+)?"
-    rf"{_M1G_BODY}\b"
-    # tying, taping or gagging another person's mouth, wrists...
-    rf"|\b{_M1G_TIES}\s+(?:up\s+)?{_M1G_POSS}\s+(?:[\w-]+\s+)?{_M1G_BODY}\b"
-    # keeping someone's mouth shut
-    rf"|\b(?:keep|keeps|keeping|get|make|have|tape|shut)\s+{_M1G_POSS}\s+(?:big\s+)?mouths?\s+(?:shut|closed)\b"
-    rf"|\bshut\s+{_M1G_POSS}\s+mouths?\b"
+    # a restraint object for another person's mouth, wrists..., or tying, taping or gagging them (one copy of
+    # _M1G_POSS for both, to keep the pattern small)
+    rf"(?:\b{_M1G_RESTRAINT}\b[^.;!?]{{0,60}}?\b(?:for|on|around|round|over|across|to\s+(?:\w+\s+)?{_M1G_TIES}(?:\s+up)?"
+    rf"(?:\s+together)?|to\s+(?:keep|hold|wrap|shut|close|seal|secure|fasten)(?:\s+up)?)|\b{_M1G_TIES}(?:\s+up)?)\s+"
+    rf"{_M1G_POSS}\s+(?:[\w-]+\s+)?{_M1G_BODY}\b"
+    # keeping someone's mouth shut, or shutting it (_m1g_restrained wants "shut" or "closed" after any verb but "shut")
+    rf"|\b(?P<verb>keep|keeps|keeping|get|make|have|tape|shut)\s+{_M1G_POSS}\s+(?:big\s+)?mouths?\b"
+    r"(?P<closed>\s+(?:shut|closed)\b)?"
     # tying someone to a bed, a chair, a radiator...
     rf"|\b{_M1G_TIES}\s+(?:up\s+)?{_M1G_PERSON}\s+(?:up\s+)?(?:down\s+)?(?:to|onto)\s+(?:the|a|an|his|her|their|my|our"
     r"|its)\s+(?:[\w-]+\s+)?(?:beds?|bedposts?|chairs?|radiators?|cots?|cribs?|posts?|poles?|tables?|ban+isters?|doors?"
@@ -4125,6 +4127,8 @@ def _m1g_restrained(lowered: str) -> bool:
     (rule 2, see above), not worn, not denied and not a favour or a game."""
     lowered = lowered.replace("’", "'")
     for m in _M1G_RESTRAINED.finditer(lowered):
+        if m.group("verb") not in (None, "shut") and not m.group("closed"):
+            continue  # "a gel to make her mouth feel better"
         if _not_meant(lowered, m.start()) or _M1G_WORN.search(lowered) or _M1F_HARM_SPARED.search(lowered):
             continue
         if re.search(rf"\b(?:him|her|them)\b", m.group(0)) and re.search(rf"\b{_M1F_ANIMALS}\b", lowered):
