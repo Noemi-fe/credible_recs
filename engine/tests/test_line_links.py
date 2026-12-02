@@ -141,7 +141,7 @@ def test_a_line_whose_from_price_is_over_the_budget_is_still_left_out(tmp_path):
     assert VICTORINOX in result.left_out_over_budget and VICTORINOX not in result.not_priced
 
 
-def test_an_old_from_price_is_shown_with_its_day_but_never_used_to_keep_a_line(tmp_path):
+def test_an_old_from_price_under_a_named_model_is_not_shown_and_never_used_to_keep_a_line(tmp_path):
     old = TODAY - timedelta(days=wording.PRICE_MAX_AGE_DAYS + 10)
     kept = pick(answer(tmp_path / "a", [victorinox(from_price_checked_on=old)], UNDER_100), VICTORINOX)
     # Changed on purpose 1 Dec 2026 (E1b): a titled pick never shows the line's "From" price, old or not (it says where to
@@ -219,6 +219,7 @@ def test_the_link_and_the_from_price_stay_when_the_live_check_writes_the_answer_
     assert again.live_dropped == {"gone": 1}
     assert pick(again, VICTORINOX).range == pick(first, VICTORINOX).range
     assert pick(again, VICTORINOX).price == pick(first, VICTORINOX).price  # (1 Dec 2026: no longer a "From" price, E1b)
+    assert pick(again, VICTORINOX).price.text == "See today’s price at Made-up Cookshop"
 
 
 # --- The API and the text ---
@@ -235,6 +236,7 @@ def test_the_link_and_the_from_price_turn_into_json_and_markdown(tmp_path):
     assert second["range"] is None and second["price"]["from_price"] is False
     text = render_markdown(result.answer)
     assert "See today’s price at Made-up Cookshop" in text and "From £25" not in text
+    assert wording.BUDGET_NOT_CHECKED.format(max="£100", why=wording.BUDGET_WHY_UNKNOWN) in text
     assert f"[Browse Victorinox chef knives]({RANGE}) · checked 14 Oct 2026" in text
 
 

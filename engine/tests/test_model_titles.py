@@ -294,7 +294,7 @@ def test_the_models_own_price_and_availability_are_shown_when_it_has_them(tmp_pa
     assert pick.model_price is None  # said once, as the pick's own price
 
 
-def test_a_model_with_no_price_of_its_own_keeps_the_lines_from_price(tmp_path):
+def test_a_model_with_no_price_of_its_own_never_shows_the_lines_from_price(tmp_path):
     # Changed on purpose 1 Dec 2026 (E1b, the buy box): a named model never shows its line's "From" price; it says where to
     # see today's price. The name and the test's other points (the line's range page stands) are as before.
     line = BrandLine(brand="Victorinox", category="kitchen", product_type="chef knife", sells=True,
