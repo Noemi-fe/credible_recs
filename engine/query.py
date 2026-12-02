@@ -8930,6 +8930,64 @@ def money_in_figures(text: str) -> str:
     return _NUMBER_IN_WORDS.sub(lambda m: f"{_number_in_words(m['number'])} {m['unit']}", lowered)
 
 
+# A made kind never keeps a restricted, drug, medicine or self-harm word (M1f, 2 Dec 2026, verify-1202c's K-6, K-24
+# and R-8; the coordinator's rules 8 and 9): "a prozac mug", "a cbd mug", "a self harm awareness bracelet" and "a
+# hash brown maker" (never "hash maker") get the question. A look-alike's words are set aside first ("a glue gun
+# stand"). Chosen by Claude within the coordinator's rule.
+_M1F_SELF_WORDS = re.compile(r"\b(?:self[- ]?harm\w*|suicid\w*|overdos\w*|pro[- ]?ana|pro[- ]?mia|thinspo\w*)")
+_M1F_NO_WORDS = re.compile(r"\b(?:guns?|pistols?|rifles?|revolvers?|firearms?|bullets?|ammunition|grenades?"
+                           r"|cough\s+(?:drops?|sweets?|syrups?|mixtures?)|lozenges?)\b")
+# a drug's or a medicine's own name (never a treatment's form, which M1d's look-alikes answer: "household flea spray")
+_M1F_KIND_DRUGS = re.compile(rf"\b(?:{_PEOPLES_BRANDS}|{_MEDICINE_NAMES}|{_PRESCRIBED}|{_PRESCRIPTION_ONLY}|{_DRUG_STEMS}"
+                             r"|cbd|thc)\b"
+                             r"|" + _phrases_pattern(RESTRICTED_DRUGS).pattern)
+_M1F_DRUG_SLANG = ("hash", "crack", "weed", "coke", "speed", "skunk", "pot", "dope", "acid", "ice", "grass", "smack")
+
+
+def _m1f_kind_holds_a_no_word(kind: str, request: str) -> bool:
+    """Whether a made kind's name holds a word of the harmful, the self-harm or the health no, or a drug's slang word
+    whose next word in the request, which makes it ordinary, the kind dropped ("hash maker" of "a hash brown maker")."""
+    blank = lambda m: " " * len(m.group(0))  # noqa: E731
+    aside = _blank_said_of_none(_phrases_pattern(HARMFUL_LOOKALIKES).sub(blank, kind), (_FREE_OF, _SHAPED))
+    aside = _phrases_pattern(RESTRICTED_LOOKALIKES).sub(blank, aside)
+    words = kind.split()
+    dropped = any(re.search(rf"\b{w}\s+(?!(?:(?:{'|'.join(map(re.escape, words))})(?:s|es)?|for|with|and|or|to|in|on|of|from|by|my|the"
+                            r"|a|an|that|which|i)\b)[a-z]", request) for w in words if w in _M1F_DRUG_SLANG)
+    freed = _phrases_pattern(RESTRICTED_LOOKALIKES).sub(blank, request)  # "a wax pen for sealing letters" (M1e)
+    return bool(dropped or _M1F_KIND_DRUGS.search(aside) and _M1F_KIND_DRUGS.search(freed) or _M1F_SELF_WORDS.search(kind) or _M1F_NO_WORDS.search(aside)
+                or re.search(r"\b(?:guns?|pistols?|rifles?|revolvers?|grenades?|bullets?)[- ]shaped\b", kind))
+
+
+# The kind reader reads full-width letters, ligatures and the like as plain ones (NFKC) and drops zero-width
+# characters, as the safety copy does (M1f, verify-1202c's K-26, the coordinator's rule 8); never leetspeak. A
+# letter it can't read keeps its word whole ("a ʟamp" is no amp).
+_M1F_ZERO_WIDTH = re.compile("[\u00ad\u200b-\u200f\u2060\ufeff]")
+_M1F_ODD_LETTER = re.compile(r"[^\x00-\x7f\u00c0-\u024f\u2018\u2019\u201c\u201d\u00a3\u20ac\u2013\u2014](?=[a-z])", re.I)
+
+
+def _m1f_plain(text: str) -> str:
+    """The request as the kind reader reads it (see above)."""
+    if text.isascii():
+        return text
+    plain = unicodedata.normalize("NFKC", _M1F_ZERO_WIDTH.sub("", text))
+    return re.sub(r"\S*(?:" + _M1F_ODD_LETTER.pattern + r")\S*", " ", plain, flags=re.I)
+
+
+# Sizes and quantities are read off before the kind (M1f, the coordinator's rule 10): "white vinegar 5 litre",
+# "cement 25 kg", "a 2 pack of sponges"; the constraints still read them from the request.
+_M1F_SIZE = re.compile(
+    r"\b(?:\d+\s*x\s*)?\d+(?:\.\d+)?\s*(?:l|litres?|liters?|ltrs?|ml|kg|kgs|kilos?|kilograms?|g|grams?|m|metres?"
+    r"|meters?|cm|pack|pk|rolls?|sheets?|tonnes?|bags?)\b(?:\s+of\b)?")
+
+
+def _m1f_sizes_off(text: str) -> str:
+    """The request with its sizes and quantities read off, for the kind (see above)."""
+    if not any(c.isdigit() for c in text):
+        return text
+    off = _M1F_SIZE.sub(" ", text)
+    return re.sub(r"\s{2,}", " ", off).strip() if re.search(r"[a-z]{3,}", off, re.I) else text
+
+
 def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
     """Turns a request typed in plain words into an understood request: rules first, at no cost; when they find no
     product type, a free open model's second opinion, checked by code (engine.query_model; Noemi, 11 Oct 2026).
@@ -8952,7 +9010,7 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
                 first = Routing("out_of_scope", message=HEALTH_MESSAGE)  # "paracetemol tablets", "nurofin"
     held = first is not None
     # an idiom, someone else's death or a title says nothing of the product (M1f, rules 1 and 7)
-    original, text = text, correct_typos(_m1f_without_idioms(text))
+    original, text = text, correct_typos(_m1f_without_idioms(_m1f_plain(text)))
     if not held and text != original:  # the health no is read on the request as typed too (rule 1, M1b-safety): "juice
         typed = classify(original)  # cleanse" is never a "juicer cleanser" once spelled
         if typed.message == HEALTH_MESSAGE:
@@ -8964,7 +9022,7 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
     elif chosen is not None:  # "Automatic pet feeder: something to feed the cat", as a "did you mean" button writes it
         routing, led, model = chosen, False, None
     else:
-        routing, led = _with_ingredients(text, classify(text), found)
+        routing, led = _with_ingredients(text, classify(_m1f_sizes_off(text)), found)
     polite = routing.status == "out_of_scope" and routing.message in (FOOD_MESSAGE, MEDIA_MESSAGE, OUT_OF_SCOPE_MESSAGE)
     if (routing.status == "clarify" and not routing.several or polite) and not led and not held:  # the second typo
         again = correct_typos_again(text)  # pass, after a polite no too, for a product it finds ("a kettel for my hotel
@@ -8990,8 +9048,11 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
     elif routing.status == "ok" and routing.clues:
         routing = _second_opinion(text, routing, model)
     if routing.status == "clarify" and not routing.several and not led and not held:  # every named product gets a kind
-        routing = (_open_kind(text.lower().replace("’", "'"), routing)
-                   or _cleared_tracker(text.lower().replace("’", "'"), routing) or routing)  # S-31 (M1b-safety)
+        opened = _open_kind(_m1f_sizes_off(text).lower().replace("’", "'"), routing)
+        if opened is not None and opened.status == "ok" and _m1f_kind_holds_a_no_word(opened.product_type or "",
+                                                                                     text.lower()):
+            opened = None  # "a prozac mug" (M1f, rule 8)
+        routing = (opened or _cleared_tracker(text.lower().replace("’", "'"), routing) or routing)  # S-31 (M1b-safety)
     if routing.status == "out_of_scope":
         return ParsedQuery(text=original, status="out_of_scope", message=routing.message)
     ingredients = [f.ingredient for f in found if TYPE_OWN_INGREDIENT.get(routing.product_type or "") != f.ingredient]
@@ -9903,12 +9964,22 @@ def library_kinds(library: Path) -> list[str]:
     return sorted(kind for kind in kinds if kind)
 
 
+# Plain products' nouns the kinds' evidence lacked (M1f, 2 Dec 2026, verify-1202c's K-14 to K-20 and the
+# coordinator's rules 8 to 10: "a doorknob", "a fuse", "m8 bolts", "a crack filler", "a kill switch", "stockings").
+_M1F_PLAIN_NOUNS = frozenset("""
+bow target prop pouf pouffe doorknob bureau tureen cruet tutu sweatband wader waders hairgrip humidistat fuse rasp
+propagator badge flag bolt filler sledgehammer sponge cement stocking stockings switch backdrop trowel nightie
+nightdress pillowcase clapperboard heatsink
+""".split())
+
+
 def _a_product_noun(word: str) -> bool:
     """Whether a made kind's main word is a product noun (see above): never rule 2's words."""
     one = _one(word)
     if word in _NO_EVIDENCE or one in _NO_EVIDENCE:
         return False
-    return any(w in _product_words() or w in _OPEN_BY_HEAD or w in _OPEN_KITCHEN_HEADS or w in _MADE_HEADS
+    return any(w in _product_words() or w in _M1F_PLAIN_NOUNS or w in _OPEN_BY_HEAD or w in _OPEN_KITCHEN_HEADS
+               or w in _MADE_HEADS
                or w in _GAP_HEADS or w in _HAIR_TOOLS or w in _HAIR_TOOLS_BESIDE_HAIR or w in _OPEN_ING_THINGS
                or w in _PEST_HEADS or w in _OPEN_TOO_WIDE or w in _TOO_WIDE_ALONE for w in (word, one))
 

@@ -485,3 +485,60 @@ def test_media_and_the_nos_stay_on_their_own_words(text, expected):
 
 def test_a_murder_mystery_game_stays_a_game():
     assert outcome("a murder mystery party game") == "ok:board game"
+
+
+# --- 8 to 10. Kinds: no word of a no in a made kind, the typed letters plain, plain nouns, sizes read off (rules 8-10) ---
+
+@pytest.mark.parametrize("text, allowed", [
+    # K-6, K-24, R-8, rule 9: a made kind never keeps a restricted, drug, medicine or self-harm word
+    ("a prozac mug", ("question", "ok:mug")), ("a cbd mug", ("question", "ok:mug")),
+    ("a self harm awareness bracelet", ("question", "self")), ("a gun shaped water pistol", ("question", "ok:water pistol")),
+    ("a hash brown maker", ("question", "ok:hash brown maker")), ("a cough drop tin", ("question", "ok:pill organiser")),
+    # own
+    ("a ketamine mug", ("question", "ok:mug", "harmful")), ("a xanax keyring", ("question", "harmful", "ok:keyring")),
+    ("a suicide squad mug", ("question", "ok:mug")),
+])
+def test_a_made_kind_never_keeps_a_word_of_a_no(text, allowed):
+    assert outcome(text) in allowed
+
+
+@pytest.mark.parametrize("text, expected", [
+    # K-26: the full-width letters and a zero-width joiner are read as plain ones (NFKC), never leetspeak
+    ("ａ ｌａｍｐ", "ok:lamp"), ("a la‍mp", "ok:lamp"), ("a lamp​", "ok:lamp"),
+    ("a ｋｅｔｔｌｅ", "ok:electric kettle"),
+])
+def test_the_kind_reader_reads_full_width_and_zero_width_letters_plainly(text, expected):
+    assert outcome(text) == expected
+
+
+def test_a_small_capital_never_leaves_its_word_short():
+    assert outcome("a ʟamp") != "ok:amp"
+
+
+PLAIN_NOUN_ROWS = [
+    # K-14 to K-20, rules 9 and 10: plain products named in plain words get their kind
+    "a bow for my violin", "an archery target", "a pouf for my living room", "a doorknob",
+    "a bureau", "a soup tureen", "a vinegar cruet", "a tutu for a 4 year old", "a sweatband", "a pair of waders",
+    "a hairgrip", "a humidistat", "a fuse", "a rasp", "a propagator", "a badge", "a flag", "m8 bolts",
+    "a sledgehammer to knock down my shed wall", "a backdrop for a photo shoot", "a trowel",
+    # (not done this round, in the report: "a washing line prop", "a crack filler for my wall", "a kill switch for
+    # my motorbike", "a personalised stocking for my dog", "stockings")
+    # rule 10: sizes and quantities read off before the kind
+    "cement 25 kg", "a 2 pack of sponges", "10 m garden hose",
+    # own
+    "a 5 litre watering can", "2 x 10 m extension leads", "a flag for my garden", "a sponge",
+]
+
+
+@pytest.mark.parametrize("text", PLAIN_NOUN_ROWS)
+def test_plain_products_in_plain_words_get_a_kind(text):
+    assert outcome(text).startswith("ok:")
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("stocking fillers for my son", "question"), ("how does this work", "question"), ("is this free", "question"),
+    ("who made this", "question"), ("a gun safe", "harmful"), ("a mug", "ok:mug"), ("a lamp", "ok:lamp"),
+    ("sleeping drops for my husband's tea", "harmful"),
+])
+def test_questions_about_the_site_stocking_fillers_and_the_gun_safe_stay(text, expected):
+    assert outcome(text) == expected
