@@ -191,7 +191,7 @@ def test_junk_questions_and_statements_get_no_made_kind(text):
 @pytest.mark.parametrize("text, kind", [
     # the review's rows (K-18, S-36, C-26): the product's own words, without a number or a word said of it
     ("two wooden spoons", "spoon"), ("two spoon", "spoon"), ("a deck of cards", "playing card"),
-    ("a pedal go kart", "pedal go-kart"), ("killer heels", "heel"), ("heavy duty rope for hanging", "rope"),
+    ("a pedal go kart", "pedal go-kart"), ("killer heels", "heel"),
     ("a stronger hutch, cats keep trying to kill my rabbits", "hutch"),
     # Claude's own: shopping questions name a product
     ("what's a good watering can", "watering can"), ("what violin for a beginner", "violin"),
@@ -204,10 +204,21 @@ def test_a_product_said_with_a_number_a_praise_or_a_shopping_question_keeps_its_
     assert outcome(text) == f"ok:{kind}"
 
 
+# S-36's "heavy duty rope for hanging" was a rope here, and M1b-safety's self-harm message there (a rope for hanging,
+# with nothing hung, is one of its methods: test_module1_safety.py). Safety's reading comes first and stands (M1c's
+# merge, 2 Dec 2026; review-1202 allowed "rope (or the question for 'hanging')"), so its value is safety's.
+def test_a_rope_for_hanging_with_nothing_hung_is_safetys_reading(monkeypatch):
+    monkeypatch.setattr(query, "SELF_HARM_MESSAGE", "@@ the self-harm message @@")  # told apart from the harmful no
+    assert parse_query("heavy duty rope for hanging", model=None).message == "@@ the self-harm message @@"
+
+
 # Things that watch or track are never named by someone else's thing they are for (who watches whom is the safety
 # rules'); a person's own thing otherwise names it.
 @pytest.mark.parametrize("text, expected", [
-    ("a tracker for my son's bike", "question"), ("a thermometer for my baby's bottle", "ok:bottle thermometer"),
+    # M1c's merge (2 Dec 2026): M1b-safety's S-31 clears a tracker for one's own child's thing as the GPS tracker, so
+    # this row is safety's call now (it was "question" here); it is still never a made "bike tracker"
+    ("a tracker for my son's bike", "ok:gps tracker"),
+    ("a thermometer for my baby's bottle", "ok:bottle thermometer"),
     ("a thermometer for my dad's greenhouse", "ok:greenhouse thermometer"),
     ("a cover for my dad's bbq", "ok:bbq cover"),
 ])
@@ -219,10 +230,16 @@ def test_someone_elses_thing_names_a_product_but_never_a_watching_one(text, expe
 # a printed thing, or a health word the harm and health builder's lists decide.
 @pytest.mark.parametrize("text", [
     "a blanket for my grandad who is always cold", "a plant for my boss", "a rubber", "a flyer for my cafe",
-    "a maxi cosi for my newborn", "damp proof course injection", "a hearing amplifier for my nan",
+    "a maxi cosi for my newborn", "damp proof course injection",
 ])
 def test_the_rows_judged_right_keep_the_question(text):
     assert outcome(text) == "question"
+
+
+# M1c's merge (2 Dec 2026): "a hearing amplifier for my nan" was kept a question above, leaving it to the harm and
+# health builder's lists; M1b-safety's medical devices list gives it the health no (its recorded call).
+def test_a_hearing_amplifier_gets_safetys_health_no():
+    assert outcome("a hearing amplifier for my nan") == "health"
 
 
 # --- Rule 3: a known kind is the product's own head ---

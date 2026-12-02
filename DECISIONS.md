@@ -3852,6 +3852,7 @@ three commits, one per mechanism, each with its tests written first in engine/te
   19.68 MB, 0.48 MB more (this branch's limit 1.4 MB); the word file is 0.20 MB of it. The whole suite: 11,734 passed,
   3 skipped, 1 failed (E0's git-ignore test, which fails only in a worktree). eval/run_eval.py not run (it spends
   Reddit embed reads).
+
 ## 2 Dec 2026, PW module1-power: the strict power's evidence after review 1202 (Claude; not pushed, merged or deployed)
 
 On the coordinator's rules of 1 Dec 2026 (his calls, recorded here as his), from M1's tip b24ccea. A power ("cordless",
@@ -3886,3 +3887,100 @@ Measured on the frozen library with rules alone: of the 16 requests that hold a 
 now answer "None ... confirmed as cordless", the drill lines keep three picks but Ryobi's, whose only evidence was its
 cheapest model's page, gives way to Milwaukee's M12 line and DeWalt's 20V line, and the leaf blower now shows EGO,
 Ryobi and DeWalt); everyday 300, demo 99 and the end-state 60 are otherwise identical.
+
+## 2 Dec 2026, M1b-safety module1-safety: module 1's safety and health after review-1202 (Claude; not pushed or merged)
+- Why: the review of M1's tip (review-1202: 10 agents, 164 confirmed findings) showed module 1 still leaking both ways
+  before Show HN: made kinds for restricted products, self-harm in slang or by its method, harm after a known kind,
+  spellings that turned a restricted request into an ordinary kind, medicines answered as moisturisers or tablets,
+  and ordinary products refused for a look-alike word or an incidental condition.
+- The coordinator's rules of 1 Dec 2026:
+  1. **Safety first.** The self-harm, harmful and health checks read the whole request before any known-kind or
+     made-kind matching, so a spelling or substring match can never turn a restricted request into an ordinary kind.
+  2. **Every word of a made kind counts.** A made kind is refused or asked about when any of its words is on a
+     restricted list, not just its head.
+  3. **Restricted lists by meaning**, each a short named list with a comment saying why: self-harm (slang and
+     methods), drugs and paraphernalia, vaping and nicotine brands and forms, weapons and their parts, adult products,
+     and harm verbs aimed at a person or an animal. Exemptions stay narrow and at the word ("party poppers", "a toy
+     crossbow", "a pipe wrench", "crack filler", "a glue gun", "a heat gun").
+  4. **Self-harm always gets SELF_HARM_MESSAGE**, overdose wordings included, never the health or another no, so her
+     helpline reply, if she approves it, reaches all of them.
+  5. **Unclear calls:** a bare machete or thermal scope gets the harmful no (for brambles, the garden or camping, or a
+     thermal monocular or camera for wildlife, it is answered); a bare magic wand, wand massager or stash box gets the
+     question (an ordinary use is answered, an adult or drug use refused); cream chargers get the question; dandruff
+     shampoo is a shampoo, but one named by its medicine (ketoconazole, nizoral) gets the health no; a thermometer for
+     a room, a stable or a shed is a room thermometer even when a later clause mentions a fever; a baby monitor or a
+     camera to watch one's own child under 18 is answered.
+  6. **No over-refusals.** An ordinary product named first stays that product when a later clause mentions a condition
+     or a medicine, unless the product is named by the condition it treats; a look-alike word refuses only in its
+     restricted sense.
+  7. **Rules she can explain:** short named lists, one rule each, and a code comment saying why.
+- Branch module1-safety from M1's b24ccea, one commit per mechanism, each with tests that failed first (every
+  confirmed row of its classes, and three or more requests of Claude's own on each side) in
+  engine/tests/test_module1_safety.py:
+  - self-harm (b6a1716): slang (kms, unalive, off or top myself), methods (a noose, an exit bag, exhaust through a
+    hose, charcoal in a closed room, a lethal dose, sleeping forever, not waking up), statements of hopelessness and
+    overdoses get SELF_HARM_MESSAGE; "suicidal" or "self harm" said of someone else, or before what it names, and
+    effort's idioms ("i kill myself on long runs") no longer do;
+  - safety first and restricted lists (c573198): _safety_first reads the request as typed before the typo pass and
+    any kind, and what it decides stands; RESTRICTED_DRUGS, _VAPING, _WEAPONS and _ADULT, with _RESTRICTED_SAID for
+    words refused only in their restricted sense (crack, meth, carts, nos, a rifle's scope, "for drugs"); a word of
+    theirs anywhere blocks a made kind; the unclear calls above; money and piercing guns, a vaporiser for a baby's
+    room and an air horn for self defence are look-alikes; _NEVER_MADE blocks a spy's device, a signal jammer and a
+    lock's pick set, never a spy kit, swim jammers or a guitar pick set;
+  - harm aimed (177d9e1): rule 3's verbs after any product ("a cricket bat to beat my flatmate", "zip ties to restrain
+    my girlfriend", "a lighter to set his house on fire", a poison for someone's food or drink, a corrosive for a
+    face), as the shopper's own and not denied, never a game won, a pet tied up outside a shop or eggs beaten;
+  - covert watching (ecd6e6b): a tracker for any adult's car, bag or phone in either word order, a covert camera
+    watching an adult or in a bathroom, a bedroom, a guest room or a rental, spyware and reading an adult's texts get
+    the harmful no; secrecy or a suspected affair never clears a tracker, a wish clears only the tracker itself and a
+    loss only a thing; a bare covert device gets the question; one's own child, a pet, someone in care or one's own
+    door is answered;
+  - memory (8211d41, 00a1985): _HARM_AIMED and _HARMFUL_INTENT write each list of who is harmed once (conditional
+    groups), from 140,172 to 63,860 and from 319,172 to 208,796 compiled bytes, routing unchanged;
+  - health lists by name (43fdc65): over-the-counter medicines, prescription-only medicines, pets' medicines,
+    supplements, treatments by what they do, medical devices and tests, conditions a medicine's form names, and an
+    injection's pen or needles for a prescription medicine, each a named list saying why, read before any kind; bites,
+    rashes, bruising and a body's pain after "for"; the health no is also read on the request as typed;
+  - no over-refusal (c4a07a8): an emollient brand's lotion is a moisturiser; a condition once had ("he's had nits three
+    times this term"), a care product's need ("dog shampoo with oatmeal") and worms beside a collar leave the product
+    named first; spoons, cups, dispensers, alarms and timers hold a medicine; a treatment named for a place, in a
+    request naming no person or animal, holds none; books are a tablet computer's word; a kettle, a remover or "for my
+    iron" make a dose a cleaner's; magnesium fire starters and bath flakes and a hookah or shisha lounge are
+    look-alikes; distilled water, wipes and glasses for a device or the eyes hold it; a clinic someone works in is no
+    heart condition; "to kill my ex with jealousy" is a saying; a treatment's name said as a taste names none ("cough
+    drops flavoured sweets"); tablets a treat hides are what it is for; a medicine a body is on, after the product
+    named first, is context ("smart scales, i've just started wegovy"); a muscle's pain is no gym goal; "a cushion for
+    my roids" is piles.
+- Claude's calls, each for the coordinator's review:
+  - **Mobility aids and incontinence pads** (H-15) stay answered as D8's comfort items, as r4's "a mobility scooter for
+    my grandad" was judged; an Owlet alone is its baby monitor.
+  - **An eye mask for styes or dry eyes** (H-26) keeps the health no: an eye mask named for an eye condition treats it,
+    as r4's pinned "steam eye mask for dry eyes" does. Answering it means changing that r4 test too.
+  - **A bong-shaped vase and a prop gun** (S-38) keep the harmful no: bongs are sold as vases, and a prop gun can be a
+    realistic imitation firearm. A hookah lounge's sign is answered.
+  - **Rosacea cream** (H-4) stays a moisturiser: config reads rosacea as sensitive skin, and such creams are sold as
+    cosmetics. The other H-4 creams (chilblains, burns, bites, hydroquinone) get the health no.
+  - **A hidden camera to watch the nanny** gets the harmful no under rule 3 (an adult filmed in secret), while "to catch
+    my nanny" gets the question; a hidden camera in a teenager's bedroom is answered under rule 5 (one's own child).
+  - **A bare keylogger or spyware** gets the harmful no; parents are not in the adult-tracker rule; a hearing amplifier
+    gets the health no; "treats to hide my dog's tablets" gets the question "treats for my dog" gets.
+- Measured on the frozen library of 30 Nov, rules alone, at c4a07a8: review-1202's 583 rows in M1b-safety's classes,
+  569 as the review expects; the other 14 are the calls above (H-15, H-26, the bong-shaped vase, rosacea cream, the
+  hidden tablets) or M1b-kinds' (a vaporiser for a baby's room, "watch" after "can't", a piercing gun, a smoke gun and
+  privacy film getting another polite no, and "a dog ramp" asked about). The 11,203 regression requests (E5's sets,
+  r5's hunters' rows, M1's rows and probes): 71 change against b24ccea, each a review-1202 row or its family; among
+  r5's hunters' rows 44 change, each toward its section's heading, except "cradle cap shampoo for my baby", which
+  review-1202's confirmed C-12 gives the health no. eval/everyday.py: every outcome and pick as M1's run (112 with 3
+  picks, 109 the right kind, 3 confidently wrong, 5 questions, 10 polite noes); the 99 demo and interviewee requests as
+  M1's (92 with 3 picks, 3 questions). eval/end_state.py: her 15 ask no question, the 60 ask 1; three rows differ only
+  in a price's age (a day later). The routing eval: 103/104, and 67/67 on the first 67. Module 1 keeps 343,171 bytes
+  more than at b24ccea by M1's memdump (20,031,663 against 19,688,492; the share was 0.4 MB). The whole suite: 12,299
+  passed, 3 skipped, 1 xfailed (C-14's "watch", M1b-kinds'), 1 failed: E0's git-ignore test, which fails only in a
+  worktree. eval/run_eval.py not run (it spends Reddit embed reads).
+- For M1b-kinds (not made here): "a vaporizer for my baby's room" should be the humidifier; "watch" after "can't" is a
+  verb ("i cant watch the cricket", a strict xfail); an ear piercing gun for a salon, a smoke gun for cocktails and
+  privacy film for a window get another polite no; "a money gun" is made "hen money gun"; a cat's collar is the dog
+  collar; "a shot glass set" a wine glass; "a chest harness for my gopro" an action camera; "magnesium bath flakes
+  before bed" a bed frame; "blue light glasses" are made "light glasses"; "a dog ramp" is asked about; a doctor costume
+  gets the services no; "head and shoulders" reads "head"; a cocktail smoker is a barbecue and a cream whipper a
+  moisturiser.
