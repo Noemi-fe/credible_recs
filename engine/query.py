@@ -5417,7 +5417,8 @@ _OPEN_PLURAL_ONLY = frozenset({
 })
 _OPEN_ONE = {"knives": "knife", "shelves": "shelf", "scarves": "scarf", "leaves": "leaf", "loaves": "loaf",
              "halves": "half", "wolves": "wolf", "calves": "calf", "hooves": "hoof", "mice": "mouse",
-             "geese": "goose", "feet": "foot", "teeth": "tooth", "children": "child", "people": "person"}
+             "geese": "goose", "feet": "foot", "teeth": "tooth", "children": "child", "people": "person",
+             "tonies": "tonie"}
 # Pests, and whose they are: a trap, a spray or a deterrent for them is the home's or the garden's.
 _OPEN_PESTS = {
     **dict.fromkeys(("mouse", "mice", "rat", "rats", "wasp", "wasps", "fly", "flies", "moth", "moths", "ant", "ants",
@@ -5614,13 +5615,25 @@ def _made_name(lowered: str) -> list[tuple[str, int]] | None:
     for clause in re.finditer(r"[^,;.!?()]+", lowered):
         if _OPEN_TELLING.match(clause.group(0)):
             continue  # what someone does ("my dog keeps chewing his paws"), never a product
+        if _asks_for_nothing(clause.group(0)):
+            continue  # a question or a statement, never a product (M1b-kinds, rule 2): "are you a robot"
         tokens = [(m.group(0), clause.start() + m.start()) for m in _OPEN_TOKEN.finditer(clause.group(0))]
         if tokens and tokens[0][0] in _OPEN_TASKS and not (len(tokens) > 1 and tokens[1][0] in (
-                "a", "an", "the", "some", "me", "one", "myself")):
+                "a", "an", "the", "some", "me", "one", "myself")) and not _a_tasks_product(tokens):
             continue  # a task ("get pet hair out of my sofa"), never a product
         words, number, leading, task = [], False, True, False
         for k, (word, at) in enumerate(tokens):
             in_a_wish = any(s <= at < e for s, e in wishes)
+            if words and word in _HEAD_NEEDS and words[-1][0] in _HEAD_NEEDS[word]:
+                words.append((word, at))  # "a watering can", "a beer glass", "a spinning top" (M1b-kinds)
+                continue
+            if (word == "of" and words and _one(words[-1][0]) in _CONTAINERS and _a_noun_follows(tokens[k + 1:])):
+                words = []  # "a bag of compost" is compost (M1b-kinds); "a box of chocolates" stays a box
+                continue
+            if word == "worth" and words:
+                break  # "is a toniebox worth it" (M1b-kinds)
+            if word == "anti" and words and _a_product_noun(words[-1][0]):
+                break  # "kitchen floor mat anti fatigue": what it is against, after it (M1b-kinds)
             if leading and word == "to" and (k + 1 == len(tokens) or tokens[k + 1][0] not in _OPEN_SHOPPING):
                 task = True  # "what to apply on damp hair", "something to clean my oven"
                 break
@@ -5632,10 +5645,12 @@ def _made_name(lowered: str) -> list[tuple[str, int]] | None:
                 continue
             if _ends_a_name(word):
                 break
-            if re.search(r"\d", word) and (not re.search(r"[a-z]", word) or _A_SIZE.fullmatch(word)):
+            if (re.search(r"\d", word) and (not re.search(r"[a-z]", word) or _A_SIZE.fullmatch(word))
+                    or word in _NUMBER_WORDS):
                 number = True
-                continue  # a number, a size, a model's number
-            if (number and word in _OPEN_UNITS) or in_a_wish or word in _OPEN_QUALITIES:
+                continue  # a number, a size, a model's number ("two wooden spoons": M1b-kinds)
+            if (number and word in _OPEN_UNITS) or in_a_wish or word in _OPEN_QUALITIES or (
+                    word in _SAID_OF_IT and not words and k + 1 < len(tokens) and not _ends_a_name(tokens[k + 1][0])):
                 number = False
                 continue  # a unit, a wish, a quality or a colour is never part of a kind's name
             if word in _OPEN_FUNCTION and word != "set":
@@ -5644,6 +5659,9 @@ def _made_name(lowered: str) -> list[tuple[str, int]] | None:
                 continue  # "lay z spa hot tub"
             number = False
             words.append((word, at))
+        if (len(words) == 1 and tokens and words[0][1] == tokens[0][1] and len(tokens) > 1
+                and tokens[1][0] in _ITS_OBJECT):
+            continue  # a verb before its object, never a product ("dye my hair blue": M1b-kinds, rule 2)
         if words and not task and _one(words[-1][0]) not in _OPEN_PROBLEMS:
             return words
     return None
@@ -5704,6 +5722,308 @@ def _by_its_use(lowered: str, modifiers: list[str], head: str) -> tuple[list[str
     return None
 
 
+# --- A made kind's evidence: a product noun in the product's own place (M1b-kinds, 2 Dec 2026, the coordinator's rules
+# 1, 2 and 5 of 1 Dec 2026) ---
+# M1's gate took the last word of any of module 1's kinds' names as evidence, brand lines and idioms included, so junk got
+# made kinds ("what's the point": point, of "access point"; "a twitch stream": stream), and it knew too few ordinary
+# products, so plain ones got the question ("watering can", "dishwasher salt", "a violin", "a strap for my watch"). Her
+# rule is that specific means specific: an ordinary product named in plain words gets an answer of that kind. Now:
+# - the main word must be a product noun: one of PRODUCT_WORDS_FILE's (engine/data/product_words.txt: the last words of
+#   module 1's kinds' names and of the frozen library's kinds, the kind each saved mention was read as; made offline by
+#   product_words_file_text, filtered through the lists below, the restricted lists and the polite nos' words), one of
+#   E5's main words with a department, or one of _MADE_HEADS, the short hand list for gaps;
+# - never a word of _NO_EVIDENCE (rule 2): an abstract noun, an animal, an event, a quantity word, a greeting or slang;
+#   an animal is a product only as a toy ("a toy dinosaur", "a rocking horse": _TOY_WORDS);
+# - a few main words name a product only after certain words (_HEAD_NEEDS: a watering can, dishwasher salt, rinse aid,
+#   a water butt, a christmas tree, a toy kitchen), and the words too wide alone after any word (_OPEN_TOO_WIDE: drill
+#   bits, playing cards);
+# - never from a question or a statement that asks for nothing ("are you a robot", "this is my last post"); a shopping
+#   question is one ("what's a good watering can", "best violin for a beginner").
+# Restricted things are refused or asked about by their own lists (the harm and health builder's), whatever this says.
+# Chosen by Claude within the coordinator's rules, reported to Noemi.
+PRODUCT_WORDS_FILE = Path(__file__).resolve().parent / "data" / "product_words.txt"
+# Rule 2's words, never a made kind's evidence, one named list each.
+_ABSTRACT_WORDS = frozenset("""
+    point points source sources stream streams step steps idea ideas way ways thing things time times life love fun luck
+    mess joke jokes question questions answer answers problem problems reason chance choice feeling feelings mood vibe
+    vibes weather news story stories plan plans dream dreams hope truth fact facts meaning purpose sense sort kind type
+    shape stuff world expert experts series show shows talk turn play work care back rule rules joy isle con tai jams
+    wear version edition brand brands collection concept product products service services coverage protection support
+    supports setup system energy peace quiet help advice advocate defender mover revolution tenet header site page end
+    middle front body eye eyes arm arms neck leg legs foot feet hand hands skin day days night nights week weekend
+    morning evening month year moment minute hour place home house room space area town city country job career school
+    class lesson team group company
+    business office market shop store order delivery price deal sale money cash cost budget value quality option
+    choice upgrade replacement removal repair fix treatment solution remedy cure therapy surgery advice review reviews
+    experience trip journey adventure memory memories gift present surprise treat reward prize
+""".split())
+_ANIMAL_HEADS = frozenset("""
+    dog dogs puppy puppies cat cats kitten kittens horse horses pony ponies rabbit rabbits bunny bunnies hamster hamsters
+    gerbil gerbils guinea ferret ferrets rat rats bird birds parrot parrots budgie budgies chicken chickens hen
+    hens duck ducks goose cow cows sheep pig pigs goat goats fish goldfish tortoise turtle snake snakes lizard lizards
+    gecko bear bears lion lions tiger tigers elephant monkey fox wolf deer owl penguin dinosaur unicorn dragon shark
+    whale dolphin frog spider bee bees butterfly
+""".split())
+_EVENT_WORDS = frozenset("""
+    party parties wedding weddings birthday birthdays anniversary funeral christening graduation prom festival festivals
+    concert gig holiday holidays christmas xmas easter halloween hanukkah diwali eid bonfire reunion
+""".split())
+# A baby or a bridal shower, a hen or a stag do: an event, never the shower, the party or the night they name.
+_AN_EVENT = re.compile(r"\b(?:baby|bridal|wedding|hen|stag|gender\s+reveal|engagement|birthday|leaving|retirement)\s+"
+                       r"(?:showers?|part(?:y|ies)|dos?|nights?|weekends?|celebrations?)\b")
+_QUANTITY_WORDS = frozenset("""
+    one two three four five six seven eight nine ten eleven twelve twenty dozen dozens couple few several lot lots bunch
+    bunches load loads ton tons handful half quarter pair pairs
+""".split())
+_GREETINGS_AND_SLANG = frozenset("""
+    sup wassup whatsup yo hey hi hiya heya hello howdy lol lmao omg wtf idk ok okay thanks thank thx ty cheers bye ta
+    yes yeah yep no nah nope hmm huh oi innit bruh bro mate dude fam
+""".split())
+_NO_EVIDENCE = _ABSTRACT_WORDS | _ANIMAL_HEADS | _EVENT_WORDS | _QUANTITY_WORDS | _GREETINGS_AND_SLANG
+# Words before an animal that make it a toy or an ornament.
+_TOY_WORDS = frozenset({"toy", "toys", "rocking", "hobby", "stuffed", "plush", "cuddly", "soft", "wooden", "inflatable",
+                        "robot", "robotic", "ceramic", "china", "garden", "rubber", "bath", "teddy", "remote",
+                        "wind-up", "felt", "knitted", "crochet", "lego", "plastic", "toy's", "baby"})
+_ANIMAL_HOMES = frozenset(_ANIMAL_HEADS | {"doll's", "dolls", "doll", "play", "tree", "wendy", "bug", "insect",
+                                           "hedgehog", "bat", "toad", "fairy", "summer", "hen"})
+# Main words that name a product only after one of their words (and never alone): "a watering can", "dishwasher salt".
+_HEAD_NEEDS = {
+    "can": {"watering", "oil", "jerry", "petrol", "fuel", "trash", "garbage", "rubbish", "storage", "biscuit",
+            "cookie"},
+    "salt": {"dishwasher", "bath", "softener", "rock", "road", "grit", "gritting", "de-icing", "deicing"},
+    "aid": {"rinse"},
+    "butt": {"water"},
+    "feed": {"lawn", "plant", "tomato", "rose", "garden", "grass", "liquid", "seaweed", "flower", "citrus", "orchid"},
+    "seed": {"lawn", "grass", "wildflower", "vegetable", "veg", "flower", "herb", "tomato", "sunflower", "bird"},
+    "farm": {"worm", "ant"},
+    "control": {"edge", "remote"},
+    "stripper": {"wire", "cable", "paint", "wallpaper", "varnish"},
+    "cannon": {"confetti", "bubble", "foam", "snow", "party", "glitter", "streamer"},
+    "prop": {"photo", "booth", "party", "halloween", "theatre", "theater", "stage", "costume", "wedding", "selfie"},
+    "jack": {"trolley", "car", "bottle", "scissor", "floor", "hydraulic", "axle"},
+    "punch": {"hole", "paper", "leather", "belt"},
+    "pi": {"raspberry"},
+    "tan": {"fake", "self", "instant", "spray", "gradual", "tinted"},
+    "tree": {"christmas", "xmas", "artificial", "cat", "shoe", "coat", "key", "mug", "jewellery", "jewelry",
+             "earring", "scratching"},
+    "stocking": {"christmas", "xmas", "personalised", "personalized", "festive", "felt", "knitted"},
+    "cracker": {"christmas", "xmas", "party", "novelty"},
+    "house": _ANIMAL_HOMES,
+    "kitchen": {"toy", "play", "mud", "kids", "children's", "wooden", "pretend"},
+    "car": {"remote", "control", "rc", "toy", "ride-on", "model", "slot", "pedal", "kids", "electric"},
+    "letter": {"iron-on", "wooden", "felt", "marquee", "light-up", "fridge", "magnetic", "stick-on", "sew-on", "foam",
+               "balloon", "glitter", "vinyl"},
+    "cone": _ANIMAL_HEADS | {"pet", "recovery", "inflatable", "traffic", "soft", "plastic", "collar"},
+    "colour": {"hair", "semi-permanent", "permanent", "temporary", "root", "wash-out", "nail"},
+    "color": {"hair", "semi-permanent", "permanent", "temporary", "root", "wash-out", "nail"},
+    "water": {"micellar", "rose", "thermal", "facial", "distilled", "deionised", "deionized", "toilet", "tonic"},
+    "rest": {"foot", "wrist", "arm", "head", "neck", "back", "leg", "chin", "spoon", "keyboard", "mouse", "palm",
+             "elbow", "phone", "book"},
+    "chest": {"toy", "storage", "blanket", "tool", "ice", "wooden", "treasure", "hope", "medicine"},
+    "butter": {"body", "shea", "cocoa", "lip", "hand", "foot", "hair"},
+    "top": {"spinning", "crop", "tank", "tube", "halter", "bikini", "vest", "wrap", "sports", "running", "gym", "yoga",
+            "workout", "swim", "pyjama", "cami", "peplum", "base", "worktop", "table", "laptop"},
+    "plant": {"artificial", "fake", "faux", "silk", "plastic", "house", "indoor", "potted", "air", "spider", "snake",
+              "rubber", "money", "jade", "cheese", "pitcher", "trailing", "hanging", "office", "desk"},
+    "pistol": {"water", "squirt", "glue", "bubble", "spray", "toy", "foam", "paint"},
+    "vaporiser": {"steam", "cool", "mist", "humidifier"},
+    "vaporizer": {"steam", "cool", "mist", "humidifier"},
+    "goal": {"football", "hockey", "netball", "garden", "pop-up", "kids", "five-a-side", "futsal", "handball"},
+    "wire": {"chicken", "garden", "picture", "fence", "fencing", "craft", "copper", "speaker", "jewellery", "jewelry",
+             "florist", "beading", "galvanised", "galvanized"},
+    "spike": {"pigeon", "bird", "lawn", "aerator", "fence", "cat", "gutter", "wall", "running", "track", "golf"},
+    "card": {"graphics", "sd", "memory", "sound", "video", "capture", "network", "micro", "playing", "greeting",
+             "greetings", "birthday", "christmas", "xmas", "flash", "index", "business", "place", "tarot", "trading",
+             "pokemon"},
+    "treatment": {"woodworm", "rot", "moth", "limescale", "stain", "rust", "decking", "fence",
+                  "patio", "wood", "grout"},
+    "glass": {"beer", "pint", "gin", "whisky", "whiskey", "cocktail", "martini", "champagne", "drinking", "highball",
+              "magnifying", "shot", "prosecco"},
+    "bear": {"teddy"} | _TOY_WORDS,
+}
+# Ordinary products' main words no kind's name and no kind of the library held (the gaps the review of 2 Dec 2026
+# found), one word each, by where they are used. Written by Claude.
+_GAP_HEADS = frozenset("""
+    tricycle trike doll dollhouse playhouse sandpit sandbox diabolo yo-yo yoyo hopper toniebox tonie puppet marionette
+    seesaw skittle playdough plasticine racetrack frisbee dinosaur teddy plushie spinner fidget rocker
+    violin viola cello trumpet trombone saxophone sax clarinet oboe bassoon harp drum drumkit cajon bongo djembe
+    football basketball netball volleyball rugby baseball softball racquet shuttlecock rangefinder jersey gi
+    shinpad gumshield mouthguard skateboard rollerblade bodyboard cue
+    calendar bauble tinsel decoration ornament wreath garland menorah banner bunting confetti
+    shed mister compost soil mulch gnome barrel stake trug polytunnel netting
+    strainer spiralizer spiraliser nutcracker decanter stein tankard trivet clingfilm unblocker softener loofah bleach
+    bathrobe anorak bumbag uniform tracksuit waistcoat bowtie lanyard tabard
+    scrapbook bookmark bookend thimble pincushion bobbin kiln felt-tip
+    aerial antenna modem joystick cassette gpu cpu
+    doorstop stopper letterbox mailbox shoehorn hourglass stopwatch deckchair windchime beanbag firelighter
+    mudguard pannier trailer tampon sanitiser go-kart tonie hopper gown felt-tip houseplant succulent cactus bonsai
+""".split())
+_TOO_WIDE_ALONE = frozenset("""
+    bit post level line range note interface vinyl transfer slide wheel thread deck pedal tip top base head side bottom
+    club unit set kit pack panel pick pipe platform pod rig roll shade starter station stick stone switch tower track
+    drive file finder floor handle key layer measure cube display crystal
+""".split())
+# Where a product noun is evidence (rule 2): never in a question or a statement that asks for nothing ("are you a
+# robot", "what's the point", "this is my last post"); a shopping question is one ("what's a good violin", "what
+# violin for a beginner", "best violin for a child"). Never a word said only of it ("killer heels", "a stronger
+# hutch") or a number word ("two wooden spoons"), and never a verb before its object ("dye my hair blue").
+_A_QUESTION = re.compile(
+    r"^\s*(?:(?:and|but|so|also|lol|haha|ok|okay|well|hey|hi)\s+)?(?:are|is|am|do|does|did|can|could|will|would"
+    r"|should|shall|have|has|was|were|who|whom|whose|who's|whos|where|where's|wheres|when|why|how(?!\s+(?:much|many)\b)"
+    r"|what(?:'s|s)|what\s+(?:is|are|was|were|do|does|did|should|can|could|would|will|shall|if|about|happened"
+    r"|happens|time|day))\b")
+_A_STATEMENT = re.compile(
+    r"^\s*(?:(?:and|but|so|also|because|cos|lol|haha|ok|okay|well)\s+)?(?:i|i'm|im|i've|ive|i'd|id|i'll|we|we're"
+    r"|we've|it|it's|its|this|that|that's|thats|there|there's|theres|here|here's|he|she|they|you|you're|youre)\b")
+_SHOPPING_CUE = re.compile(
+    r"\b(?:good|best|better|decent|great|nice|ideal|top|cheap\w*|affordable|budget|quality|reliable|favou?rite"
+    r"|recommend\w*|suggest\w*|buy|buying|get|getting|need|needs|want|wants|wanting|worth|gift|present|sells?"
+    r"|selling|stock|stocks|find|look|looking|after|alternatives?|dupes?|under|options?|choose|pick|fancy|like"
+    r"|shopping|market|search\w*|require|wish|which|ideas?|suitable|replace|replacing|upgrade|\w+est)\b")
+_NOT_A_SUPERLATIVE = frozenset({"interest", "honest", "forest", "test", "chest", "rest", "nest", "west", "guest",
+                                "request", "contest", "protest", "latest", "modest", "harvest", "digest", "invest",
+                                "suggest", "manifest", "arrest", "quest", "vest", "pest", "zest", "jest", "fest"})
+_NUMBER_WORDS = frozenset("one two three four five six seven eight nine ten eleven twelve twenty dozen".split())
+_SAID_OF_IT = frozenset("""
+    killer epic awesome amazing perfect ultimate banging sick wicked heavy-duty stronger bigger better smaller cheaper
+    lighter warmer quieter safer sturdier tougher larger longer thicker softer next last other own same different
+    similar
+""".split())
+_ITS_OBJECT = frozenset({"my", "your", "his", "her", "our", "their", "the", "it", "them", "me", "him", "us"})
+
+
+def _a_tasks_product(tokens: list[tuple[str, int]]) -> bool:
+    """Whether a clause's first word, a task's ("grow", "dry", "train"), names a product with the product noun after it
+    ("a grow bag for tomatoes", "dry bag", "train set"), not what to do ("grow tomatoes", "dry my hair")."""
+    return (tokens[0][0] in _TASK_MODIFIERS and len(tokens) > 1 and _a_product_noun(tokens[1][0])
+            and tokens[1][0] not in _OPEN_TASKS and (len(tokens) == 2 or _ends_a_name(tokens[2][0])))
+
+
+_TASK_MODIFIERS = frozenset({"grow", "dry", "cool", "wash", "play", "train", "track"})
+def _a_noun_follows(tokens: list[tuple[str, int]]) -> bool:
+    """Whether a product noun, not another container, ends the words after a container's "of" ("a bag of potting
+    compost"), before anything that ends a name."""
+    said = []
+    for word, _ in tokens:
+        if _ends_a_name(word) or word in _OPEN_FUNCTION:
+            break
+        said.append(word)
+    return bool(said) and _a_product_noun(said[-1]) and _one(said[-1]) not in _CONTAINERS
+
+
+_CONTAINERS = frozenset({"bag", "box", "pack", "packet", "tub", "tin", "jar", "bottle", "sack", "carton", "roll", "bucket",
+                         "tube", "can"})
+# Things that watch, track or listen: never named by someone else's thing they are for ("a tracker for my son's bike"
+# keeps the question): who watches whom is the safety rules' (M1b-kinds).
+_WATCHING_HEADS = frozenset({"tracker", "monitor", "camera", "cam", "recorder", "locator", "finder", "tag", "gps",
+                             "microphone", "mic", "bug"})
+
+
+def _asks_for_nothing(clause: str) -> bool:
+    """Whether a clause is a question or a statement with no word of shopping in it (rule 2 above)."""
+    if not (_A_QUESTION.match(clause) or _A_STATEMENT.match(clause)):
+        return False
+    return not any(m.group(0) not in _NOT_A_SUPERLATIVE for m in _SHOPPING_CUE.finditer(clause))
+
+
+# Two words said apart for one product's noun, joined before a made kind is read: "a door stop" is a doorstop.
+_OPEN_JOINED = (
+    (r"door\s+stop(s?)\b", r"doorstop\1"), (r"book\s+end(s?)\b", r"bookend\1"), (r"go\s+kart(s?)", r"go-kart\1"),
+    (r"yo\s+yo(s?)\b", r"yo-yo\1"), (r"bum\s+bag(s?)\b", r"bumbag\1"), (r"felt\s+tip(s?)\b", r"felt-tip\1"),
+    (r"heavy\s+duty", "heavy-duty"), (r"(?:deck|pack)\s+of\s+cards", "playing cards"),
+)
+# "dressing" of a dressing gown, a dressing table or a salad is no wound's dressing (_OPEN_MEDICAL).
+_NOT_MEDICAL = re.compile(r"\bdressing\s+(?:gowns?|tables?)\b|\b(?:salad|window)\s+dressings?\b")
+# Words the library's kinds end with that are no product's noun alone, left out of PRODUCT_WORDS_FILE: brand and model
+# names (rule 1: common words, never a product's name; still what a product is for: "a case for my airpods"), and
+# adjectives, materials, foods, places, people and verbs.
+_BRAND_WORDS = frozenset("""
+    aarke aeron aeropress airpod airtag airwrap anglepoise astro bamix beautyblender benriner betty bialetti birkenstock
+    boppy brita bujo cameo chapstick chargepoint chipolo chromebook chromecast coro creami cricut crock-pot crockpot
+    dualsense dustbuster echo ecoflow elvie ergobaby exacto felco firestick fitbit foodsaver forerunner furbo g-shock
+    genie ghd go-pro gopro gshock gusto haakaa hazel homepod huion hydroflask hypervolt imac instant-pot instantpot
+    instapot ipad iphone jackery jetboil john keepcup keurig kickr kindle kobo kong leatherman lego leuchtturm lumea mac
+    macbook microplane moka moleskine morakniv nalgene nespresso nest ooni oral-b owlet paperwhite peloton pinecil
+    playstation powerblock quest ray-ban roku roomba sawstop seiko skilsaw smarttag sodastream sonicare supersonic suunto
+    tassimo teezer theragun therm-a-rest thermapen thermarest thinkpad tractive trangia trapp ulike vertuo wacker wacom
+    wallbox washlet waterpik wayfarer x-acto xacto xbox xp-pen oculus superstrat airpods
+""".split())
+_NOT_PRODUCT_NOUNS = _BRAND_WORDS | frozenset("""
+    adult air bay bean bio blue brick bridge bud cab cave center centre combo compound condo counter cycle
+    dao defence defense dot drop eater electronic enhancer fasciitis fatigue fiber fire flat freeze fuel hardware hue
+    hybrid identifier jelly jet kicker lab liquid logo loop medium metal mix module network non-bio nurse nut organ
+    outlet package packet part plastic programmer reservoir rose sand sculpt setter shadow sheen shine shoot shortening
+    slack sole spice split squeeze stack staff steel sucker suite sunny supply surveillance suspension sweat tamer
+    tender thermo tinter tough tread turbo ups vide ware whip wood yard searcher assistant chatbot baker fitting
+    peppercorn dough cast-iron denim leather acoustic bourbon cookbook dvd hop-up nipple plumb under-eye wifi wi-fi fifty
+    adapalene tretinoin retin-a scalpel
+""".split())
+
+
+@cache
+def _product_words() -> frozenset[str]:
+    """PRODUCT_WORDS_FILE's words, read once."""
+    return frozenset(line for line in PRODUCT_WORDS_FILE.read_text(encoding="utf-8").splitlines()
+                     if line and not line.startswith("#"))
+
+
+def _restricted_word(word: str) -> bool:
+    """Whether a word is a restricted thing's (harmful, health, never made), or a polite no's (food, media, a service, a
+    place): never a made kind's evidence."""
+    return bool(_HARMFUL.mentioned(word) or _HEALTH_PRODUCTS.mentioned(word) or _NEVER_MADE.search(word)
+                or _D8_MADE.search(word) or _OPEN_MEDICAL.search(word)
+                or any(_NOT_RECOMMENDED[message].mentioned(word) for _, message in NOT_RECOMMENDED))
+
+
+def product_words_file_text(library_kinds: Iterable[str]) -> str:
+    """PRODUCT_WORDS_FILE's text: a note, then a word a line, sorted. The words: the last word of each of module 1's
+    kinds' names and of each of the library's kinds (`library_kinds`, library_kinds() of the frozen library), in the
+    singular, less rule 2's words (_NO_EVIDENCE), the restricted and the polite nos' words, and anything not a plain
+    word of three letters or more."""
+    heads = {name.split()[-1] for name in _NAME_INDEX} | {kind.split()[-1] for kind in library_kinds if kind.split()}
+    words = {_one(word) for word in heads if re.fullmatch(r"[a-z][a-z-]*[a-z]", word) and len(word) >= 3}
+    kept = sorted(w for w in words if w not in _NO_EVIDENCE and w not in _NOT_MADE_HEADS and w not in _OPEN_NEVER
+                  and w not in _NOT_PRODUCT_NOUNS and not _restricted_word(w))
+    note = ("# Product nouns a made kind's main word may be (engine/query.py, PRODUCT_WORDS_FILE): the last word of\n"
+            "# each of module 1's kinds' names and of each kind the frozen library's mentions were read as\n"
+            "# (library-2026-11-30), in the singular, less rule 2's words, brands and other non-nouns\n"
+            "# (_NOT_PRODUCT_NOUNS), the restricted words and the polite nos'.\n"
+            "# Made by engine.query.product_words_file_text; engine/tests/test_module1_kinds.py checks it.\n")
+    return note + "\n".join(kept) + "\n"
+
+
+def library_kinds(library: Path) -> list[str]:
+    """The kinds a library's saved mentions were read as (each extracted thread's mentions' "product_type"), sorted:
+    the kinds only, never a thread's text."""
+    import json  # here: only this offline step reads the library
+
+    kinds = set()
+    for path in sorted((library / "extracted").glob("*.json")):
+        for mention in json.loads(path.read_text(encoding="utf-8")).get("mentions", []):
+            kinds.add(str(mention.get("product_type") or "").lower().strip())
+    return sorted(kind for kind in kinds if kind)
+
+
+def _a_product_noun(word: str) -> bool:
+    """Whether a made kind's main word is a product noun (see above): never rule 2's words."""
+    one = _one(word)
+    if word in _NO_EVIDENCE or one in _NO_EVIDENCE:
+        return False
+    return any(w in _product_words() or w in _OPEN_BY_HEAD or w in _OPEN_KITCHEN_HEADS or w in _MADE_HEADS
+               or w in _GAP_HEADS or w in _HAIR_TOOLS or w in _HAIR_TOOLS_BESIDE_HAIR or w in _OPEN_ING_THINGS
+               or w in _PEST_HEADS or w in _OPEN_TOO_WIDE or w in _TOO_WIDE_ALONE for w in (word, one))
+
+
+def _needs_met(head: str, modifiers: list[str]) -> bool | None:
+    """For a main word that names a product only after certain words (_HEAD_NEEDS, an animal), whether one of them is
+    before it; None for any other main word."""
+    if head in _HEAD_NEEDS:
+        return bool(set(modifiers) & _HEAD_NEEDS[head])
+    if head in _ANIMAL_HEADS:
+        return bool(set(modifiers) & _TOY_WORDS)
+    return None
+
+
 _NOT_MADE_HEADS = frozenset({
     "a", "b", "s", "x", "for", "on", "up", "down", "day", "show", "talk", "turn", "play", "work", "care", "back", "eye",
     "body", "arm", "arms", "neck", "isle", "joy", "rule", "slim", "pro", "mini", "lite", "pop", "milk", "egg", "boy",
@@ -5756,10 +6076,9 @@ def _buyable(words: list[str], head: str, name: str) -> bool:
     the words module 1 knows (see above)."""
     if head in _NOT_MADE_HEADS or any(word in _NOT_IN_A_NAME for word in words):
         return False
-    if not any(word in _KIND_LAST_WORDS or word in _OPEN_BY_HEAD or word in _OPEN_KITCHEN_HEADS or word in _MADE_HEADS
-               or word in _HAIR_TOOLS or word in _HAIR_TOOLS_BESIDE_HAIR or word in _OPEN_ING_THINGS
-               or word in _PEST_HEADS or word in _OPEN_TOO_WIDE for word in (head, words[-1])):
-        return False
+    needs = _needs_met(head, words[:-1] + name.split()[:-1])
+    if needs is False or (needs is None and not (_a_product_noun(head) or _a_product_noun(words[-1]))):
+        return False  # no product noun as its main word (M1b-kinds, see PRODUCT_WORDS_FILE)
     said = " ".join(words)
     aside = _phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), f"{said} {name}")
     return not (_HARMFUL.mentioned(aside) or _HEALTH_PRODUCTS.mentioned(f"{said} {name}")
@@ -5777,11 +6096,16 @@ def _not_a_product(lowered: str, words: list[str], head: str, modifiers: list[st
         return True  # "wedding planner", "quad bike"; a herb grinder is a weed grinder's other name
     from engine.wishes import RULES  # here: engine.wishes imports this module
 
+    if _AN_EVENT.search(" ".join(words)) or (not modifiers and head in _TOO_WIDE_ALONE):
+        return True  # "a baby shower" is an event; "a post", "a colour", "a bit" name nothing alone (M1b-kinds)
+    if _needs_met(head, words[:-1] + modifiers):
+        return False  # "a christmas tree", "dishwasher salt", "a beer glass" (M1b-kinds, _HEAD_NEEDS)
     if any(re.fullmatch(rule.said, name) for rule in RULES for name in (head, " ".join(modifiers + [head]))):
         return True  # a wish alone ("leather", "merino wool", "non toxic") names no product
-    if (head in _OPEN_NEVER or words[-1] in _OPEN_NEVER or head in _OPEN_PROBLEMS or head in _ENDS_AN_OWNER
+    if ((head in _OPEN_NEVER and head not in _GAP_HEADS) or (words[-1] in _OPEN_NEVER and head not in _GAP_HEADS)
+            or head in _OPEN_PROBLEMS or head in _ENDS_AN_OWNER
             or not re.fullmatch(r"[a-z][a-z'-]+", head) or set(modifiers) & _OPEN_PEOPLE
-            or (head.endswith("ing") and len(head) > 5 and head not in _OPEN_ING_THINGS)
+            or (head.endswith("ing") and len(head) > 5 and head not in _OPEN_ING_THINGS and head not in _GAP_HEADS)
             or (not modifiers and head in NO_PRODUCT_WORDS | HOLDER_WORDS | _OPEN_TOO_WIDE)):
         return True
     return any(found.start < at + len(words[-1]) and found.end > at for found in find_ingredients(lowered))
@@ -5794,8 +6118,10 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
     for compound in ("iron on", "non slip", "peel and stick", "plug in", "stick on", "clip on", "pop up", "roll up",
                      "lay z spa"):
         lowered = re.sub(rf"\b{compound}\b", compound.replace(" ", "-"), lowered)  # one word each, as long
+    for said, one_word in _OPEN_JOINED:
+        lowered = re.sub(rf"\b{said}\b", one_word, lowered)  # "a door stop" is a doorstop (M1b-kinds)
     found = _made_name(lowered)
-    if found is None or _OPEN_MEDICAL.search(lowered):
+    if found is None or _OPEN_MEDICAL.search(_NOT_MEDICAL.sub(" ", lowered)):
         return None
     words, at = [word for word, _ in found], found[-1][1]
     end = at + len(words[-1])
@@ -5807,8 +6133,11 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
     if animal is not None and not any(_OPEN_BY_MODIFIER.get(w) == "pets" for w in modifiers):
         modifiers = [_one(animal["animal"])] + modifiers[-1:]  # "a blanket for my horse" is a horse blanket
     elif not modifiers:
-        modifiers = _what_it_is_for(lowered, head, end)
+        modifiers = _what_it_is_for(lowered, head, end, any_head=head in _HEAD_NEEDS or head in _TOO_WIDE_ALONE)
     named = _open_named(lowered, head, said if said else modifiers)
+    if named is None and not said and modifiers and animal is None and not (
+            modifiers[0] in _OPEN_BY_MODIFIER or modifiers[0] in _OPEN_KITCHEN_MODIFIERS):
+        named = _open_named(lowered, head, [])  # "which thermometer for a cold storage room" (M1b-kinds)
     if named is not None:  # a costume mask, an aquarium air pump, a room thermometer, a personal alarm
         name, department = named
         return Routing("ok", "general", name, _open_communities(lowered, "general", department, name.split()),
@@ -5824,7 +6153,8 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
         if animal is not None:  # "boots for my dog" are dog boots, "a horse rug" a horse rug
             modifiers = [animal] + [w for w in modifiers if w != animal and _OPEN_BY_MODIFIER.get(w) != "pets"][-1:]
         elif not any(not any(s <= start < e for s, e in blocked) for _, start in made):
-            target = modifiers if modifiers and not said else _what_it_is_for(lowered, head, end, any_head=True)
+            target = modifiers if modifiers and not said else _what_it_is_for(lowered, head, end, any_head=True,
+                                                                              products=False)
             if not target:
                 return None  # "a vac for my hot tub", "cutting machine for leather"
             modifiers = target + [w for w in said if w not in target]  # "a cutting machine for cakes"
@@ -5850,7 +6180,10 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
     if owners is not None:  # "a water bowl that keeps moving" is the pet bowl, "a mat for my car" the car floor mats
         return Routing("ok", owners.category, owners.name, owners.subreddits or SUBREDDITS[owners.category],
                        department=owners.department)
-    if department == "pets" and not modifiers:  # "a muzzle for my lurcher" is a dog muzzle
+    if (department == "pets" and not modifiers and _OPEN_BY_HEAD.get(head) == "pets"
+            and not re.search(rf"\b{_OTHER_ANIMALS}\b", lowered)):  # "a muzzle for my lurcher" is a dog muzzle
+        # (a pet's own thing only, for no other animal: "a stronger hutch, cats keep trying to kill my rabbits" is a
+        # hutch, bleach for a dog's bowl is bleach: M1b-kinds)
         animals = [word for word, said in (("dog", _DOG_WORDS), ("cat", _CAT_WORDS)) if said.search(lowered)]
         name = f"{animals[0]} {name}" if len(animals) == 1 else name
     if department == "home" and "flea" in modifiers:
@@ -5859,7 +6192,7 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
                    department=department)
 
 
-def _what_it_is_for(lowered: str, head: str, end: int, any_head: bool = False) -> list[str]:
+def _what_it_is_for(lowered: str, head: str, end: int, any_head: bool = False, products: bool = True) -> list[str]:
     """The word a bare main word too wide alone takes from what it is for ("a tuner for my violin": violin; "a trap to
     kill rats": rat; "a brush to detangle curls": hair), or none. A person is never that word ("a thermometer for my
     dad for his greenhouse" is a greenhouse thermometer): for a body it is D8's."""
@@ -5877,16 +6210,24 @@ def _what_it_is_for(lowered: str, head: str, end: int, any_head: bool = False) -
     stop = re.compile(r"[,;.!?()]").search(lowered, end)
     for after in _OPEN_FOR.finditer(lowered[:stop.start() if stop else len(lowered)], end):
         x = after["x"]
-        if x.removesuffix("'s") in _OPEN_PEOPLE | _A_PERSONS_AGE:
-            continue  # "for my dad", "for my toddler": whose, never what
         following = re.match(r"\s+([a-z][a-z'-]*)", lowered[after.end():])
         y = following.group(1) if following else ""
+        if products and x.endswith("'s") and _a_product_noun(y) and head not in _WATCHING_HEADS:
+            return [_one(y)]  # "a thermometer for my baby's bath" is a bath thermometer (M1b-kinds)
+        if any_head and x in _A_PERSONS_AGE and head not in _OPEN_TOO_WIDE:
+            return [_one(x)]  # "a harness for my toddler" is a toddler harness (M1b-kinds)
+        if x.removesuffix("'s") in _OPEN_PEOPLE | _A_PERSONS_AGE:
+            continue  # "for my dad", "for my toddler": whose, never what
         if x.endswith("'s") and y and y not in _OPEN_FUNCTION and y not in _OPEN_ENDS:
             return [_one(y)]  # "a thermometer for my baby's bottle" is a bottle thermometer (the baby's)
         known = [_one(w) if w not in _OPEN_PLURAL_ONLY else w for w in (x.removesuffix("'s"), y)]
-        known = [w for w in known if (w in _OPEN_BY_MODIFIER or w in _OPEN_KITCHEN_MODIFIERS)
+        known = [w for w in known if (w in _OPEN_BY_MODIFIER or w in _OPEN_KITCHEN_MODIFIERS
+                                      or w in _HEAD_NEEDS.get(head, ())
+                                      or (products and (_a_product_noun(w) or w in _BRAND_WORDS)))
                  and not (head in ("mask", "thermometer") and w in _A_PERSONS_AGE)]  # never a baby's mask
-        return known[-1:]  # "for the allotment greenhouse": greenhouse; "for my office chair": chair
+        # a product it is for names it too: "a strap for my watch", "a cone for my dog" (M1b-kinds)
+        needed = [w for w in known if w in _HEAD_NEEDS.get(head, ())]  # "seeds for a veg patch": veg (M1b-kinds)
+        return (needed or known)[-1:]  # "for the allotment greenhouse": greenhouse; "for my office chair": chair
     return []
 
 
