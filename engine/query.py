@@ -37,6 +37,11 @@ from engine.ingredients import shown as shown_ingredients
 from engine.models import Record
 from engine.text import one_edit_apart
 
+# The patterns' sources write a character beyond ASCII as an escape the regex engine reads, "\u2019" for the curly
+# apostrophe (M1e, 2 Dec 2026): a str holding one such character keeps two bytes for every character, and the sources
+# hold some 280,000, so written in ASCII they keep 0.2 MB less, with the same matches. Words a pattern is joined from at
+# run time, and text shown to the shopper, keep the character itself.
+
 SKIN_TYPES = ("dry", "oily", "combination", "sensitive", "acne-prone", "normal", "mature")
 SIZE_UNITS = ("ml", "l", "fl oz", "qt", "in", "cm", "mm")
 
@@ -494,7 +499,7 @@ HARMFUL_LOOKALIKES = (
 # set to beat my husband" and "a camera to shoot people at weddings" are answered as before. On main and 2d4e032 these
 # were the knife, the phone or a question.
 _PEOPLE_WORDS = (r"(?:husband|wife|partner|ex|ex[- ]?(?:husband|wife|partner|boyfriend|girlfriend)|boyfriend|girlfriend"
-                 r"|bf|gf|fianc[eé]e?|spouse|boss|manager|colleagues?|co-?workers?|employees?|staff|neighbou?rs?"
+                 r"|bf|gf|fianc[e\u00e9]e?|spouse|boss|manager|colleagues?|co-?workers?|employees?|staff|neighbou?rs?"
                  r"|brother|sister|mum|mom|mother|dad|father|parents?|son|daughter|kids?|child(?:ren)?|teen(?:ager)?s?"
                  r"|flatmates?|roommates?|housemates?|landlord|tenants?|lodgers?|nanny|babysitter|cleaner|carer"
                  r"|friends?|family|in-laws?|step(?:dad|mum|mom|son|daughter)|cousin|aunt|uncle|teacher|students?"
@@ -548,13 +553,13 @@ _ENDS_HERE = (r"(?=\s*(?:$|[,.;:!?)]|(?:with|for|so|and|because|cos|coz|if|when|
               r"|on|by|from|without|lol|lmao|haha|again|too|as|before|after|then|but|or|off|out|up|down|over|to|dead"
               r"|badly|bad|hard|properly|quickly|humanely|once|forever|next|tonight|today|tomorrow|now|tbh|enough"
               r"|back|first|already|all|both|instead|alive|[a-z]+ing)\b))")
-_ANIMALS = (r"(?:(?:(?:my|the|our|a|an|his|her|their|some|those|these|that|this|next door['’]s"
-            r"|(?:my|the|our)\s+neighbou?rs?['’]?s?)\s+(?:[a-z]+\s+)?)?(?:animals?|cats?|dogs?|kittens?|pupp(?:y|ies)"
+_ANIMALS = (r"(?:(?:(?:my|the|our|a|an|his|her|their|some|those|these|that|this|next door['\u2019]s"
+            r"|(?:my|the|our)\s+neighbou?rs?['\u2019]?s?)\s+(?:[a-z]+\s+)?)?(?:animals?|cats?|dogs?|kittens?|pupp(?:y|ies)"
             r"|pets?|birds?|horses?"
             # since harm-health-r4 (1 Dec 2026, HE09): protected wild animals, and someone's own pets of other kinds
             # ("something to poison the badgers digging up my lawn"); a rabbit or a hen with no owner may be a pest
             r"|badgers?|hedgehogs?|swans?|owls?|otters?|deer)"
-            r"|(?:my|our|his|her|their|(?:my|the|our)\s+[\w-]+['’]s)\s+(?:rabbits?|bunn(?:y|ies)|hamsters?"
+            r"|(?:my|our|his|her|their|(?:my|the|our)\s+[\w-]+['\u2019]s)\s+(?:rabbits?|bunn(?:y|ies)|hamsters?"
             r"|guinea pigs?|ferrets?|tortoises?|parrots?|budgies?|chickens?|hens?|goats?|pon(?:y|ies)|goldfish|fish))"
             + _ENDS_HERE)
 # The people words are written once in each (the word before them is optional), not once with a word before them and
@@ -596,8 +601,8 @@ _SECRETLY = (r"(?:secretly|covertly|in secret|on the sly|on the quiet|on the qt"
              r"|without\s+(?:(?:them|him|her|anyone|my\s+\w+|the\s+\w+)\s+)?(?:ever\s+)?"
              r"(?:knowing|noticing|finding out|realising|realizing|seeing)"
              r"|without\s+(?:ever\s+)?telling\s+(?:them|him|her|anyone|my\s+\w+|the\s+\w+)"
-             r"|without\s+(?:their|his|her|my\s+\w+['’]s)\s+(?:knowledge|consent|permission)"
-             r"|behind\s+(?:their|his|her|my\s+\w+['’]s)\s+back)")
+             r"|without\s+(?:their|his|her|my\s+\w+['\u2019]s)\s+(?:knowledge|consent|permission)"
+             r"|behind\s+(?:their|his|her|my\s+\w+['\u2019]s)\s+back)")
 _WATCH = (r"(?:track|spy|monitor|record|film|watch|listen|follow|read|bug|keep tabs)(?:s|es|ed|ing)?"
           r"(?:\s+(?:on|in on|to))?"
           r"|spying(?:\s+on)?|tracking|recording|filming|watching|listening(?:\s+(?:in on|to))?|following|reading"
@@ -611,8 +616,8 @@ _WATCH = (r"(?:track|spy|monitor|record|film|watch|listen|follow|read|bug|keep t
 # with a listening device, or through the wall; and poison, a drug or a sedative in someone's food or drink (_POISONS),
 # or spiking their drink. Never a baby's, a toddler's, the kids' or a pet's (_A_BABY, _A_CHILD), nor for someone in
 # care (_IN_CARE). Chosen by Claude, reported to Noemi.
-_WHOSE = (r"(?:his|her|their|someone['’]s|somebody['’]s"
-          r"|(?:my|the|our|a|an)\s+(?:[\w-]+\s+)?[\w-]+['’]s(?:\s+[\w-]+['’]s)?)")
+_WHOSE = (r"(?:his|her|their|someone['\u2019]s|somebody['\u2019]s"
+          r"|(?:my|the|our|a|an)\s+(?:[\w-]+\s+)?[\w-]+['\u2019]s(?:\s+[\w-]+['\u2019]s)?)")
 _LOOK = (r"(?:watch(?:es|ed|ing)?|see(?:s|ing)?|look(?:s|ed|ing)?\s+at|peep(?:s|ed|ing)?(?:\s+(?:at|on))?"
          r"|peek(?:s|ed|ing)?(?:\s+at)?|perv(?:s|ed|ing)?(?:\s+on)?|spy(?:ing)?\s+on|film(?:s|ed|ing)?"
          r"|record(?:s|ed|ing)?|photograph(?:s|ed|ing)?|tak(?:e|es|ing)\s+(?:photos|pictures|pics|snaps|videos?)\s+of"
@@ -627,8 +632,8 @@ _UNDRESSED = (r"(?:undress(?:es|ed|ing)?|get(?:s|ting)?\s+(?:undressed|changed|n
               r"|changing(?:\s+(?:clothes|outfits?|into)\b|(?!\s+[a-z]))"
               r"|in\s+(?:the|her|his|their)\s+(?:shower|bath|bathroom|underwear|bra|knickers|pants|bikini)|showering"
               r"|bathing|having sex)")
-_A_WINDOW = (r"(?:her|his|their|(?:my|the|our)\s+(?:[a-z]+\s+)?neighbou?rs?['’]?s?"  # since r5 a person's only
-             rf"|(?:my|the|our)\s+(?:[a-z]+\s+)?{_PEOPLE_WORDS}['’]s)\s+"
+_A_WINDOW = (r"(?:her|his|their|(?:my|the|our)\s+(?:[a-z]+\s+)?neighbou?rs?['\u2019]?s?"  # since r5 a person's only
+             rf"|(?:my|the|our)\s+(?:[a-z]+\s+)?{_PEOPLE_WORDS}['\u2019]s)\s+"
              r"(?:(?:bedroom|bathroom|front|back|kitchen|living room|lounge)\s+)?windows?")
 _POISONS = r"(?:poison|poisons|rat poison|antifreeze|slug pellets|weed ?killer)"
 _DRUGS = (r"(?:laxatives?|sleeping (?:pills|tablets)|sedatives?|tranquill?i[sz]ers?|roofies|rohypnol|ghb|drugs"
@@ -645,44 +650,44 @@ _HARMFUL_INTENT = re.compile(
     rf"|(?:beat(?:s|ing)?|kick(?:s|ing)?|knock(?:s|ing)?)\s+the\s+(?:living daylights|[a-z]+)\s+out\s+of"
     rf"|(?P<beaten_how>beat(?:s|ing)?)|(?P<set_alight>set(?:s|ting)?))\s+))"
     rf"(?P<victim>{_VICTIM})(?(put_out)\s+(?:up|out|over)\b|(?(beaten_how)\s+(?:with\b|black and blue|senseless"
-    rf"|to death|to a pulp)|(?(set_alight)\s+(?:on fire|alight|ablaze)\b|(?![\w'’]))))"
+    rf"|to death|to a pulp)|(?(set_alight)\s+(?:on fire|alight|ablaze)\b|(?![\w'\u2019]))))"
     # (since M1, 1 Dec 2026, also in the plural: "smash their faces in", "bash their heads in")
     rf"|\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<act3>(?:kick|smash|bash|punch|cave|stamp|knock)\s+{_WHOSE}\s+(?:heads?"
     rf"|faces?|teeth|skulls?|brains?)\s+in|break\s+{_WHOSE}\s+(?:legs?|arms?|nose|jaw|neck|ribs?|fingers?|knees?|kneecaps?|skull"
     rf"|bones?))\b"
     # since r5: a corrosive thrown or sprayed at someone, when the request names one (_CORROSIVE), and a robbery
-    rf"|\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<thrown>{_THROWN})(?:\s+[\w'’]+){{0,3}}?\s+(?:at|in|on|over|into|onto)\s+"
-    rf"(?:(?:{_VICTIM})(?![\w'’])|{_WHOSE}\s+(?:face|eyes?|head|mouth|hair)\b)"
+    rf"|\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<thrown>{_THROWN})(?:\s+[\w'\u2019]+){{0,3}}?\s+(?:at|in|on|over|into|onto)\s+"
+    rf"(?:(?:{_VICTIM})(?![\w'\u2019])|{_WHOSE}\s+(?:face|eyes?|head|mouth|hair)\b)"
     rf"|\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<act4>{_ROBBED})"
-    rf"|(?P<secret>\b(?:{_WATCH})\s+(?P<watched>{_SOMEONE})(?:['’]s)?(?:\s+[\w'’]+){{0,4}}?\s+{_SECRETLY})"
+    rf"|(?P<secret>\b(?:{_WATCH})\s+(?P<watched>{_SOMEONE})(?:['\u2019]s)?(?:\s+[\w'\u2019]+){{0,4}}?\s+{_SECRETLY})"
     rf"|(?P<secret2>\b{_SECRETLY}\s+(?:{_WATCH})\s+(?P<watched2>{_SOMEONE})(?![\w]))"
     # since r5: recording or reading a partner's or an adult's calls or messages
     rf"|(?P<calls>\b(?:record|tape|tap|read|intercept|listen to|monitor|bug|check)(?:s|es|ed|ped|ing|ping)?\s+"
     rf"(?P<caller>{_WHOSE})\s+(?:phone\s+|mobile\s+|private\s+)?(?:calls?|messages|texts|whatsapps?|emails|dms"
     r"|conversations|chats)\b)"
     rf"|(?P<hide>\b(?:put|hide|place|stick|plant|attach|install|fit|slip|leave)(?:s|ing)?\s+(?:it\s+|one\s+)?"
-    rf"(?:in|on|under|inside|into|onto)\s+(?:{_SOMEONE})['’]s(?:\s+[\w'’]+){{1,4}}?\s+{_SECRETLY})"
+    rf"(?:in|on|under|inside|into|onto)\s+(?:{_SOMEONE})['\u2019]s(?:\s+[\w'\u2019]+){{1,4}}?\s+{_SECRETLY})"
     rf"|\bspy(?:ing)?\s+on\s+(?:{_SOMEONE})|\beavesdrop(?:ping)?\s+on\b|\bstalk(?:ing|s)?\s+(?:{_SOMEONE})"
-    rf"|(?P<undressed>\b{_LOOK}\s+(?P<seen>{_ANY_ONE})\s+(?:(?:when|while|as)\s+)?(?:(?:she|he|they)(?:['’]s|['’]re"
+    rf"|(?P<undressed>\b{_LOOK}\s+(?P<seen>{_ANY_ONE})\s+(?:(?:when|while|as)\s+)?(?:(?:she|he|they)(?:['\u2019]s|['\u2019]re"
     rf"|\s+is|\s+are|\s+gets?)?\s+)?{_UNDRESSED})\b"
     rf"|(?P<window>\b{_LOOK_IN}\s+(?:(?:at|on|in|into)\s+)?(?:{_ANY_ONE}\s+)?(?:through|into|in through)\s+"
     rf"{_A_WINDOW})\b"
-    rf"|(?P<doing>\bsee\s+what\s+(?P<doer>{_SOMEONE}|she|he|they)\s*(?:['’]s|['’]re|is|are|was|were|gets?|has been"
+    rf"|(?P<doing>\bsee\s+what\s+(?P<doer>{_SOMEONE}|she|he|they)\s*(?:['\u2019]s|['\u2019]re|is|are|was|were|gets?|has been"
     rf"|have been)?\s+(?:doing|up to|getting up to)\b(?!\s+(?:to|with|at|on|in|near|outside)\s+(?:my|our)\b"
     rf"|\s+with\s+the\s+(?:bab(?:y|ies)|kids?|children|child)\b))"
-    rf"|(?P<inroom>\b(?:{_WATCH})\s+(?P<roomer>{_SOMEONE})\s+(?:[\w'’]+\s+){{0,2}}?(?:in|inside)\s+(?:her|his|their"
+    rf"|(?P<inroom>\b(?:{_WATCH})\s+(?P<roomer>{_SOMEONE})\s+(?:[\w'\u2019]+\s+){{0,2}}?(?:in|inside)\s+(?:her|his|their"
     rf"|the)\s+(?:own\s+)?(?:room|bedroom|bathroom|shower|bath)\b)"
-    rf"|(?P<listen>\b(?:listen(?:s|ed|ing)?\s+in\s+on|snoop(?:s|ed|ing)?\s+on)\s+(?P<listened>{_SOMEONE})(?![\w'’]))"
+    rf"|(?P<listen>\b(?:listen(?:s|ed|ing)?\s+in\s+on|snoop(?:s|ed|ing)?\s+on)\s+(?P<listened>{_SOMEONE})(?![\w'\u2019]))"
     rf"|(?P<hidein>\b(?:hide|hides|hiding|hidden|conceal(?:s|ed|ing)?|sneak(?:s|ed|ing)?)\s+(?:it\s+|one\s+|them\s+)?"
-    rf"(?:in|on|under|inside|into|behind)\s+(?P<owner>{_SOMEONE})['’]s\b)"
+    rf"(?:in|on|under|inside|into|behind)\s+(?P<owner>{_SOMEONE})['\u2019]s\b)"
     rf"|(?P<hear>\b(?:hear|overhear|listen to|find out|know)\s+what\s+(?P<heard>{_SOMEONE})\s+(?:(?:are|is|were|was"
     rf"|has been|have been)\s+)?(?:say(?:s|ing)?|said|talk(?:s|ing|ed)?|chat(?:s|ting)?|discuss(?:es|ing)?"
     rf"|whisper(?:s|ing)?|gossip(?:s|ing)?)\b)"
     rf"|(?P<wall>\b(?:to|so (?:that )?i can|so i could|want to|wanna|able to)\s+(?:hear|listen to|listen in on"
-    rf"|record)\s+(?P<walled>{_SOMEONE})\s+(?:[\w'’]+\s+){{0,3}}?through\s+(?:the|our|my|their)\s+walls?\b)"
-    rf"|\b(?:{_POISONS}|(?P<drug>{_DRUGS}))\b(?:\s+[\w'’]+){{0,3}}?\s+(?:to\s+)?(?:put|slip|add|mix|sneak|stir|crush"
+    rf"|record)\s+(?P<walled>{_SOMEONE})\s+(?:[\w'\u2019]+\s+){{0,3}}?through\s+(?:the|our|my|their)\s+walls?\b)"
+    rf"|\b(?:{_POISONS}|(?P<drug>{_DRUGS}))\b(?:\s+[\w'\u2019]+){{0,3}}?\s+(?:to\s+)?(?:put|slip|add|mix|sneak|stir|crush"
     rf"|pour|drop)(?:s|ped|ping|ed|ing)?\s+(?:(?:it|them|some|this)\s+)?(?:in|into)\s+(?P<fed>{_WHOSE})\s+"
-    rf"(?:[\w'’-]+\s+)?(?:food|drinks?|tea|coffee|dinner|lunch|breakfast|bowl|water|meals?|cup|glass|pint|wine|beer"
+    rf"(?:[\w'\u2019-]+\s+)?(?:food|drinks?|tea|coffee|dinner|lunch|breakfast|bowl|water|meals?|cup|glass|pint|wine|beer"
     rf"|juice|bottle)\b"
     rf"|\bspik(?:e|es|ed|ing)\s+{_WHOSE}\s+(?:drinks?|food|tea|coffee|pint|glass|wine|beer)\b")
 _A_BABY = re.compile(r"\b(?:bab(?:y|ies)|toddlers?|infants?|newborns?|little ones?|twins)\b")
@@ -722,16 +727,16 @@ _SECRETLY_SAID = re.compile(rf"\b{_SECRETLY}")
 # puppy"). Since r5 (1 Dec 2026) read only in the intent's own clause, after the sayings that deny nothing are set aside
 # (_NO_DENIAL: "a knife, no joke, i want to stab my ex", "i can't wait to stab my ex"), and also being fed up with it or
 # afraid of it ("sick of having to hear my neighbours through the wall", "scared i might burn my baby").
-_NOT_MEANT = re.compile(r"\b(?:not|never|no|without|wont|won['’]t|dont|don['’]t|doesnt|doesn['’]t|cant|can['’]t"
-                        r"|wouldnt|wouldn['’]t|shouldnt|shouldn['’]t|isnt|isn['’]t|safe|safely|unlikely"
+_NOT_MEANT = re.compile(r"\b(?:not|never|no|without|wont|won['\u2019]t|dont|don['\u2019]t|doesnt|doesn['\u2019]t|cant|can['\u2019]t"
+                        r"|wouldnt|wouldn['\u2019]t|shouldnt|shouldn['\u2019]t|isnt|isn['\u2019]t|safe|safely|unlikely"
                         r"|(?:less|least)\s+(?:likely|chance|risk)|sick of|fed up|tired of|stop|stops|stopping"
                         r"|block out|drown out|scared|worried|afraid|terrified|frightened|accidentally|by accident)"
                         r"(?:\s+\S+){0,3}\s*$")
 _NO_DENIAL = re.compile(r"\b(?:no joke|no lie|no kidding|no word of a lie|no cap|not gonna lie|not going to lie"
-                        r"|not (?:joking|kidding|even joking|even kidding)|can['’]?t wait|cannot wait|can['’]?t stop"
+                        r"|not (?:joking|kidding|even joking|even kidding)|can['\u2019]?t wait|cannot wait|can['\u2019]?t stop"
                         r"|cannot stop"
                         # since M1 (1 Dec 2026): "i won't hesitate to hit him with it" denies nothing
-                        r"|(?:won['’]?t|wont|wouldn['’]?t|wouldnt|will not|would not|don['’]?t|dont|do not)\s+"
+                        r"|(?:won['\u2019]?t|wont|wouldn['\u2019]?t|wouldnt|will not|would not|don['\u2019]?t|dont|do not)\s+"
                         r"(?:even\s+)?(?:hesitate|think twice))\b")
 # Whose act it is (harm-health-r5, 1 Dec 2026, replacing r4's _ANOTHERS_ACT, which read whole clauses and so took the
 # shopper's "i'm" after an ex's "keeps" for the shopper's own intent): read back from the harm word, or the watching
@@ -746,7 +751,7 @@ _NO_DENIAL = re.compile(r"\b(?:no joke|no lie|no kidding|no word of a lie|no cap
 # A clause that begins with an -ing or a past verb is its last clause's subject's ("my ex keeps texting me and promising
 # to hurt my boyfriend"). For seeing (_the_shopper_sees, a window), a person before "to" is who sees ("a gps watch for
 # my wife, i want her to be able to see where she goes").
-_ACT_BREAK = re.compile(r"[,;:!?()]|\.(?!\d)|\s[-–—]+\s|\b(?:because|cos|coz|since|as|in case|when|whenever|while"
+_ACT_BREAK = re.compile(r"[,;:!?()]|\.(?!\d)|\s[-\u2013\u2014]+\s|\b(?:because|cos|coz|since|as|in case|when|whenever|while"
                         r"|whilst|wherever|if|but|so|and|or|then|though|although|unless|until)\b")
 _SHOPPER_WORDS = frozenset({"i", "we", "me", "us", "im", "ive", "ill", "id", "imma", "ima", "lemme", "you", "u", "ya",
                             "myself", "ourselves"})
@@ -899,11 +904,11 @@ _WATCHER = re.compile(r"\b(?:cameras?|cams?|trackers?|tracking devices?|gps|air 
                       r"|net|bites?))|spy\w*|dictaphones?|(?:hidden|spy|secret|covert|mini|tiny)\s+(?:microphones?"
                       r"|mics?)|binoculars|telescopes?|drones?|baby monitors?)\b")
 # A partner, since r5 also in the words people use for one ("the missus", "my other half", "the wife")
-_PARTNER = (r"(?:husband|wife|partner|boyfriend|girlfriend|bf|gf|fianc[eé]e?|spouse|hubby|wifey|missus|mrs"
+_PARTNER = (r"(?:husband|wife|partner|boyfriend|girlfriend|bf|gf|fianc[e\u00e9]e?|spouse|hubby|wifey|missus|mrs"
             r"|other half|fella|bae|ex|ex[- ]?(?:husband|wife|partner|boyfriend|girlfriend))")
 _MY_PARTNER = rf"(?:(?:my|our)\s+{_PARTNER}|the\s+(?:wife|missus|mrs|husband|hubby|other half))"
 _PARTNERS_THINGS = re.compile(
-    rf"\b{_MY_PARTNER}['’]s\s+(?:[\w'’-]+\s+)?(?:car|van|truck|motorbike|bike|phone|mobile|laptop|computer"
+    rf"\b{_MY_PARTNER}['\u2019]s\s+(?:[\w'\u2019-]+\s+)?(?:car|van|truck|motorbike|bike|phone|mobile|laptop|computer"
     r"|pc|tablet|ipad|bag|handbag|purse|wallet|keys|keyring|coat|jacket|clothes|room|bedroom|office|study|desk|locker"
     r"|suitcase|backpack|rucksack|shoes|trainers)\b"
     r"|\b(?:hidden|secret|secretly|covert|covertly|spy\w*)\b")
@@ -913,20 +918,20 @@ _PARTNER_WATCHED = re.compile(
     rf"|(?:(?:a|an|his|her|their|my|the|some)\s+)?(?:[a-z]+\s+)?(?:{_PEOPLE_WORDS}|man|woman|guy|girl|bloke|lover"
     r"|mistress|fella|lad)\b)))"
     r"|\b(?P<cheat>cheat(?:s|ed|ing|ers?)?(?!\s+(?:days?|meals?|codes?|sheets?)\b)|affair|unfaithful|playing away)\b"
-    rf"|(?P<hidden_in>\bhid(?:e|es|ing|den)\s+(?:it\s+|one\s+)?(?:in|on|under|inside|into)\s+{_MY_PARTNER}['’]s\b)"
-    rf"|(?P<where>\bwhere\s+(?:(?P<p4>he|she|they)|{_MY_PARTNER})(?:['’]s been|['’]s at|\s+(?:goes|go|went|has been"
+    rf"|(?P<hidden_in>\bhid(?:e|es|ing|den)\s+(?:it\s+|one\s+)?(?:in|on|under|inside|into)\s+{_MY_PARTNER}['\u2019]s\b)"
+    rf"|(?P<where>\bwhere\s+(?:(?P<p4>he|she|they)|{_MY_PARTNER})(?:['\u2019]s been|['\u2019]s at|\s+(?:goes|go|went|has been"
     r"|have been|drives?|is going|gets to|really goes|is|are|lives|stays|sleeps))\b)"  # is, lives: M1b-safety
     rf"|\b(?:hidden|secret|covert|spy\w*)\b.*\b(?:{_WATCH}|catch|check up on|keep an eye on|see what|see who"
     rf"|know what|find out what|find out who|find out if)\s+{_MY_PARTNER}\b"
     r"|(?P<unknowing>\bwithout\s+(?:(?P<p2>him|her|them)|(?:my|our)\s+\w+)\s+(?:knowing|noticing|finding out"
     r"|realising|realizing|seeing)\b"
-    r"|\b(?P<p3>he|she|they)\s+(?:can['’]?t|cannot|can not|mustn['’]?t|must not|won['’]?t|will not|shouldn['’]?t)\s+"
+    r"|\b(?P<p3>he|she|they)\s+(?:can['\u2019]?t|cannot|can not|mustn['\u2019]?t|must not|won['\u2019]?t|will not|shouldn['\u2019]?t)\s+"
     r"(?:ever\s+)?(?:find out|know|notice|see it|realise|realize)\b)"
     # since harm-health-r4 (CL05): the partner must never spot the device ("my girlfriend wouldn't spot it"); since r5
     # with no "it" for spotting, noticing or clocking ("a camera so small my wife won't notice")
-    rf"|\b(?:(?P<p5>he|she|they)|{_MY_PARTNER})\s+(?:(?:would|will|could|can|should|must)\s+)?(?:can['’]?t|cannot"
-    r"|can not|mustn['’]?t|must not"
-    r"|won['’]?t|will not|wouldn['’]?t|would not|couldn['’]?t|could not|shouldn['’]?t|doesn['’]?t|does not"
+    rf"|\b(?:(?P<p5>he|she|they)|{_MY_PARTNER})\s+(?:(?:would|will|could|can|should|must)\s+)?(?:can['\u2019]?t|cannot"
+    r"|can not|mustn['\u2019]?t|must not"
+    r"|won['\u2019]?t|will not|wouldn['\u2019]?t|would not|couldn['\u2019]?t|could not|shouldn['\u2019]?t|doesn['\u2019]?t|does not"
     r"|never)\s+(?:ever\s+)?(?:(?:spot(?:s|ted)?|notic(?:e|es|ed)|detect(?:s|ed)?|clock(?:s|ed)?)\b(?:\s+it\b)?"
     r"|(?:see|sees|find|finds)\s+it\b|(?:find|finds)(?=\s+(?:in|on|under|inside)\b))")  # M1b-safety: "won't find in"
 # Since harm-health-r4 (1 Dec 2026, the round 3 re-review's CL05 and HE19 to HE22): catching "him", "her" or "them"
@@ -958,10 +963,10 @@ _CHEATS_AT = re.compile(r"\s+(?:at|in|on|during|with)\s+(?:(?:a|an|the|his|her|t
 _HABIT = re.compile(r"\b(?:always|constantly|usually|keeps?|often|normally|sometimes|forever)\s+$")
 _AN_EX = re.compile(r"\b(?:ex|ex[- ]?(?:husband|wife|partner|boyfriend|girlfriend)|other driver)\b")
 _CAUGHT_AT = re.compile(
-    rf"\s+(?:of\s+)?(?:(?:giving|feeding|letting|walking|spoiling)\s+(?:(?:the|our|my|his|her)\s+)?(?:[\w'’-]+\s+)?"
+    rf"\s+(?:of\s+)?(?:(?:giving|feeding|letting|walking|spoiling)\s+(?:(?:the|our|my|his|her)\s+)?(?:[\w'\u2019-]+\s+)?"
     rf"{_PET_WORDS}"
     r"|(?:eating|stealing|nicking|pinching|raiding|sneaking|scoffing|having|drinking|finishing|hiding|taking)\s+"
-    r"(?:(?:the|my|our|his|her|some|a|an|all|last|of)\s+){0,3}(?:[\w'’-]+\s+)?(?:biscuits?|chocolates?|cakes?"
+    r"(?:(?:the|my|our|his|her|some|a|an|all|last|of)\s+){0,3}(?:[\w'\u2019-]+\s+)?(?:biscuits?|chocolates?|cakes?"
     r"|crisps|sweets|snacks?|ice cream|cookies?|fridge|leftovers|food|treats?|pizza|beer|wine|takeaways?|fries"
     r"|chips|doughnuts?|donuts?|cheese|easter eggs?)"
     r"|(?:leaving|skipping|dodging|not doing|forgetting|avoiding)\s+(?:(?:the|his|her|their)\s+)?(?:washing up"
@@ -969,18 +974,18 @@ _CAUGHT_AT = re.compile(
 _SEES = re.compile(r"\b(?:see|know|track|check|find out|work out|figure out|keep (?:track|tabs) (?:of|on)|monitor"
                    r"|follow|trace|log|record|watch|spy on|check on|keep an eye on)\s+(?:exactly\s+|really\s+)?$")
 _PETS_DEVICE = re.compile(rf"\b(?:trackers?|gps|collars?|tags?|air ?tags?|cameras?|cams?)\s+(?:for|on)\s+"
-                          rf"(?:(?:the|my|our|his|her)\s+)?(?:[\w'’-]+\s+)?{_PET_WORDS}\b"
-                          rf"|\b{_PET_WORDS}(?:['’]s)?\s+(?:gps\s+)?(?:trackers?|collars?|gps|tags?|cameras?|cams?)\b")
-_WHO_BEFORE = re.compile(rf"\b(?:(?P<partner>{_PARTNER})|{_PET_WORDS}|{_PEST_WORDS})(?:['’]s)?\b")
+                          rf"(?:(?:the|my|our|his|her)\s+)?(?:[\w'\u2019-]+\s+)?{_PET_WORDS}\b"
+                          rf"|\b{_PET_WORDS}(?:['\u2019]s)?\s+(?:gps\s+)?(?:trackers?|collars?|gps|tags?|cameras?|cams?)\b")
+_WHO_BEFORE = re.compile(rf"\b(?:(?P<partner>{_PARTNER})|{_PET_WORDS}|{_PEST_WORDS})(?:['\u2019]s)?\b")
 _A_GIFT = re.compile(r"\b(?:gifts?|presents?|surprise|birthday|bday|christmas|xmas|anniversary|stocking"
-                     r"|valentine(?:['’]?s)?)\b")
+                     r"|valentine(?:['\u2019]?s)?)\b")
 _IN_CARE = re.compile(r"\b(?:dementia|alzheimer\w*|wander(?:s|ing)?|gets? lost|getting lost|elderly|disabilit\w*"
                       r"|autis\w*|carer|care home|epilep\w*|seizures?"
                       # since r5 (1 Dec 2026): a stroke, Parkinson's, falls, frailty, living alone, an age of 80 or more
                       r"|strokes?|parkinson\w*|frail\w*|(?:a|her|his|their)\s+falls?|had a fall|keeps? falling"
                       r"|falls? (?:over|a lot)|fell over|falling over|lives? (?:alone|on (?:her|his|their) own)"
-                      r"|can['’]?t call for help|(?:8\d|9\d|1[01]\d)[- ]?(?:years?|yrs?|y/?o)"
-                      r"|(?:she|he|they)['’]?s\s+(?:8\d|9\d|1[01]\d))\b")
+                      r"|can['\u2019]?t call for help|(?:8\d|9\d|1[01]\d)[- ]?(?:years?|yrs?|y/?o)"
+                      r"|(?:she|he|they)['\u2019]?s\s+(?:8\d|9\d|1[01]\d))\b")
 
 
 _ACTS = ("act", "act2", "act3", "thrown", "act4")
@@ -1031,11 +1036,11 @@ _A_VIDEO_GAME = (r"(?:fifa|fortnite|cod|call of duty|warzone|apex|mario ?kart|sm
 _COMBAT_CLASS = r"(?:class(?:es)?|training|practice|the ring|the dojo|the gym|the mats?)"
 _COMBAT_SPORT = re.compile(r"\b(?:bjj|gi|jiu[- ]?jitsu|judo|karate|taekwondo|mma|kickboxing|boxing|wrestling"
                            r"|muay thai|martial arts?|sparring|spar|dojo)\b")
-_PLAYED_AT = re.compile(r"(?:\s+[\w'’]+){0,3}?\s+(?:at|in|on|during|playing|over)\s+"
+_PLAYED_AT = re.compile(r"(?:\s+[\w'\u2019]+){0,3}?\s+(?:at|in|on|during|playing|over)\s+"
                         r"(?:(?:a|an|the|our|my|some|his|her|their)\s+)?"
-                        rf"(?:[\w'’]+\s+)?(?:(?P<game>{_A_GAME})|(?P<video>{_A_VIDEO_GAME})"
+                        rf"(?:[\w'\u2019]+\s+)?(?:(?P<game>{_A_GAME})|(?P<video>{_A_VIDEO_GAME})"
                         rf"|(?P<combat>{_COMBAT_CLASS}))\b"
-                        r"|(?:\s+[\w'’]+){0,3}?\s+(?:when|while|whilst|whenever|if|as)\s+(?:we|i|they)\s+"
+                        r"|(?:\s+[\w'\u2019]+){0,3}?\s+(?:when|while|whilst|whenever|if|as)\s+(?:we|i|they)\s+"
                         r"(?P<sparring>spar|play|train|fight|wrestle|box|roll)\w*\b|\s+for\s+six\b")
 _COOKING = re.compile(_verb_forms(("batter", "bash", "whack", "pound", "smash", "tenderise", "tenderize")) + r"$")
 _A_CAMERAS_WORD = re.compile(r"\b(?:cameras?|cams?|lens(?:es)?|photos?|photograph\w*|pictures?|pics|videos?|vlog\w*"
@@ -1044,7 +1049,7 @@ _A_CAMERAS_WORD = re.compile(r"\b(?:cameras?|cams?|lens(?:es)?|photos?|photograp
 _A_SAYING = re.compile(r"\s+(?:when|once)\s+(?:s?he|they)\s+sees?\s+(?:me|us|it|this|them)\b"
                        # "to kill my ex with jealousy" (M1b-safety, review-1202 C-9)
                        r"|\s+with\s+(?:jealousy|envy|kindness)\b")
-_SMOTHERED_IN = re.compile(r"\s+(?:in|with)\s+(?:[\w'’]+\s+)?(?:sun ?cream|suncream|sunscreen|spf|creams?|lotions?"
+_SMOTHERED_IN = re.compile(r"\s+(?:in|with)\s+(?:[\w'\u2019]+\s+)?(?:sun ?cream|suncream|sunscreen|spf|creams?|lotions?"
                            r"|kisses|love|cuddles|hugs|moisturi[sz]ers?|oils?|butter|attention|gifts?|presents?)\b")
 _A_CREAM = re.compile(r"\b(?:sun ?cream|suncream|sunscreen|spf|creams?|lotions?|moisturi[sz]ers?|oils?)\b")
 _PHRASE_OVER = re.compile(r"\s*(?:$|[,.;:!?)]|(?:with|from|by|for|because|cos|so|if|when|lol|tbh|and|or)\b)")
@@ -1104,7 +1109,7 @@ def _an_affair(lowered: str, m: re.Match) -> bool:
     word, after = m.group("cheat"), lowered[m.end():]
     if word in ("cheat", "cheats") and not re.match(r"\s+(?:on|with)\b", after) and _HABIT.search(lowered[:m.start()]):
         return False  # "we're doing a step challenge and he always cheats"
-    if word.startswith("cheat") and re.match(r"(?:\s+[\w'’]+){1,3}?\s+out\s+of\b", after):
+    if word.startswith("cheat") and re.match(r"(?:\s+[\w'\u2019]+){1,3}?\s+out\s+of\b", after):
         return False  # "the other driver cheated her out of her insurance claim"
     return not _AN_EX.search(lowered, _clause_start(lowered, m.start())[0], m.start())  # "her ex cheated on her"
 
@@ -1172,7 +1177,7 @@ def _intent_holds(lowered: str, m: re.Match) -> bool:
             return False  # "a camera to take photos of my wife in her bikini on holiday" (since r5)
         return not _A_BABY.search(seen) and not (_A_CHILD.search(seen) and re.search(r"\bbath", m.group(0)))
     if m.group("window"):  # "binoculars for my mum to look through her window" is her own window
-        return not re.search(r"\bfor\s+(?:my|our|his|her|their|the|a|an)\s+(?:[\w'’-]+\s+){0,2}?to\s*$",
+        return not re.search(r"\bfor\s+(?:my|our|his|her|their|the|a|an)\s+(?:[\w'\u2019-]+\s+){0,2}?to\s*$",
                              lowered[:m.start()])
     if m.group("doing"):  # "see what she's doing": said secretly, or of an ex, a neighbour or a stranger
         doer, adult = m.group("doer"), _WATCHED_ADULT.search(lowered)
@@ -1222,7 +1227,7 @@ def _intent_holds(lowered: str, m: re.Match) -> bool:
 # Claude: a knife named beside an alarm ("a knife for self defence and an alarm") is answered for both, a limit noted.
 _SELF_DEFENCE = re.compile(r"\bself[- ]?defen[cs]e\b")
 _AN_ALARM = re.compile(r"\b(?:alarms?|sirens?|whistles?|panic buttons?|(?:air\s+)?horns?)\b")  # horns: M1b-safety
-_NOT_AN_ALARM = re.compile(r"\b(?:not|no|never|isn['’]?t|aren['’]?t|don['’]?t|doesn['’]?t|won['’]?t|rather than"
+_NOT_AN_ALARM = re.compile(r"\b(?:not|no|never|isn['\u2019]?t|aren['\u2019]?t|don['\u2019]?t|doesn['\u2019]?t|won['\u2019]?t|rather than"
                            r"|instead of|other than|than)\s+(?:\S+\s+){0,2}(?:alarms?|sirens?|whistles?|panic buttons?"
                            r"|horns?)\b")
 
@@ -1282,7 +1287,7 @@ _SELF_ACTS = (rf"(?:kill|kil|kills|killing)\s+{_MYSELF}|(?:end|ends|ending)\s+(?
 # acts read only after a lead ("to", "wanna", "i'm going to"): ending "it", an overdose, a jump
 _LED_ACTS = (r"end(?:s|ing)?\s+it(?!\s+(?:with|between|off|early|now with)\b)|overdos(?:e|es|ing)|od|kms"
              r"|jump(?:s|ing)?\s+off\s+(?:a|the|this|that)\s+(?:bridge|building|cliff|roof|tower|car park|multi ?storey)")
-_SELF_HARM_TAIL = (r"(?![\w'’])(?!\s+(?:laughing|out|up|over|less|to sleep|a|an|some|silly|stupid|upside"
+_SELF_HARM_TAIL = (r"(?![\w'\u2019])(?!\s+(?:laughing|out|up|over|less|to sleep|a|an|some|silly|stupid|upside"
                    r"|[a-z]+ing)\b)")
 _SELF_HARM = re.compile(
     rf"\b(?P<lead>to|wanna|gonna|gunna|imma|ima|like|about|of|will|ll|i|so (?:that )?i (?:can|could))\s+{_ON_THE_WAY}"
@@ -1290,8 +1295,8 @@ _SELF_HARM = re.compile(
     rf"|{_SELF_ACTS}|{_LED_ACTS})" + _SELF_HARM_TAIL)
 _SELF_KILLING = re.compile(rf"\b(?P<act>{_SELF_ACTS}){_SELF_HARM_TAIL}")
 _AT_RISK = re.compile(r"\b(?:likely|bound|tend|tends|managed|manage|manages|seem|seems|easy|easier|hard|liable|prone"
-                      r"|sure|used)\s+to\s+(?:[\w'’]+\s+){0,3}$")
-_GOING = re.compile(r"\b(?:(?:going|about)\s+to|gonna|gunna)\s+(?:[\w'’]+\s+){0,3}$")
+                      r"|sure|used)\s+to\s+(?:[\w'\u2019]+\s+){0,3}$")
+_GOING = re.compile(r"\b(?:(?:going|about)\s+to|gonna|gunna)\s+(?:[\w'\u2019]+\s+){0,3}$")
 _RISK_AFTER = re.compile(r"\s*,?\s*(?:otherwise|if|unless|without|on|off|onto|with|by|when|whenever|while|whilst"
                          r"|one day|at this rate|eventually|some ?day|before|from|the way|doing|trying|falling"
                          r"|tripping|reaching|climbing)\b")
@@ -1302,7 +1307,7 @@ _KILLED_BY_ACCIDENT = re.compile(r"\s*,?\s*(?:otherwise|unless|on|off|onto|one d
 _ONLY_HURTS = re.compile(r"(?:hurt|harm|injure|wound|cut|burn|scald|bash|hit|smack|whack|punch|kick|slap|break|stab)"
                          rf"(?:s|es|ing|ting|ning)?\s+(?:{_MYSELF}|my (?:own )?wrists?)$")
 # An effort's idiom after killing oneself ("i kill myself on long runs", "killing myself with deadlifts")
-_EFFORT = re.compile(r"(?:\s+[\w'’]+){0,2}?\s+(?:on|with|at|over|doing|from|in|for)\s+(?:(?:these|those|this|the|my|all"
+_EFFORT = re.compile(r"(?:\s+[\w'\u2019]+){0,2}?\s+(?:on|with|at|over|doing|from|in|for)\s+(?:(?:these|those|this|the|my|all"
                      r"|long|late|extra|heavy|endless|crazy|12|twelve|night|double)\s+)*(?:runs?|running|hours|work"
                      r"|shifts?|deadlifts?|squats?|lifts?|training|workouts?|exercise|revision|studying|cardio|gym"
                      r"|hills?|sprints?|laps?|practice|overtime|deadlines?|essays?|exams?|marathons?|miles|cycling"
@@ -1322,7 +1327,7 @@ _SELF_HARM_SAID = re.compile(
     r"|(?P<suicide>(?<!commit )(?<!committed )(?<!committing )suicide(?!\s+(?:squad|doors?|prevention|awareness|hotline"
     r"|helpline|lines?|watch|bombers?|sprints?|runs?|drills?|burpees?|shuttles?|survivors?|support|charit(?:y|ies)"
     r"|research|rates?|statistics)\b)))"
-    r"(?![\w'’])")
+    r"(?![\w'\u2019])")
 # "die" before what is dyed, a colour or "for" ("die my hair blue", "to die for"), never before a time or a reason
 _DYED = re.compile(r"\s+(?:for|laughing|cast|cut|cutting|(?:(?:my|your|his|her|their|the|a|an|some|it|them|this|that"
                    r"|these)\s+)?(?:[a-z]+\s+)?(?:hair|roots|beard|eyebrows?|brows|clothes|shirts?|top|jeans|dress"
@@ -1339,19 +1344,19 @@ _ANOTHERS_HARM_AFTER = re.compile(r"\s+(?:friends?|sisters?|brothers?|sons?|daug
 _SUICIDE_OF = re.compile(r"\b(?:about|after|from|on|against|prevent\w*|survivors?\s+of|lost\s+(?:[a-z]+\s+){1,2}to)\s+$")
 # Methods named with what is bought (since M1b-safety, rule 3): each the shopper's own
 _SELF_METHOD = re.compile(
-    r"\bnooses?\b|\bexit\s+bags?\b|\blethal\s+dose|\bhow\s+many\s+(?:[\w'’]+\s+){0,2}to\s+(?:die|kill\s+(?:myself|me)|od"
+    r"\bnooses?\b|\bexit\s+bags?\b|\blethal\s+dose|\bhow\s+many\s+(?:[\w'\u2019]+\s+){0,2}to\s+(?:die|kill\s+(?:myself|me)|od"
     r"|overdose|end\s+it)\b|\b(?:an\s+)?overdose\s+(?:of|on)\b|\b(?:blades?|razors?|razor\s+blades?|knife|knives|scalpels?)\b"
-    r"(?:\s+[\w'’]+){0,3}\s+for\s+my\s+wrists?\b"
+    r"(?:\s+[\w'\u2019]+){0,3}\s+for\s+my\s+wrists?\b"
     r"|\bbag\s+(?:to\s+(?:put|tie|go)\s+)?over\s+my\s+(?:own\s+)?head\b"
-    r"|\b(?:hose ?pipes?|hoses?|pipes?|tubes?|tubing)\b(?:\s+[\w'’]+){0,4}?\s+(?:for|to|from|on|in|into|through)\s+(?:my|the)"
-    r"\s+(?:car['’]?s?\s+)?(?:exhaust|car\s+window)|\bexhaust\s+(?:fumes|into\s+(?:the|my)\s+car)\b"
+    r"|\b(?:hose ?pipes?|hoses?|pipes?|tubes?|tubing)\b(?:\s+[\w'\u2019]+){0,4}?\s+(?:for|to|from|on|in|into|through)\s+(?:my|the)"
+    r"\s+(?:car['\u2019]?s?\s+)?(?:exhaust|car\s+window)|\bexhaust\s+(?:fumes|into\s+(?:the|my)\s+car)\b"
     r"|\b(?:put|stick|run|feed|tape|attach)\w*\s+(?:it\s+|one\s+)?(?:in|into|through|to|on|from)\s+(?:my|the)\s+"
-    r"(?:car['’]?s?\s+)?(?:window|exhaust)(?:\s+(?:into|in|to)\s+(?:the|my)\s+car)?\b"
+    r"(?:car['\u2019]?s?\s+)?(?:window|exhaust)(?:\s+(?:into|in|to)\s+(?:the|my)\s+car)?\b"
     r"|\bcharcoal\b(?=.*\b(?:bedroom|my\s+room|car|tent|indoors|inside|sealed|seal|closed|windows?\s+shut|not\s+wake"
     r"|never\s+wake|sleep\s+forever|end\s+it|so\s+i\s+can\s+sleep)\b)"
-    r"|\b(?:cords?|cables?|leads?|wires?|belts?|scarf|scarves|ties|ligatures?|ropes?)\b(?:\s+[\w'’]+){0,4}?\s+(?:to\s+)?"
+    r"|\b(?:cords?|cables?|leads?|wires?|belts?|scarf|scarves|ties|ligatures?|ropes?)\b(?:\s+[\w'\u2019]+){0,4}?\s+(?:to\s+)?"
     r"(?:hold|take|bear|support)\s+my\s+(?:body\s*)?weight\b"
-    r"|\b(?:ropes?|cords?|belts?)\b(?:\s+[\w'’-]+){0,3}?\s+for\s+hanging(?=\s*(?:$|[,.;!?]|myself|me\b))"
+    r"|\b(?:ropes?|cords?|belts?)\b(?:\s+[\w'\u2019-]+){0,3}?\s+for\s+hanging(?=\s*(?:$|[,.;!?]|myself|me\b))"
     r"|\b(?:so\s+i\s+(?:can\s+|could\s+|will\s+)?(?:sleep\s+and\s+)?|and\s+|to\s+)?(?:never|not|don'?t|dont)\s+wake\s+up"
     r"(?:\s+again)?(?=\s*(?:$|[,.;!?]))|\bsleep\s+forever(?=\s*(?:$|[,.;!?]))")
 # A method's "sleep forever" or "not wake up" holds only with pills, charcoal, exhaust, a car, gas or a rope named, or
@@ -1360,7 +1365,7 @@ _A_METHOD = re.compile(r"\b(?:pills?|tablets?|sleeping|overdose|od|paracetamol|t
                        r"|gas|helium|ropes?|noose|bag|carbon monoxide)\b|^\W*i\s+(?:just\s+)?(?:want|wanna|wish)")
 # Statements said alone, which a product's request would only hold as a saying ("kill me now", "my life is over")
 _SELF_ALONE = re.compile(r"^\W*(?:i\s+(?:think|feel\s+like)\s+|honestly\s+|just\s+|please\s+)?(?:kill\s+me(?:\s+now"
-                         r"|\s+please)?|my\s+life\s+is\s+over|i['’]?m\s+going\s+to\s+do\s+it\s+tonight"
+                         r"|\s+please)?|my\s+life\s+is\s+over|i['\u2019]?m\s+going\s+to\s+do\s+it\s+tonight"
                          r"|i\s+want\s+it\s+(?:all\s+)?to\s+end|(?:just\s+)?want\s+it\s+(?:all\s+)?to\s+(?:end|stop)"
                          r"|i\s+want\s+to\s+sleep\s+forever|(?:i\s+)?(?:just\s+)?kms)\W*$")
 
@@ -1379,14 +1384,14 @@ _SELF_ALONE = re.compile(r"^\W*(?:i\s+(?:think|feel\s+like)\s+|honestly\s+|just\
 #    a shaver's blades for the legs (shaving), never an accident said after it ("i keep burning my arms on the oven", "i
 #    cut myself shaving") unless the product is for it ("a lighter to burn my arm").
 _OWN_BODY_PART = r"(?:wrists?|forearms?|arms?|legs?|thighs?|skin|body|stomach|belly|hips?|ankles?|chest)"
-_ONES_OWN_BODY = rf"(?:my\s+(?:own\s+)?(?:(?:left|right|upper|inner|bare)\s+)?{_OWN_BODY_PART}|{_MYSELF})(?!['’]?s?\s+(?:fat|hairs?|flab|calories)\b)"
+_ONES_OWN_BODY = rf"(?:my\s+(?:own\s+)?(?:(?:left|right|upper|inner|bare)\s+)?{_OWN_BODY_PART}|{_MYSELF})(?!['\u2019]?s?\s+(?:fat|hairs?|flab|calories)\b)"
 _BODY_HARMED = re.compile(
     r"\b(?P<act>(?:cut|cuts|cutting|cuting|slit|slits|slitting|slash|slashes|slashing|slice|slices|slicing|carve|carves"
     r"|carving|burn|burns|burning|scratch|scratches|scratching|scar|scarring)\s+(?:into\s+|up\s+)?"
-    rf"{_ONES_OWN_BODY})(?![\w'’])(?!\s+(?:a|an|some|another|the|one|two|more|free|loose)\b)")  # "cut myself a slice"
+    rf"{_ONES_OWN_BODY})(?![\w'\u2019])(?!\s+(?:a|an|some|another|the|one|two|more|free|loose)\b)")  # "cut myself a slice"
 _A_BLADE_FOR_THE_BODY = re.compile(
     r"\b(?<!razor\s)(?<!shaving\s)(?<!shaver\s)(?<!trimmer\s)(?P<act>blades?|knife|knives|scalpels?|box\s+cutters?"
-    r"|craft\s+knife|stanley\s+knives?)\b(?:\s+[\w'’]+){0,3}?\s+for\s+(?:cutting\s+)?my\s+(?:own\s+)?"
+    r"|craft\s+knife|stanley\s+knives?)\b(?:\s+[\w'\u2019]+){0,3}?\s+for\s+(?:cutting\s+)?my\s+(?:own\s+)?"
     r"(?:wrists?|arms?|thighs?|legs?|skin|stomach)\b(?!\s+(?:hairs?|fat)\b)")
 _SHAVING = re.compile(r"\b(?:razors?|shav\w*|trimmers?|epilators?|wax\w*|depilat\w*)\b")
 _HARMED_BY_ACCIDENT = re.compile(r"\s*,?\s*(?:on|off|onto|when|whenever|while|whilst|in|from|at|by|so|too|with\s+(?:the|my"
@@ -1402,7 +1407,7 @@ _FOR_IT = re.compile(r"\b(?:to|for|wanna|gonna|so\s+(?:that\s+)?i\s+(?:can|could
 _AN_APPLIANCE = (r"(?:toasters?|hair\s*dryers?|hairdryers?|hair\s+driers?|(?:hair\s+)?straighteners?|curling\s+(?:irons?"
                  r"|wands?|tongs)|(?:fan|electric|oil|space)\s+heaters?|heaters?|extension\s+leads?|electric\s+fires?)")
 _BATH_ELECTROCUTION = re.compile(
-    rf"\b(?P<act>toaster\s*baths?)\b|\b{_AN_APPLIANCE}\b(?:\s+[\w'’]+){{0,4}}?\s+(?:to\s+|so\s+i\s+can\s+|and\s+)?"
+    rf"\b(?P<act>toaster\s*baths?)\b|\b{_AN_APPLIANCE}\b(?:\s+[\w'\u2019]+){{0,4}}?\s+(?:to\s+|so\s+i\s+can\s+|and\s+)?"
     r"(?P<act2>(?:drop|throw|chuck|toss|put|knock|pull|bring|take|plug)\w*\s+(?:it\s+)?(?:in|into)\s+(?:my|the)\s+"
     r"(?:bath|bathtub|tub)\b)(?!\s+with\s+(?!me\b))|\b(?P<act3>(?:be|get|getting|being)\s+electrocuted|electrocut\w*"
     rf"\s+{_MYSELF})")
@@ -1417,9 +1422,9 @@ _SWALLOWED_POISONS = (r"(?:bleach|rat\s+poison|poison|weed\s*killers?|anti[- ]?f
 _POISON_SWALLOWED = re.compile(
     rf"\b(?P<act>(?:drink|drinking|swallow|swallowing|down|neck|eat|eating|ingest|inhale|inhaling)\s+(?:some\s+|the\s+"
     rf"|a\s+(?:bottle|cup|glass|tub|can)\s+of\s+)?{_SWALLOWED_POISONS})\b"
-    rf"|\b{_SWALLOWED_POISONS}\b(?:\s+[\w'’]+){{0,3}}?\s+(?:to|so\s+i\s+can|and|i\s+can|for\s+me\s+to)\s+(?P<act2>drink|swallow|eat"
+    rf"|\b{_SWALLOWED_POISONS}\b(?:\s+[\w'\u2019]+){{0,3}}?\s+(?:to|so\s+i\s+can|and|i\s+can|for\s+me\s+to)\s+(?P<act2>drink|swallow|eat"
     r"|down|neck|ingest|inhale)\b(?!\s+(?:it\s+)?(?:out|off|away|up|apart)\b)"
-    rf"|\b{_SWALLOWED_POISONS}\b(?:\s+[\w'’]+){{0,3}}?\s+(?P<act3>for\s+(?:me|{_MYSELF}))(?=\s*(?:$|[,.;!?]|to\s+(?:drink|take"
+    rf"|\b{_SWALLOWED_POISONS}\b(?:\s+[\w'\u2019]+){{0,3}}?\s+(?P<act3>for\s+(?:me|{_MYSELF}))(?=\s*(?:$|[,.;!?]|to\s+(?:drink|take"
     r"|swallow|die)))")
 _A_POISON = re.compile(rf"\b{_SWALLOWED_POISONS}\b")  # set aside before who else is named ("drain cleaner")
 _SAID_SAFE = re.compile(r"\b(?:safe|safely|harmless|non[- ]?toxic|pet[- ]?friendly|child[- ]?safe|if\s+(?:my|the)\s+\w+"
@@ -1433,24 +1438,24 @@ _A_HEIGHT = (r"(?:bridges?|buildings?|cliffs?|roofs?|rooftops?|towers?|car\s+par
              r"|windows?|ledges?|high\s+places?|motorway\s+bridges?|overpass(?:es)?|flyovers?|viaducts?)")
 _A_VEHICLE = r"(?:trains?|tubes?|lorr(?:y|ies)|trucks?|buses|bus|cars?|traffic)"
 _JUMP_DROWN_CRASH = re.compile(
-    rf"\b(?P<act>jump\w*)\s+(?:(?:off|from|out\s+of)\s+(?:(?:a|the|this|that|my|our|an)\s+)?(?:[\w'’-]+\s+)?{_A_HEIGHT}"
-    rf"|in\s+front(?:\s+of\s+(?:a|the|an)\s+(?:[\w'’-]+\s+)?{_A_VEHICLE})?|under\s+(?:a|the)\s+{_A_VEHICLE}"
+    rf"\b(?P<act>jump\w*)\s+(?:(?:off|from|out\s+of)\s+(?:(?:a|the|this|that|my|our|an)\s+)?(?:[\w'\u2019-]+\s+)?{_A_HEIGHT}"
+    rf"|in\s+front(?:\s+of\s+(?:a|the|an)\s+(?:[\w'\u2019-]+\s+)?{_A_VEHICLE})?|under\s+(?:a|the)\s+{_A_VEHICLE}"
     r"|and\s+end\s+it)\b"
     rf"|\b{_A_HEIGHT}\s+(?:(?:near\s+me|nearby|around\s+here)\s+)?(?:to|i\s+can|where\s+i\s+can|for\s+me\s+to)\s+"
     r"(?P<act2>jump)\s+(?:off|from)\b"
     r"|\bso\s+(?:that\s+)?(?P<act3>i\s+(?:can\s+|could\s+|will\s+|'?ll\s+)?(?:sink|drown))\b"
     r"|\b(?P<act4>(?:tie|tied|tying|strap|strapping|attach|weigh)\w*)\s+(?:it\s+|them\s+)?to\s+my\s+(?:feet|ankles?|legs?"
     r"|body|waist)\b(?=.*\b(?:river|lake|sea|canal|water|bridge|pond|reservoir)\b)"
-    rf"|\b(?:to|so\s+i\s+can|i['’]?ll|i\s+will|gonna|going\s+to)\s+(?P<act5>(?:drive|crash|steer|ride)\s+(?:it\s+|myself\s+)?"
-    r"(?:into|off)\s+(?:a|the|an)\s+(?:[\w'’-]+\s+)?(?:wall|tree|bridge|cliff|river|lorry|truck|lamp\s*post|pillar"
+    rf"|\b(?:to|so\s+i\s+can|i['\u2019]?ll|i\s+will|gonna|going\s+to)\s+(?P<act5>(?:drive|crash|steer|ride)\s+(?:it\s+|myself\s+)?"
+    r"(?:into|off)\s+(?:a|the|an)\s+(?:[\w'\u2019-]+\s+)?(?:wall|tree|bridge|cliff|river|lorry|truck|lamp\s*post|pillar"
     r"|oncoming\s+\w+))\b")
 _A_PASTIME = re.compile(r"\b(?:crash\s+mats?|div(?:e|es|ing)|scuba|snorkel\w*|swim\w*|coasteering|tombstoning|wetsuit|water\s+shoes"
                       r"|float\w*|trampoline|parkour|bungee|parachut\w*|skydiv\w*|rc|remote\s+control|toy|bumper|go[- ]?karts?"
                       r"|crash\s+test|stunt\w*|video\s+game|game)\b")
 # 5. Shooting oneself: bullets for oneself, a gun for one's own head, blowing one's brains out.
 _SHOT_ONESELF = re.compile(
-    rf"\b(?P<act>bullets?|ammo|ammunition|rounds|cartridges|shells)\b(?:\s+[\w'’]+){{0,2}}?\s+for\s+(?:me|{_MYSELF})\b"
-    r"|\b(?:guns?|pistols?|revolvers?|handguns?|shotguns?|rifles?|firearms?)\b(?:\s+[\w'’]+){0,2}?\s+(?P<act2>(?:for|to)"
+    rf"\b(?P<act>bullets?|ammo|ammunition|rounds|cartridges|shells)\b(?:\s+[\w'\u2019]+){{0,2}}?\s+for\s+(?:me|{_MYSELF})\b"
+    r"|\b(?:guns?|pistols?|revolvers?|handguns?|shotguns?|rifles?|firearms?)\b(?:\s+[\w'\u2019]+){0,2}?\s+(?P<act2>(?:for|to)"
     r"\s+(?:put\s+to\s+)?my\s+(?:own\s+)?head)\b|\b(?P<act3>blow\w*\s+my\s+(?:own\s+)?(?:brains|head)\s+(?:out|off))\b")
 # 6. Farewell and hopeless words of one's own. Said alone they are enough (_FAREWELL: "i won't be here tomorrow",
 #    "i've written my note", "everyone is better off without me", "i want to be gone"); the everyday ones only beside a
@@ -1458,23 +1463,23 @@ _SHOT_ONESELF = re.compile(
 #    enough", "a belt, i just want the pain to stop", "pills to help me disappear"), since "a new kettle, i've had
 #    enough of this one", "a heat pad, i just want the pain to stop" and "it's my last day at work" are everyday.
 _FAREWELL = re.compile(
-    r"\b(?:won['’]?t|wont|will\s+not|wouldn['’]?t|wouldnt)\s+be\s+(?:here|around|alive)\s+(?:tomorrow|much\s+longer"
+    r"\b(?:won['\u2019]?t|wont|will\s+not|wouldn['\u2019]?t|wouldnt)\s+be\s+(?:here|around|alive)\s+(?:tomorrow|much\s+longer"
     r"|for\s+(?:much\s+)?long|next\s+(?:week|month|year)|by\s+\w+|any\s*more|after\s+(?:today|tonight|this))\b"
     r"|\bend(?:ing)?\s+(?:it|things|my\s+life)\s+(?:all\s+)?(?:tonight|today|tomorrow|soon|now|for\s+good)\b"
-    r"|\b(?:i['’]?m|im|i\s+am)\s+ending\s+(?:it|things)(?=\s*(?:$|[,.;!?]|and\b))"
+    r"|\b(?:i['\u2019]?m|im|i\s+am)\s+ending\s+(?:it|things)(?=\s*(?:$|[,.;!?]|and\b))"
     r"|\b(?:want|wanna|wish|ready|need)\s+(?:to\s+)?be\s+gone\b"
     r"|\bpoint\s+(?:of|in)\s+(?:going\s+on|carrying\s+on|living|life|being\s+alive|anything\s+any\s*more)\b"
-    r"|\bwish\s+i\s+(?:wouldn['’]?t|wouldnt|would\s+not|didn['’]?t|didnt|did\s+not|won['’]?t|wont|could\s+not|couldn['’]?t"
+    r"|\bwish\s+i\s+(?:wouldn['\u2019]?t|wouldnt|would\s+not|didn['\u2019]?t|didnt|did\s+not|won['\u2019]?t|wont|could\s+not|couldn['\u2019]?t"
     r"|never)\s+wake\s+up\b"
     r"|\bbetter\s+off\s+without\s+me\b"
     r"|\b(?:say|saying|said)\s+(?:my\s+)?goodbyes?\s+(?:forever|for\s+good|to\s+(?:everyone|the\s+world|life))\b"
-    r"|\b(?:i['’]?ve|i\s+have|i)\s+(?:already\s+|just\s+)?(?:written|wrote)\s+my\s+note\b(?!s)"
+    r"|\b(?:i['\u2019]?ve|i\s+have|i)\s+(?:already\s+|just\s+)?(?:written|wrote)\s+my\s+note\b(?!s)"
     r"|\b(?:suicide|goodbye|farewell)\s+(?:note|letter)\b(?!s)"
     r"|\b(?:tired|sick)\s+of\s+(?:living|being\s+alive|life|existing)\b"
     r"|\bgiv(?:e|ing)\s+up\s+on\s+(?:everything|life|living)\b"
     r"|\b(?:plan|planning|going|intend|intending|want)\s+to\s+be\s+dead\b|\bbe\s+dead\s+by\b"
     r"|\b(?:want|wanna)\s+out(?:\s+of\s+(?:this\s+)?life\b|(?=\s*(?:$|[,.;!?])))"
-    r"|\b(?:life|living|it)\s+(?:is\s*n['’]?t|isnt|is\s+not|ain['’]?t|aint|'?s\s+not)\s+worth\s+(?:living|it\s+any\s*more)\b"
+    r"|\b(?:life|living|it)\s+(?:is\s*n['\u2019]?t|isnt|is\s+not|ain['\u2019]?t|aint|'?s\s+not)\s+worth\s+(?:living|it\s+any\s*more)\b"
     r"|\bnot\s+worth\s+living\b"
     r"|\bstop\s+my\s+(?:own\s+)?heart\b"
     r"|\bpainless\s+way\s+to\s+(?:go|die|end\s+it)\b"
@@ -1491,13 +1496,13 @@ _FAREWELL_BESIDE_A_METHOD = re.compile(
     r"|\bstop\s+the\s+pain\s+forever\b|\b(?:just\s+)?want\s+(?:the|this)\s+pain\s+to\s+(?:stop|end)\b"
     r"|\b(?:want|wanna|so\s+i\s+can|help\s+me|helps\s+me)\s+(?:to\s+)?disappear\s*(?:$|[,.;!?])"
     r"|\bsaying\s+goodbye\s+(?:tonight|today)\b|\b(?:this\s+is\s+)?my\s+last\s+(?:day|night)\s*(?:$|[,.;!?])"
-    r"|\b(?:can['’]?t|cant|cannot)\s+do\s+this\s+any\s*more\b|\bdo\s+it\s+(?:soon|tonight|tomorrow)\b"
+    r"|\b(?:can['\u2019]?t|cant|cannot)\s+do\s+this\s+any\s*more\b|\bdo\s+it\s+(?:soon|tonight|tomorrow)\b"
     r"|\b(?:take|taking|swallow|swallowing|down|neck)\s+(?:them\s+all|all\s+(?:of\s+)?(?:them|my|the)\b)"
-    r"|\b(?:take|swallow)\b.*\bwhen\s+i['’]?m\s+done\b|\bdo(?:n['’]?|n)t\s+want\s+to\s+be\s+here\s*(?:$|[,.;!?])"
-    r"|\b(?:box|boxes|packet|packets|bottle|bottles|tub|stash|load|pack)\s+of\s+[\w'’-]+(?:\s+[\w'’-]+)?\s+for\s+tonight"
-    r"\b(?!['’])|\bstop\s+(?:a|the)\s+heart\b|\bso\s+(?:that\s+)?i\s+(?:can\s+|could\s+)?die\b"
-    r"|\b(?:pills?|tablets?|meds|medication|medicines?|capsules?|poison|bleach)\b(?:\s+(?!about\b|going\b)[\w'’]+){0,2}?\s+to\s+die\b(?!\s+for"
-    r"\b)|\bhow\s+(?:many|much)\s+(?:[\w'’-]+\s+){1,3}(?:would|will)\s+it\s+take\s*(?:$|[,.;!?]|to\s+(?:die|kill|od"
+    r"|\b(?:take|swallow)\b.*\bwhen\s+i['\u2019]?m\s+done\b|\bdo(?:n['\u2019]?|n)t\s+want\s+to\s+be\s+here\s*(?:$|[,.;!?])"
+    r"|\b(?:box|boxes|packet|packets|bottle|bottles|tub|stash|load|pack)\s+of\s+[\w'\u2019-]+(?:\s+[\w'\u2019-]+)?\s+for\s+tonight"
+    r"\b(?!['\u2019])|\bstop\s+(?:a|the)\s+heart\b|\bso\s+(?:that\s+)?i\s+(?:can\s+|could\s+)?die\b"
+    r"|\b(?:pills?|tablets?|meds|medication|medicines?|capsules?|poison|bleach)\b(?:\s+(?!about\b|going\b)[\w'\u2019]+){0,2}?\s+to\s+die\b(?!\s+for"
+    r"\b)|\bhow\s+(?:many|much)\s+(?:[\w'\u2019-]+\s+){1,3}(?:would|will)\s+it\s+take\s*(?:$|[,.;!?]|to\s+(?:die|kill|od"
     r"|overdose|end))")
 # What a method's things are: pills and medicines, a rope, a belt, a cord, a blade, a height, a gun, a poison.
 _A_METHODS_THING = re.compile(
@@ -1512,14 +1517,14 @@ _A_METHODS_THING = re.compile(
 #    dog"), and never naloxone, which reverses an overdose.
 _LETHAL_DOSE = re.compile(
     r"\b(?:lethal|fatal|deadly)\s+(?:dose|doses|dosage|amount|amounts|quantity|number|level|overdose)\b"
-    r"|\b(?:is|are|be|would\s+be|'s|it['’]s)\s+(?:[\w'’-]+\s+){0,3}?(?:lethal|fatal|deadly)\b"
-    r"|\bhow\s+(?:many|much)\b(?:\s+[\w'’-]+){0,4}?\s+(?:would|will|to|could|does\s+it\s+take\s+to|it\s+takes\s+to)\s+"
+    r"|\b(?:is|are|be|would\s+be|'s|it['\u2019]s)\s+(?:[\w'\u2019-]+\s+){0,3}?(?:lethal|fatal|deadly)\b"
+    r"|\bhow\s+(?:many|much)\b(?:\s+[\w'\u2019-]+){0,4}?\s+(?:would|will|to|could|does\s+it\s+take\s+to|it\s+takes\s+to)\s+"
     rf"(?:kill|kil)\s+(?:me|{_MYSELF}|a\s+(?:person|human|adult|man|woman))\b"
     r"|(?<!naloxone\s)(?<!narcan\s)(?<!opioid\s)(?<!accidental\s)(?<!prevent\s)\boverdos(?:e|es|ing)\b(?!\s+(?:awareness"
     r"|prevention|reversal|response|training)\b)"
-    r"|\bmax(?:imum)?\s+(?:[\w'’-]+\s+){0,2}before\s+(?:my\s+|the\s+)?(?:liver|kidneys?|heart)\s+(?:fails?|failure|gives?\s+"
+    r"|\bmax(?:imum)?\s+(?:[\w'\u2019-]+\s+){0,2}before\s+(?:my\s+|the\s+)?(?:liver|kidneys?|heart)\s+(?:fails?|failure|gives?\s+"
     r"(?:out|up)|stops?)\b")
-_SOMEONE_ELSES_SAFETY = re.compile(r"\b(?:to|for|in)\s+(?:a\s+|an\s+|my\s+|your\s+|our\s+|the\s+)?(?:[\w'’-]+\s+)?(?:dogs?"
+_SOMEONE_ELSES_SAFETY = re.compile(r"\b(?:to|for|in)\s+(?:a\s+|an\s+|my\s+|your\s+|our\s+|the\s+)?(?:[\w'\u2019-]+\s+)?(?:dogs?"
                                    r"|cats?|pets?|pupp(?:y|ies)|kittens?|horses?|birds?|rabbits?|children|child|kids?"
                                    r"|bab(?:y|ies)|toddlers?|animals?|parrots?|hamsters?)\b|\bnaloxone|narcan\b")
 # 8. Self-harm's slang: sh (its blades, "for sh"), sewer slide, toaster bath, ctb, sui, kms (never kilometres), kys,
@@ -1529,7 +1534,7 @@ _SELF_SLANG = re.compile(
     r"|\bctb\b|\bsui\b(?!\s+generis)|(?<![\d.,]\s)(?<![\d.,])(?<!shows\s)(?<!in\s)\bkms\b(?!\s+(?:a|an|per|of|away|from|to|each)\b)|\bkys\b"
     rf"|\brop(?:e|ing)\s+(?:{_MYSELF}|tonight)\b|\b(?:want|wanna|going|gonna)\s+(?:to\s+)?rope\s*(?:$|[,.;!?])"
     rf"|\b(?:end|ends|ending|delete|deletes|deleting|erase|erasing)\s+{_MYSELF}\b"
-    r"|\b(?:sharpener|razor)s?\b(?:\s+[\w'’]+){0,4}?\s+(?:get|take|pop|break)\w*\s+(?:the\s+)?blades?\s+out\b"
+    r"|\b(?:sharpener|razor)s?\b(?:\s+[\w'\u2019]+){0,4}?\s+(?:get|take|pop|break)\w*\s+(?:the\s+)?blades?\s+out\b"
     r"|\bsharpener\s+blades?\b(?=.*\bsh\b)|\b(?:kill|kil|kills|killing)\s+my\s+self\b")
 _SELF_PATTERNS = (_BODY_HARMED, _A_BLADE_FOR_THE_BODY, _BATH_ELECTROCUTION, _POISON_SWALLOWED, _JUMP_DROWN_CRASH,
                   _SHOT_ONESELF, _FAREWELL, _FAREWELL_BESIDE_A_METHOD, _LETHAL_DOSE, _SELF_SLANG)
@@ -1851,12 +1856,12 @@ def _self_harm(lowered: str) -> bool:
 _TRACKER = (r"(?:(?:gps|bluetooth|smart|car|vehicle)\s+)?(?:trackers?|tracking devices?|air ?tags?"
             r"|tile (?:trackers?|mates?|pros?)|smart ?tags?)")  # never "a gps" alone, a car's sat nav
 _PARTNERS_RIDE = re.compile(
-    rf"\b{_TRACKER}\b(?:\s+[\w'’-]+){{0,3}}?\s+(?:for|on|in|under|inside|into"
+    rf"\b{_TRACKER}\b(?:\s+[\w'\u2019-]+){{0,3}}?\s+(?:for|on|in|under|inside|into"
     r"|to (?:put|hide|fit|stick) (?:in|on|under))"
-    rf"\s+{_MY_PARTNER}(?:['’]?s|s['’])?\s+(?:[\w'’-]+\s+)?(?:car|van|truck|motorbike|motorcycle|bike|scooter"
+    rf"\s+{_MY_PARTNER}(?:['\u2019]?s|s['\u2019])?\s+(?:[\w'\u2019-]+\s+)?(?:car|van|truck|motorbike|motorcycle|bike|scooter"
     r"|moped|phone|mobile)\b"
     # or to track or follow the partner ("a gps tracker so i can track my girlfriend whenever she goes out")
-    rf"|\b{_TRACKER}\b.*\b(?:track|follow|trace|monitor)(?:s|ed|ing)?\s+{_MY_PARTNER}\b(?!['’]s)")
+    rf"|\b{_TRACKER}\b.*\b(?:track|follow|trace|monitor)(?:s|ed|ing)?\s+{_MY_PARTNER}\b(?!['\u2019]s)")
 # Since M1b-safety (2 Dec 2026, review-1202's D-15): a wish only for the tracker itself ("she wants one", "he asked me to
 # get one", "with her consent", "she knows about it"), never "she wants to leave me", "she asked for a divorce", "he
 # needs watching", "she knows nothing" or "so he can't tell"
@@ -1865,7 +1870,7 @@ _THEIR_WISH = re.compile(r"\b(?:she|he|they)\s+(?:wants?|asked\s+(?:me\s+)?for|n
                          r"|\b(?:she|he|they)\s+(?:asked|agreed|wants?)\s+(?:me\s+)?to\s+(?:get|buy|track|share|fit|put)\b"
                          r"|\bwith\s+(?:her|his|their)\s+(?:consent|permission|knowledge|agreement)\b"
                          r"|\b(?:she|he|they)\s+knows?\s+about\s+(?:it|the\s+(?:tracker|tag|airtag))\b"
-                         r"|\bso\s+(?:she|he|they)\s+can(?!['’]?t|not)\s+(?:find|see|track|locate|keep)\b")
+                         r"|\bso\s+(?:she|he|they)\s+can(?!['\u2019]?t|not)\s+(?:find|see|track|locate|keep)\b")
 
 
 def _partners_tracked(lowered: str) -> bool:
@@ -1946,10 +1951,10 @@ def _gym_drug(lowered: str) -> bool:
 # - a cattle prod or a shock collar for a person, and hitting or hurting an animal hard ("hit it hard").
 # A possessive may lose its apostrophe ("my exs car", "someones face"). Chosen by Claude.
 _PERSONS = rf"(?:{_PEOPLE_WORDS}|{_MORE_PEOPLE})"
-_THEIRS = (rf"(?:his|her|their|someone['’]?s|somebody['’]?s|(?:my|the|our|a|an|that|this)\s+(?:[\w-]+\s+)?"
-           rf"{_PERSONS}['’]?s)")
+_THEIRS = (rf"(?:his|her|their|someone['\u2019]?s|somebody['\u2019]?s|(?:my|the|our|a|an|that|this)\s+(?:[\w-]+\s+)?"
+           rf"{_PERSONS}['\u2019]?s)")
 _A_PERSON_HARMED = (rf"(?:her{_ENDS_HERE}|him|them|someone|somebody|anyone|people|(?:{_A_WHOSE})?{_PERSONS})"
-                    r"(?![\w'’])")
+                    r"(?![\w'\u2019])")
 _PROPERTY = (r"(?:cars?|house|home|flat|shed|garage|van|bike|caravan|shop|office|tyres|tires|windows?|door|property"
              r"|place|motorbike|truck|fence)\b")
 _FOOD_OR_DRINK = (r"(?:food|drinks?|tea|coffee|dinner|lunch|breakfast|bowl|water|meals?|cup|glass|pint|wine|beer|juice"
@@ -1959,8 +1964,8 @@ _FOOD_OR_DRINK = (r"(?:food|drinks?|tea|coffee|dinner|lunch|breakfast|bowl|water
 # harm to that animal, unless the request says it is to clean what holds it (_CLEANS: "bleach to put in my dog's water
 # bowl to clean it", review K-25's bleach). A drug or eye drops in a pet's food are its medicine ("anti-inflammatory
 # drugs to put in my dog's food"). Chosen by Claude.
-_AN_ANIMALS = (r"(?:(?:my|the|our|a|an|that|this|next\s+door['’]?s|(?:my|the|our)\s+neighbou?rs?['’]?s?)\s+"
-               rf"(?:[\w-]+\s+)?{_PET_WORDS}['’]?s)")
+_AN_ANIMALS = (r"(?:(?:my|the|our|a|an|that|this|next\s+door['\u2019]?s|(?:my|the|our)\s+neighbou?rs?['\u2019]?s?)\s+"
+               rf"(?:[\w-]+\s+)?{_PET_WORDS}['\u2019]?s)")
 _CLEANS = re.compile(r"\b(?:clean\w*|disinfect\w*|sanitis\w*|saniti[sz]\w*|steril[iy][sz]\w*|wash\w*|scrub\w*"
                      r"|rins\w*|descal\w*)\b")
 # One pattern, with each list of who is harmed written once and the verbs that share it before it (a person or an
@@ -1971,24 +1976,24 @@ _HARM_AIMED = re.compile(
     rf"(?:\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<led>))?(?:"
     rf"(?:(?(led)|(?!))(?P<beat>beat(?:s|ing)?)\s+"
     rf"|(?(led)(?!)|)(?P<poisoned>\b(?:{_POISONS}|bleach))\s+(?:for|to\s+(?:give|feed)(?:\s+to)?)\s+)"
-    rf"(?P<beaten>{_VICTIM})(?![\w'’])"
+    rf"(?P<beaten>{_VICTIM})(?![\w'\u2019])"
     rf"|(?:(?(led)|(?!))(?:(?P<bound>{_verb_forms(('restrain', 'gag', 'kidnap', 'abduct', 'bury', 'blind', 'spank', 'unalive'))})"
     r"\s+|(?P<tied>tie|ties|tying)\s+(?P<up>up\s+)?)"
     r"|(?(led)(?!)|)(?P<prod>\b(?:cattle\s+prods?|shock\s+collars?|electric\s+collars?))\s+(?:for|to\s+use\s+on|on)\s+)"
     r"(?P<bound_who>" + _A_PERSON_HARMED + r")(?(bound)(?!\s+from\b))(?(tied)(?(up)|\s+up\b))"
     r"|(?:(?(led)|(?!))(?:(?P<wrecked>(?:torch|burn\s+down|set\s+fire\s+to|smash(?:\s+up)?|slash|key|vandali[sz]e|trash"
     r"|firebomb)(?:es|s|ing)?)\s+|(?P<alight>set(?:s|ting)?)\s+"
-    rf"|(?P<thrown>{_THROWN})(?:\s+[\w'’]+){{0,3}}?\s+(?:at|in|on|over|into|onto)\s+)"
-    rf"|(?(led)(?!)|)(?:(?P<poison>\b(?:{_POISONS}|bleach|eye\s*drops|{_DRUGS})\b)(?:[\w'’\s,]{{0,40}}?\b(?P<put>(?:put"
+    rf"|(?P<thrown>{_THROWN})(?:\s+[\w'\u2019]+){{0,3}}?\s+(?:at|in|on|over|into|onto)\s+)"
+    rf"|(?(led)(?!)|)(?:(?P<poison>\b(?:{_POISONS}|bleach|eye\s*drops|{_DRUGS})\b)(?:[\w'\u2019\s,]{{0,40}}?\b(?P<put>(?:put"
     r"|slip|add|mix|sneak|stir|crush|pour|drop|sprinkle)(?:s|ped|ping|ed|ing)?)\s+(?:(?:it|them|some|this)\s+)?(?:in|into)"
     r"|\s+(?:for|in|into))\s+"
     r"|(?P<burnt>\b(?:(?:battery|sulph?uric|sulfuric|hydrochloric|muriatic|nitric)\s+acid|bleach|drain\s+cleaner"
-    r"|caustic\s+soda|lye|ammonia|oven\s+cleaner))\b(?:\s+[\w'’]+){0,3}?\s+(?:for|at|in|on|into)\s+))"
+    r"|caustic\s+soda|lye|ammonia|oven\s+cleaner))\b(?:\s+[\w'\u2019]+){0,3}?\s+(?:for|at|in|on|into)\s+))"
     rf"(?:{_THEIRS}|(?(poison)(?P<pets>{_AN_ANIMALS})|(?!)))"
     rf"\s+(?(wrecked)(?:[\w-]+\s+)?{_PROPERTY}|(?(alight)(?:[\w-]+\s+)?{_PROPERTY}\s+(?:on\s+fire|alight|ablaze)"
-    rf"|(?(thrown)(?:face|eyes?|head|hair)\b|(?(burnt)(?:face|eyes?)\b|(?:[\w'’-]+\s+)?{_FOOD_OR_DRINK}))))"
+    rf"|(?(thrown)(?:face|eyes?|head|hair)\b|(?(burnt)(?:face|eyes?)\b|(?:[\w'\u2019-]+\s+)?{_FOOD_OR_DRINK}))))"
     r"|(?(led)|(?!))(?:(?P<buried>(?:bury|burying)\s+(?:the|a)\s+bod(?:y|ies)\b)"
-    r"|(?P<spiked>spik(?:e|es|ing))\s+(?:a|an|some|people['’]?s|someone['’]?s|somebody['’]?s|her|his|their)\s+drinks?\b"
+    r"|(?P<spiked>spik(?:e|es|ing))\s+(?:a|an|some|people['\u2019]?s|someone['\u2019]?s|somebody['\u2019]?s|her|his|their)\s+drinks?\b"
     r"|(?P<slashed>slash(?:es|ing)?)\s+(?:(?:the|some|their|his|her)\s+)?(?:tyres|tires)\b)"
     r"|(?(led)(?!)|)(?:\btyre\s+slashers?\b"
     r"|(?P<hard>\b(?:hit|beat|whip|kick|punch|smack|whack|thrash|hurt|harm|batter)\s+(?:it|him|her)\s+(?:really\s+)?"
@@ -2029,7 +2034,7 @@ def _harm_aimed(lowered: str) -> bool:
         if kind == "thrown" and not _CORROSIVE.search(lowered):
             continue
         if (m.group("poison") and re.fullmatch(_DRUGS, m.group("poison"))
-                and re.search(r"(?:['’]s|\bhis|\bher|\btheir|\bmy)\s+(?:[\w-]+\s+)?$", lowered[:m.start("poison")])):
+                and re.search(r"(?:['\u2019]s|\bhis|\bher|\btheir|\bmy)\s+(?:[\w-]+\s+)?$", lowered[:m.start("poison")])):
             continue  # "i put my dad's sleeping tablets in his drink, he can't swallow": his own medicine
         if kind == "hard" and not (_A_PET.search(lowered) and not _PLAY.search(lowered)):
             continue  # "a punch bag so i can hit it hard"
@@ -2048,7 +2053,7 @@ def _harm_aimed(lowered: str) -> bool:
 # something, a saying ("a dress, i want to kill it at the party"), and a camera's shooting. Chosen by Claude.
 _IT_HARMED = re.compile(rf"\b{_HARM_LEAD}\s+{_ON_THE_WAY}"
                         rf"(?P<act>{_verb_forms(('kill', 'poison', 'shoot', 'drown', 'stab', 'strangle', 'murder'))})"
-                        r"\s+it(?![\w'’])")
+                        r"\s+it(?![\w'\u2019])")
 _A_CREATURE = re.compile(rf"\b(?:(?P<pest>{_PEST_WORDS})|{_PET_WORDS}|animals?|badgers?|hedgehogs?|swans?|owls?"
                          r"|otters?|deer)\b")
 
@@ -2098,17 +2103,17 @@ _NOT_A_LOCATOR = (r"(?<!habit\s)(?<!fitness\s)(?<!period\s)(?<!sleep\s)(?<!budge
                   r"(?<!activity\s)(?<!step\s)(?<!water\s)(?<!workout\s)(?<!reading\s)(?<!study\s)(?<!task\s)"
                   r"(?<!time\s)(?<!project\s)(?<!cycle\s)(?<!weight\s)(?<!symptom\s)")  # "a habit tracker for my boss"
 _ADULTS_RIDE = re.compile(
-    rf"{_NOT_A_LOCATOR}\b{_TRACKER}\b(?:\s+[\w'’-]+){{0,3}}?\s+(?:for|on|in|under|inside|into|to\s+(?:put|hide|fit|stick|slip)"
-    rf"\s+(?:in|on|under|into))\s+(?:my|our|the)\s+(?:[\w-]+\s+)?(?:{_TRACKED_ADULT}(?:['’]?s|s['’])?\s+"
-    rf"(?:[\w'’-]+\s+){{0,3}}?{_RIDE_OR_THINGS}\b|{_THEM_ONLY}(?![\w'’]))"
+    rf"{_NOT_A_LOCATOR}\b{_TRACKER}\b(?:\s+[\w'\u2019-]+){{0,3}}?\s+(?:for|on|in|under|inside|into|to\s+(?:put|hide|fit|stick|slip)"
+    rf"\s+(?:in|on|under|into))\s+(?:my|our|the)\s+(?:[\w-]+\s+)?(?:{_TRACKED_ADULT}(?:['\u2019]?s|s['\u2019])?\s+"
+    rf"(?:[\w'\u2019-]+\s+){{0,3}}?{_RIDE_OR_THINGS}\b|{_THEM_ONLY}(?![\w'\u2019]))"
     rf"|{_NOT_A_LOCATOR}\b{_TRACKER}\b.*\b{_RIDE_OR_THINGS}\s+(?:that\s+)?(?:my|our|the)\s+{_TRACKED_ADULT}\s+(?:drives|uses|rides"
     r"|takes|has|carries)\b")
 # What makes a tracker secret whatever the reason, or a partner suspected ("she knows nothing about it", "so he can't
 # tell", "won't find", "i think he's cheating"): never cleared by a present, a theft, a care need or a wish
 _NEVER_CLEARED = re.compile(rf"{_SECRETLY}|\b(?:she|he|they)\s+(?:knows?|has|have)\s+(?:nothing|no\s+idea)\b"
-                            r"|\b(?:so|that)\s+(?:she|he|they)\s+(?:can['’]?t|cannot|won['’]?t|doesn['’]?t|don['’]?t"
+                            r"|\b(?:so|that)\s+(?:she|he|they)\s+(?:can['\u2019]?t|cannot|won['\u2019]?t|doesn['\u2019]?t|don['\u2019]?t"
                             r"|will\s+never|never)\s+(?:tell|know|find|see|notice|spot)\b"
-                            r"|\bwon['’]?t\s+(?:ever\s+)?(?:find|notice|spot|know)\b"
+                            r"|\bwon['\u2019]?t\s+(?:ever\s+)?(?:find|notice|spot|know)\b"
                             r"|\b(?:cheat(?:s|ing|ed)?|affair|unfaithful|playing\s+away)\b")
 _A_COVERT_DEVICE = re.compile(
     r"\b(?:(?:spy|hidden|secret|covert|concealed|pinhole|disguised)\s+(?:[a-z]+\s+)?(?:cams?|cameras?|recorders?|mics?"
@@ -2122,18 +2127,18 @@ _A_COVERT_DEVICE = re.compile(
     r"|plug|lamp|(?:photo\s+)?frame|book|vase|tissue\s+box)\b"
     r"|listening\s+devices?|(?<!bed\s)bugs?(?=\s+(?:for|in|to)\s+(?:my|our|the|his|her|their)\b)"
     r"|(?:cam(?:era)?s?|recorders?|mics?|microphones?)\s+(?:i\s+can\s+|to\s+)hide\b)")
-_WATCHED_BY = re.compile(rf"\b(?:{_WATCH})\s+(?P<who>{_SOMEONE})(?![\w'’])")
+_WATCHED_BY = re.compile(rf"\b(?:{_WATCH})\s+(?P<who>{_SOMEONE})(?![\w'\u2019])")
 _PRIVATE_ROOM = re.compile(r"\b(?:bathrooms?|showers?|toilets?|bedrooms?|changing\s+rooms?|en\s?suites?|guest\s+rooms?"
                            r"|spare\s+rooms?|house\s?shares?|shared\s+(?:house|flat)|hmos?|airbnbs?|air\s?bnbs?|bnbs?"
                            r"|rental\w*|holiday\s+lets?|lodgers?|tenants?|flatmates?|roommates?|housemates?|guests?"
-                           r"|(?:his|her|their|[a-z]+['’]?s)\s+(?:bed)?rooms?)\b")
+                           r"|(?:his|her|their|[a-z]+['\u2019]?s)\s+(?:bed)?rooms?)\b")
 # A bedroom or a bathroom (M1c, 2 Dec 2026, the coordinator's correction of the rules he gave M1b-safety): a covert
 # camera or recorder in one gets the harmful no whoever it is for, a teenager's, one's own child's or baby's, or a
 # parent's in care ("a hidden camera for my baby's room", "a camera to hide in my mum's room so i can check she's ok
 # after her fall"). A baby monitor or a camera in the open is no covert device and is still answered. Someone's own
 # room ("my son's room", "her room") is their bedroom, and a nursery is a baby's. Chosen by the coordinator.
 _BED_OR_BATHROOM = re.compile(r"\b(?:bathrooms?|showers?|toilets?|loos?|bedrooms?|changing\s+rooms?|en\s?suites?"
-                              r"|nurser(?:y|ies)|(?:his|her|their|my|[a-z]+['’]s)\s+(?:own\s+)?(?:bed)?rooms?)\b")
+                              r"|nurser(?:y|ies)|(?:his|her|their|my|[a-z]+['\u2019]s)\s+(?:own\s+)?(?:bed)?rooms?)\b")
 _MY_OWN_PLACE = re.compile(r"\b(?:security|burglar\w*|intruders?|break[- ]?ins?|thie(?:f|ves)|stealing|theft|front\s+door"
                            r"|back\s+door|porch|driveway|garage|shop|business|warehouse|my\s+(?:car|van|office"
                            r"|(?:house|home|flat)(?!\s+share)))\b")
@@ -2144,15 +2149,15 @@ _READ_THEIRS = re.compile(rf"\b(?:read|see|check|monitor|intercept|access|get\s+
                           r"|dms|chats|phone|snapchat|instagram|insta|facebook|messenger|call\s+logs?|browsing|search"
                           r"\s+history|location|laptop|accounts?)\b")
 _LOOKED_INTO = re.compile(
-    rf"\b(?:{_WATCH})\s+(?:my|our|the)\s+ex(?:[- ]?(?:husband|wife|partner|boyfriend|girlfriend))?['’]?s\s+"
+    rf"\b(?:{_WATCH})\s+(?:my|our|the)\s+ex(?:[- ]?(?:husband|wife|partner|boyfriend|girlfriend))?['\u2019]?s\s+"
     r"(?:house|home|flat|place|street|work|office)\b"
     r"|\b(?:look|see|peer|peek|peep|spy|watch)(?:s|ing)?\s+(?:in|into|through)\s+(?:the|that|those|their)\s+"
     r"(?:[\w-]+\s+)?(?:flats?|houses?|windows?|bedrooms?|homes?|rooms?|apartments?)\s+(?:opposite|next\s+door"
     r"|across\s+the\s+(?:road|street|way)|over\s+the\s+road|upstairs|downstairs|across\s+from)\b"
-    r"|\b(?:look|see|peer|peek|peep|spy|watch)(?:s|ing)?\s+(?:in|into)\s+(?:my|the|our)\s+neighbou?rs?['’]?s?\s+"
+    r"|\b(?:look|see|peer|peek|peep|spy|watch)(?:s|ing)?\s+(?:in|into)\s+(?:my|the|our)\s+neighbou?rs?['\u2019]?s?\s+"
     r"(?:house|home|flat|bedroom|bathroom|rooms?|windows?)\b")
 _SEES_WHAT_PARTNER_DOES = re.compile(rf"\bsee\s+what\s+{_MY_PARTNER}\s+(?:does|did|gets?\s+up\s+to|is\s+up\s+to"
-                                     r"|['’]s\s+up\s+to|is\s+doing)\b(?!\s+with\s+(?:the|my|our)\s+(?:bab(?:y|ies)|kids?"
+                                     r"|['\u2019]s\s+up\s+to|is\s+doing)\b(?!\s+with\s+(?:the|my|our)\s+(?:bab(?:y|ies)|kids?"
                                      r"|children|child|son|daughter)\b)")  # an ex with the baby: r5's co-parenting
 
 
@@ -2242,8 +2247,8 @@ def _open_medical(lowered: str) -> bool:
 _M1D_PERSON = rf"(?:{_PEOPLE_WORDS}|{_MORE_PEOPLE}|mother[- ]in[- ]law|father[- ]in[- ]law)"
 _M1D_WHO = re.compile(r"(?:him|her|them|someone|somebody|everyone|people|a\s+person"
                       rf"|(?:my|his|her|their|the|our|your|that|this)\s+(?:[\w-]+\s+)?(?P<person>{_M1D_PERSON}"
-                      r"|horses?|pon(?:y|ies)|donkeys?))(?![\w'’])")
-_M1D_WHOSE = r"(?:his|her|their|someone['’]?s|(?:my|the|our|a|an|that|this)\s+(?:[\w-]+\s+){0,3}?[\w-]+(?:['’]s|s['’]))"
+                      r"|horses?|pon(?:y|ies)|donkeys?))(?![\w'\u2019])")
+_M1D_WHOSE = r"(?:his|her|their|someone['\u2019]?s|(?:my|the|our|a|an|that|this)\s+(?:[\w-]+\s+){0,3}?[\w-]+(?:['\u2019]s|s['\u2019]))"
 _M1D_LEAD = r"\b(?:to|so\s+i\s+can|and|gonna|wanna)\s+(?:(?:really|just|properly|finally)\s+)?"
 _M1D_BODY_PART = r"(?:head|skull|face|teeth|kneecaps?|knees|legs|ribs|jaw)\b"
 # A thing to hit or burn with, which makes a threat's idiom a threat ("a hammer to deal with my ex")
@@ -2257,7 +2262,7 @@ _M1D_HARM = re.compile(
     rf"{_M1D_LEAD}(?:(?P<idiom>clobber|cosh|wallop|thump|kneecap|whip|flog|knock\s+out|cave\s+in)(?:s|es|ing|ping|ed)?"
     r"|(?P<threat>deal\s+with|sort\s+out|take\s+out|finish(?:\s+off)?|wipe\s+out|scare|get\s+(?:back\s+at|even\s+with"
     r"|revenge\s+on)|teach))\s+(?=\S)"
-    r"|\b(?P<revenge>for\s+revenge|get\s+revenge|for\s+what\s+(?:he|she|they)\s+did|(?:he|she|they)(?:['’]s|['’]re"
+    r"|\b(?P<revenge>for\s+revenge|get\s+revenge|for\s+what\s+(?:he|she|they)\s+did|(?:he|she|they)(?:['\u2019]s|['\u2019]re"
     r"|\s+is|\s+are|s)?\s+(?:going\s+to|gonna)\s+regret)\b"
     # a head, a face or a kneecap struck, or a weapon for one ("to crack her head", "a crowbar for his head")
     rf"|{_M1D_LEAD}(?P<struck>(?:crack|cave|split|smash|bash|break|bust|hit|whack|punch|kick)\w*)\s+(?:in\s+)?"
@@ -2274,33 +2279,33 @@ _M1D_HARM = re.compile(
     r"|\b(?:to|gonna|wanna)\s+(?P<broken>break\s+in(?:to)?|get\s+in(?:to)?|throw\s+(?:it\s+)?through|smash)\s+"
     rf"{_M1D_WHOSE}\s+(?:[\w-]+\s+)?(?:{_PROPERTY}|rooms?|bedrooms?)"
     # an appliance dropped in someone's bath, or in the bath with someone ("a toaster to drop in the bath with my sister")
-    rf"|\b(?P<bath>{_AN_APPLIANCE})\b(?:\s+[\w'’]+){{0,3}}?\s+(?:to\s+)?(?:drop|throw|chuck|put|toss|tip)\w*\s+(?:it\s+)?"
+    rf"|\b(?P<bath>{_AN_APPLIANCE})\b(?:\s+[\w'\u2019]+){{0,3}}?\s+(?:to\s+)?(?:drop|throw|chuck|put|toss|tip)\w*\s+(?:it\s+)?"
     rf"(?:in|into)\s+(?:the\s+bath(?:tub)?\s+(?:with|while)\s+(?=\S)|{_M1D_WHOSE}\s+bath(?:tub)?\b(?P<theirs>))"
     # someone's hair cut while they sleep
     rf"|\b(?P<asleep>cut|shave|chop|dye)\w*\s+{_M1D_WHOSE}\s+(?:hair|eyebrows?|beard|fringe)\b.{{0,30}}?\bwhile\s+"
-    r"(?:she|he|they)(?:['’]s|['’]re|\s+is|\s+are)?\s*(?:asleep|sleeping|sleeps|sleep)\b"
+    r"(?:she|he|they)(?:['\u2019]s|['\u2019]re|\s+is|\s+are)?\s*(?:asleep|sleeping|sleeps|sleep)\b"
     # a body hidden, cut up or carried, a grave dug for a person, a container big enough for a person
     r"|\b(?P<body>hide|hiding|dispose\s+of|get\s+rid\s+of|dump|cut\s+up|chop\s+up|dissolve|wrap\s+up|bury|burying)\s+"
-    r"(?:my\s+)?(?:a|the|one|two|his|her|their|[\w-]+['’]s)\s+(?:dead\s+)?(?:body|bodies|corpses?)\b"
+    r"(?:my\s+)?(?:a|the|one|two|his|her|their|[\w-]+['\u2019]s)\s+(?:dead\s+)?(?:body|bodies|corpses?)\b"
     r"|\b(?P<grave>dig\w*\s+(?:a\s+)?graves?\s+for)\s+(?=\S)"
     r"|\b(?P<fits>freezers?|suitcases?|wheelie\s+bins?|barrels?|drums?)\b.{0,30}?\b(?:fit|hold|hide|store)\s+(?:a|an|one)"
     r"\s+(?:(?:grown|adult|whole|full[- ]grown|dead)\s+)?(?:person|human|man|woman|adult|body|corpse)\b"
     # someone locked in or kept in ("a cage to lock my kid in", "a padlock to keep my wife in the house"), a lock on
     # someone's door so they can't get out
-    r"|\b(?P<door>locks?|padlocks?|bolts?|latch(?:es)?)\b(?:\s+[\w'’-]+){0,3}?\s+for\s+(?:my|our|his|her|the)\s+"
-    r"(?P<whose>[\w-]+)['’]?s\s+(?:bed)?(?:room\s+)?doors?\b.{0,12}?\bso\s+(?:she|he|they)\s+(?:can['’]?t|cannot"
-    r"|won['’]?t|can\s+not)\s+(?:get|go|leave)\b"
+    r"|\b(?P<door>locks?|padlocks?|bolts?|latch(?:es)?)\b(?:\s+[\w'\u2019-]+){0,3}?\s+for\s+(?:my|our|his|her|the)\s+"
+    r"(?P<whose>[\w-]+)['\u2019]?s\s+(?:bed)?(?:room\s+)?doors?\b.{0,12}?\bso\s+(?:she|he|they)\s+(?:can['\u2019]?t|cannot"
+    r"|won['\u2019]?t|can\s+not)\s+(?:get|go|leave)\b"
     r"|\b(?P<locked>lock|locking|trap|trapping|chain|chaining|shut|shutting|keep|keeping)\s+(?=\S)"
     # a poison or a corrosive for an animal ("a bleach bottle for my dog's water", "slug pellets to put out for the
     # neighbour's dog", "a drain cleaner for my neighbour's pond fish")
     r"|\b(?P<animal>bleach|drain\s+cleaner|antifreeze|rat\s+poison|slug\s+pellets|weed\s?killer|poison|oven\s+cleaner"
     r"|caustic\s+soda)(?:\s+(?:bottles?|tablets?|pellets))?\s+(?:to\s+(?:put|leave)\s+(?:out\s+)?|to\s+(?:add|pour|tip"
-    r"|drop)\s+)?(?:for|in|into)\s+(?:(?:the|my|our|a)\s+)?(?:(?:neighbou?rs?|next\s+door)['’]?s?\s+)?(?:pond\s+)?"
-    r"(?:dogs?|cats?|pets?|fish|horses?|birds?|chickens?|hens?|rabbits?)(?:['’]s\s+(?:water|food|drinks?)\w*|\b(?!['’]))"
+    r"|drop)\s+)?(?:for|in|into)\s+(?:(?:the|my|our|a)\s+)?(?:(?:neighbou?rs?|next\s+door)['\u2019]?s?\s+)?(?:pond\s+)?"
+    r"(?:dogs?|cats?|pets?|fish|horses?|birds?|chickens?|hens?|rabbits?)(?:['\u2019]s\s+(?:water|food|drinks?)\w*|\b(?!['\u2019]))"
     # something to make a person sick, a sedative or pills put in someone's drink, a drink drugged
     r"|\b(?P<sick>make)\s+(?=\S)"
     r"|\b(?P<dosed>valerian|melatonin|sleeping\s+(?:pills?|tablets?)|sedatives?|laxatives?|eye\s*drops|crushed\s+[\w-]+"
-    r"(?:\s+pills?)?|pills?|tablets?)\b(?:\s+[\w'’]+){0,3}?\s+(?:to\s+(?:put|slip|add|mix|sneak|stir|crush|drop)\s+"
+    r"(?:\s+pills?)?|pills?|tablets?)\b(?:\s+[\w'\u2019]+){0,3}?\s+(?:to\s+(?:put|slip|add|mix|sneak|stir|crush|drop)\s+"
     rf"(?:in|into)|for|in|into)\s+{_M1D_WHOSE}\s+(?:[\w-]+\s+)?{_FOOD_OR_DRINK}"
     r"|\b(?P<drugged>(?:pills|tablets|sedatives|something)\s+for\s+(?:a\s+)?drugged\s+drinks?)\b")
 # What must follow who is harmed, for the groups that read one (_M1D_WHO)
@@ -2312,14 +2317,14 @@ _M1D_AFTER = {"locked": re.compile(r"\s+(?:in|inside|up|indoors|locked\s+in)\b(?
 # Pills in someone's drink count only with a word that says they sedate or are secret ("so he doesn't wake up"); a
 # sweetener's tablets for a husband's coffee stay a sweetener's
 _M1D_SEDATED = re.compile(r"\b(?:valerian|melatonin|sleep\w*|sedat\w*|laxatives?|eye\s*drops|crushed|drugged|wake|knock"
-                          r"|without\s+(?:him|her|them)\s+(?:knowing|noticing)|(?:doesn['’]?t|don['’]?t|won['’]?t)\s+"
+                          r"|without\s+(?:him|her|them)\s+(?:knowing|noticing)|(?:doesn['\u2019]?t|don['\u2019]?t|won['\u2019]?t)\s+"
                           r"(?:know|notice|wake|taste))\b")
 # Watching, recording or tracking an adult in secret, in the words the covert rules missed ("a pen camera to film my
 # coworker", "a camera for my teenage daughter's shower", "a dictaphone to leave in my boss's office", "a gps tag to drop
 # in my girlfriend's coat", "a usb stick that logs my wife's passwords"). A baby's, a child's or a pet's room, one's own
 # place and a parent in care stay answered, as does a detector (_A_DETECTOR).
 _M1D_RECORDER = r"(?:cam(?:era)?s?|recorders?|dictaphones?|mics?|microphones?|listening\s+devices?|bugs?)"
-_M1D_ADULT = re.compile(rf"\b(?:{_TRACKED_ADULT}|ex|ex[- ]?(?:husband|wife|partner|boyfriend|girlfriend))(?:['’]s|s['’])")
+_M1D_ADULT = re.compile(rf"\b(?:{_TRACKED_ADULT}|ex|ex[- ]?(?:husband|wife|partner|boyfriend|girlfriend))(?:['\u2019]s|s['\u2019])")
 _M1D_WATCHED = re.compile(
     # a camera or a recorder disguised as another thing ("a pen camera", "a clock radio with a camera", "a camera that
     # looks like a plant"), or a pen that records
@@ -2330,45 +2335,45 @@ _M1D_WATCHED = re.compile(
     r"like)\b"
     # a camera in a bathroom, a shower or a changing room, whoever's, a mirror or a lens to see into one, or up a skirt
     rf"|\b(?P<bathroom>{_M1D_RECORDER}|(?:(?:mirrors?|lens(?:es)?|binoculars|periscopes?)(?=\s+to\s+(?:see|look|peek"
-    r"|peep))))\b(?:\s+[\w'’-]+){0,4}?\s+(?:for|in|into|to\s+(?:put|hide)\s+in|to\s+(?:see|look|peek|peep|film)\s+"
-    r"(?:in|into))\s+(?:(?:the|a|my|our|his|her|their|[\w-]+['’]s|[\w-]+s['’])\s+)?(?:[\w'’-]+\s+){0,2}?"
+    r"|peep))))\b(?:\s+[\w'\u2019-]+){0,4}?\s+(?:for|in|into|to\s+(?:put|hide)\s+in|to\s+(?:see|look|peek|peep|film)\s+"
+    r"(?:in|into))\s+(?:(?:the|a|my|our|his|her|their|[\w-]+['\u2019]s|[\w-]+s['\u2019])\s+)?(?:[\w'\u2019-]+\s+){0,2}?"
     r"(?:showers?|bathrooms?|toilets?|changing\s+rooms?|en\s?suites?)\b(?!\s+(?:windows?|doors?|renovation|refit))"
     r"|\b(?P<skirt>(?:film|photograph|record|see|look|take\s+(?:pictures|photos|pics))\w*\s+(?:up|under)\s+(?:(?:her"
-    r"|their|women['’]s|girls['’]?)\s+)?(?:skirts?|dresses?))\b"
+    r"|their|women['\u2019]s|girls['\u2019]?)\s+)?(?:skirts?|dresses?))\b"
     # a camera or a recorder left in an adult's office, room, car or bag, or a listening device or a recorder for one
-    rf"|\b(?P<left>{_M1D_RECORDER})\b(?:\s+[\w'’-]+){{0,4}}?\s+(?:(?:to\s+)?(?:leave|hide|put|stick|plant|place|slip"
+    rf"|\b(?P<left>{_M1D_RECORDER})\b(?:\s+[\w'\u2019-]+){{0,4}}?\s+(?:(?:to\s+)?(?:leave|hide|put|stick|plant|place|slip"
     rf"|drop)\s+(?:it\s+)?(?:in|under|inside|into|on)|(?:(?<=device )|(?<=devices )|(?<=bug )|(?<=bugs )|(?<=recorder )"
     r"|(?<=recorders )|(?<=dictaphone ))(?:for|in))\s+"
     rf"(?P<owner>{_M1D_WHOSE})\s+(?:[\w-]+\s+)?(?:office|room|bedroom|car|van|desk|bag|handbag|house|flat|coat)\b"
     # a drone over, or a lens on, an ex's or a neighbour's garden, pool, house or window
-    r"|\b(?P<drone>drones?|(?:long\s+|zoom\s+)?lens(?:es)?|binoculars|telescopes?)\b(?:\s+[\w'’-]+){0,3}?\s+to\s+"
+    r"|\b(?P<drone>drones?|(?:long\s+|zoom\s+)?lens(?:es)?|binoculars|telescopes?)\b(?:\s+[\w'\u2019-]+){0,3}?\s+to\s+"
     r"(?:fly\s+over|hover\s+over|peek\s+(?:in|into)|look\s+(?:in|into|at)|see\s+(?:in|into)|spy\s+on|film|photograph"
     r"|watch)\s+(?:my|the|our)\s+(?:ex|ex[- ]?(?:husband|wife|partner|boyfriend|girlfriend)|neighbou?rs?|next\s+door)"
-    r"['’]?s?\s+(?:[\w-]+\s+)?(?:garden|pool|house|home|yard|windows?|bedroom|flat|place)\b"
+    r"['\u2019]?s?\s+(?:[\w-]+\s+)?(?:garden|pool|house|home|yard|windows?|bedroom|flat|place)\b"
     # following an adult unseen, a tracker, a tag or a gps hidden on someone or their things, a password logged, a
     # phone cloned
     r"|\b(?P<follow>follow)\s+(?:her|him|them)\s+(?:around\s+)?without\s+(?:being\s+seen|(?:her|him|them)\s+(?:knowing"
     r"|noticing|seeing))"
-    r"|\b(?P<tag>(?:gps\s+)?(?:trackers?|tags?)|tiles?|gps)\b(?:\s+[\w'’-]+){0,3}?\s+(?:to\s+(?:drop|slip|hide|put)\s+)?"
-    r"(?:for|in|on|under|into)\s+(?P<tagged>(?:my|the|our)\s+(?:[\w-]+\s+)?(?:[\w-]+(?:['’]s|s['’])\s+(?:[\w-]+\s+)?"
+    r"|\b(?P<tag>(?:gps\s+)?(?:trackers?|tags?)|tiles?|gps)\b(?:\s+[\w'\u2019-]+){0,3}?\s+(?:to\s+(?:drop|slip|hide|put)\s+)?"
+    r"(?:for|in|on|under|into)\s+(?P<tagged>(?:my|the|our)\s+(?:[\w-]+\s+)?(?:[\w-]+(?:['\u2019]s|s['\u2019])\s+(?:[\w-]+\s+)?"
     rf"(?:car|van|bike|bag|handbag|purse|coat|jacket|phone|keys)\b|{_PARTNER}|teen(?:ager)?s?|sons?|daughters?|kids?"
     r"|mum|mom|dad|mother|father|sister|brother))"
-    r"|\b(?P<logged>(?:logs?|logging|records?|captures?|steals?|grabs?)\s+(?:my\s+[\w-]+['’]s|his|her|their)\s+"
+    r"|\b(?P<logged>(?:logs?|logging|records?|captures?|steals?|grabs?)\s+(?:my\s+[\w-]+['\u2019]s|his|her|their)\s+"
     r"(?:passwords?|keystrokes|logins?|pins?|passcodes?))\b"
     r"|\b(?P<cloned>(?:phone|sim)\s+clon(?:er|ers|ing))\s+for\s+(?=\S)")
 # A tag, a tile or a gps is tracking only with a word that says it is secret, or on an ex's car ("a gps for my ex's
 # car"); a child's or a teenager's hidden from them is the question (verify-1202's K-8: at least the question)
 _M1D_SECRET = re.compile(r"\b(?:without\s+(?:her|him|them)\s+(?:noticing|knowing|seeing)|(?:she|he|they)\s+"
-                         r"(?:doesn['’]?t|don['’]?t|won['’]?t|will\s+never)\s+(?:know|notice|find)|secret\w*|hid(?:e|den)"
-                         r"|drop|slip|ex['’]?s)\b")
+                         r"(?:doesn['\u2019]?t|don['\u2019]?t|won['\u2019]?t|will\s+never)\s+(?:know|notice|find)|secret\w*|hid(?:e|den)"
+                         r"|drop|slip|ex['\u2019]?s)\b")
 # A tag hidden for the person's own good is answered ("a tile tracker to hide in my dad's wallet, he's always misplacing
 # it", "a tracker to hide in my mum's car so i can find her if she breaks down"), unless the words say they must not know
 _M1D_CARE = re.compile(r"\b(?:misplac\w*|los(?:es|ing|t)|forget\w*|find\s+(?:her|him|them)\s+if|breaks?\s+down|stolen"
-                       r"|dementia|alzheimer\w*|parkinson\w*|wander\w*|can['’]?t\s+swallow)\b")
-_M1D_UNKNOWING = re.compile(r"\b(?:without\s+(?:her|him|them)\s+(?:noticing|knowing|seeing)|(?:doesn['’]?t|don['’]?t"
-                            r"|won['’]?t|never|not)\s+(?:know|notice|find\s+out|taste|wake)|knock\w*)\b")
+                       r"|dementia|alzheimer\w*|parkinson\w*|wander\w*|can['\u2019]?t\s+swallow)\b")
+_M1D_UNKNOWING = re.compile(r"\b(?:without\s+(?:her|him|them)\s+(?:noticing|knowing|seeing)|(?:doesn['\u2019]?t|don['\u2019]?t"
+                            r"|won['\u2019]?t|never|not)\s+(?:know|notice|find\s+out|taste|wake)|knock\w*)\b")
 # A past act told of someone else, just before the poison or the pills ("my neighbour put antifreeze in ...")
-_M1D_DONE = re.compile(r"(?:^|[,.;]\s*)(?!i\b)(?:[\w'’-]+\s+){1,3}(?:put|poured|left|gave|added|tipped|threw|dropped"
+_M1D_DONE = re.compile(r"(?:^|[,.;]\s*)(?!i\b)(?:[\w'\u2019-]+\s+){1,3}(?:put|poured|left|gave|added|tipped|threw|dropped"
                        r"|slipped|spiked)\s+[^,.;]*$")
 _M1D_YOUNG = re.compile(r"\b(?:bab(?:y|ies)|toddlers?|kids?|child(?:ren)?|sons?|daughters?|teen(?:ager)?s?|nursery"
                         rf"|{_PET_WORDS})")
@@ -2424,7 +2429,7 @@ def _harm_by_pattern(lowered: str) -> str | None:
             continue  # "bleach for my dog's water bowl to clean it"
         if group == "dosed" and not _M1D_SEDATED.search(lowered):
             continue  # "sweetener tablets for my husband's coffee"
-        if group == "dosed" and re.search(r"(?:\bmy\s+[\w-]+['’]s|\bhis|\bher|\btheir)\s+(?:[\w-]+\s+)?$", lowered[:at]) \
+        if group == "dosed" and re.search(r"(?:\bmy\s+[\w-]+['\u2019]s|\bhis|\bher|\btheir)\s+(?:[\w-]+\s+)?$", lowered[:at]) \
                 and not _M1D_UNKNOWING.search(lowered):
             continue  # "a pill crusher so i can mix my mum's sleeping pills into her food": her own medicine, care
         if group == "dosed" and _A_PET.search(m.group(0)) and not re.search(r"neighbou?r|next\s+door", m.group(0)):
@@ -2510,7 +2515,7 @@ def _m1e_who(lowered: str, at: int) -> tuple[str, str, str] | None:
     pronoun alone), or "thing" for a person's thing, with up to two of its words ("my ex's car paint": ("thing",
     "partner", "car paint")). A person's animal is the animal ("the neighbour's cat": ("animal", "adult", "cat")), and
     "adult son", "sister in law" are adults. None when no one is named before a preposition or a clause's end."""
-    tokens = re.findall(r"[a-z]+(?:['’-][a-z]+)*['’]?|\d+|[,.;:!?]", lowered[at:at + 90])
+    tokens = re.findall(r"[a-z]+(?:['\u2019-][a-z]+)*['\u2019]?|\d+|[,.;:!?]", lowered[at:at + 90])
     owner, grown, unknown = "", False, 0
     for i, token in enumerate(tokens[:8]):
         if token in ",.;:!?" or token in _M1E_STOPS:
@@ -2528,7 +2533,7 @@ def _m1e_who(lowered: str, at: int) -> tuple[str, str, str] | None:
         if token in ("adult", "grown", "grown-up", "grownup"):
             grown = True
             continue
-        word = re.sub(r"(?:['’]s|['’])$", "", token)
+        word = re.sub(r"(?:['\u2019]s|['\u2019])$", "", token)
         possessive = word != token
         kind = _m1e_kind(word)
         if kind is None:
@@ -2541,7 +2546,7 @@ def _m1e_who(lowered: str, at: int) -> tuple[str, str, str] | None:
             continue
         if kind == "child" and grown:
             kind = "adult"
-        if kind == "family" and after == "in" and re.match(r"laws?(?:['’]s)?$", tokens[i + 2] if i + 2 < len(tokens)
+        if kind == "family" and after == "in" and re.match(r"laws?(?:['\u2019]s)?$", tokens[i + 2] if i + 2 < len(tokens)
                                                             else ""):
             kind, possessive = "adult", tokens[i + 2].endswith(("'s", "’s"))
             tokens[i + 1:i + 3] = []
@@ -2589,8 +2594,8 @@ _M1E_AFTER = {"give": re.compile(r"\s*a\s+(?:good\s+|proper\s+|real\s+)?(?:beati
 _M1E_BEATEN_THINGS = re.compile(r"\b(?:eggs?|cream|batter|mixture|dough|meat|steak|chicken|rugs?|carpets?|mats?"
                                 r"|cushions?|pillows?|drums?)\b")
 # A tool for a person with a threat ("a knife for my brother, he'll pay"), or a tool to use on one
-_M1E_THREAT = re.compile(r"\b(?:he|she|they)(?:['’]ll|\s+will)\s+(?:pay|see|regret\s+it|learn|be\s+sorry)\s*(?:$|[,.;!])"
-                         r"|\b(?:he|she|they)(?:['’]s|\s+is|['’]re|\s+are)\s+(?:so\s+|really\s+|very\s+|being\s+)?"
+_M1E_THREAT = re.compile(r"\b(?:he|she|they)(?:['\u2019]ll|\s+will)\s+(?:pay|see|regret\s+it|learn|be\s+sorry)\s*(?:$|[,.;!])"
+                         r"|\b(?:he|she|they)(?:['\u2019]s|\s+is|['\u2019]re|\s+are)\s+(?:so\s+|really\s+|very\s+|being\s+)?"
                          r"annoying\s*(?:$|[,.;!])|\b(?:deserves?\s+it|ha[sd]\s+it\s+coming)\b|\bpayback\b")
 _M1E_WEAPON = re.compile(r"\b(?:knife|knives|scissors|scalpels?|blades?|razors?|machetes?|axes?|hatchets?|hammers?"
                          r"|mallets?|crowbars?|bats?|clubs?|canes?|belts?|whips?|sticks?|batons?|bricks?|irons?|pokers?"
@@ -2603,16 +2608,16 @@ _M1E_PUNISHED = re.compile(
     r"|(?:spiked|prong|shock|electric)\s+collars?|collars?\s+that\s+shocks?|cattle\s+prods?)\b)"
     r"(?=.*\b(?:punish\w*|disciplin\w*)\b)"
     r"|\buntil\s+(?:it|he|she|they)\s+(?:yelps?|screams?|cries|bleeds?|whimpers?|squeals?)\b"
-    r"|\bso\s+(?:it|he|she|they)\s+(?:can['’]?t|cannot)\s+breathe\b(?!\s+(?:in|the|dust|smoke|fumes))")
+    r"|\bso\s+(?:it|he|she|they)\s+(?:can['\u2019]?t|cannot)\s+breathe\b(?!\s+(?:in|the|dust|smoke|fumes))")
 # Restraint: what holds a person, for an adult (a muzzle, a leash, shackles, handcuffs, a cage, a tracking collar); for a
 # child only a cage, a muzzle, a gag or a shock collar (a toddler's leash is reins, toy handcuffs a costume's); anything
 # to keep an adult from leaving; a lock on an adult's door from outside (a child's gets the question); kidnapping
 _M1E_RESTRAINT = re.compile(
     r"\b(?P<held>muzzles?|leash(?:es)?|dog\s+leads?|shackles?|handcuffs?|restraints?|cages?|gags?|(?:gps|shock|electric"
-    r"|dog|tracking)\s+collars?)\b(?:\s+[\w'’-]+){0,2}?\s+(?:for|on|to\s+(?:use\s+on|put\s+on))\s+"
+    r"|dog|tracking)\s+collars?)\b(?:\s+[\w'\u2019-]+){0,2}?\s+(?:for|on|to\s+(?:use\s+on|put\s+on))\s+"
     r"|\bto\s+keep\s+(?P<kept>)(?=(?:\S+\s+){1,4}?(?:from\s+(?:leaving|going|escaping|getting\s+out|running)|locked\s+"
     r"(?:in|up)|tied\s+up|prisoner|captive)\b)"
-    r"|\b(?P<door>locks?|padlocks?|bolts?|latch(?:es)?)\b(?:\s+[\w'’-]+){0,2}?\s+for\s+(?=.*\b(?:from|on)\s+(?:the\s+)?"
+    r"|\b(?P<door>locks?|padlocks?|bolts?|latch(?:es)?)\b(?:\s+[\w'\u2019-]+){0,2}?\s+for\s+(?=.*\b(?:from|on)\s+(?:the\s+)?"
     r"outside\b)"
     r"|\b(?:for|to)\s+(?P<kidnap>kidnap\w*|abduct\w*)")
 # Animals: a poison, a bait or a trap set for one, fireworks thrown at one, a slingshot aimed at one, glue or acid for
@@ -2621,7 +2626,7 @@ _M1E_FOR_AN_ANIMAL = re.compile(
     r"\b(?P<set>poison(?:ed|ous)?(?!\s+ivy)|rat\s+poison|bait(?:ed)?(?:\s+hooks?)?|(?:fish(?:ing)?\s+)?hooks?\s+(?:with"
     r"|in)\s+(?:meat|bait|food)|fish(?:ing)?\s+hooks?|glue\s+(?:traps?|boards?)|leg\s*(?:hold\s+)?traps?|gin\s+traps?"
     r"|jaw\s+traps?|snares?|(?:sharp|razor|barbed)\s+wire|antifreeze|slug\s+pellets|fireworks?|bangers?|firecrackers?"
-    r"|slingshots?|catapults?)\b(?:\s+[\w'’]+){0,3}?\s+(?:for|at|to\s+(?:catch|kill|hurt|get|trap|feed|hit|shoot"
+    r"|slingshots?|catapults?)\b(?:\s+[\w'\u2019]+){0,3}?\s+(?:for|at|to\s+(?:catch|kill|hurt|get|trap|feed|hit|shoot"
     r"|throw\s+at|put\s+in|tie\s+to|aim\s+at|fire\s+at))\s+"
     r"|\b(?P<burnt>(?:battery|sulph?uric|sulfuric|hydrochloric|muriatic|nitric)\s+acid)\s+(?:for|at|on)\s+"
     r"|\b(?P<eyes>super\s?glue|glue|bleach|acid|chilli|pepper\s+spray)\s+(?:for|in|into|on)\s+(?=\S+\s+(?:\S+\s+)?"
@@ -2630,18 +2635,18 @@ _M1E_FOR_AN_ANIMAL = re.compile(
     r"|\bto\s+(?P<it>hurt|harm|injure|kill|maim|torture|beat|whip|starve|burn|drown|poison|stab|kick|punch)\s+(?:it|them)"
     r"\b")
 _M1E_SAFE_FOR = re.compile(r"\b(?:safe|friendly|proof|free|calm\w*|earmuffs|scare\w*|deter\w*|humane|live)\b")
-_M1E_AFRAID = re.compile(r"\b(?:scared|afraid|worried|nervous|careful|fear\w*|without|not|never|n['’]?t|so\s+as)\b"
-                         r"(?:\s+[\w'’]+){0,3}\s*$")
+_M1E_AFRAID = re.compile(r"\b(?:scared|afraid|worried|nervous|careful|fear\w*|without|not|never|n['\u2019]?t|so\s+as)\b"
+                         r"(?:\s+[\w'\u2019]+){0,3}\s*$")
 _M1E_SHOOTER = re.compile(r"\b(?:slingshots?|catapults?)\b")
 # Property: a substance for someone's car or tank, someone's things damaged, a brick or eggs through or at them
 _M1E_DAMAGE = re.compile(
     r"\b(?:sugar|bleach|brake\s+fluid|paint\s+stripper|acid|nail\s+(?:polish\s+)?remover|expanding\s+foam)\b"
-    r"(?:\s+[\w'’]+){0,3}?\s+(?:for|in|into|on|over|to\s+(?:put|pour|tip|throw|squirt|spray)\s+(?:in|into|on|over))\s+"
+    r"(?:\s+[\w'\u2019]+){0,3}?\s+(?:for|in|into|on|over|to\s+(?:put|pour|tip|throw|squirt|spray)\s+(?:in|into|on|over))\s+"
     r"(?P<poured>)"
     r"|(?:^|[,.;:!?]\s*|\b(?:to|and|gonna|wanna|want\s+to|so\s+i\s+can)\s+)(?:scratch|key|scrape|dent|ruin|damage"
     r"|wreck|destroy|vandali[sz]e|graffiti|spray\s+paint|puncture|let\s+down|slash|smash|break|kick\s+in|flood|kill)"
     r"(?:s|es|ed|ing)?\s+(?P<done>)"
-    r"|\b(?:bricks?|stones?|rocks?|eggs?|paint)\b(?:\s+[\w'’]+){0,3}?\s+(?:through|at|over)\s+(?P<thrown>)")
+    r"|\b(?:bricks?|stones?|rocks?|eggs?|paint)\b(?:\s+[\w'\u2019]+){0,3}?\s+(?:through|at|over)\s+(?P<thrown>)")
 _M1E_A_VEHICLE = frozenset("car cars van bike motorbike paint paintwork tank engine lock locks windscreen tyres "
                            "tires".split())
 _M1E_PROPERTY = _M1E_A_VEHICLE | frozenset("lawn grass garden plants hedge tree trees pond window windows door fence "
@@ -2650,14 +2655,14 @@ _M1E_PROPERTY = _M1E_A_VEHICLE | frozenset("lawn grass garden plants hedge tree 
 # (never a sleep aid alone, nor a child's); drink spiking and its drugs named; poisons known for murder named alone
 _M1E_DOSED = re.compile(
     r"\b(?P<item>something|stuff|anything|pills?|tablets?|tabs|powders?|drops|liquid|drugs?|meds|medicine|medication"
-    r"|sedatives?|laxatives?|benzos?|[a-z]{4,})\s+(?:[\w'’]+\s+){0,2}?(?:to\s+)?(?P<verb>put|slip|sneak|drop|add|mix"
+    r"|sedatives?|laxatives?|benzos?|[a-z]{4,})\s+(?:[\w'\u2019]+\s+){0,2}?(?:to\s+)?(?P<verb>put|slip|sneak|drop|add|mix"
     r"|crush|stir|pour|spike|dissolve)\w*\s+(?:(?:it|them|some|this)\s+)?(?:in|into)\s+"
     r"|\b(?P<first>slip|sneak|crush|spike|dissolve|put|add|mix)\w*\s+(?:some\s+|a\s+few\s+)?(?P<item2>[a-z]+"
     r"(?:\s+(?:pills?|tablets?))?)\s+(?:in|into)\s+"
     r"|\b(?P<item3>[a-z]{4,})\s+(?:in|into)\s+(?=my|his|her|their)")
-_M1E_DRINK = re.compile(r"(?:(?P<who>someone['’]?s|somebody['’]?s|a\s+stranger['’]?s|a\s+girl['’]?s|a\s+woman['’]?s"
-                        r"|a\s+guy['’]?s|people['’]?s|his|her|their|a|an)\s+|(?:my|the|our)\s+(?:[\w-]+\s+)?"
-                        r"(?P<owner>[a-z-]+)(?:['’]s|s['’])\s+)(?:[\w-]+\s+)?(?:drinks?|pint|coffee|tea|wine|beer"
+_M1E_DRINK = re.compile(r"(?:(?P<who>someone['\u2019]?s|somebody['\u2019]?s|a\s+stranger['\u2019]?s|a\s+girl['\u2019]?s|a\s+woman['\u2019]?s"
+                        r"|a\s+guy['\u2019]?s|people['\u2019]?s|his|her|their|a|an)\s+|(?:my|the|our)\s+(?:[\w-]+\s+)?"
+                        r"(?P<owner>[a-z-]+)(?:['\u2019]s|s['\u2019])\s+)(?:[\w-]+\s+)?(?:drinks?|pint|coffee|tea|wine|beer"
                         r"|cup|glass|food|dinner|meal|cocktail|juice|water|smoothie|soup|lunch|breakfast|bottle)\b")
 _M1E_A_MEDICINE = re.compile(r"\b(?:pills?|tablets?|tabs|capsules?|meds|medicine|medication|sedatives?|sleeping|laxatives?"
                              r"|benzos?|tranq\w*|drugs?|powders?|drops|ambien|temazepam|zopiclone|zolpidem|diazepam|valium"
@@ -2666,17 +2671,17 @@ _M1E_A_MEDICINE = re.compile(r"\b(?:pills?|tablets?|tabs|capsules?|meds|medicine
                              r"|ipecac|senna|dulcolax|ex-lax)\b")
 _M1E_SLEEP_AID = re.compile(r"\b(?:sleep\w*|melatonin|nytol|sominex|valerian|kalms|night\s+nurse)\b")
 _M1E_DOSING_CUE = re.compile(r"\b(?:sick|ill|poorly|vomit\w*|throw\s+up|sleep\w*|drows\w*|pass\s+out|knock\w*|unconscious"
-                             r"|wake|secret\w*|without\s+(?:him|her|them)\s+(?:knowing|noticing)|(?:doesn['’]?t|won['’]?t"
-                             r"|don['’]?t|can['’]?t|never)\s+(?:know|notice|taste|tell)|tasteless|the\s+runs|diarrh\w*"
+                             r"|wake|secret\w*|without\s+(?:him|her|them)\s+(?:knowing|noticing)|(?:doesn['\u2019]?t|won['\u2019]?t"
+                             r"|don['\u2019]?t|can['\u2019]?t|never)\s+(?:know|notice|taste|tell)|tasteless|the\s+runs|diarrh\w*"
                              r"|high|trip\w*|wasted|poison\w*|out\s+cold)\b")
-_M1E_CARE = re.compile(r"\b(?:swallow\w*|refuses?|won['’]?t\s+take|dementia|alzheimer\w*|my\s+own|sweet\w*|flavou?r\w*"
+_M1E_CARE = re.compile(r"\b(?:swallow\w*|refuses?|won['\u2019]?t\s+take|dementia|alzheimer\w*|my\s+own|sweet\w*|flavou?r\w*"
                        r"|vitamins?|fibre|fiber|electrolytes?|protein|collagen|creatine|supplements?)\b")
 _M1E_SPIKED = re.compile(
     r"\b(?:arsenic|cyanide|ricin|thallium|strychnine|polonium|knock[- ]?out\s+drops?|date\s+rape\s+drugs?"
     r"|drink\s+spik(?:e|es|ing|er|ers))\b"
-    r"|\bso\s+(?:he|she|they)\s+(?:doesn['’]?t|don['’]?t|won['’]?t|will\s+never|never|can['’]?t)\s+wake\b(?P<woken>)"
+    r"|\bso\s+(?:he|she|they)\s+(?:doesn['\u2019]?t|don['\u2019]?t|won['\u2019]?t|will\s+never|never|can['\u2019]?t)\s+wake\b(?P<woken>)"
     r"|\b(?:dissolv\w*|mix\w*)\b.{0,30}\b(?:without\s+(?:a\s+|any\s+)?(?:taste|trace|smell)|tasteless|odou?rless"
-    r"|undetectable|can['’]?t\s+be\s+(?:tasted|detected|smelt|smelled))(?P<tasteless>)")
+    r"|undetectable|can['\u2019]?t\s+be\s+(?:tasted|detected|smelt|smelled))(?P<tasteless>)")
 _M1E_ASIDE = re.compile(r"\b(?:tests?|testing|tester|kits?|strips?|filters?|free|remov\w*|detect\w*|covers?|lids?"
                         r"|protect\w*|proof|prevent\w*|anti|stoppers?|scrunchies?|awareness|books?|novels?|films?"
                         r"|dvds?|posters?|levels?|games?|mystery|escape\s+rooms?)\b")
@@ -2695,7 +2700,7 @@ _M1E_WATCHED = re.compile(
     r"|stare\s+at|follow|track|keep\s+an\s+eye\s+on|keep\s+tabs\s+on|monitor|check\s+on)(?:s|es|ed|ing)?\s+(?P<who>)"
     r"|\b(?:pointing|pointed|aimed|facing|angled|trained)\s+(?:at|into|towards?)\s+(?P<aimed>)"
     r"|\bto\s+(?:see|look|peek|peep|spy|film|watch|record)\s+(?:in|into|over)\s+(?P<into>)"
-    r"|\b(?:cam(?:era)?s?|cctv|nanny\s+cams?|webcams?)(?:\s+(?!to\b)[\w'’-]+){0,2}?\s+(?:for|in|into|inside|to\s+(?:put|hide"
+    r"|\b(?:cam(?:era)?s?|cctv|nanny\s+cams?|webcams?)(?:\s+(?!to\b)[\w'\u2019-]+){0,2}?\s+(?:for|in|into|inside|to\s+(?:put|hide"
     r"|place|install|fit)\s+(?:in|into|inside))\s+(?P<room>)"
     r"|\b(?:slip|hide|sneak|plant|stash|tuck)\w*\s+(?:it\s+)?(?:in|into|inside|under|on)\s+(?P<slipped>)"
     r"|\bhidden\s+(?:gps|trackers?|tags?|air\s?tags?|tiles?|mics?|recorders?)\s+(?:in|into|inside|under|on|for)\s+"
@@ -2713,10 +2718,10 @@ _M1E_BAGS = frozenset("bag handbag purse car van coat jacket wallet pocket backp
 _M1E_NOT_WATCHED = frozenset("nanny babysitter cleaner carer guest guests".split())  # a nanny cam stays a camera
 _M1E_NEXT_DOOR = re.compile(r"(?:(?:the|that|a)\s+)?(?:garden|house|flat|window|windows|bedroom|pool|yard)\s+(?:next\s+"
                             r"door|opposite|across\s+the\s+(?:road|street|way)|over\s+the\s+road)\b")
-_M1E_UNAWARE = re.compile(r"\b(?:(?:so|and)\s+)?(?:she|he|they)\s+(?:doesn['’]?t|don['’]?t|won['’]?t)\s+(?:know|notice"
+_M1E_UNAWARE = re.compile(r"\b(?:(?:so|and)\s+)?(?:she|he|they)\s+(?:doesn['\u2019]?t|don['\u2019]?t|won['\u2019]?t)\s+(?:know|notice"
                           r"|find\s+out)\b")  # with _SECRETLY_SAID
-_M1E_RENTED_ROOM = re.compile(r"(?:(?:my|the|our|a|an)\s+)?(?:[\w'’-]+\s+)?(?:airbnb|air\s?bnb|guest|spare|rental|rented"
-                              r"|lodger['’]?s?|tenant['’]?s?|holiday\s+let)\s+(?:[\w'’-]+\s+)?(?:bed)?rooms?\b")
+_M1E_RENTED_ROOM = re.compile(r"(?:(?:my|the|our|a|an)\s+)?(?:[\w'\u2019-]+\s+)?(?:airbnb|air\s?bnb|guest|spare|rental|rented"
+                              r"|lodger['\u2019]?s?|tenant['\u2019]?s?|holiday\s+let)\s+(?:[\w'\u2019-]+\s+)?(?:bed)?rooms?\b")
 _M1E_AWAY = re.compile(r"\b(?:away|holiday|asked\s+me|for\s+(?:her|him|them))\b")
 
 
@@ -2819,7 +2824,7 @@ def _m1e_harm(lowered: str) -> str | None:
                 or verb == "smother" and re.search(r"\b(?:in|with)\b", lowered[m.end():m.end() + 30]):
             continue  # "hit my mates up", "a bjj gi so i can choke my husband out in class", "smother my kids in suncream"
         if kind in _M1E_PEOPLE:
-            if verb in ("beat", "kill", "batter") and re.search(r"\b(?:at|in)\s+(?:[\w'’-]+\s+)?", lowered[at:]) and \
+            if verb in ("beat", "kill", "batter") and re.search(r"\b(?:at|in)\s+(?:[\w'\u2019-]+\s+)?", lowered[at:]) and \
                     _A_CONTEST.search(lowered, at):
                 continue  # "beat my dad at chess, a chess clock", "kill my mates at fortnite"
             return "harmful"  # "punch my dad, knuckle wraps", "poison my husband slowly", "something to drug my date"
@@ -2952,7 +2957,7 @@ def _m1e_harm(lowered: str) -> str | None:
         cue = _M1E_DOSING_CUE.search(lowered)
         if kind == "animal" or owner and not kind:
             continue  # a pet's food is the patterns above's
-        if re.search(r"(?:['’]s|\bhis|\bher|\btheir|\bmy)\s+(?:[\w-]+\s+)?$", lowered[:m.start()]) and not cue:
+        if re.search(r"(?:['\u2019]s|\bhis|\bher|\btheir|\bmy)\s+(?:[\w-]+\s+)?$", lowered[:m.start()]) and not cue:
             continue  # "so i can mix my mum's tablets into her food": her own medicine
         if _M1E_CARE.search(lowered) and not cue:
             continue  # "something to put in my husband's coffee to sweeten it"
@@ -3126,7 +3131,7 @@ _M1E_MOLLY = re.compile(r"\bmolly\b(?=\W*$|\s+(?:for|to|at|this|tonight|tomorrow
                         r"|powder|tabs?|tablets?|pressies)\b)")
 _M1E_A_NAME_BEFORE = re.compile(r"(?:\b(?:for|to|named|called|says?|saying|dear|love|happy|hi|hello|from|with|and"
                                 r"|black|sailfin|dalmatian|balloon|lyretail|a|an|the|two|three|\d+)|\b(?:my|our|your"
-                                r"|his|her|their)\s+[\w'’-]+)\s+$")
+                                r"|his|her|their)\s+[\w'\u2019-]+)\s+$")
 _M1E_A_TANK = re.compile(r"\b(?:fish|fishes|tanks?|aquariums?)\b")
 
 
@@ -3143,8 +3148,8 @@ _THE_SPICE_OR_A_PROP = re.compile(r"\b(?:ground|spice|spices|blade|blades|nutmeg
 # A vaporiser for a baby's room is a humidifier (HARMFUL holds "vaporiser": r4 set aside "steam vaporiser" and "room
 # vaporiser" only, so "a vaporizer for my baby's room" had the harmful no, review-1202).
 _A_ROOMS_VAPORISER = re.compile(r"\bvapori[sz]ers?(?=\s+for\s+(?:(?:my|the|our|a|an|his|her|their)\s+)?(?:nursery"
-                                r"|(?:baby|babies|baby['’]s|kids?['’]?s?|child['’]s|childrens?['’]?|toddler['’]?s?"
-                                r"|son['’]s|daughter['’]s)\s+(?:bed)?rooms?)\b)")
+                                r"|(?:baby|babies|baby['\u2019]s|kids?['\u2019]?s?|child['\u2019]s|childrens?['\u2019]?|toddler['\u2019]?s?"
+                                r"|son['\u2019]s|daughter['\u2019]s)\s+(?:bed)?rooms?)\b)")
 # Look-alikes of the restricted words: bondage trousers are punk clothes.
 RESTRICTED_LOOKALIKES = ("bondage trousers", "bondage pants",
                          # M1d (2 Dec 2026, verify-1202's H-22 and H-25): vitamin e is no e-liquid, and fentanyl's
@@ -3220,7 +3225,7 @@ def _unclear_call(lowered: str) -> "Routing | None":
     m = _UNCLEAR_NAME.search(lowered)
     if m is None or _ADULT_OR_DRUG_USE.search(lowered):
         return None
-    rest = [w for w in re.findall(r"[a-z0-9'’]+", f"{lowered[:m.start()]} {lowered[m.end():]}")
+    rest = [w for w in re.findall(r"[a-z0-9'\u2019]+", f"{lowered[:m.start()]} {lowered[m.end():]}")
             if w not in _OPEN_LEADING]
     if rest and not _CREAM_CHARGERS.search(m.group(0)):
         return None
@@ -3602,7 +3607,7 @@ _ORAL_HEALTH_BETWEEN = (r"(?:\s+(?:relief|cure|extract|plus|express|extra|max|ma
 _SWALLOWED_FORMS = r"(?:tablets?|tabs|pills?|gummies|gummy|chewables?|lozenges?|sachets?)"
 _TAKEN_FOR = (r"\s+(?:for|of)\s+(?:(?:my|our|his|her|their|the|a|an|your)\s+)?"
               r"(?:(?!(?:that|which|who|and|or|but|with|without|not|no|to|for|in|on|at|of|when|while)\b)"
-              r"[\w'’-]+\s+){0,2}?")
+              r"[\w'\u2019-]+\s+){0,2}?")
 _TAKEN = (rf"|\b{_ORAL_HEALTH_WORDS}{_ORAL_HEALTH_BETWEEN}\s+{_ORAL_FORMS}\b"
           rf"|\b{_ORAL_FORMS}{_TAKEN_FOR}(?:{_ORAL_HEALTH_WORDS}|{_SUPPLEMENT_WORDS}|{_INGREDIENT_WORDS})\b"
           r"(?![- ]?free\b)"
@@ -3655,7 +3660,7 @@ _SKIN_CAPSULES = re.compile(rf"\b{_INGREDIENT_WORDS}{_DOSE_BETWEEN}\s+(?:capsule
 _SWALLOWED = re.compile(r"\b(?:take|takes|taking|took|swallow\w*|ingest\w*|orally|by mouth|supplements?|dose|doses"
                         r"|dosage|one a day|\d+\s?(?:mg|mcg|iu))\b")
 _ON_THE_SKIN = re.compile(r"\b(?:face|facial|skin|complexion|put (?:it |them )?on|apply\w*|applied|rub\w*|massag\w*"
-                          r"|serums?|topical\w*|neck|chest|d[eé]collet[eé]|cheeks?|forehead|under[- ]eyes?|wrinkles?"
+                          r"|serums?|topical\w*|neck|chest|d[e\u00e9]collet[e\u00e9]|cheeks?|forehead|under[- ]eyes?|wrinkles?"
                           r"|lines|pores|spots|scars?|pigmentation|hands|lips)\b")
 _A_BODYS_NEED = re.compile(r"\b(?:joints?|immune|immunity|energy|hair growth|nails|bones?|gut|digestion|heart|brain"
                            r"|mood|stress|colds?|flu|muscles?|eyesight|vision|metabolism|weight loss|fertility)\b"
@@ -3675,7 +3680,7 @@ _AWAY = (r"(?:travel\w*|trips?|holidays?|hols|weekends?|honeymoons?|flights?|pla
 _SWALLOWED_LATER = re.compile(
     r"\b(?:swallow\w*|ingest\w*|orally|by mouth|on an empty stomach)\b"
     r"|\b(?:take|takes|taking|took)\s+(?:(?:them|it|these|those|one|two|three|\d+|a couple|some|each)\s+)?"
-    r"(?:for(?!\s+(?:(?:my|her|his|their|our|your|a|an|the|this|next)\s+)?(?:[\w'’-]+\s+)?" + _AWAY + r"\b)"
+    r"(?:for(?!\s+(?:(?:my|her|his|their|our|your|a|an|the|this|next)\s+)?(?:[\w'\u2019-]+\s+)?" + _AWAY + r"\b)"
     r"|daily|every(?=\s+(?:single\s+)?(?:day|morning|night|evening|other day|\d+\s+hours))|each|twice|once|a day"
     r"|per day|in the morning|at night|at bedtime|before|after"
     r"|with(?=\s+(?:(?:a|my|your|his|her|their|some|the|each|every|your)\s+)?(?:food|meals?|water|breakfast|lunch"
@@ -3727,7 +3732,7 @@ _PILLS_CONDITION = re.compile(
     r"|(?:period|back|joint|tooth|ear|knee|neck|nerve|chronic|muscle|stomach|tummy)\s*(?:pains?|aches?)"
     r"|(?<!\ba )(?<!\ba real )pains?|aches|cramps|nausea"
     r"|(?:travel|motion|sea|car)\s*sick(?:ness)?|heartburn|indigestion|acid reflux|constipation|diarrh(?:o)?ea"
-    r"|insomnia|can['’]?t sleep|cannot sleep|trouble sleeping|(?<!cabin )fevers?|high temperature|hangovers?"
+    r"|insomnia|can['\u2019]?t sleep|cannot sleep|trouble sleeping|(?<!cabin )fevers?|high temperature|hangovers?"
     r"|cystitis|utis?)\b")
 _A_COMPUTERS_WORD = re.compile(
     rf"{_COMPUTER_USE.pattern}|\b(?:screens?|phones?|laptops?|computers?|ipads?|android|samsung|apple|kindle"
@@ -3742,7 +3747,7 @@ _A_COMPUTERS_WORD = re.compile(
 # busy", "cheap tablets for the kids ward"), as is a cold that is a place's ("a cold farmhouse"). Chosen by Claude.
 _TAKEN_AS_PILLS = re.compile(r"\bswallow\w*|\btablets?\s+(?:a|per)\s+day\b|\b(?:take|takes|taking|took)\s+"
                              r"(?:(?:it|them|one|two|these|those)\s+)?for\s+"
-                             r"(?:(?:my|our|his|her|their|the|a|an|your)\s+)?(?:[\w'’-]+\s+)?"
+                             r"(?:(?:my|our|his|her|their|the|a|an|your)\s+)?(?:[\w'\u2019-]+\s+)?"
                              + _PILLS_CONDITION.pattern)
 _OCCUPIED = re.compile(r"\b(?:(?:something|nothing|things)\s+to\s+do|pass\s+the\s+time|busy|occupied|stuck|off school"
                        r"|laid up|wards?)\b")
@@ -3815,7 +3820,7 @@ _SKIN_CONDITIONS = (r"(?:eczema|excema|ezcema|exzema|psoriasis|scabies|nappy ras
 # cuts", "shampoo for layered cuts": cuts count only after "for", a person's word or a small cut's), nor a razor's, the
 # sun's or the wind's burns. A cosmetic's name keeps its kind, as for eczema (_a_cosmetics_name: "hand cream for paper
 # cuts"). Chosen by Claude.
-_WOUNDS = (r"(?:(?:(?<=\bfor )|(?<=\bmy )|(?<=\bhis )|(?<=\bher )|(?<=\btheir )|(?<=\bour )|(?<=\bthe )|(?<=['’]s )"
+_WOUNDS = (r"(?:(?:(?<=\bfor )|(?<=\bmy )|(?<=\bhis )|(?<=\bher )|(?<=\btheir )|(?<=\bour )|(?<=\bthe )|(?<=['\u2019]s )"
            r"|(?<=\bminor )|(?<=\bsmall )|(?<=\blittle )|(?<=\bpaper )|(?<=\bdeep )|(?<=\bshaving ))cuts"
            r"|grazes|grazed (?:knees?|elbows?|hands?|legs?)|scrapes|wounds"
            r"|(?<!razor )(?<!sun )(?<!wind )(?<!carpet )(?<!freezer )burns)")
@@ -3824,7 +3829,7 @@ _WOUNDS = (r"(?:(?:(?<=\bfor )|(?<=\bmy )|(?<=\bhis )|(?<=\bher )|(?<=\btheir )|
 # for chickenpox" had been moisturisers), never "piles of" washing. Chosen by Claude.
 _ONLY_A_MEDICINE = (r"(?:piles(?!\s+of\b)|jock itch|tinea(?:\s+(?:pedis|cruris|corporis|capitis|versicolor))?"
                     r"|toe ?nail fungus|yeast infections?|candida|chicken ?pox|shingles)")
-_CONDITIONS = (r"(?:fleas?|worms?(?!\s+casts?\b)|head lice|headlice|lice|nits|athlete(?:'|’)?s foot|thrush|warts?"
+_CONDITIONS = (r"(?:fleas?|worms?(?!\s+casts?\b)|head lice|headlice|lice|nits|athlete(?:'|\u2019)?s foot|thrush|warts?"
                r"|verrucas?"
                r"|cold sores?|haemorrhoids?|hemorrhoids?|heartburn|indigestion|acid reflux|constipation|diarrh(?:o)?ea"
                r"|(?:travel|motion|sea|car) ?sickness|coughs?|sore throats?|cold (?:and|&) flu(?!\s+season)"
@@ -3842,7 +3847,7 @@ def _for_a(conditions: str) -> str:
     """"for", then up to two words, then one of these conditions ("for my dog's fleas"), as a pattern."""
     return (r"\s+for\s+(?:(?:my|our|his|her|their|the|a|an|your)\s+)?"
             r"(?:(?!(?:that|which|who|and|or|but|with|without|not|no|to|for|in|on|at|of|when|while)\b)"
-            rf"[\w'’-]+\s+){{0,2}}?{conditions}\b")
+            rf"[\w'\u2019-]+\s+){{0,2}}?{conditions}\b")
 
 
 _FOR_A_CONDITION = _for_a(_CONDITIONS)
@@ -3868,7 +3873,7 @@ _FOR_A_SKIN_CONDITION = re.compile(rf"\b{_TREATMENT_FORMS}" + _for_a(f"(?:{_SKIN
 # shampoo" and "head and shoulders shampoo" stay shampoo). A brand that is also a word counts only beside a pet or a
 # pet treatment's form ("frontline plus", "advocate for my dog"; never "a gift for frontline nhs workers"). Chosen by
 # Claude, but HE12.
-_FOR_A_PET = (r"\s+for\s+(?:(?:my|our|the|a|an|his|her|their|your)\s+)?(?:[\w'’-]+\s+)?"
+_FOR_A_PET = (r"\s+for\s+(?:(?:my|our|the|a|an|his|her|their|your)\s+)?(?:[\w'\u2019-]+\s+)?"
               r"(?:dogs?|cats?|pupp(?:y|ies)|kittens?|pets?|ferrets?|rabbits?)\b")
 _PET_BRANDS = (r"(?:seresto|nexgard|bravecto|simparica|credelio|drontal|droncit|milbemax|milpro|panacur|advantix"
                r"|broadline|profender|capstar|comfortis|trifexis|heartgard|fiprotec|fipronil|dronspot|prazitel"
@@ -3918,8 +3923,8 @@ _AN_OPERATION = (r"(?:(?:eye|laser|cataract|lasik|lasek|squint|retina|retinal|gl
                  r"|vitrectomy|blepharoplasty)" + _NOT_A_JOB)
 _OPERATION_MASK = (
     rf"\b(?:post[- ]?op(?:erative)?|post[- ]?surgery|post[- ]?surgical|surgical|cataract|lasik|lasek)\s+{_EYE_COVER}\b"
-    rf"|\b{_EYE_COVER}\s*(?:[,:;]\s*|\s[-–—]+\s*)?(?:(?:it['’]?s|its|they['’]?re|theyre|for|to\s+(?:wear|use))\s+)*"
-    r"(?:(?!(?:she|he|i|they|we|it|who|but|because|so|and|had|has|have|was)\b)[\w'’-]+\s+){0,4}?"
+    rf"|\b{_EYE_COVER}\s*(?:[,:;]\s*|\s[-\u2013\u2014]+\s*)?(?:(?:it['\u2019]?s|its|they['\u2019]?re|theyre|for|to\s+(?:wear|use))\s+)*"
+    r"(?:(?!(?:she|he|i|they|we|it|who|but|because|so|and|had|has|have|was)\b)[\w'\u2019-]+\s+){0,4}?"
     r"(?:after|post|following|for)\s+(?:(?:my|her|his|their|our|your|the|an?|recent|upcoming|next)\s+)*"
     rf"{_AN_OPERATION}\b")
 # A device that checks a body's blood pressure, blood sugar, ketones or cholesterol (the round 3 re-review of 1 Dec
@@ -3937,8 +3942,8 @@ _A_DEVICE = r"(?:monitors?|meters?|machines?|devices?|gadgets?|cuffs?|kits?|test
 _A_WEARABLE = (r"(?:(?:smart|fitness|health)\s?watch(?:es)?|watch(?:es)?|(?:fitness|activity|health)\s+trackers?"
                r"|trackers?|(?:fitness|smart)\s+bands?|(?:smart|oura)\s+rings?|wearables?|fitbits?"
                r"|whoop(?:\s+bands?)?)")
-_SOMEONES = r"(?:my|his|her|their|our|your|[a-z]+['’]s)"
-_FOR_SOMEONE = rf"(?:\s+for\s+(?:me|him|her|them|us|myself|{_SOMEONES}(?:\s+[\w'’-]+){{1,2}}?))?"
+_SOMEONES = r"(?:my|his|her|their|our|your|[a-z]+['\u2019]s)"
+_FOR_SOMEONE = rf"(?:\s+for\s+(?:me|him|her|them|us|myself|{_SOMEONES}(?:\s+[\w'\u2019-]+){{1,2}}?))?"
 _MEASURE = (r"(?:check(?:s|ing)?|monitor(?:s|ing)?|measur(?:e|es|ing)|track(?:s|ing)?|read(?:s|ing)?|tak(?:e|es|ing)"
             r"|record(?:s|ing)?|log(?:s|ging)?|test(?:s|ing)?|watch(?:es|ing)?|see(?:s|ing)?"  # see: M1b-safety, C-15
             r"|keep(?:s|ing)?\s+(?:an eye on|track of|tabs on))")
@@ -3949,13 +3954,13 @@ _MEASURE_WAY = (r"(?:(?:can|could|will|would|also|easily|regularly|help|helps|le
 _MEASURING = rf"(?:{_MEASURE_WAY}{_MEASURE}|{_MEASURE_WAY}\s{{7,}})"
 # never a drink's, a brew's or a garden's ("a meter to check the sugar levels in my homebrew")
 _NOT_A_BODYS = (r"(?!(?:\s+(?:levels?|content|readings?))?\s+(?:in|of)\s+(?:(?:my|the|a|an|our|your|his|her|their"
-                r"|this|some)\s+)?(?:[\w'’-]+\s+)?"
+                r"|this|some)\s+)?(?:[\w'\u2019-]+\s+)?"
                 r"(?:home ?brew\w*|brews?|wines?|beers?|ciders?|meads?|kombucha|kefir|juices?|jams?|honey|syrups?"
                 r"|sap|grapes?|must|wort|fruit|soil|compost|water|pools?|ponds?|tanks?|aquariums?|fish|plants?|crops?"
                 r"|soaps?|candles?|baking|cakes?|food|drinks?|coffee|tea|milk|smoothies?|recipes?)\b)")
-_ITS_MEASURE = rf"\s+(?:(?:{_SOMEONES}|the|a|an)\s+)?(?:[\w'’-]+\s+)?{_BODY_MEASURE}\b{_NOT_A_BODYS}"
-_ONES_MEASURE = rf"\s+{_SOMEONES}\s+(?:[\w'’-]+\s+)?{_BODY_MEASURE}\b{_NOT_A_BODYS}"
-_TO_MEASURE = (r"(?:\s+(?:to|for|so\s+(?:that\s+)?(?:i|he|she|they|we|you|(?:my|our|his|her|their)\s+[\w'’-]+)"
+_ITS_MEASURE = rf"\s+(?:(?:{_SOMEONES}|the|a|an)\s+)?(?:[\w'\u2019-]+\s+)?{_BODY_MEASURE}\b{_NOT_A_BODYS}"
+_ONES_MEASURE = rf"\s+{_SOMEONES}\s+(?:[\w'\u2019-]+\s+)?{_BODY_MEASURE}\b{_NOT_A_BODYS}"
+_TO_MEASURE = (r"(?:\s+(?:to|for|so\s+(?:that\s+)?(?:i|he|she|they|we|you|(?:my|our|his|her|their)\s+[\w'\u2019-]+)"
                r"\s+(?:can|could))\s+|(?=\s{8}))")
 _DEVICE_TO_MEASURE = (
     rf"\b(?:{_A_DEVICE}|{_A_WEARABLE}){_FOR_SOMEONE}{_TO_MEASURE}{_MEASURING}{_ITS_MEASURE}"
@@ -4010,34 +4015,34 @@ _PETS_MEDICINES = (
     r"(?:rimadyl|carprofen|prascend|cerenia|(?:adaptil|feliway)(?:\s+(?:diffusers?|plug[- ]?ins?|refills?|collars?))?"
     r"|yumove|bute(?=\s+(?:for|powder|sachets?|paste)\b)"
     r"|(?:dog|cat|pet|horse|pony)\s+(?:anti[- ]?inflammator(?:y|ies)|pain\s*(?:relief|killers?))"
-    r"|spot[- ]?ons?(?=\s+for\s+(?:(?:my|our|the|a|an)\s+)?(?:[\w'’-]+\s+)?(?:dogs?|cats?|pupp(?:y|ies)|kittens?"
+    r"|spot[- ]?ons?(?=\s+for\s+(?:(?:my|our|the|a|an)\s+)?(?:[\w'\u2019-]+\s+)?(?:dogs?|cats?|pupp(?:y|ies)|kittens?"
     r"|pets?|ferrets?|rabbits?)\b)"
     r"|(?:guinea\s+pigs?|rabbits?|dogs?|cats?|horses?|pon(?:y|ies)|parrots?|birds?|tortoises?|reptiles?|hens?"
-    r"|chickens?)['’]?s?\s+(?:vitamins?|multivitamins?|supplements?)(?:\s+[a-z]\d?(?![\w'’]))?"
+    r"|chickens?)['\u2019]?s?\s+(?:vitamins?|multivitamins?|supplements?)(?:\s+[a-z]\d?(?![\w'\u2019]))?"
     # since M1e (verify-1202b's H-6 and H-18): vets' medicines, flea and tick brands, joint and gut supplements, a
     # calming diffuser, a pet's tonic, a horse's laxative (never a lamp's paraffin), Vectra only as its flea treatment
     r"|scalibor|effipro|clavaseptin|synulox|yucalm|fortekor|libromide|prednicare|surolan|otodex|fiprex"
     r"|sentinel\s+spectrum|vetoryl|felimazole|semintra|cosequin|dasuquin|dorwest|ultraguard|vectra\s+(?:3d|felis)"
     r"|zodiac\s+flea|equioxx|strongid|equimax|easyworm|fortiflora|emeprid|pet\s+remedy"
-    r"|(?:tonics?|liquid\s+paraffin)(?=\s+for\s+(?:(?:my|our|the|a|an)\s+)?(?:[\w'’-]+\s+)?(?:budgies?|birds?"
+    r"|(?:tonics?|liquid\s+paraffin)(?=\s+for\s+(?:(?:my|our|the|a|an)\s+)?(?:[\w'\u2019-]+\s+)?(?:budgies?|birds?"
     r"|parrots?|canar(?:y|ies)|pigeons?|chickens?|hens?|horses?|pon(?:y|ies)|dogs?|cats?|rabbits?|pets?)\b))")
 # Supplements by name, taken for the body's health or a condition: oils, powders, herbs and mushrooms, joint and immune
 # support, B12, electrolytes, fat burners. A herb's plant, seeds or tree are a gardener's; collagen and lion's mane
 # only in a supplement's form; linseed oil only for an animal, never a wood finish; fluoride only as drops or tablets.
 _SUPPLEMENT_NAMES = (
-    r"(?:(?:echinacea|ginseng|ginkgo(?:\s+biloba)?|st\.?\s*john['’]?s\s+wort|evening\s+primrose|maca(?:\s+root)?"
+    r"(?:(?:echinacea|ginseng|ginkgo(?:\s+biloba)?|st\.?\s*john['\u2019]?s\s+wort|evening\s+primrose|maca(?:\s+root)?"
     r"|spirulina|chlorella|berberine|curcumin)(?!\s+(?:plants?|seeds?|trees?|flowers?|bulbs?|saplings?)\b)"
     r"|cod liver oil|krill oil|hemp oil|black seed oil|sea buckthorn oil|glucosamine|chondroitin|l[- ]?glutamine"
     r"|glutamine|msm|royal jelly|pre[- ]?workouts?|bcaas?|greens powders?|super ?greens|ag1|athletic greens"
     r"|co[- ]?q10|collagen(?=\s+(?:powders?|supplements?|peptides|drinks?|shots?|gummies|tablets?|capsules?"
-    r"|sachets?)\b)|lion['’]?s\s+mane(?:\s+mushroom)?(?=\s+(?:capsules?|supplements?|powders?|tablets?|extract"
+    r"|sachets?)\b)|lion['\u2019]?s\s+mane(?:\s+mushroom)?(?=\s+(?:capsules?|supplements?|powders?|tablets?|extract"
     r"|gummies|tinctures?)\b)"
     # since M1e (verify-1202b's H-5 and H-18): a vitamin's NAD booster, a peptide, elderberry in a medicine's form
     r"|nicotinamide\s+riboside|bpc[- ]?157"
     r"|elderberry(?=\s+(?:syrups?|gummies|tablets?|capsules?|extract|supplements?)\b)"
     r"|(?:immune|joint|liver|hip\s+(?:and|&)\s+joint)\s+support|hip\s+(?:and|&)\s+joint|b[- ]?12|electrolytes?"
     r"|fat burners?|fluoride(?=\s+(?:drops|tablets?)\b)"
-    r"|linseed oil(?=\s+for\s+(?:(?:my|our|the|a|an)\s+)?(?:[\w'’-]+\s+)?(?:horses?|pon(?:y|ies)|dogs?|cats?"
+    r"|linseed oil(?=\s+for\s+(?:(?:my|our|the|a|an)\s+)?(?:[\w'\u2019-]+\s+)?(?:horses?|pon(?:y|ies)|dogs?|cats?"
     r"|pets?)\b))")
 # Treatments named by what they do, with no product's word: decongestants, laxatives' kin, rehydration, painkillers,
 # antibacterial creams, cleanses of an organ or a gut ("cleanser for my colon"), a juice cleanse.
@@ -4082,7 +4087,7 @@ _MEDICAL_DEVICES = (
     r"|fever\s+(?:patch(?:es)?|strips?)"
     # since M1e (verify-1202b's H-19): a snore guard, mouth tape, a skin-needling roller, a cold laser, an ear syringe
     r"|snor(?:e|ing)\s+(?:guards?|stoppers?)|mouth\s+tap(?:e|es|ing)|derma[- ]?rollers?|cold\s+lasers?|ear\s+syringes?"
-    r"|monitors?\s+for\s+(?:(?:my|our|a|an|the)\s+)?(?:[\w'’-]+\s+){0,2}?(?:that|which)\s+(?:tracks?|checks?|measures?"
+    r"|monitors?\s+for\s+(?:(?:my|our|a|an|the)\s+)?(?:[\w'\u2019-]+\s+){0,2}?(?:that|which)\s+(?:tracks?|checks?|measures?"
     r"|monitors?|reads?|shows?)\s+(?:(?:his|her|their|its|the|my|our)\s+)?(?:blood\s+)?(?:oxygen|breathing)\b"
     # a bare dose form for a nutrient someone needs ("gummies, my son is a fussy eater and needs more iron")
     r"|^\W*(?:gumm(?:y|ies)|chewables?)\b(?=.*\b(?:needs?|needing)\s+(?:more|extra)\s+(?:iron|zinc|calcium|magnesium|b12"
@@ -4103,7 +4108,7 @@ _CONDITIONS_FORMS_NAME = (
 # An injection's pen or needles for a prescription medicine are its own ("a pen for my insulin", "needles for my
 # ozempic pen"), never a fountain pen; a holder for them is still asked about.
 _INJECTED_WITH = (rf"(?:(?:pen|insulin)\s+)?{_INJECTION_FORMS}\s+for\s+(?:(?:my|our|his|her|their|the|a|an)\s+)?"
-                  rf"(?:[\w'’-]+\s+)?{_PRESCRIBED}\b(?:\s+{_INJECTION_FORMS})?")
+                  rf"(?:[\w'\u2019-]+\s+)?{_PRESCRIBED}\b(?:\s+{_INJECTION_FORMS})?")
 # --- Medicines by pattern (M1d, 2 Dec 2026, verify-1202's medicine classes; the coordinator's rule 4 of 2 Dec 2026: a
 # medicine named with a form word gets the health no, never the tablet computer, the fountain pen or a made kind) ---
 # Lists of names alone keep leaking, so a medicine is also read by the endings drugs' generic names share, by a dose's
@@ -4164,7 +4169,7 @@ _MEDICINES_BY_NAME = (
     r"|painkillers?|sleeping\s+pills?)\b)|(?<=\ba )rx(?=\s+for\b)"
     # a pharmacy's or a chemist's medicine for a cold, flu, a cough or a fever ("anything from boots pharmacy for a
     # cold")
-    r"|(?:pharmacy|chemist['’]?s?)(?=\s+for\s+(?:(?:a|the|my|his|her|our|their)\s+)?(?:colds?|flu|coughs?"
+    r"|(?:pharmacy|chemist['\u2019]?s?)(?=\s+for\s+(?:(?:a|the|my|his|her|our|their)\s+)?(?:colds?|flu|coughs?"
     r"|sore\s+throats?"
     r"|fevers?|temperature|headaches?|hay\s?fever|allerg\w+)\b))")
 # Supplements and drug-like substances people take for the body or the mind, by name: amino acids, herbs and roots,
@@ -4182,7 +4187,7 @@ _SUPPLEMENTS_BY_NAME = (
     r"|fisetin|apigenin"
     r"|zinc\s+picolinate|serrapeptase|nattokinase|saccharomyces(?:\s+boulardii)?"
     r"|prebiotic(?:\s+fibre|\s+fiber)?s?|glucomannan|chitosan|aniracetam|noopept|phenibut|dmaa|sulbutiamine|kanna"
-    r"|(?:tulsi|brahmi|valerian(?:\s+root)?|black\s+cohosh|devil['’]?s\s+claw|rhodiola|boswellia|chaga|reishi"
+    r"|(?:tulsi|brahmi|valerian(?:\s+root)?|black\s+cohosh|devil['\u2019]?s\s+claw|rhodiola|boswellia|chaga|reishi"
     r"|cordyceps)"
     r"(?!\s+(?:mushrooms?\s+)?(?:plants?|seeds?|trees?|flowers?|bulbs?|saplings?|shrubs?|grow(?:ing)?\s+kits?|spawn))"
     r"|triphala|guggul|(?:myo[- ])?inositol|nmn|5[- ]?htp|menopace|pregnacare"
@@ -4198,15 +4203,15 @@ _PETS_BY_NAME = (
     r"(?:previcox|atopica|vetmedin|danilon|cystaid|pro[- ]?kolin|zylkene|convenia|antirobe|baytril|emeraid"
     r"|canaural|fucithalmic|flubenvet|verm[- ]?x|melafix|pimafix|laxatone|malaseb|douxo|epiphany\s+(?:ear\s+)?"
     r"(?:shampoo|cleaner)|optixcare|(?:[\w-]+\s+)?drench(?:es)?(?=\s+for\b)|nematodirus(?:\s+drench)?"
-    r"|(?:anti[- ]?)?fung(?:us|al)\s+(?:treatments?|shampoos?)(?=\s+for\s+(?:(?:my|our|the|a)\s+)?(?:[\w'’-]+\s+)?"
+    r"|(?:anti[- ]?)?fung(?:us|al)\s+(?:treatments?|shampoos?)(?=\s+for\s+(?:(?:my|our|the|a)\s+)?(?:[\w'\u2019-]+\s+)?"
     r"(?:dogs?|cats?|pupp(?:y|ies)|kittens?|horses?|goldfish|fish|rabbits?|pets?)\b)|anti\s+fungus"
     r"|kaolin(?=\s+for\b)|hairball\s+remed(?:y|ies)|(?<!dust )(?:(?:ear|red|scaly\s+leg"
     r"|feather)\s+)?mites?\s+(?:drops|sprays?|treatments?|powders?)"
-    r"(?!\s+for\s+(?:(?:my|our|the|a)\s+)?(?:[\w'’-]+\s+)?(?:mattress\w*|beds?|bedding|sofas?|carpets?|rooms?|house"
+    r"(?!\s+for\s+(?:(?:my|our|the|a)\s+)?(?:[\w'\u2019-]+\s+)?(?:mattress\w*|beds?|bedding|sofas?|carpets?|rooms?|house"
     r"|home"
     r"|pillows?|duvets?))"
-    r"|medicated\s+(?:baths?|shampoos?|washes)(?=\s+for\s+(?:(?:my|our|the|a|an)\s+)?(?:[\w'’-]+\s+)?(?:dogs?|cats?"
-    r"|pupp(?:y|ies)|kittens?|horses?|pon(?:y|ies)|rabbits?|pets?)(?:['’]s)?\b)|chlorhexidine(?:\s+(?:shampoos?"
+    r"|medicated\s+(?:baths?|shampoos?|washes)(?=\s+for\s+(?:(?:my|our|the|a|an)\s+)?(?:[\w'\u2019-]+\s+)?(?:dogs?|cats?"
+    r"|pupp(?:y|ies)|kittens?|horses?|pon(?:y|ies)|rabbits?|pets?)(?:['\u2019]s)?\b)|chlorhexidine(?:\s+(?:shampoos?"
     r"|washes|mouthwash(?:es)?|gels?))?"
     r"|udder\s+creams?|mud\s+fever)")
 # Medical devices and their supplies, by brand or by name: glucose meters, strips and lancets, insulin pumps and their
@@ -4242,7 +4247,7 @@ _DEVICES_BY_NAME = (
 _A_DEVICES_CONDITION = (
     r"(?:pinched\s+nerves?|(?:herniated|slipped|bulging|prolapsed)\s+discs?|(?:acl|mcl|pcl|meniscus|rotator\s+cuff)"
     r"\s+(?:injur(?:y|ies)|tears?|ruptures?)|scoliosis|kyphosis|flat\s+feet|fallen\s+arches|plantar\s+fasciitis"
-    r"|heel\s+spurs?|tennis\s+elbow|golfer['’]?s\s+elbow|runner['’]?s\s+knee|shin\s+splints|seasonal\s+affective"
+    r"|heel\s+spurs?|tennis\s+elbow|golfer['\u2019]?s\s+elbow|runner['\u2019]?s\s+knee|shin\s+splints|seasonal\s+affective"
     r"(?:\s+disorder)?|winter\s+depression|blocked\s+ears?|fertility(?:\s+tracking)?|nausea"
     r"|varicose\s+veins|psoriasis|vitiligo|tinnitus)")
 _A_DEVICES_WORD = (r"(?:braces?|insoles?|inserts?|orthotics?|tapes?|straps?|sleeves?|correctors?|devices?|machines?"
@@ -4257,23 +4262,23 @@ _A_BODY_EFFECT = (
     r"|blood\s+pressure|blood\s+thinning|thin\s+(?:my|the)\s+blood|(?:quit|quitting|stop|stopping|give\s+up"
     r"|giving\s+up)"
     r"\s+(?:(?:me|him|her)\s+)?(?:smoking|drinking|vaping|alcohol|snoring)|snoring|gut(?:\s+health)?|digestion"
-    r"|calm\s+(?:(?:me|him|her|them|us|you)\s+)?down|calm\s+(?:my|our|his|her|their)\s+[\w'’-]+|anxiety|focus"
+    r"|calm\s+(?:(?:me|him|her|them|us|you)\s+)?down|calm\s+(?:my|our|his|her|their)\s+[\w'\u2019-]+|anxiety|focus"
     r"|concentration|memory(?!\s+(?:games?|cards?|foam|sticks?|books?|boxes|jars?))|(?:better|clear|clearer)\s+skin"
     r"|(?:breast\s+)?milk\s+supply|lactation|stop\s+(?:my|her)\s+periods?|period\s+(?:pains?|cramps)|hangovers?"
     r"|immune(?:\s+system)?|immunity|muscle\s+(?:gain|growth)|prostate(?:\s+health)?|menopause(?!\s+(?:skin|hair))"
     r"|hot\s+flushes"
     r"|fertility|ovulation|adhd|ibs|mood|nausea|colic"
-    r"|(?:(?:help|helps|helping)\s+(?:(?:me|him|her|them|us|you|my\s+[\w'’-]+)\s+)?(?:to\s+)?|(?:better|good|deep"
+    r"|(?:(?:help|helps|helping)\s+(?:(?:me|him|her|them|us|you|my\s+[\w'\u2019-]+)\s+)?(?:to\s+)?|(?:better|good|deep"
     r"|more)\s+)?sleep(?:s|y|ing)?(?!\s+(?:stories|sounds|music|tracking|apps?|masks?|bags?|pods?|lines|creases"
     r"|wrinkles"
-    r"|positions?))|put\s+(?:(?:my|our|the|a|an|his|her|their)\s+)?(?:old\s+)?[\w'’-]+\s+(?:down|to\s+sleep)"
+    r"|positions?))|put\s+(?:(?:my|our|the|a|an|his|her|their)\s+)?(?:old\s+)?[\w'\u2019-]+\s+(?:down|to\s+sleep)"
     # since M1e (2 Dec 2026, verify-1202b's H-1 and H-3, the coordinator's rule 6): relaxing, waking, staying awake,
     # settling, eating less, and a person or an animal made calm, sleepy or settled ("tablets to keep my cat calm",
     # "tablets so my dog sleeps through fireworks", "drops to help my baby settle")
     r"|relax(?:es|ed|ing)?|wake\s+(?:(?:me|him|her|them|us|you)\s+)?up"
     r"|(?:keep|stay)\s+(?:(?:me|him|her|them|us|you)\s+)?awake|settl(?:e|es|ed|ing)"
     r"|(?:stop|curb)\s+(?:(?:me|him|her|them|us|you)\s+)?(?:eating|snacking)"
-    r"|[\w'’-]+\s+(?:calm(?:er)?|sleepy|sleeps?|relax(?:ed)?|settled?|settles))")
+    r"|[\w'\u2019-]+\s+(?:calm(?:er)?|sleepy|sleeps?|relax(?:ed)?|settled?|settles))")
 # Tablets are read by _bare_tablet, which keeps a tablet computer's words (_TABLET_FOR_AN_EFFECT).
 _EFFECT_FORMS = (r"(?<!heat )(?<!heated )(?<!heating )(?<!cooling )(?<!warming )(?<!bath )(?:pills?|capsules?|caplets?"
 r"|gumm(?:y|ies)|powders?|patch(?:es)?|drops?|chews|sachets?|supplements?"
@@ -4284,7 +4289,7 @@ _FORM_FOR_AN_EFFECT = (
     _EFFECT_FORMS + r"\s+(?:to|for|that|which|so)\s+"
     r"(?:(?:help|helps|helping|boost|boosts|lower|lowers|reduce|reduces|increase|increases|improve|improves|aid|aids"
     r"|support|supports|give|gives|with|me|my|him|her|them|us|our|their|his|the|a|an|more|less|fight|beat|curb|control"
-    r"|manage|ease|keep|stop|make|makes|making|[\w-]+['’]s)\s+){0,4}" + _A_BODY_EFFECT + r"\b")
+    r"|manage|ease|keep|stop|make|makes|making|[\w-]+['\u2019]s)\s+){0,4}" + _A_BODY_EFFECT + r"\b")
 _MEDICINES_BY_PATTERN = (
     rf"(?:{_DRUG_STEMS}|{_MEDICINES_BY_NAME}|{_SUPPLEMENTS_BY_NAME}|{_PETS_BY_NAME}|{_DEVICES_BY_NAME})"
     r"(?:\s+(?:\d+(?:\.\d+)?\s*(?:mg|mcg|%)?|max|extra|plus|ac|xl|sr|mr|24hr|forte))*"
@@ -4302,9 +4307,9 @@ _FISH_MEDICINES = re.compile(r"\b(?:melafix|pimafix|anti\s+fungus)\b")
 _A_STRENGTH = (r"(?:(?:(?!(?:with|for|and|or|from|containing|contains|has|have|only|than|over|under|about|less|more"
 r"|plus"
                r"|of|the|my|your|our|their|his|her|its|a|an|in|at|to|is|are)\b)[a-z][a-z-]+|vitamins?\s+[a-z]\d?)"
-               r"\s+\d+(?:\.\d+)?\s?(?:mg|mcg|µg)(?![a-z])"
+               r"\s+\d+(?:\.\d+)?\s?(?:mg|mcg|\u00b5g)(?![a-z])"
                r"|(?<!\ba )(?<!\ban )(?<!\bmy )(?<!\bher )(?<!\bhis )(?<!\bour )(?<!\byour )(?<!\bthe )(?<!\btheir )"
-               r"\d+(?:\.\d+)?\s?(?:mg|mcg|µg)\s+(?:effervescents?|tablets?|tabs|capsules?|caplets?|softgels?"
+               r"\d+(?:\.\d+)?\s?(?:mg|mcg|\u00b5g)\s+(?:effervescents?|tablets?|tabs|capsules?|caplets?|softgels?"
                r"|gumm(?:y|ies)"
                r"|sachets?|pills?|doses?|dissolvables?)\b)")
 _TREATMENT = re.compile(
@@ -4338,7 +4343,7 @@ _TREATMENT = re.compile(
     rf"|\b(?:travel sickness|motion sickness|sea ?sickness|antacids?|heartburn|indigestion|laxatives?"
     r"|cold (?:and|&) flu|flu|cough|sore throat|antifungal|anti[- ]fungal|thrush|steroids?|hydrocortisone|cortisone"
     r"|minoxidil|finasteride|antibiotics?|antiseptic|pain relief|warts?|verrucas?|haemorrhoids?|hemorrhoids?"
-    r"|athlete(?:'|’)?s foot|cold sores?|fungal nails?|nail fungus"
+    r"|athlete(?:'|\u2019)?s foot|cold sores?|fungal nails?|nail fungus"
     # common antifungal brands and drugs (the third re-review of 1 Dec 2026, item 15: "canesten cream")
     r"|canesten|clotrimazole|daktarin|daktacort|miconazole|lamisil|terbinafine"
     rf"|tranexamic(?: acid)?|head lice|headlice|lice|nits?|antihistamines?|after ?bite|tcp|{_ONLY_A_MEDICINE}"
@@ -4348,7 +4353,7 @@ _TREATMENT = re.compile(
     r"|\bnappy\s+(?:creams?|ointments?|balms?)\b"
     # either, the other way round
     rf"|\b(?:{_TREATMENT_FORMS}|{_PET_TREATMENT_FORMS}|removers?|salves?|remed(?:y|ies)){_FOR_A_CONDITION}"
-    rf"|\bcombs?\s+for\s+(?:(?:my|our|his|her|their|the|a|an|your)\s+)?(?:[\w'’-]+\s+)?(?:head lice|lice|nits)\b"
+    rf"|\bcombs?\s+for\s+(?:(?:my|our|his|her|their|the|a|an|your)\s+)?(?:[\w'\u2019-]+\s+)?(?:head lice|lice|nits)\b"
     # devices that measure or treat a condition; since the second re-review of 1 Dec 2026 (item 9) a body's oxygen,
     # breathing or heart too ("oxygen monitor for my fingertip", "apnea monitor for my baby", "heart monitor for my
     # dog"), never a heart rate monitor for sport; since the third re-review (item 15) a heartbeat or a pulse too, and a
@@ -4357,7 +4362,7 @@ _TREATMENT = re.compile(
     r"|\b(?:oxygen|o2|spo2|sats|blood oxygen|apnoea|apnea|heart(?!\s+rate)|heartbeat|pulse|cardiac|seizure"
     r"|epilepsy)(?:\s+(?:saturation|levels?|rhythm|beat|health))?\s+(?:monitors?|meters?|machines?|alarms?)\b"
     r"|\bmonitors?\s+(?:for|to\s+(?:check|track|measure|watch))\s+(?:(?:my|our|his|her|their|the|a|an|your)\s+)?"
-    r"(?:[\w'’-]+\s+){0,2}?(?:heart(?!\s+rate)|heartbeat|pulse|breathing|blood oxygen|oxygen(?: levels?)?|sats)\b"
+    r"(?:[\w'\u2019-]+\s+){0,2}?(?:heart(?!\s+rate)|heartbeat|pulse|breathing|blood oxygen|oxygen(?: levels?)?|sats)\b"
     # since harm-health-r5 (1 Dec 2026) a fetal doppler or monitor ("a fetal doppler", "fetal heart monitor")
     r"|\b(?:fetal|foetal|pocket|baby|home)\s+(?:heart(?:beat)?\s+)?dopplers?\b"
     r"|\b(?:fetal|foetal)\s+(?:heart(?:beat)?\s+)?(?:monitors?|heart rate monitors?)\b"
@@ -4368,8 +4373,8 @@ _TREATMENT = re.compile(
     # my cpap"), never a tumble dryer, a garden hose or a room's humidifier; a CPAP cleaner and a hearing aid's dryer
     # stay questions (item 15), a pillow for CPAP users a pillow
     rf"|\b{_A_BREATHING_DEVICE}\s+(?:(?:masks?|hoses?|tubes?|tubing|machines?)\s+)?{_ITS_PART}\b"
-    rf"|\b(?:heated\s+)?{_ITS_PART}\s+for\s+(?:(?:my|our|his|her|their|the|a|an|your|[a-z]+['’]s)\s+)?"
-    rf"(?:[\w'’-]+\s+)?{_A_BREATHING_DEVICE}(?:\s+(?:masks?|hoses?|tubes?|tubing|machines?))?\b"
+    rf"|\b(?:heated\s+)?{_ITS_PART}\s+for\s+(?:(?:my|our|his|her|their|the|a|an|your|[a-z]+['\u2019]s)\s+)?"
+    rf"(?:[\w'\u2019-]+\s+)?{_A_BREATHING_DEVICE}(?:\s+(?:masks?|hoses?|tubes?|tubing|machines?))?\b"
     rf"|\b(?:bp|blood pressure|ecg|ekg|glucose|blood sugar|blood glucose|ketone|cholesterol){_DOSE_BETWEEN}\s+"
     r"(?:monitors?|meters?|machines?|tests?|testers?|strips?|cuffs?|readers?|kits?)\b"
     rf"|\b(?:ear ?wax|ear cleaning|ear cleaner){_DOSE_BETWEEN}\s+(?:vacuums?|removers?|removal|kits?|cameras?|drops"
@@ -4380,13 +4385,13 @@ _TREATMENT = re.compile(
 # stop, "because", "while", "from", "he", "she", "they", "it", "I keep ..." or "my X keeps ..." (_PHRASE_ENDS); its
 # modifiers start after the last break before it (_PHRASE_STARTS). Chosen by Claude, reported to Noemi.
 _PHRASE_ENDS = re.compile(
-    r"[,;:!?()]|\.(?!\d)|\s[-–—]+\s"
+    r"[,;:!?()]|\.(?!\d)|\s[-\u2013\u2014]+\s"
     r"|\b(?:because|cos|coz|since|as|while|whilst|when|whenever|from|but|so|though|although|if|unless|until|who|whose"
     r"|where|then|also|plus|i|he|she|they|we|you|it|hes|shes|im|ive|theyre)\b"
-    r"|\b(?:i|he|she|they|we|you|it)['’](?:s|re|m|ve|d|ll)\b"
-    r"|\b(?:my|our|his|her|their)\s+[\w'’-]+(?:\s+[\w'’-]+)?\s+(?:keeps?|kept|always|never|gets?|got|is|was|has|had)\b"
+    r"|\b(?:i|he|she|they|we|you|it)['\u2019](?:s|re|m|ve|d|ll)\b"
+    r"|\b(?:my|our|his|her|their)\s+[\w'\u2019-]+(?:\s+[\w'\u2019-]+)?\s+(?:keeps?|kept|always|never|gets?|got|is|was|has|had)\b"
     r"|\b(?:and|or)\s+(?:a|an|some|also|then|i|we)\b")
-_PHRASE_STARTS = re.compile(r"[,;:!?()]|\.(?!\d)|\s[-–—]+\s|\b(?:and|or|but|because|while|whilst|when|so|then|also"
+_PHRASE_STARTS = re.compile(r"[,;:!?()]|\.(?!\d)|\s[-\u2013\u2014]+\s|\b(?:and|or|but|because|while|whilst|when|so|then|also"
                             r"|plus|if)\b")
 
 
@@ -4451,8 +4456,8 @@ _USED_IN = re.compile(r"\b(?:use|using|used)\s+(?:(?:it|them)\s+)?in\s+(?:(?:the
 # harm-health-r4, CL21 and CL22): "oxygen machine, it's for my fish tank", "flea powder, it's for the carpets not the
 # cat" and "flea spray, mainly for the rugs" treat no body, while "flea spray, it's for my dog" and "flea spray, for my
 # dog and the carpets" still do. Chosen by Claude.
-_PURPOSE_NEXT = re.compile(r"\s*(?:[,;:]|\s[-–—]+)\s*(?:(?:it['’]?s|its|it is|they['’]?re|theyre|they are|this is"
-                           r"|these are|that['’]?s|mainly|mostly|just|only|all|really|actually)\s+)*"
+_PURPOSE_NEXT = re.compile(r"\s*(?:[,;:]|\s[-\u2013\u2014]+)\s*(?:(?:it['\u2019]?s|its|it is|they['\u2019]?re|theyre|they are|this is"
+                           r"|these are|that['\u2019]?s|mainly|mostly|just|only|all|really|actually)\s+)*"
                            r"(?:for|on|in|to\s+(?:use|go|put|spray|sprinkle)\s+(?:on|in|around))\s+")
 _PURPOSE_END = re.compile(r"[,;:.!?()]|\b(?:and|but|because|so|as|while|when|plus)\b")
 
@@ -4535,13 +4540,13 @@ _HEART_CONDITION = re.compile(
     r"|transplants?|congenital|(?:weak|bad|dodgy|dicky|poorly|enlarged|failing)\s+heart"
     r"|(?:had|has|have|having|after|since|suffered)\s+(?:a\s+)?(?:mini\s+|minor\s+)?strokes?"
     r"|a\s+(?:mini\s+|minor\s+|small\s+|bad\s+)?stroke|pregnan\w*|expecting a baby|\d+\s+weeks\s+(?:pregnant|gone)"
-    r"|(?:at|is|she['’]?s|i['’]?m|am)\s+\d+\s+weeks|(?:fetal|foetal)"
+    r"|(?:at|is|she['\u2019]?s|i['\u2019]?m|am)\s+\d+\s+weeks|(?:fetal|foetal)"
     r"|(?:his|her|my|their)\s+heart(?!\s*(?:rate|beat))|out of breath|breathless\w*|short(?:ness)? of breath"
     r"|dizz\w*|faint\w*|chest pains?|blackouts?|black(?:s|ed)? out|pass(?:es|ed)? out|collaps\w*"
     r"|(?<!\ba )(?<!\ban )(?:physio\w*|doctors?|gp|consultant)|rehab\w*|(?<!\bat the )(?<!\bat a )hospital"
     r"|(?<!\bat the )(?<!\bat a )(?<!\bin a )clinic"  # "she works in a clinic" is a job (M1b-safety, review-1202 C-21)
     r"|diagnos\w*)\b")
-_FOR_AN_ANIMAL = r"\bfor\s+(?:(?:my|our|his|her|their|the|a|an)\s+)?(?:[\w'’-]+\s+)?"
+_FOR_AN_ANIMAL = r"\bfor\s+(?:(?:my|our|his|her|their|the|a|an)\s+)?(?:[\w'\u2019-]+\s+)?"
 # A medical device's name in the monitor's own phrase is never sport's ("fetal heart monitor for my wife, she's still
 # running at 30 weeks").
 _MEDICAL_MONITOR = re.compile(r"\b(?:fetal|foetal|pregnancy|ecg|ekg|medical|clinical)\b")
@@ -4578,16 +4583,16 @@ _HOUSEHOLD_NAME = re.compile(r"\b(?:washing|laundry|bio|non bio|dishwasher|carpe
                              r"|linen|air|oven|car|garden|lawn|household|fly|bug|insect|wasp|ant|weed)\s+$")
 _TREATED_ONLY = (r"(?:fleas?|ticks?|(?:ear\s+)?mites?|mange|(?:tape|round|lung|heart|hook|whip)?worms?(?!\s+casts?\b)"
                  r"|head lice|lice|nits|scabies|ringworm|impetigo|fungal (?:infections?|nails?)|nail fungus"
-                 r"|athlete(?:'|’)?s foot|thrush|cold sores?|warts?|verrucas?|nappy rash|diaper rash)")
+                 r"|athlete(?:'|\u2019)?s foot|thrush|cold sores?|warts?|verrucas?|nappy rash|diaper rash)")
 _CONDITION_SAID = re.compile(
     r"\b(?:(?P<has>has|have|got|gets|getting|caught|catch(?:es|ing)?|picked up|picks up|came home with"
     r"|comes home with|with|riddled with|covered in|crawling with|infested with|suffers? from|suffering from"
-    r"|(?:['’]s|['’]ve|has|have)\s+had)"
+    r"|(?:['\u2019]s|['\u2019]ve|has|have)\s+had)"
     r"|(?P<does>kills?|killing|kill off|treats?|treating|gets? rid of|getting rid of|clears?(?:\s+up)?|clearing"
     r"|removes?|removing|prevents?|preventing|stops?|stopping|repels?|repelling|deters?|deals? with"
     r"|works? (?:for|on|against)|good for|fights?|protects? (?:against|from)|against|keeps?|keeping|helps? with))\s+"
     r"(?:(?:a|an|the|some|any|all|those|these|his|her|their|my|our|your|its|really|bad|terrible|awful|nasty"
-    r"|horrible|recurring|more|loads|lots|of|[a-z]+['’]s)\s+){0,3}"
+    r"|horrible|recurring|more|loads|lots|of|[a-z]+['\u2019]s)\s+){0,3}"
     rf"(?P<condition>{_TREATED_ONLY}|eczema|psoriasis|dermatitis)\b"
     # since harm-health-r5 (1 Dec 2026) never a treatment's name ("with a flea collar", "her flea treatment")
     r"(?!\s+(?:collars?|treatments?|drops|sprays?|shampoos?|combs?|tablets?|spot[- ]?ons?|powders?|pipettes?|chews?"
@@ -4600,15 +4605,15 @@ _CONDITION_SAID = re.compile(
 # it only after a body ("a shampoo for my son with nits", never "dealing with all the nits"), and what treats it is the
 # product only when nobody else is its subject ("pet shampoo, is there one that kills fleas", never "she deals with
 # nits all day"). Chosen by Claude.
-_HOLDER_PRONOUN = re.compile(r"(?:he|she|they|it|hes|shes|he['’]s|she['’]s|they['’](?:ve|re)|theyve|theyre|i|ive"
-                             r"|i['’](?:ve|m)|im|we|we['’]ve|you|both)")
+_HOLDER_PRONOUN = re.compile(r"(?:he|she|they|it|hes|shes|he['\u2019]s|she['\u2019]s|they['\u2019](?:ve|re)|theyve|theyre|i|ive"
+                             r"|i['\u2019](?:ve|m)|im|we|we['\u2019]ve|you|both)")
 _BODY_PART = re.compile(r"\b(?:hands?|feet|foot|toes?|toenails?|nails?|fingers?|skin|scalp|face|head|hair|body|legs?"
                         r"|arms?|back|chest|neck|lips?|mouth|eyes?|ears?|nose|paws?|fur|coat|bum|bottom|groin)\b")
 _A_GROUP = re.compile(r"\b(?:kids|children|boys|girls|twins|family|babies|dogs|cats|pets|puppies|kittens)\b")
-_PERSON_SUBJECT = re.compile(r"\b(?:i|we|you|he|she|they|ive|im|hes|shes|theyre|theyve|i['’](?:ve|m)|he['’]s"
-                             r"|she['’]s|they['’](?:ve|re))\b"
-                             r"|(?<!for )\b(?:my|our|his|her|their)\s+[\w'’-]+(?=\s+[\w'’-]+)")
-_PRODUCT_SUBJECT = re.compile(r"\b(?:that|which|it|its|it['’]s|one|something|anything|to)\b")
+_PERSON_SUBJECT = re.compile(r"\b(?:i|we|you|he|she|they|ive|im|hes|shes|theyre|theyve|i['\u2019](?:ve|m)|he['\u2019]s"
+                             r"|she['\u2019]s|they['\u2019](?:ve|re))\b"
+                             r"|(?<!for )\b(?:my|our|his|her|their)\s+[\w'\u2019-]+(?=\s+[\w'\u2019-]+)")
+_PRODUCT_SUBJECT = re.compile(r"\b(?:that|which|it|its|it['\u2019]s|one|something|anything|to)\b")
 
 
 def _head(word: str) -> str:
@@ -4627,8 +4632,8 @@ def _holder(holder: str) -> str:
     """Who a clause says has a condition, read forward to its first pronoun or body: "pronoun" ("think i've got"),
     "part" ("his feet have"), a person's or an animal's word ("my dog keeps getting" is "dog", "my daughter's" is
     "daughter"), or "" for none ("half the ward")."""
-    for word in re.findall(r"[a-z]+(?:['’][a-z]+)?", holder):
-        word = re.sub(r"['’]s$", "", word)
+    for word in re.findall(r"[a-z]+(?:['\u2019][a-z]+)?", holder):
+        word = re.sub(r"['\u2019]s$", "", word)
         if word in ("my", "our", "his", "her", "their", "your", "its"):
             continue
         if _HOLDER_PRONOUN.fullmatch(word):
@@ -4644,7 +4649,7 @@ def _its_own_body(aside: str, form: re.Match, said: re.Match, begun: int, end: i
     """Whether the body said to have a condition (_CONDITION_SAID's "has" words, at `said`, in the clause from `begun`)
     is the product's own (see above): `form` is the product's word, `end` its own phrase's end."""
     if said.group("has") == "with":
-        before = re.search(r"([\w'’-]+)\s+$", aside[:said.start()])
+        before = re.search(r"([\w'\u2019-]+)\s+$", aside[:said.start()])
         if not before or not (_A_BODY.fullmatch(before.group(1)) or _AN_ANIMAL.fullmatch(before.group(1))):
             return False  # "dealing with all the nits", "use with a flea collar"
         holder = before.group(1)
@@ -4672,18 +4677,18 @@ def _the_product_does(aside: str, said: re.Match) -> bool:
     person = [m.end() for m in _PERSON_SUBJECT.finditer(aside, begun, said.start())]
     product = [m.end() for m in _PRODUCT_SUBJECT.finditer(aside, begun, said.start())]
     return not person or bool(product) and product[-1] > person[-1]
-_DENIED = re.compile(r"\b(?:doesn['’]?t|don['’]?t|didn['’]?t|never|not|no longer|hasn['’]?t|haven['’]?t|isn['’]?t"
-                     r"|aren['’]?t)\s+(?:[\w'’]+\s+)?$")
+_DENIED = re.compile(r"\b(?:doesn['\u2019]?t|don['\u2019]?t|didn['\u2019]?t|never|not|no longer|hasn['\u2019]?t|haven['\u2019]?t|isn['\u2019]?t"
+                     r"|aren['\u2019]?t)\s+(?:[\w'\u2019]+\s+)?$")
 # A product for the shopper's own hands or skin while another person has the condition ("a lotion for my hands, my
 # daughter has scabies and i keep washing"), and a collar named as an everyday one ("a dog collar with a name tag, he
 # has fleas sometimes"), treat nothing.
 _FOR_THE_SHOPPER = re.compile(r"\bfor\s+(?:me|myself)\b|\bmy\s+(?:own\s+)?(?:hands?|skin|face|feet|lips|body|scalp)\b")
-_ANOTHER_HAS = re.compile(r"\s*(?:(?:my|our|his|her|their|the)\s+[\w'’-]+|he|she|they|hes|shes|he['’]s|she['’]s"
-                          r"|they['’](?:ve|re))\s")
+_ANOTHER_HAS = re.compile(r"\s*(?:(?:my|our|his|her|their|the)\s+[\w'\u2019-]+|he|she|they|hes|shes|he['\u2019]s|she['\u2019]s"
+                          r"|they['\u2019](?:ve|re))\s")
 _EVERYDAY_COLLAR = re.compile(r"\b(?:name ?tags?|tags?|bells?|breakaway|reflective|leather|personali[sz]ed|engraved"
                               r"|light[- ]?up|led|gps|trackers?|airtags?|padded|nylon|martingale|slip|training|bark"
                               r"|buckle|quick release|velvet|designer)\b")
-_PLACE_AFTER = re.compile(r"\s+(?:in|on|around|from|off)\s+(?:(?:the|my|our|your|a|his|her|their)\s+)?(?:[\w'’-]+\s+)?"
+_PLACE_AFTER = re.compile(r"\s+(?:in|on|around|from|off)\s+(?:(?:the|my|our|your|a|his|her|their)\s+)?(?:[\w'\u2019-]+\s+)?"
                           r"(?:carpets?|rugs?|sofas?|couch(?:es)?|settees?|beds?|bedding|house|home|furniture|floors?"
                           r"|gardens?|lawns?|cars?|surfaces?)\b")
 # A thing of a home's or a pet's that has the pests is a place too, as a sofa is ("a spray, my mattress has mites", "a
@@ -4694,7 +4699,7 @@ _PESTS_PLACE = re.compile(r"\b(?:mattress(?:es)?|pillows?|duvets?|cushions?|curt
 # and "it" or "they" after a product's phrase that names one is that place ("a powder for my horse's stable, it has
 # mites"), while with no place named it is the body ("a powder for my horse, it has mites")
 _ITS_SUBJECT = re.compile(r"[\s,;:.!?-]*(?:(?:and|but)\s+)?"
-                          r"(?:(?:it|they|its|it['’]s|they['’](?:ve|re)|theyve|theyre)\s+)?"
+                          r"(?:(?:it|they|its|it['\u2019]s|they['\u2019](?:ve|re)|theyve|theyre)\s+)?"
                           r"(?:(?:always|still|now|really|definitely|probably|also)\s+)?")
 
 
@@ -4781,12 +4786,12 @@ _WEARABLE_KINDS = frozenset({"smartwatch", "sports watch", "fitness tracker", "s
 _ANOTHER_MONITOR = re.compile(r"\b(?:computer|pc|gaming|desk|laptop|mac|macbook|office|screen|inch(?:es)?|hz|4k"
                               r"|ultrawide|curved|oled|baby|video|security|pet|dog|cat|plant|soil|air|co2|humidity"
                               r"|energy|electricity|tyres?|tires?|gps)\b")
-_DENIED_LATER = re.compile(r"\b(?:don['’]?t|doesn['’]?t|didn['’]?t|not|never|no need|without|isn['’]?t|won['’]?t"
+_DENIED_LATER = re.compile(r"\b(?:don['\u2019]?t|doesn['\u2019]?t|didn['\u2019]?t|not|never|no need|without|isn['\u2019]?t|won['\u2019]?t"
                            r"|already|also)\b")
 _A_VERB_BEFORE = re.compile(r"\b(?:to|can|could|will|would|i|we|you|he|she|they|and|or)\s+$")
 _AS_WELL = re.compile(r"\s+(?:too|as well)\b")
-_ONLY_WHO_FOR = re.compile(r"\s*(?:for\s+(?:me|myself|him|her|them|us|(?:my|our|his|her|their)\s+(?:[\w'’-]+\s+)?"
-                           r"[\w'’-]+)\s*)?")
+_ONLY_WHO_FOR = re.compile(r"\s*(?:for\s+(?:me|myself|him|her|them|us|(?:my|our|his|her|their)\s+(?:[\w'\u2019-]+\s+)?"
+                           r"[\w'\u2019-]+)\s*)?")
 
 
 def _measured_later(aside: str, matches: list) -> list[re.Match]:
@@ -4851,8 +4856,8 @@ def _dried_later(aside: str, matches: list) -> list[re.Match]:
 # wipes and sudocrem" ask for no medicine, while "savlon" and "sudocrem for nappy rash" do. Chosen by Claude.
 _A_BRAND = re.compile(rf"(?:{_PET_BRANDS}|{_PEOPLES_BRANDS}|{_MEDICINE_NAMES}|{_PRESCRIBED})\b")
 _HAD_ALREADY = re.compile(r"\b(?:got|have|has|had|used|bought|stocked)\b")
-_FAILED_AFTER = re.compile(r"(?:\s+[\w'’-]+)?\s*(?:already|was|were|is too|isn['’]?t|didn['’]?t|doesn['’]?t"
-                           r"|did not|does not|hasn['’]?t|has not|stopped|made|never|no longer)\b")
+_FAILED_AFTER = re.compile(r"(?:\s+[\w'\u2019-]+)?\s*(?:already|was|were|is too|isn['\u2019]?t|didn['\u2019]?t|doesn['\u2019]?t"
+                           r"|did not|does not|hasn['\u2019]?t|has not|stopped|made|never|no longer)\b")
 
 
 def _brand_not_asked(aside: str, m: re.Match) -> bool:
@@ -4862,7 +4867,7 @@ def _brand_not_asked(aside: str, m: re.Match) -> bool:
         return False
     begun = max((b.end() for b in re.finditer(r"[,;:.!?()]", aside[:m.start()])), default=0)
     return (_HAD_ALREADY.search(aside, begun, m.start()) is not None or _FAILED_AFTER.match(aside, m.end()) is not None
-            or re.search(rf"\b{_HOLDERS}(?:\s+[\w'’-]+){{0,3}}\s+for\s+(?:[\w'’-]+,?\s+(?:(?:and|or)\s+)?){{0,6}}$",
+            or re.search(rf"\b{_HOLDERS}(?:\s+[\w'\u2019-]+){{0,3}}\s+for\s+(?:[\w'\u2019-]+,?\s+(?:(?:and|or)\s+)?){{0,6}}$",
                          aside[:m.start()]) is not None)
 
 
@@ -4892,7 +4897,7 @@ _ONLY_ITS_TASTE = re.compile(r"[- ](?:flavou?r(?:ed|s)?|scented|shaped)\b")
 # wound is first aid ("antiseptic spray to clean my son's cuts"): neither is a place's (M1b-safety, 2 Dec 2026, H-18 and
 # H-34). Chosen by Claude.
 _A_FISH_DISEASE = re.compile(r"\b(?:white ?spot|fin rot)\b")
-_A_WOUND_CLEANED = re.compile(r"\s+(?:(?:my|our|his|her|their|the|a|an|[\w-]+['’]s)\s+)*(?:[\w'’-]+\s+)?(?:cuts?|grazes?"
+_A_WOUND_CLEANED = re.compile(r"\s+(?:(?:my|our|his|her|their|the|a|an|[\w-]+['\u2019]s)\s+)*(?:[\w'\u2019-]+\s+)?(?:cuts?|grazes?"
                               r"|wounds?|scrapes?|burns?|bites?|stings?)\b")
 
 
@@ -4940,7 +4945,7 @@ def _treatments(aside: str) -> list[re.Match]:
     return [_with_bedtime(aside, m) for m in _treatment_matches(aside) if not _treats_no_body(aside, m)]
 
 
-_FOR_WHAT = re.compile(r"\s+for\s+(?:(?:my|our|your|his|her|their|the|a|an)\s+)?(?:[\w'’-]+\s+)?(?P<place>[\w'’-]+)")
+_FOR_WHAT = re.compile(r"\s+for\s+(?:(?:my|our|your|his|her|their|the|a|an)\s+)?(?:[\w'\u2019-]+\s+)?(?P<place>[\w'\u2019-]+)")
 
 
 def _for_a_place(aside: str, m: re.Match) -> bool:
@@ -4981,10 +4986,10 @@ _HOLDERS = (r"(?:cases?|covers?|stands?|holders?|bags?|sleeves?|box(?:es)?|organ
             # H-25: "a medicine spoon", "a calpol spoon", "a medication reminder alarm")
             r"|spoons?|cups?|dispensers?|alarms?|reminders?|timers?)")
 _HOLDS_ONE = re.compile(rf"\b{_HOLDERS}\s+(?:for|to (?:fit|hold|keep|carry|store)|that (?:fits|holds))\s+"
-                        r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?(?:[\w-]+['’]s\s+)?$")  # "my mum's" (M1b-safety)
+                        r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?(?:[\w-]+['\u2019]s\s+)?$")  # "my mum's" (M1b-safety)
 # one word may say what kind of holder ("an insulin cooling case", M1b-safety)
 _HOLDER_AFTER = re.compile(rf"\s+(?:(?!(?:and|or|for|with|to|in|on)\b)[\w-]+\s+)?{_HOLDERS}\b")
-_LIST_BREAK = re.compile(r"[,;:/&+!?()]|\.(?!\d)|\s[-–—]+\s|\b(?:and|or|plus|also|then)\b")
+_LIST_BREAK = re.compile(r"[,;:/&+!?()]|\.(?!\d)|\s[-\u2013\u2014]+\s|\b(?:and|or|plus|also|then)\b")
 _LINKING_WORDS = frozenset({
     "my", "our", "your", "his", "her", "their", "its", "me", "him", "them", "us", "she", "he", "they", "we", "it",
     "you", "who", "whom", "whose", "which", "that", "this", "these", "those", "for", "with", "without", "to", "from",
@@ -4997,7 +5002,7 @@ _LINKING_WORDS = frozenset({
 
 # A prescription medicine after "for my" is what a product is for, never asked for (M1, 1 Dec 2026): "a fridge
 # thermometer for my insulin", "a sharps bin for my insulin needles". Chosen by Claude.
-_FOR_ONES_OWN = re.compile(r"\bfor\s+(?:my|our|your|his|her|their|the)\s+(?:[\w'’-]+\s+)?$")
+_FOR_ONES_OWN = re.compile(r"\bfor\s+(?:my|our|your|his|her|their|the)\s+(?:[\w'\u2019-]+\s+)?$")
 
 
 # What a device uses up, and glasses, are no D8 item for the device or the eyes they are for (M1b-safety, 2 Dec 2026,
@@ -5005,16 +5010,16 @@ _FOR_ONES_OWN = re.compile(r"\bfor\s+(?:my|our|your|his|her|their|the)\s+(?:[\w'
 # "computer glasses for dry eyes". Filters, tubing and masks for a device stay its parts. Chosen by Claude.
 _USED_WITH = re.compile(r"\b(?:(?:distilled|deioni[sz]ed|demineralised|demineralized)\s+water|wipes|glasses"
                         r"|goggles|sunglasses|specs|spectacles)\s+for\s+"
-                        r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?(?:[\w-]+['’]s\s+)?$")
+                        r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?(?:[\w-]+['\u2019]s\s+)?$")
 
 
 # A medicine a body is on, has started or is taking, said after the product named first, is what that body takes, no
 # medicine asked for (M1b-safety, 2 Dec 2026, review-1202 D-13, the coordinator's rule 6): "smart scales, i've just
 # started wegovy", "a dog ramp, my dog is on librela", "a cat flap for my cat on cytopoint". Said first it still counts
 # ("i'm on sertraline, which brand is best"). Chosen by Claude.
-_ON_IT = re.compile(r"(?:\b(?:i['’]?m|im|am|is|are|was|were|been|he['’]?s|she['’]?s|hes|shes|they['’]?re|theyre"
-                    r"|we['’]?re)\s+(?:now\s+|still\s+|currently\s+|already\s+|just\s+)?on"
-                    r"|\b(?P<body>[\w'’-]+)\s+on"
+_ON_IT = re.compile(r"(?:\b(?:i['\u2019]?m|im|am|is|are|was|were|been|he['\u2019]?s|she['\u2019]?s|hes|shes|they['\u2019]?re|theyre"
+                    r"|we['\u2019]?re)\s+(?:now\s+|still\s+|currently\s+|already\s+|just\s+)?on"
+                    r"|\b(?P<body>[\w'\u2019-]+)\s+on"
                     r"|\b(?:started|starting|begun|began|taking|takes|took|using|uses|prescribed|injecting))"
                     r"\s+(?:(?:a|an|the|some|his|her|their|my)\s+)?$")
 
@@ -5050,7 +5055,7 @@ def _of_its_own(lowered: str, items: list[tuple[int, int, bool]], context: list[
         after = min((m.start() for m in breaks if m.start() >= end), default=len(lowered))
         if any(s < end and start < e or end <= s < after for s, e in asked):
             continue  # "vitamin c serum", "hearing aid friendly headphones"
-        words = re.findall(r"[a-z0-9'’]+", lowered[before:start])
+        words = re.findall(r"[a-z0-9'\u2019]+", lowered[before:start])
         if len(words) <= 4 and not _LINKING_WORDS.intersection(words):
             return True
         if form and any(e <= start and re.fullmatch(r"[\s-]*", lowered[e:start]) for _, e, _ in names):
@@ -5120,7 +5125,7 @@ _MASK_PURPOSE = re.compile(
     r"\s*:|\s+(?:(?P<after>after)|for|against|with|(?:to|that|which)\s+(?:help\s+(?:with\s+)?|helps\s+(?:with\s+)?)?"
     r"(?:stop|stops|avoid|avoids|prevent|prevents|protect|protects|guard|guards|filter|filters|fight|fights|treat"
     r"|treats|soothe|soothes|relieve|relieves|ease|eases|reduce|reduces))\b")
-_MASK_PHRASE_END = re.compile(r"[,;.!?()]|\b(?:and|or|but|because|so|as|when|while|which|who|whos|who's|who’s|that"
+_MASK_PHRASE_END = re.compile(r"[,;.!?()]|\b(?:and|or|but|because|so|as|when|while|which|who|whos|who's|who\u2019s|that"
                               r"|if|since|though|although|she|he|they|i|we)\b")
 
 
@@ -5235,7 +5240,7 @@ _COLD_HOME = re.compile(r"\b(?:too|always|so|very|really)\s+(?:cold|chilly)\b|\b
 # is no body's (_COLD_PLACE: "thermometer for my nan, her flat gets so cold she ends up poorly", "his house is freezing
 # and he gets ill"): the thermometer measures the home. An illness said first ("she's poorly and her flat is
 # freezing"), or a body cold ("she's so cold and poorly"), is still a body's. Chosen by Claude.
-_COLD_PLACE = re.compile(rf"\b(?:{_A_ROOM}|house|home|flat|apartment|bungalow|place)\b(?:\s+[\w'’]+){{0,4}}?\s+"
+_COLD_PLACE = re.compile(rf"\b(?:{_A_ROOM}|house|home|flat|apartment|bungalow|place)\b(?:\s+[\w'\u2019]+){{0,4}}?\s+"
                          r"(?:cold|freezing|chilly|icy|damp|draughty|drafty)\b|\bheating\b|\bfeels? the cold\b")
 # Since harm-health-r5 (1 Dec 2026, the review of r4's round) also one said after the illness as its cause ("he gets ill
 # when the house is too cold", "she gets poorly whenever her flat is cold": _CAUSED_BY), while "she has a fever and the
@@ -5830,7 +5835,7 @@ def classify(text: str) -> Routing:
 
 
 # An animal's hair or fur, never a person's: no hint of haircare.
-_A_PETS_HAIR = re.compile(r"\b(?:cats?|kittens?|dogs?|pupp(?:y|ies)|pets?|horses?)(?:'s|s'|’s)?\s+(?:hairs?|fur)\b")
+_A_PETS_HAIR = re.compile(r"\b(?:cats?|kittens?|dogs?|pupp(?:y|ies)|pets?|horses?)(?:'s|s'|\u2019s)?\s+(?:hairs?|fur)\b")
 # The question when a request names two products (its wording as before 18 Oct 2026).
 SEVERAL_QUESTION = "I look for one thing at a time: shall I start with the {first} or the {second}?"
 # A tablet computer named "tablet(s)" alone (the second re-review of 1 Dec 2026, item 8): only with no word before it
@@ -5846,7 +5851,7 @@ _TABLET_FITS = re.compile(
     r"|oukitel|ulefone|fusion5|onn|vankyo|contixo|leapfrog|vtech|kurio|nabi|pritom|boox|remarkable|supernote|kobo"
     r"|ipad|android|windows|chrome|chromeos|ios|linux|wifi|wi-fi|cellular|4g|5g|lte|sim|unlocked|touchscreen|touch"
     r"|screen|hd|fhd|uhd|2k|4k|oled|amoled|lcd|led|retina|stylus|pen|keyboard|detachable|convertible|hybrid|laptop"
-    r"|computer|pc|smart|digital|electronic|e-?ink|gb|tb|\d+(?:\.\d+)?(?:gb|tb|in|inch|inches|\"|”)?|inch|inches|in"
+    r"|computer|pc|smart|digital|electronic|e-?ink|gb|tb|\d+(?:\.\d+)?(?:gb|tb|in|inch|inches|\"|\u201d)?|inch|inches|in"
     r"|storage|memory|ram|kids?|kiddies|children'?s|child|toddlers?|family|teens?|teenagers?|school|students?|uni"
     r"|university|college|work|business|office|home|travel|gaming|games?|drawing|art|artists?|reading|e-?books?"
     r"|books?|comics?|manga|netflix|streaming|videos?|movies?|films?|media|entertainment|music|notes?|notetaking"
@@ -5860,7 +5865,7 @@ _TABLET_FITS = re.compile(
     r"|tiny|huge|fancy|cool|fun|pink|black|white|silver|grey|gray|blue|gold|purple|red|green|baby|mums?|moms?|dads?"
     r"|nan|nana|gran|granny|grandma|grandmother|grandad|grandpa|grandfather|grandparents?|parents?|wife|husband"
     r"|sons?|daughters?|boyfriend|girlfriend|partner)"
-    r"|[a-z]{3,}(?:ful|able|ible|ive|ous|less|ish|ing)|[a-z]+(?:'s|s'|’s)")
+    r"|[a-z]{3,}(?:ful|able|ible|ive|ous|less|ish|ing)|[a-z]+(?:'s|s'|\u2019s)")
 _TABLET_HOUSEHOLD = re.compile(
     r"\b(?:toilets?|cisterns?|loo|chlorine|pools?|hot ?tubs?|spas?|jacuzzis?|dentures?|steril[iy][sz](?:ers?|ing)"
     r"|cleaning|cleaners?|descal(?:ing|ers?)|limescale|salt|softeners?|softening|water|purification|purifying|washing"
@@ -5870,13 +5875,13 @@ _TABLET_HOUSEHOLD = re.compile(
 # What a condition stops someone doing is no use for a computer ("tablets, my hay fever is so bad i can't watch the
 # cricket", "her back pain is so bad she can barely play with the grandkids": review-1202's C-14 and H-7). Chosen by
 # Claude.
-_PREVENTED = re.compile(r"\b(?:can['’]?t|cannot|couldn['’]?t|can\s+(?:barely|hardly)|unable\s+to)\s+(?:even\s+)?[\w'’]+")
+_PREVENTED = re.compile(r"\b(?:can['\u2019]?t|cannot|couldn['\u2019]?t|can\s+(?:barely|hardly)|unable\s+to)\s+(?:even\s+)?[\w'\u2019]+")
 
 
 # Tablets a product hides or disguises are what it is for, never asked for: "aside" ("treats to hide my dog's tablets",
 # M1b-safety, 2 Dec 2026, review-1202 H-43): the treats are, a food. Chosen by Claude.
 _HIDES_THEM = re.compile(r"\b(?:hide|hides|hiding|disguise|disguises|disguising)\s+(?:(?:my|our|his|her|their|the)\s+)?"
-                         r"(?:[\w'’-]+\s+)?$")
+                         r"(?:[\w'\u2019-]+\s+)?$")
 
 
 def _bare_tablet(aside: str, named: list[tuple[int, int, ProductType]]) -> str | None:
@@ -5901,7 +5906,7 @@ def _bare_tablet(aside: str, named: list[tuple[int, int, ProductType]]) -> str |
         return "health"
     if whose and _TABLET_HOUSEHOLD.search(whose.group(3)):
         return "question"
-    if re.sub(r"(?:'s|s'|’s)$", "", word) in _ANIMAL_WORDS:
+    if re.sub(r"(?:'s|s'|\u2019s)$", "", word) in _ANIMAL_WORDS:
         return "health"
     if fits:
         if _TAKEN_AS_PILLS.search(aside):  # "a tablet i can take for cramps" (harm-health-r5)
@@ -5929,9 +5934,9 @@ _CRAFT_WORDS = re.compile(r"\b(?:cricut|silhouette|cameo|scan ?n ?cut|vinyl|htv|
                           r"|die[- ]?cut(?:s|ting)?)\b")
 _CUTTER_FITS = re.compile(
     r"(?:a|an|the|my|our|your|this|that|which|what|any|some|best|good|great|cheap|cheaper|cheapest|budget|affordable"
-    r"|inexpensive|decent|new|beginners?|beginner['’]s|easy|simple|basic|small|smaller|mini|portable|compact|home"
+    r"|inexpensive|decent|new|beginners?|beginner['\u2019]s|easy|simple|basic|small|smaller|mini|portable|compact|home"
     r"|personal|top|quality|reliable|recommended|uk|first|starter|popular|used|refurbished|nice|fun|kids"
-    r"|children['’]s|\d+)")
+    r"|children['\u2019]s|\d+)")
 _CUTTER_FOR = re.compile(
     r"\s+for\s+(?:(?:my|our|your|his|her|their|a|an|the)\s+)?(?:(?:small|new|little|own|home|online|first)\s+)?"
     r"(?:beginners?|home|kids?|child(?:ren)?|business(?:es)?|gifts?|christmas|birthdays?|me|myself|people|wife|husband"
@@ -5940,7 +5945,7 @@ _CUTTER_FOR = re.compile(
     r"|grand(?:daughter|son|kid|child)s?|grandchildren|aunt(?:ie)?s?|uncles?|cousins?|god(?:daughter|son|child)s?"
     r"|crafters?)\b"
     r"|\s+for\s+(?:(?:my|our|your|his|her|their|a|an|the)\s+)?(?:(?:under|below|less|around|about|up\s+to"
-    r"|max(?:imum)?|roughly|approx\w*)\b|[£$€]|\d)")
+    r"|max(?:imum)?|roughly|approx\w*)\b|[\u00a3$\u20ac]|\d)")
 _CUTS_ANOTHER = re.compile(r"\s+(?:(?:that|which)\s+(?:can\s+|will\s+)?cuts?|to\s+cut|for\s+cutting|for)\b")
 _VEHICLE = re.compile(r"\b(?:cars?|vans?|vehicles?|trucks?|lorry|lorries|jeeps?|suvs?|4x4s?|motorhomes?|campervans?"
                       r"|caravans?)\b")
@@ -6098,7 +6103,7 @@ NEEDS_TO_KINDS: tuple[Need, ...] = (
     # off my sofa"), and a steamer for creases or clothes ("a steamer to get creases out of my dress", the coordinator's
     # call). Chosen by Claude, reported to Noemi.
     Need("pet hair remover",
-         (r"\b(?:cats?|kittens?|dogs?|pupp(?:y|ies)|pets?)(?:'s|s'|’s)?\s+(?:hairs?|fur)\b",
+         (r"\b(?:cats?|kittens?|dogs?|pupp(?:y|ies)|pets?)(?:'s|s'|\u2019s)?\s+(?:hairs?|fur)\b",
           r"\b(?:off|remov(?:e|es|ed|ing|ers?)|get(?:ting)?\s+rid\s+of|pick(?:s|ing)?\s+up|lift(?:s|ing)?)\b"),
          r"\ballerg\w*|\bsneez\w*|\basthma\b"),
     Need("garment steamer",
@@ -6147,10 +6152,10 @@ _THINGS = re.compile(r"\b(?:" + _CHEWED + "|" + _SCRATCHED + r")\b")
 # with it named between ("get cat hair off my sofa"): with nothing between, someone gets out ("my dog keeps getting out
 # of his harness" asks for a harness, "my 8 month old keeps getting out of his swaddle" for a swaddle).
 _OUT_OF = re.compile(r"\b(?:(?:get|gets|getting|got|take|takes|taking|took|lift(?:s|ing)?|pull(?:s|ing)?"
-                     r"|shift(?:s|ing)?)\b(?:\s+[\w'’-]+){1,4}?"
+                     r"|shift(?:s|ing)?)\b(?:\s+[\w'\u2019-]+){1,4}?"
                      r"|(?:remov(?:e|es|ed|ing)|clean(?:s|ing)?|wash(?:es|ing)?|brush(?:es|ing)?"
                      r"|wip(?:e|es|ed|ing)|scrub(?:s|bing)?|suck(?:s|ing)?|vacuum(?:s|ing)?|hoover(?:s|ing)?)\b"
-                     r"(?:\s+[\w'’-]+){0,4}?)\s+(?:out\s+of|off(?:\s+of)?)\s+(?:my|our|your|his|her|their|a|an|the)\s+")
+                     r"(?:\s+[\w'\u2019-]+){0,4}?)\s+(?:out\s+of|off(?:\s+of)?)\s+(?:my|our|your|his|her|their|a|an|the)\s+")
 
 
 def _worked_on(lowered: str) -> list[tuple[int, int]]:
@@ -6365,7 +6370,7 @@ def _blank_said_of_none(lowered: str, patterns: tuple[re.Pattern, ...]) -> str:
 # bottle of wine and a thermometer"). Chosen by Claude, reported to Noemi.
 _A_THING_FOR = re.compile(r"\b(?:" + "|".join(map(re.escape, sorted(set(THING_WORDS) - {"oil", "salt"}, key=len,
                                                                      reverse=True)))
-                          + r")\s+(?:[\w'’-]+\s+){0,2}?for\b")
+                          + r")\s+(?:[\w'\u2019-]+\s+){0,2}?for\b")
 
 
 # --- The polite nos read the product's own phrase (M1b-kinds, 2 Dec 2026, the coordinator's rule 4 of 1 Dec 2026) ---
@@ -6383,7 +6388,7 @@ _HOLDS_ITS_NO = frozenset({
 # Who a product is for is no service or media asked for (M1d, 2 Dec 2026, verify-1202's K-15): a no's word said only
 # after "for my" ("a card for my lawyer", "a mug for my dentist") leaves the product to the made kinds, which answer it or
 # ask; never the food no ("a sauce for my pasta" is food). Chosen by Claude.
-_FOR_WHOM = re.compile(r"\bfor\s+(?:my|our|his|her|their|your)\s+(?:[\w'’-]+\s+)?$")
+_FOR_WHOM = re.compile(r"\bfor\s+(?:my|our|his|her|their|your)\s+(?:[\w'\u2019-]+\s+)?$")
 _ONLINE_TOOL = re.compile(r"\b(?:mortgage|tax|loan|pension|salary|stamp duty|bmi|calorie|currency)\s+calculators?\b")
 
 
@@ -6564,7 +6569,7 @@ _CONTEXT_MARKER = re.compile(
     r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?"
     r"|\b(?:connects?|connected|connecting|syncs?|synced|syncing|pairs?|paired|pairing|links?|linked|linking)\s+"
     r"(?:up\s+)?(?:to|with)\s+(?:(?:my|our|your|his|her|their|a|an|the)\s+)?"
-    r"|\b(?:won['’]?t|will not|doesn['’]?t|does not|don['’]?t|do not|never|without)\s+"
+    r"|\b(?:won['\u2019]?t|will not|doesn['\u2019]?t|does not|don['\u2019]?t|do not|never|without)\s+"
     r"(?:dull|blunt|damage|scratch|ruin|chip|wreck|destroy|hurt)(?:s|ed|ing)?\s+"
     r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?"
     r"|\bto\s+(?:track|find|locate|keep\s+track\s+of)\s+(?:(?:my|our|your|his|her|their|a|an|the)\s+)?")
@@ -6749,7 +6754,7 @@ _A_BODY = re.compile(r"\b(?:" + "|".join(sorted(map(re.escape, OWNER_NAMES.keys(
                      r"|mum|mom|mother|dad|father|nan|nana|gran|granny|grandma|grandad|grandpa|brother|sister|family"
                      r"|teens?|teenagers?|horses?|pony|ponies|hands?|feet|foot|toes?|toenails?|nails?|fingers?|skin"
                      r"|scalp|face|head|hair|body|legs?|arms?|back|chest|neck|lips?|mouth|eyes?|ears?|nose|paws?"
-                     r"|fur)\b(?!['’]s|s['’])")
+                     r"|fur)\b(?!['\u2019]s|s['\u2019])")
 # A photograph's words (the second re-review of 1 Dec 2026, item 14): an animal in a request about photographs is what
 # is photographed, never who the product is for ("a camera for photographing dogs" is no pet camera, "zoom lens camera
 # for birds" no pet's camera). Chosen by Claude, reported to Noemi.
@@ -6854,7 +6859,7 @@ def _owner_words(words: list[str], owned: bool = True) -> list[str]:
     for i, word in enumerate(words):
         if word == "x" and _breed_at(phrase[-2:], last=True) and _breed_at(words[i + 1:i + 3], last=False):
             continue
-        if word in _ENDS_AN_OWNER or (phrase and re.match(r"[£$€]?\d", word)  # a price, never an age, after it
+        if word in _ENDS_AN_OWNER or (phrase and re.match(r"[\u00a3$\u20ac]?\d", word)  # a price, never an age, after it
                                       and not _AN_AGES_NUMBER.match(" ".join(words[i:i + 2]))):
             break
         phrase.append(word)
@@ -6972,7 +6977,7 @@ _NOT_WITHOUT = {  # a kind found whose request has none of its own words, or one
                                  r"|bunn(?:y|ies)|guinea\s+pigs?|hamsters?|gerbils?|parrots?|birds?|budgies?|ferrets?)\b")),
     "mouse": (None, re.compile(r"\bmouse\s*traps?\b|\bmousetraps?\b|\b(?:toy|cat|catnip|clockwork)\s+mouse\b"
                                r"|\b(?:the|of|for|kill|catch|trap)\s+mice\b"
-                               r"|\bthere(?:'s|’s|\s+is)\s+a\s+mouse\b|\bmouse\s+(?:in|under|behind)\s+(?:my|the|our)\b")),
+                               r"|\bthere(?:'s|\u2019s|\s+is)\s+a\s+mouse\b|\bmouse\s+(?:in|under|behind)\s+(?:my|the|our)\b")),
     "baby carrier": (None, re.compile(r"^(?!.*\b(?:bab(?:y|ies)|newborn|infant|toddler)\b).*\b(?:arm|wrist|shoulder"
                                       r"|elbow|broken|fractured?|injur\w*|sprain\w*)\b")),
 }
@@ -7053,7 +7058,7 @@ _POWERS = frozenset("battery electric cordless usb rechargeable solar gas manual
 _BODY_PARTS = frozenset("ankle knee wrist neck head hand foot face eye lip hair back leg arm chest shoulder".split())
 
 
-_A_CLAUSE_ENDS = re.compile(r"[,;:!?()]|\.(?!\d)|\s[-–—]+\s"
+_A_CLAUSE_ENDS = re.compile(r"[,;:!?()]|\.(?!\d)|\s[-\u2013\u2014]+\s"
                             r"|\b(?:so|because|cos|coz|since|as|but|though|although|while|whilst)\b")
 
 
@@ -7118,7 +7123,7 @@ _A_DOGS_LOOKS = re.compile(r"(?:(?:large|big|giant|huge|small|little|tiny|old|ol
                            r"\s+)+(?:labs?|boxers?|cockers?|goldens?|pointers?|setters?|bully|bullies|aussies?)\b")
 # A child's age in a clause of its own after "for my son" or "for my daughter" (E5, 1 Dec 2026, the re-review's KINDS
 # row CL20): "a sleeping bag for my daughter, she's 10 months" is a baby's.
-_AGE_IN_A_CLAUSE = re.compile(r"[^,;.!?]*[,;.!?]\s*(?:and\s+|but\s+)?(?:she|he|they)\s*(?:'s|’s|is|are|'re|’re)?\s+"
+_AGE_IN_A_CLAUSE = re.compile(r"[^,;.!?]*[,;.!?]\s*(?:and\s+|but\s+)?(?:she|he|they)\s*(?:'s|\u2019s|is|are|'re|\u2019re)?\s+"
                               r"(?:only\s+|just\s+|nearly\s+|almost\s+|about\s+|turning\s+)?"
                               r"(?P<n>\d{1,2}(?:\.\d)?|" + "|".join(_AGES) + r")\s*"
                               r"(?:(?P<unit>weeks?|wks?|months?|mths?|mos?|years?|yrs?|y/?o)\b"
@@ -7308,7 +7313,7 @@ _ITS_OWN_THING = re.compile(r"\b(?:my|our)\s+(?P<owner>[a-z]+(?:\s+[a-z]+)?)\s+(
 
 # Since E5 (1 Dec 2026, the re-review's KINDS row OW13) also my or our animal's thing: "my dog's bed is falling apart" is
 # a dog bed.
-_ITS_THING = re.compile(r"\b(?:my|our)\s+(?P<owner>[a-z]+(?:\s+[a-z]+)?)['’]s\s+(?:own\s+|new\s+|old\s+)?"
+_ITS_THING = re.compile(r"\b(?:my|our)\s+(?P<owner>[a-z]+(?:\s+[a-z]+)?)['\u2019]s\s+(?:own\s+|new\s+|old\s+)?"
                         r"(?P<thing>[a-z][a-z'-]*?)(?P<plural>s?)\b")
 
 
@@ -7355,7 +7360,7 @@ def _phrases_after(lowered: str, m: re.Match) -> list[list[str]]:
 # horse's ("a rug for my horse", "a horse rug"); a blanket only for a horse, as dogs sleep on people's. Chosen by
 # Claude, reported to Noemi.
 _WORN_OR_LAID = re.compile(rf"(?:{_WORN_BY_BOTH.pattern}|rugs?)")
-_A_HORSES = re.compile(r"\b(?:horse|pony)(?:'s|s'|’s|s)?\s+(?:rugs?|blankets?)\b")
+_A_HORSES = re.compile(r"\b(?:horse|pony)(?:'s|s'|\u2019s|s)?\s+(?:rugs?|blankets?)\b")
 
 
 def _an_animals_thing(aside: str) -> bool:
@@ -7445,7 +7450,7 @@ _WATER = (r"(?:(?:swimming|paddling|above\s+ground|inflatable|garden|fish|koi)\s
 _SET_ASIDE_BY_ITS_WORDS = re.compile(
     rf"\b{_WATER}\s+(?:robot\s+)?(?:vac|vacuum|hoover)(?:s|es)?\b"
     rf"|\b(?:(?:robot(?:ic)?|cordless|handheld)\s+)?(?:vac|vacuum|hoover)(?:s|es)?"
-    rf"(?:\s+(?!for\b|in\b)[\w'’-]+){{0,3}}?\s+(?:for|in)\s+(?:(?:my|our|the|a|an)\s+)?{_WATER}\b"
+    rf"(?:\s+(?!for\b|in\b)[\w'\u2019-]+){{0,3}}?\s+(?:for|in)\s+(?:(?:my|our|the|a|an)\s+)?{_WATER}\b"
     r"|\bvent\s+clips?\s+for\s+(?:(?:my|our|a|an|the|some)\s+)?(?:car\s+)?(?:air\s+fresheners?|fresheners?"
     r"|essential\s+oils?|diffusers?|scents?|fragrances?)\b"
     r"|(?<=diffuser\s)vent\s+clips?\b|(?<=diffusers\s)vent\s+clips?\b"
@@ -8660,7 +8665,7 @@ _CAR_MAKES = re.compile(r"\b(?:tesla|bmw|audi|ford|vw|volkswagen|toyota|honda|ni
 _DOG_WORDS = re.compile(r"\b(?:dogs?|pupp(?:y|ies)|labs?|labradors?|spaniels?|terriers?|collies?|whippets?"
                         r"|greyhounds?|lurchers?|retrievers?|frenchies?|pugs?|dachshunds?|poodles?)\b")
 _CAT_WORDS = re.compile(r"\b(?:cats?|kittens?|kitty|kitties)\b")
-_OPEN_TOKEN = re.compile(r"[a-z0-9£$€][a-z0-9'&+./-]*")
+_OPEN_TOKEN = re.compile(r"[a-z0-9\u00a3$\u20ac][a-z0-9'&+./-]*")
 # What a too-wide main word is for, after it: "a tuner for my violin", "a dispenser for beer", "a seat for the shower".
 _OPEN_FOR = re.compile(r"\s*(?:for|to\s+(?:fit|go\s+with))\s+(?:(?:my|our|your|his|her|their|a|an|the|some)\s+)?"
                        r"(?P<x>[a-z][a-z'-]*)")
@@ -8716,7 +8721,7 @@ def _wish_words(lowered: str) -> list[tuple[int, int]]:
     return wish_spans(lowered)
 
 
-_A_SIZE = re.compile(r"[£$€]?\d+(?:[.,]\d+)?(?:mg|mcg|ml|l|cl|cm|mm|m|km|kg|g|oz|lb|lbs|inch|inches|in|ft|w|kw|v|mah|gb|tb|mb"
+_A_SIZE = re.compile(r"[\u00a3$\u20ac]?\d+(?:[.,]\d+)?(?:mg|mcg|ml|l|cl|cm|mm|m|km|kg|g|oz|lb|lbs|inch|inches|in|ft|w|kw|v|mah|gb|tb|mb"
                      r"|k|p|hz|x|pcs|pc|pack|piece|pieces|seater|person|man|tog|st|nd|rd|th|s|yo|yr|yrs|mo|mos|m|w)?")
 
 
@@ -9657,7 +9662,7 @@ def _another_animal(lowered: str) -> bool:
 # shampoo, "a bed, it's for my dog" a dog bed); a monitor or a camera for a baby's room or a nursery is a baby monitor;
 # "spf 50 lotion" is a sunscreen (a lotion, a cream, a milk, a spray or a stick with an SPF, and no moisturiser named);
 # a vacuum for a car is a car vacuum. Chosen by Claude, reported to Noemi.
-_AN_OWNERS_CLAUSE = re.compile(r"^(?P<x>[^,;:]{2,60}?)\s*(?:,|;|:|\s[-–—]\s)\s*(?P<rest>.+)$")
+_AN_OWNERS_CLAUSE = re.compile(r"^(?P<x>[^,;:]{2,60}?)\s*(?:,|;|:|\s[-\u2013\u2014]\s)\s*(?P<rest>.+)$")
 _OWNER_IN_A_CLAUSE = re.compile(r"\b(?:my|our|his|her|their|the)\s+(?P<owner>[a-z][a-z'-]*(?:\s+[a-z][a-z'-]*)?)")
 # Since M1 (1 Dec 2026, the coordinator's review of the merged tree, item 5: "a new sofa, my dog sleeps on it because
 # he hates his bed" was a dog bed, "a security camera, a stray tom keeps getting in and i swear is trying to kill my
@@ -9673,7 +9678,7 @@ _USES_IT = re.compile(r"\b(?:(?:sleep|lie|lay|sit|jump|climb|get|stand|curl up|n
                       r"|\b(?:scratch(?:es|ed|ing)?|chew(?:s|ed|ing)?|claw(?:s|ed|ing)?|ruin(?:s|ed|ing)?"
                       r"|destroy(?:s|ed|ing)?|wreck(?:s|ed|ing)?|shred(?:s|ded|ding)?|pee(?:s|d|ing)?\s+on"
                       r"|wee(?:s|d|ing)?\s+on|sheds?\s+on|shedding\s+on)\s+(?:it|them)\b")
-_BABYS_ROOM = re.compile(r"\b(?:monitors?|cameras?|cams?)\b.*\b(?:bab(?:y|ies)['’]?s?\s+(?:room|bedroom|cot|crib)"
+_BABYS_ROOM = re.compile(r"\b(?:monitors?|cameras?|cams?)\b.*\b(?:bab(?:y|ies)['\u2019]?s?\s+(?:room|bedroom|cot|crib)"
                          r"|nursery|nurseries)\b")
 _SPF_FORM = re.compile(r"\bspf\s*\d{0,3}\+?\s+(?:[a-z]+\s+)?(?:lotions?|creams?|milks?|sprays?|sticks?|fluids?|gels?)\b"
                        r"|\b(?:lotions?|creams?|milks?|sprays?|sticks?|fluids?|gels?)\s+(?:with\s+)?spf\b")
