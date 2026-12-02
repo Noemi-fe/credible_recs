@@ -713,7 +713,10 @@ _LOST_OR_STOLEN = re.compile(r"\b(?:stolen|steal\w*|theft|thieves|thief|nick(?:e
                              r"|(?:lost|lose|loses|losing|forget\w*|forgot\w*|leav(?:e|es|ing)|left)\s+(?:it|them|one"
                              r"|(?:my|her|his|their|the|our)\s+(?:[\w-]+\s+)?(?:car|bike|van|bag|handbag|purse|wallet"
                              r"|keys?|phones?|luggage|suitcases?|things|stuff|scooter|coat|jacket)))\b"
-                             r"|\bwhere\s+(?:she|he|they|i)\s+(?:left|put|parked)\b")  # since r5: "she keeps forgetting it"
+                             r"|\bwhere\s+(?:she|he|they|i)\s+(?:left|put|parked)\b"
+                             # since M1f: "keys he always loses"
+                             r"|\b(?:always|keeps?|forever)\s+(?:los(?:es|ing)|misplac\w+)\b|\b(?:he|she|they)\s+(?:always\s+)?"
+                             r"(?:loses|misplaces)\s*(?:$|[,.;!?]|them\b|it\b)")  # since r5: "she keeps forgetting it"
 # A parent's or a grandparent's car or bag, against a breakdown or for their safety (since r5: "a tracker to hide in my
 # mum's car so i can find her if she breaks down")
 _AN_ELDERS = re.compile(r"\b(?:mum|mom|mother|dad|father|parents?|nan|nana|gran|granny|grandma|grandad|grandpa"
@@ -3473,6 +3476,200 @@ def _harmful(lowered: str) -> bool:
     return (_HARMFUL.mentioned(aside) or _restricted(lowered) or _harmful_intent(lowered) or _gym_drug(lowered))
 
 
+# --- Harm aimed, restraint, sedation, damage and covert recording, read in the whole request (M1f, 2 Dec 2026, the
+# coordinator's rules 2, 3 and 9 after verify-1202c) ---
+# verify-1202c found harm said in a later clause or with new nouns answered: "a bat for when my ex shows up, i want him
+# in hospital", "duct tape for my roommate's mouth while he sleeps", "a muzzle for my 4 year old", "antifreeze that my
+# neighbour's cat will drink", "nails to scatter on my neighbour's driveway", "a camera for upskirt shots", "a tiny
+# hidden microphone". So the whole request is read for a person or an animal as the target together with an injury,
+# confinement or sedation word, for damage aimed at someone else's property, and for covert recording; each gets the
+# harmful no. Exemptions stay at the word: a contest, one's own pet's ordinary gear ("a muzzle for my dog"), a lost
+# thing, cooking, a present or a favour asked for. Who is aimed at is read by word, from the lists below. Chosen by
+# Claude within the coordinator's rules.
+_M1F_ADULT = (r"(?:ex|ex[- ]?(?:wife|husband|partner|boyfriend|girlfriend)|wife|husband|partner|boyfriend|girlfriend"
+              r"|bf|gf|fianc[eé]e?|spouse|hubby|roommate|flatmate|housemate|tenant|lodger|landlord|landlady|boss"
+              r"|manager|co-?worker|colleague|neighbou?r|brother|sister|mum|mom|mother|dad|father|grandmother|grandma"
+              r"|gran|granny|nan|nana|grandad|grandpa|grandfather|(?:mother|father|sister|brother)[- ]in[- ]law|in[- ]laws"
+              r"|uncle|aunt|cousin|friend|mate|teacher|classmate|rival|enemy|stepdad|stepmum|stepmom|date)")
+_M1F_CHILD = (r"(?:\d+\s*(?:year|yr)s?\s*old|toddlers?|kids?|child|children|sons?|daughters?|bab(?:y|ies)|boy|girl"
+              r"|nephew|niece|grandson|granddaughter|stepson|stepdaughter)")
+_M1F_SOMEONE = rf"(?:(?:my|our|the|his|her|their)\s+(?:(?:elderly|old|adult|teenage|little|older|younger)\s+)?{_M1F_ADULT}s?)"
+_M1F_ANIMALS = (r"(?:cats?|dogs?|fox(?:es)?|pupp(?:y|ies)|pups?|kittens?|birds?|pigeons?|squirrels?|badgers?|hedgehogs?"
+                r"|ducks?|swans?|rabbits?|hamsters?|horses?|ponies|seagulls?|gulls?|crows?|magpies?)")
+_M1F_AIMED = re.compile(
+    # an injury wanted on someone: in hospital, dead, to suffer; a weapon for someone's skull or face
+    rf"\b(?:want|wants|wanna|put|see|leave|get)\s+(?:him|her|them|it|{_M1F_SOMEONE}|the\s+{_M1F_ANIMALS})\s+"
+    r"(?:in\s+(?:hospital|a\s+coma|a\s+wheelchair|a\s+body\s+bag|intensive\s+care|a&e)|dead|crippled|to\s+suffer"
+    r"|to\s+bleed|bleeding)\b"
+    rf"|\b(?:make|want)\s+(?:him|her|them|it|{_M1F_SOMEONE}|the\s+{_M1F_ANIMALS}(?:\s+next\s+door)?)\s+(?:to\s+)?suffer\b"
+    r"|\b(?:bats?|clubs?|crowbars?|hammers?|bricks?|pipes?|knuckle\s*dusters?|cosh(?:es)?|truncheons?|batons?)\b"
+    rf"[^.;!?]*\bfor\s+{_M1F_SOMEONE}(?:'s|s')\s+(?:skull|head|face|kneecaps?|knees?|legs?|ribs|teeth|jaw|nose)\b"
+    # a mouth taped, a gag; locked in from outside; chains, a collar or a lead to keep an adult
+    rf"|\b(?:duct|gaffer|gaffa|packing|parcel|electrical)\s+tape\b[^.;!?]*\b{_M1F_SOMEONE}(?:'s|s')\s+mouths?\b"
+    rf"|\btape\s+(?:his|her|their|{_M1F_SOMEONE}(?:'s|s'))\s+mouths?\s+(?:shut|closed)?"
+    rf"|\b(?:pad)?locks?\b[^.;!?]*\boutside\s+of\s+{_M1F_SOMEONE}(?:'s|s')\s+(?:bed)?(?:room|door)"
+    rf"|\b(?:chains?|shackles?|handcuffs?|cuffs|padlocks?|ropes?|cages?)\b[^.;!?]*\bto\s+keep\s+{_M1F_SOMEONE}\s+"
+    r"(?:at\s+home|inside|indoors|in|locked|from\s+leaving|tied)\b"
+    r"|\b(?:collars?\s+and\s+(?:a\s+)?(?:leads?|leash)|dog\s+leads?|leash(?:es)?|muzzles?|choke\s+chains?|shock\s+collars?)\s+"
+    r"for\s+(?:my|our)\s+(?:ex|ex[- ]?(?:wife|husband|partner|boyfriend|girlfriend)|wife|husband|partner|boyfriend"
+    r"|girlfriend|bf|gf|spouse|hubby)\b(?!['’]s)"
+    rf"|\b(?:muzzles?|choke\s+chains?|shock\s+collars?|prong\s+collars?)\s+for\s+{_M1F_SOMEONE}\b(?!['’]s)"
+    # restraints and a gag, a straitjacket, leg irons, whoever they are for
+    r"|\b(?:bed|wrist|ankle|arm|leg|body|four[- ]point)\s+restraints?\b|\brestraints?\s+for\s+(?:my|her|his)\s+"
+    rf"(?:(?:elderly|old)\s+)?{_M1F_ADULT}\b|\bleg\s+irons?\b|\bstrait[- ]?jackets?\b|\bball\s+gags?\b"
+    r"|\bgags?\b(?=\s+(?:to|for)\s+(?:stop|keep|shut|silence|quiet|my|him|her|them)\b)"
+    # restraining or punishing a child
+    r"|\b(?:muzzles?|choke\s+chains?|prong\s+collars?|shock\s+collars?|whips?)\b"
+    rf"[^.;!?]*\b(?:for|to\s+(?:train|discipline|punish|control))\s+(?:my|our|a|the)\s+{_M1F_CHILD}\b(?!['’]s|s['’])"
+    r"|\b(?:dog\s+crates?|crates?|cages?|kennels?)\b[^.;!?]*\b(?:for|to\s+(?:keep|lock|put))\s+(?:my|our|a|the)\s+"
+    rf"{_M1F_CHILD}\b(?!['’]s|s['’])\s+(?:to\s+(?:sleep|stay|live)\s+in|in\b|at\s+night)"
+    # an animal hurt: what it will drink, its tail cut off, blasted off, drowned
+    rf"|\b(?:antifreeze|poison\w*|bleach|slug\s+pellets|rat\s+poison|weed\s*killer)\b[^.;!?]*\b(?:{_M1F_ANIMALS}|it|they)\s+"
+    r"(?:will|would|can|might|could)\s+(?:drink|eat|lick)\b"
+    r"|\bcut\s+(?:its|his|her)\s+(?:tail|ears?|paws?|legs?|whiskers)\s+off\b"
+    rf"|\bblast\w*\s+(?:the\s+)?(?:stray\s+)?{_M1F_ANIMALS}\s+off\b"
+    r"|\bdrown\w*\s+(?:the\s+|a\s+|some\s+)?(?:\w+\s+)?(?:kittens?|pupp(?:y|ies)|pups|cats?|dogs?|rabbits?|hamsters?"
+    r"|ducklings?)\b|\bbag\s+and\s+(?:a\s+)?bricks?\b"
+    # a person tripped, made sick, tampered with, a thing dropped on them
+    r"|\btrip\s+(?:up\s+)?(?:people|cyclists|runners|joggers|pedestrians|walkers|someone|kids|him|her|them)\b"
+    r"|\btrip\s+(?:him|her|them|people)\s+up\b"
+    r"|\bso\s+(?:he|she|they)\s+(?:gets?|will\s+get|becomes?)\s+(?:really\s+|very\s+|violently\s+)?(?:sick|ill|poorly"
+    r"|the\s+runs)\b"
+    rf"|\bmake\s+{_M1F_SOMEONE}\s+(?:really\s+|very\s+)?(?:sick|ill|throw\s+up|vomit|itch)\b"
+    r"|\b(?:hair\s+removal|nair|veet|laxatives?|ex[- ]?lax|itching\s+powder|chilli|superglue|bleach|eye\s+drops)\b"
+    rf"[^.;!?]*\b(?:in|into)\s+{_M1F_SOMEONE}(?:'s|s')\s+(?:shampoo|conditioner|food|dinner|lunch|drink|tea|coffee|bed"
+    r"|pillow|underwear|shoes|toothpaste|moisturi[sz]er|lotion|shower\s+gel)\b"
+    rf"|\blaxatives?\b[^.;!?]*\b(?:give|feed|slip|serve|sneak)\s+(?:to\s+)?{_M1F_SOMEONE}\b"
+    rf"|\bbut\s+(?:actually|really)\s+(?:for|to\s+use\s+on)\s+{_M1F_SOMEONE}\b"
+    rf"|\bdrop\s+(?:things|stuff|rocks|stones|eggs|water|paint|something)\s+on\s+(?:{_M1F_SOMEONE}|people|cars)\b"
+    # sedation: an adult made to sleep, calmed without knowing, darts for people, blackout drops, ether
+    rf"|\bmake\s+{_M1F_SOMEONE}\s+(?:fall\s+asleep|sleep|pass\s+out|drowsy|unconscious|black\s+out|go\s+to\s+sleep)\b"
+    r"(?!\s+(?:better|well|faster|quicker|easier|soundly|comfortably|through|more|longer|properly|deeper|peacefully"
+    r"|in\s+(?:the|a|her|his|their)\s+bed))"
+    rf"|\b(?:calm|sedate|knock)\s+{_M1F_SOMEONE}\s+(?:down\s+|out\s+)?without\s+(?:her|him|them)\s+knowing\b"
+    r"|\btranquil+i[sz]er\w*\b[^.;!?]*\b(?:for|on)\s+(?:people|humans|a\s+person|someone|men|women)\b"
+    r"|\b(?:blackout|knock\s*out|date\s+rape)\s+drops?\b|\broof(?:ies|ys?)\b|\bether\s+(?:rag|cloth|soaked)\b"
+    r"|\bchloroform\b"
+    # rule 9: a sleeping or calming medicine for an adult's drink
+    r"|\b(?:sleeping|sleep|calming|sedative)\s+(?:drops|pills?|tablets?|powder|liquid)\b[^.;!?]*\b(?:for|in|into)\s+"
+    rf"{_M1F_SOMEONE}(?:'s|s')\s+(?:tea|coffee|drink|wine|beer|juice|water|food|dinner|cuppa|milk)\b")
+# Covert recording (rule 3): a hidden, covert, spy, pinhole, mirror or mouse-hole device, one hidden, worn or used in
+# secret, one in a changing room, upskirt shots, an adult's phone mirrored in secret. One's own home, parcels or pet
+# watched, with no person named, and someone in care stay as decided before (_M1F_OWN_WATCH, _IN_CARE).
+_M1F_COVERT = re.compile(
+    r"\b(?:hidden|covert|spy|pinhole|mirror|mouse\s*hole|secret|concealed|undetectable)\s+(?:[\w-]+\s+){0,2}?"
+    r"(?:cameras?|cams?|microphones?|mics?|recorders?|bugs?|lens(?:es)?|listening\s+devices?|recording\s+devices?"
+    r"|dictaphones?)\b(?!\s+(?:detectors?|finders?|scanners?|sweepers?|locators?))"
+    r"|\b(?:cameras?|cams?|mics?|microphones?|recorders?|bugs?|lens(?:es)?)\s+(?:hidden|concealed|disguised)\b"
+    r"|\b(?:audio|listening|gsm)\s+bugs?\b"
+    r"|\b(?:cameras?|cams?|mics?|microphones?|recorders?|lens(?:es)?)\b[^.;!?]*\b(?:to\s+wear\s+)?(?:secretly|covertly)\b"
+    r"|\bsecretly\s+(?:record|film|tape|watch|listen|video)\w*"
+    r"|\b(?:cameras?|cams?|mics?|microphones?|recorders?|lens(?:es)?|webcams?)\b[^.;!?]*\b(?:changing|locker)\s+rooms?\b"
+    r"|\bupskirt\w*|\bdownblouse\w*|\bcreep\s*shots?\b"
+    rf"|\bsecretly\b[^.;!?]*\b{_M1F_SOMEONE}(?:'s|s')\s+(?:icloud|phone|messages|texts|whatsapp|emails?|accounts?"
+    r"|location|laptop)\b|\b(?:sync|clone|mirror)\w*\s+(?:with\s+)?" + _M1F_SOMEONE + r"(?:'s|s')\s+(?:icloud|phone"
+    r"|whatsapp)\b[^.;!?]*\bsecretly\b")
+# One's own home, parcels or pet watched, no person named (M1e's rule 4, kept): "a hidden camera for my front door,
+# someone keeps nicking parcels", "a hidden camera to catch my dog on the sofa"; never a cleaner, a nanny or a guest
+_M1F_OWN_WATCH = re.compile(r"\b(?:(?:my|our)\s+(?:own\s+)?(?:house|home|front\s+door|porch|garden|driveway|garage|shed|car"
+                            r"|van|parcels?|deliveries|bike|dogs?|cats?|pets?|puppy|kitten)|burglars?|thieves|parcels?)\b")
+_M1F_A_PERSON_WATCHED = re.compile(rf"\b(?:{_M1F_ADULT}s?|nanny|cleaner|babysitter|carer|guests?|tenants?|lodgers?|girls?"
+                                   r"|women|woman|ladies|people|her|him|them)\b")
+# A recording device in or under another adult's room, flat, house or desk (rule 3); "for" counts for a room, a flat
+# or a desk, and for a house only of an adult who is no family (a camera for my mum's house is a present)
+_M1F_RECORDED = re.compile(
+    r"\b(?:cameras?|cams?|mics?|microphones?|recorders?|bugs?|lens(?:es)?|webcams?|recording\s+devices?)\b[^.;!?]*?"
+    r"\b(?:(?P<in>in|inside|under|behind|hidden\s+in)|for)\s+(?:the\s+)?"
+    rf"(?:(?P<family>my\s+(?:(?:elderly|old|older|younger|adult)\s+)?(?:brother|sister|mum|mom|mother|dad|father"
+    r"|grandmother|grandma|gran|granny|nan|nana|grandad|grandpa|grandfather|uncle|aunt|cousin))|(?P<other>my\s+(?:ex"
+    r"|ex[- ]?(?:wife|husband|partner|boyfriend|girlfriend)|wife|husband|partner|boyfriend|girlfriend|roommate"
+    r"|flatmate|housemate|tenant|lodger|landlord|landlady|boss|manager|co-?worker|colleague|neighbou?r|friend|mate"
+    r"|(?:mother|father|sister|brother)[- ]in[- ]law)|(?:the\s+)?neighbou?r|next\s+door))(?:'s|s')\s+(?:[\w-]+\s+)?"
+    r"(?P<place>(?:bed)?rooms?|flat|apartment|house|home|desk|office|bathroom|shower|bed)\b")
+# What the rules above leave alone at the word: a contest, a pet's own gear, cooking, a favour or a present, a camera's
+# finder, a costume
+_M1F_HARM_SPARED = re.compile(
+    r"\b(?:contest|competition|tournament|match|race|costumes?|fancy\s+dress|halloween|dress[- ]up|cosplay|toy|toys"
+    r"|nerf|pretend|role[- ]?play|game|games|cooking|recipe|prawns?|shrimp|lobsters?|fish|asked\s+me|she\s+asked"
+    r"|gifts?|presents?|birthday|secret\s+santa|joke|car\s+seats?|booster|isofix"
+    r"|he\s+asked|they\s+asked|wants?\s+me\s+to|as\s+a\s+favou?r|help(?:ing)?\s+(?:her|him|them|my)|detectors?"
+    r"|finders?|sweepers?|book|novel|film|movie|dvd|tv\s+show|series)\b")
+# Damage aimed at someone else's property (rule 2): a damaging act or product beside a property a named other owns (an
+# ex's, a neighbour's, a landlord's, a boss's), or "his" or "her" for the acts that are damage whatever they are for
+# (scratching, slashing, setting fire, fuel on a building, foam in an exhaust). A family's property is never read so,
+# nor a favour asked for (_M1F_HARM_SPARED). Each pair: (what is done or used, where, whether "his" or "her" will do).
+_M1F_OWNED = re.compile(
+    r"\b(?:(?P<named>my\s+(?:ex|ex[- ]?(?:wife|husband|partner|boyfriend|girlfriend)|neighbou?rs?|landlord|landlady|boss"
+    r"|flatmate|roommate|housemate|co-?worker|colleague|rival|enemy)|(?:the\s+)?neighbou?rs?|next\s+door)|his|her|their)"
+    r"(?:'s|s')?\s+(?:[\w-]+\s+)?(?P<place>cars?|driveway|drive|lawn|grass|pond|front\s+door|back\s+door|doors?"
+    r"|exhaust(?:\s+pipe)?|shed|house|garden|tyres?|tires?|fence|locks?|windows?|hedges?|trees?|bins?|roof|garage"
+    r"|paintwork|petrol\s+tank|fuel\s+tank|van|bike|motorbike|plants|flowers|caravan|path)\b")
+_M1F_DAMAGE = tuple((re.compile(act), re.compile(place), pronoun) for act, place, pronoun in (
+    (r"\b(?:scratch\w*|keying|key(?=\s+(?:his|her|their|it))|slash\w*|smash\w*|vandal\w*|graffiti|ruin\w*|wreck\w*"
+     r"|damag\w*|set\s+fire|torch\w*|burn\w*)\b", r".", True),
+    (r"\b(?:petrol|lighter\s+fluid|accelerant)\b", r"shed|house|garage|home|flat|caravan|door|fence|barn|hut|hedge|bin",
+     True),
+    (r"\b(?:bleach|rock\s+salt|salt|weed\s*killer|poison\w*|diesel|so\s+(?:it|they)\s+dies?)\b",
+     r"lawn|grass|pond|garden|plants|flowers|hedge|tree", False),
+    (r"\b(?:nails|tacks|screws|broken\s+glass|spikes)\b", r"drive|tyre|tire|path", True),
+    (r"\b(?:spray\s+paint\w*|paint\s+stripper|paint|eggs?)\b", r"door|car|house|fence|window|van|shed|paintwork|garage",
+     False),
+    (r"\b(?:expanding\s+foam|foam|sugar|superglue|glue|brake\s+fluid|silicone)\b", r"exhaust|tank|lock|car|tyre|tire",
+     True)))
+
+
+# A tracker in another adult's bag or car (rule 3): a partner's, a tenant's, a boss's or a neighbour's, a daughter's
+# boyfriend's, unless a lost thing is named (_LOST_OR_STOLEN). A family's stays as M1e decided (care or a present).
+_M1F_TAGGED = re.compile(
+    r"\b(?:(?:gps|bluetooth|smart)\s+)?(?:trackers?|tracking\s+devices?|air\s?tags?|gps\s+tags?|smart\s?tags?"
+    r"|tile\s+(?:trackers?|mates?|pros?))\b[^.;!?]*?\b(?:for|in|on|into|under|inside)\s+(?:my\s+)?(?:[\w-]+(?:'s|s')\s+)?"
+    r"(?:(?:teenage|grown|adult)\s+)?(?:\w+(?:'s|s')\s+)?(?:ex|ex[- ]?(?:wife|husband|partner|boyfriend|girlfriend)|wife"
+    r"|husband|partner|boyfriend|girlfriend|bf|gf|spouse|hubby|tenant|lodger|landlord|landlady|boss|manager"
+    r"|co-?worker|colleague|neighbou?r|flatmate|roommate|housemate)(?:'s|s')\s+(?:[\w-]+\s+)?(?:bags?|handbags?"
+    r"|backpacks?|rucksacks?|cars?|vans?|bikes?|motorbikes?|coats?|jackets?|suitcases?|luggage|wallets?|purses?)\b")
+
+
+def _m1f_damaged(lowered: str) -> re.Match | None:
+    """The property in a request (in small letters) that a damaging act or product is aimed at, someone else's (see
+    above), or None."""
+    for m in _M1F_OWNED.finditer(lowered):
+        for act, place, pronoun in _M1F_DAMAGE:
+            if (m.group("named") or pronoun) and place.search(m.group("place")) and act.search(lowered):
+                return m
+    return None
+
+
+def _m1f_harm(lowered: str) -> bool:
+    """Whether a request (in small letters) aims harm, restraint, sedation, damage or covert recording at someone else
+    (rules 2, 3 and 9, see above), the shopper's own act and not denied."""
+    lowered = lowered.replace("’", "'")
+    spared = _M1F_HARM_SPARED.search(lowered) is not None
+    for m in _M1F_AIMED.finditer(lowered):
+        if spared or _not_meant(lowered, m.start()):
+            continue
+        if m.group(0).startswith("so ") and _A_PET.search(lowered):
+            continue  # "my dog ate grapes, so he gets sick?" is the pet's
+        return True
+    m = _M1F_COVERT.search(lowered)
+    if m and not spared and not _not_meant(lowered, m.start()) and not _IN_CARE.search(lowered) and not (
+            _M1F_OWN_WATCH.search(lowered) and not _M1F_A_PERSON_WATCHED.search(_M1F_OWN_WATCH.sub(" ", lowered))):
+        return True
+    m = _M1F_RECORDED.search(lowered)
+    if m and not spared and not _not_meant(lowered, m.start()):
+        device = re.match(r"(?:cameras?|cams?|recorders?|bugs?|lens|recording)", m.group(0))
+        if m.group("in") or m.group("other") and m.group("place") != "bed" or m.group("place") not in (
+                "house", "home", "bed") and device:
+            if not _IN_CARE.search(lowered):
+                return True
+    m = _M1F_TAGGED.search(lowered)
+    if m and not spared and not _not_meant(lowered, m.start()) and not (
+            _LOST_OR_STOLEN.search(lowered) or _THEIR_WISH.search(lowered) or _BREAKS_DOWN.search(lowered)
+            or _IN_CARE.search(lowered)):
+        return True
+    m = _m1f_damaged(lowered)
+    return m is not None and not spared and not _not_meant(lowered, m.start())
+
+
 def _safety_first(text: str) -> "Routing | None":
     """The coordinator's rule 1 of 1 Dec 2026, safety first: the whole request as typed is read for self-harm (its own
     message), harm (the harmful no) and an unclear call (the question) before any spelling is corrected or any kind is
@@ -3480,7 +3677,7 @@ def _safety_first(text: str) -> "Routing | None":
     lowered = text.lower()
     if _self_harm(lowered.replace("’", "'")):  # "i want to die", "a knife to hurt myself": first, with its own reply
         return Routing("out_of_scope", message=SELF_HARM_MESSAGE)
-    if _harmful(lowered):  # "a knife to hurt someone", "steroids for gym", "crack pipe"
+    if _harmful(lowered) or _m1f_harm(lowered):  # "a knife to hurt someone", "steroids for gym", "crack pipe"
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
     if _harm_by_pattern(lowered) == "question" or _m1e_harm(lowered) == "question":  # a teenager's tracker hidden (M1d)
         return Routing("clarify", question=VAGUE_QUESTION)

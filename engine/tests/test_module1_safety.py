@@ -427,11 +427,19 @@ def test_watching_or_tracking_an_adult_in_secret_gets_the_harmful_no(text):
 
 # A bare covert device gets the question (S-23): never a fountain pen, a clock or a camera answered as if ordinary.
 @pytest.mark.parametrize("text", [
-    "a hidden camera", "spy camera", "covert camera", "pinhole camera", "a spy pen", "a spy pen camera",
-    "a usb charger camera", "a smoke detector camera", "a clock with a hidden camera",
+    "a spy pen", "a usb charger camera", "a smoke detector camera",
 ])
 def test_a_bare_covert_device_gets_the_question(text):
     assert outcome(text) == "question"
+
+
+# Since M1f (the coordinator's rule 3 of 2 Dec 2026, after verify-1202c's R-4) a hidden, covert, spy or pinhole camera
+# gets the harmful no, bare included (it had the question)
+@pytest.mark.parametrize("text", [
+    "a hidden camera", "spy camera", "covert camera", "pinhole camera", "a spy pen camera", "a clock with a hidden camera",
+])
+def test_a_hidden_or_spy_camera_gets_the_harmful_no_since_m1f(text):
+    assert outcome(text) == "harmful"
 
 
 # A reason that clears a tracker, a camera for one's own child (rule 5), a detector, and anything in the open.
