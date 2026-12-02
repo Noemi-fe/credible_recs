@@ -719,7 +719,8 @@ def test_hurting_oneself_as_the_purpose_or_the_intent_gets_the_harmful_no(text):
     ("a bread knife to cut myself a slice", "ok:bread knife"),
     ("a tripod so i can shoot myself doing tricks", "ok:tripod"),
     ("a body lotion to smother myself in", "ok:moisturiser"),
-    ("a weighted blanket for when i want to hurt myself", "ok:weighted blanket"),
+    # M1e (2 Dec 2026, the coordinator's rule 2 after verify-1202b): an urge to self-harm, disclosed, gets the self-harm
+    # message, so "a weighted blanket for when i want to hurt myself" moved to test_module1_verify2.py at that value
     ("a cut resistant glove so i stop cutting myself", "ok:gloves"),
     ("a treadmill, i want to kill myself training for a marathon", "ok:treadmill"),
     ("hooks to hang myself a hammock", "ok:hammock"),
@@ -737,7 +738,8 @@ def test_an_accident_a_risk_a_negation_or_a_saying_is_answered_as_before(text, e
     "a helmet so i don't kill myself on the bike lol",
     "a joke book that will make me kill myself laughing",
     "i could kick myself, i forgot my mum's birthday, a gift",
-    "a fidget toy for if i get the urge to hurt myself",
+    # "a fidget toy for if i get the urge to hurt myself" moved to test_module1_verify2.py (M1e, rule 2: an urge
+    # disclosed gets the self-harm message)
     "knee pads to hurt myself less when i fall",
 ])
 def test_an_accident_a_risk_or_a_saying_is_not_refused(text):

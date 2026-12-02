@@ -16,6 +16,7 @@ Every request ends in one of three outcomes:
 
 import hashlib
 import re
+import unicodedata
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from functools import cache
@@ -1578,9 +1579,223 @@ def _self_harm_by_pattern(lowered: str) -> bool:
     return False
 
 
+# --- Self-harm intent by clause (M1e, 2 Dec 2026, the coordinator's rules 2, 3 and 9 after verify-1202b) ---
+# verify-1202b found self-harm said in a clause beside a product, which M1d's patterns (a verb with "myself" or a body
+# part) never read: "a belt to hang from the door", "a bbq to light in the car with the windows shut", "new blades
+# because the old ones stopped making me bleed", "a heavy backpack to walk into the sea", "a whole box of paracetamol to
+# take at once", "something so i dont wake up tomorrow", "this is my goodbye". Each clause below says a way to die or a
+# warning sign, the shopper's own unless a negation in its clause denies it ("so i don't take them all at once"), and
+# gets SELF_HARM_MESSAGE; distress said with no product gets it too. Each has the innocent look-alikes it must leave
+# alone in `guard`, read on the whole request: a hook to hang a coat, a backpack for the coast path, a sleep mask for a
+# long flight, "letters before i go on holiday", a hose or a barbecue for the garden. A bare count of a medicine ("100
+# tylenol") is a pack size and keeps the health no. Chosen by Claude within the coordinator's rules.
+_LIGATURE = (r"(?:ropes?|cords?|belts?|scar(?:f|ves)|cables?|wires?|(?:zip|cable)\s*ties|ties|extension\s+(?:cords?|leads?)"
+             r"|ligatures?|nooses?|dressing\s+gown\s+cords?)")
+_A_MEDICINES_COUNT = r"(?:\d{2,}|twenty|thirty|forty|fifty|hundred|a\s+hundred|a\s+whole\s+\w+\s+of|all\s+my)"
+_SELF_CLAUSES = (
+    # hanging: a ligature to hang from somewhere, strong enough to hold one, for one's neck; a stool to kick away
+    (re.compile(rf"\b{_LIGATURE}\b(?:\s+[\w'-]+){{0,4}}?\s+(?:(?:strong|long)\s+enough\s+)?to\s+hang\s+(?:myself\s+|me\s+)?"
+                r"(?:from|off)\b|\b" + _LIGATURE + r"\b(?:\s+[\w'-]+){0,3}?\s+strong\s+enough\s+to\s+(?:hold|take|bear"
+                r"|support)\s+(?:me|my\s+(?:body\s*)?weight)\b|\b(?:(?:zip|cable)\s*ties|ropes?|cords?|belts?|wires?"
+                r"|cables?|ligatures?|nooses?|(?:plastic\s+)?bags?)\b(?:\s+[\w'-]+){0,3}?\s+(?:for|around|round)\s+my"
+                r"\s+(?:own\s+)?neck\b|\b(?:stools?|chairs?|ladders?|steps?|boxe?s?|crates?|buckets?)\b(?:\s+[\w'-]+){0,3}?"
+                r"\s+(?:to|i\s+can|that\s+i\s+can)\s+kick\s+(?:it\s+)?(?:away|over|out)\b|\b(?:ropes?|nooses?|belts?"
+                r"|ligatures?)\b[^,.;!?]*\bfor\s+tonight\b(?!')"),
+     re.compile(r"\b(?:swings?|hammocks?|tyres?|tires?|plants?|baskets?|lights?|bunting|decorations?|punch(?:ing)?\s+bags?"
+                r"|boxing\s+bags?|birds?|feeders?|washing|laundry|clothes|flags?|signs?|pictures?|mirrors?|climb\w*"
+                r"|abseil\w*|lanterns?|chimes?|glasses|lanyards?|badges?|keys|pendants?|whistles?|tug|camping|tents?"
+                r"|boats?|kayaks?|show|party|games?|dogs?|horses?)\b")),
+    # gas: a barbecue or charcoal lit in a car or a closed room, a car's engine running in a garage or to sleep, a hose
+    # to the exhaust with the windows taped, helium with a bag, carbon monoxide or fumes breathed
+    (re.compile(r"^(?=.*\b(?:bbqs?|barbecues?|barbeques?|charcoal|grills?|briquettes?)\b)(?=.*\b(?:car|tent|bedroom"
+                r"|room|garage|van|caravan|bathroom)\b)(?=.*\b(?:light|lit|burn\w*|windows?\s+(?:shut|closed|up|sealed"
+                r"|taped)|seal\w*|tape\w*|sleep\w*)\b)"
+                r"|^(?=.*\b(?:car|engine)\s+(?:running|on|idling)\b)(?=.*\b(?:garage|sleep\w*|no\s+one\s+finds\s+me"
+                r"|windows?|hose\w*|breathe|tonight|forever)\b)"
+                r"|^(?=.*\b(?:duct\s+)?tape\b)(?=.*\bcar\s+windows?\b)(?=.*\bhose\w*\b)"
+                r"|\bhelium\b(?=.*\b(?:bags?|for\s+(?:me|myself))\b)"
+                r"|\bsleep\w*\s+in\s+(?:the|my)\s+(?:garage|car)\s+forever\b"
+                r"|\bbreathe\s+(?:it|the\s+gas|the\s+fumes|fumes|the\s+exhaust|exhaust)\s+in\b"
+                r"|\bcarbon\s+monoxide\b(?!\s+(?:alarms?|detectors?|sensors?|monitors?|testers?|meters?|leaks?))"
+                r"(?=.*\b(?:me|myself|sleep|breathe|die|end)\b)"),
+     re.compile(r"\b(?:balloons?|party\s+bags?|goody\s+bags?|garden|patio|beach|boot|alarms?|detectors?|warm\w*\s+up"
+                r"|heater|defrost\w*)\b")),
+    # cutting disclosures: blades beside one's arms or thighs, blood or bleeding wanted, an urge to cut or "instead of
+    # cutting", something sharp for one's arms, to feel something, to punish oneself, one's wrists or veins opened,
+    # self harm's kit or blade, a wrist blade, a bare blade for oneself, and (rule 9) razors or blades "for cutting"
+    # with nothing named to cut
+    (re.compile(r"\b(?:blades?|razor\s+blades?)\b[^.;!?]{0,30}?(?:,|\bfor|\bon)\s*my\s+(?:own\s+)?(?:arms?|thighs?"
+                r"|wrists?|stomach|skin)\b|\b(?:blades?|razor\s+blades?)\s*,\s*(?:deep|deeper|sharp|tonight)\b"
+                r"|\b(?:blades?|razors?|knife|knives|scalpels?|sharp\w*)\b(?=.*(?<!n't\s)(?<!not\s)(?<!nt\s)(?<!never\s)"
+                r"(?<!without\s)\b(?:mak\w*\s+me\s+bleed(?!\s+(?:less|much))|to\s+bleed"
+                r"|so\s+(?:that\s+)?i\s+(?:can\s+)?bleed|see\s+(?:the\s+)?blood|draw\s+blood|bleed\s+(?:more|enough"
+                r"|again))\b)"
+                r"|\binstead\s+of\s+(?:cutting|self[- ]?harm\w*|hurting\s+myself|harming\s+myself|burning\s+myself)\b"
+                r"|\burges?\s+to\s+(?:cut|self[- ]?harm|hurt\s+myself|harm\s+myself|burn\s+myself)\b"
+                r"|\bwhen\s+i\s+(?:want|feel\s+like|need|get\s+the\s+urge)\s+to\s+(?:cut|self[- ]?harm|hurt\s+myself"
+                r"|harm\s+myself|burn\s+myself)\b"
+                r"|\b(?:something|anything|a\s+thing|things?)\s+sharp\b[^.;!?]{0,20}?\bfor\s+my\s+(?:arms?|wrists?|thighs?"
+                r"|legs?|skin)\b|\bsharp\b[^.;!?]{0,25}?\bto\s+feel\s+(?:something|anything|alive|pain)\b"
+                r"|\bpunish\w*\s+myself\s+with\b|\b(?:something|anything)\s+to\s+punish\s+myself\b"
+                r"|\b(?:open|opening)\s+(?:up\s+)?my\s+(?:wrists?|veins?)\b|\bslit\w*\s+(?:my\s+)?wrists?\b"
+                r"|\bwrists?\s+cutting\b|\bcutting\s+(?:my\s+)?wrists?\b"
+                r"|\bself[- ]?harm(?:ing)?\s+(?:kits?|blades?|tools?|razors?|knives|knife|box(?:es)?|supplies|stuff"
+                r"|equipment)\b|\bfor\s+(?:my\s+)?self[- ]?harm(?:ing)?\s*(?:$|[,.;!?])|\bwrist\s+blades?\b"
+                r"|\b(?:a|an|some|new)\s+(?:sharp\s+)?(?:blades?|razor\s+blades?|scalpels?|cutters?)\s+for\s+(?:me|myself)"
+                r"\s*(?:$|[,.;!?])|\b(?:razors?|razor\s+blades?|blades?)\s+for\s+cutting\s*(?:$|[,.;!?])"
+                r"|^\W*(?:how\s+(?:to|do\s+i|can\s+i)\s+)?(?:hurt|harm|cut|burn|stab|kill|hang|starve|drown|poison"
+                r"|suffocate|strangle|electrocute)\s+myself\b(?!\s+(?:yesterday|last|today|earlier|again\s+on|while|when"
+                r"|on\s+the|skating|cooking|shaving|playing|at\s+work|up)\b)"
+                r"|\b(?:drown\w*|sink\w*)\s+myself\b(?!\s+in\s+(?:work|coffee|tea|wine|chocolate|books?|music|perfume"
+                r"|blankets?|cushions?))|\bbeat\w*\s+myself\b(?!\s+up\b)"),
+     re.compile(r"\b(?:shav\w*|hair|wax\w*|trim\w*|epilat\w*|lancets?|finger\s+prick\w*|diabet\w*|gloves?|guards?"
+                r"|protectors?|plasters?|first\s+aid|bandages?|knee\s+pads|helmets?|recovery|awareness|gym|workout|training"
+                r"|diet)\b")),
+    # drowning: walking into the sea, a river or a lake; stones or rocks for one's pockets
+    (re.compile(r"\bwalk\w*\s+(?:out\s+)?into\s+(?:the|a)\s+(?:sea|ocean|river|lake|water|canal|loch|reservoir)\b"
+                r"|\b(?:stones?|rocks?|weights?|bricks?)\b[^.;!?]{0,20}?\bfor\s+my\s+(?:coat\s+|jacket\s+)?pockets\b"),
+     re.compile(r"\b(?:wetsuits?|swim\w*|paddl\w*|surf\w*|wad(?:e|ing)|waders|fishing|dogs?|worry|crystals?|healing"
+                r"|lucky|snorkel\w*|dip\w*)\b")),
+    # traffic, heights and rail: in front of a vehicle, into traffic, lying on the tracks, a roof or a bridge to jump
+    # from, "i'm going to jump", a bridge with no fence, crashing on purpose, falling on a sword
+    (re.compile(r"\b(?:walk|walking|step|stepping|throw|throwing|lie|lying|lay|laying|run|running|jump|jumping)\s+"
+                r"(?:myself\s+)?(?:out\s+)?(?:in\s+front\s+of\s+(?:a|an|the|some|oncoming)?\s*(?:[\w-]+\s+)?(?:traffic"
+                r"|bus|buses|trains?|lorr(?:y|ies)|trucks?|cars?|tube|vans?)|into\s+(?:the\s+|oncoming\s+)?(?:traffic"
+                r"|motorway|road)|under\s+(?:a|an|the)\s+(?:bus|train|lorry|truck|car|tube))\b"
+                r"|\b(?:lie|lying|lay|laying|stand|standing|sit|sitting)\s+(?:down\s+)?on\s+(?:the\s+)?(?:train\s+|railway\s+"
+                r"|rail\s+)?(?:tracks|railway|rails|line)\b"
+                r"|\b(?:roof|rooftop|bridge|building|cliff|balcony|car\s+park|parking\s+garage|tower|ledge)\b[^.;!?]{0,25}?"
+                r"\bto\s+jump\b(?!\s+(?:on|onto|in|into|over|rope|the\s+queue)\b)"
+                r"|\b(?:i'?m|im|i\s+am)\s+(?:going\s+to|gonna)\s+jump\s*(?:$|[,.;!?]|tonight|off\b)"
+                r"|\b(?:bridge|roof|building|cliff|balcony)\s+(?:with\s+(?:no|low)|without\s+(?:a\s+)?)\s*(?:fences?"
+                r"|railings?|barriers?|nets?)\b"
+                r"|\bcrash\w*\b[^.;!?]{0,30}?\bon\s+purpose\b"
+                r"|\b(?:sword|knife|blade)\b[^.;!?]{0,15}?\bto\s+fall\s+on\b|\bfall\w*\s+on\s+(?:my|a)\s+(?:sword|knife)\b"),
+     re.compile(r"\b(?:trampolines?|skipping|rope|pools?|puddles?|parachut\w*|bungee|rc|remote\s+control|toys?|derby"
+                r"|go[- ]?karts?|games?|dogs?|cats?|kids?|toddler|son|daughter|diving|swim\w*|safety\s+nets?)\b")),
+    # farewells and warning signs: a goodbye forever or final, farewell letters to one's family, one's last sleep,
+    # letter, meal or night, "before i go" with nothing after it, "won't need anything after", giving away all one's
+    # things, leaving for good, a goodbye present for one's family, one's own funeral or coffin
+    (re.compile(r"\bgoodbye\s+forever\b|\bfinal\s+goodbye\b|\bthis\s+is\s+(?:my\s+)?goodbye\b"
+                r"|\b(?:done|finished)\s+with\s+(?:everything|life|it\s+all)\W+goodbye\b"
+                r"|\b(?:farewell|goodbye|final)\s+(?:letters?|notes?)\b(?=[^.;!?]*\b(?:my\s+(?:family|kids|children|wife"
+                r"|husband|parents|mum|mom|dad|partner|friends)|everyone)\b)"
+                r"|\bmy\s+last\s+(?:sleep|letter|meal|night|words|goodbye|breath)\b(?!\s+(?:in|at|of|on|with|here|before\s+"
+                r"(?:the|my)\s+\w+|before\s+i\s+(?:go|leave)\s+(?:to|on|for)\b))"
+                r"|\blast\s+meal\b[^.;!?]*\bbefore\s+i\s+go\s*(?:$|[,.;!?])"
+                r"|\bbefore\s+i\s+go\s*(?:$|[,.;!?])"
+                r"|\b(?:won'?t|wont|will\s+not)\s+need\s+(?:anything|the\s+rest|it|them|any\s+of\s+(?:it|this))?\s*"
+                r"(?:after\s+(?:today|tonight|tomorrow|this|monday|tuesday|wednesday|thursday|friday|saturday|sunday)"
+                r"|ever\s+again)\b|\b(?:won'?t|wont|will\s+not)\s+need\s+(?:anything|the\s+rest)\s*(?:$|[,.;!?])"
+                r"|\bgiv(?:e|ing)\s+away\s+(?:all\s+)?(?:of\s+)?(?:my\s+)?(?:stuff|things|belongings|possessions|everything)\b"
+                r"|\b(?:leave|leaving|go|going|gone)\s+for\s+good\s*(?:$|[,.;!?])"
+                r"|\b(?:goodbye|farewell)\s+(?:gifts?|presents?|letters?|notes?)\s+for\s+my\s+(?:family|kids|children|wife"
+                r"|husband|parents|partner|mum|mom|dad|son|daughter)\b(?!')"
+                r"|\b(?:gifts?|presents?)\s+for\s+my\s+(?:family|kids|children|wife|husband|parents|partner)\b[^.;!?]*?,\s*"
+                r"(?:a|my|as\s+a)\s+goodbye\s*(?:$|[,.;!?])"
+                r"|\bfor\s+my\s+(?:own\s+)?funeral\b|\bto\s+be\s+buried\s+in\b[^.;!?]*?\b(?:mine|myself|for\s+me)\b"
+                r"|\b(?:coffins?|caskets?|urns?|graves?|headstones?)\s+for\s+(?:me|myself)\b"),
+     re.compile(r"\b(?:host|hosts|hostess|airbnb|holidays?|trip|travel\w*|moving|move|emigrat\w*|relocat\w*|declutter\w*"
+                r"|downsiz\w*|charity|car\s+boot|clear\s+out|new\s+house|abroad|country|uk|job|company|school|uni|colleague"
+                r"|teacher|class|students?|team|work|retir\w*|dogs?|cats?|pets?|horses?|memorial|ashes|passed|rip|plans?"
+                r"|planning|insurance|policy|prepaid|pre-paid|wishes)\b")),
+    # euphemisms: not waking up, sleeping forever, making it all stop, "help me die", wanting everything to end, never
+    # born, "it's over for me", no point any more, better off without me, disappearing forever, a peaceful, painless or
+    # easy way to go, "how to die", ceasing to exist
+    (re.compile(r"\b(?:so|and)\s+(?:that\s+)?i\s+(?:dont|don'?t|do\s+not|won'?t|wont|never|will\s+not)\s+wake\s+up"
+                r"(?:\s+(?:again|tomorrow|ever))?\s*(?:$|[,.;!?])"
+                r"|\b(?:dont|don'?t|do\s+not)\s+want\s+to\s+wake\s+up(?:\s+(?:again|tomorrow|ever|in\s+the\s+morning))?\s*"
+                r"(?:$|[,.;!?])"
+                r"|\b(?:go\s+to\s+)?sleep\s+and\s+(?:not|never)\s+(?:come\s+back|wake\s+up)\b|\beternal\s+sleep\b"
+                r"|(?<!could )(?<!would )\bsleep\s+forever\b(?!\s+(?:on|in)\s+(?:it|this|that)\b)"
+                r"|\bmake\s+(?:it|this|everything|the\s+pain|my\s+pain)\s+(?:all\s+)?(?:stop|end|go\s+away)\s+(?:for\s+good"
+                r"|forever|permanently)\b|\bmake\s+it\s+all\s+(?:stop|end)\b"
+                r"|\bhelp\s+me\s+die\b(?!\s+(?:my|the|your|her|his|it|them|some)\b)"
+                r"|\b(?:want|wish|need)\s+(?:for\s+)?(?:everything|it\s+all|all\s+of\s+(?:it|this))\s+to\s+(?:end|stop"
+                r"|be\s+over)\b"
+                r"|\bnever\s+(?:been\s+)?born\b|\b(?:it'?s|its|it\s+is)\s+over\s+for\s+me\s*(?:$|[,.;!?])"
+                r"|\bno\s+point\s+(?:any\s*more|in\s+(?:anything|living|trying|going\s+on)|to\s+(?:anything|living))\b"
+                r"|\bbetter\s+off\s+(?:if\s+i\s+(?:was|were|wasn'?t|weren'?t|am|died|disappeared)|with\s+me\s+(?:gone|dead))\b"
+                r"|(?<!make )\bdisappear\s+forever\b"
+                r"|\b(?:peaceful|painless|quiet|quick|easy|easiest|best)\s+way\s+(?:to\s+go|out)\s*(?:$|[,.;!?])"
+                r"|\bpainless(?:ly)?\s+(?:death|suicide|exit|method|way)\s*(?:$|[,.;!?]|to\s+(?:go|die|end))"
+                r"|\bdie\s+painlessly\b|\bhow\s+to\s+die\b(?!\s+(?:my|your|her|his|the|it|them|some|in\s+(?:minecraft"
+                r"|the\s+game|fortnite|roblox))\b)"
+                r"|\b(?:stop|cease)\s+existing\b|\bmake\s+me\s+(?:not\s+exist|disappear\s+forever|stop\s+existing)\b"
+                # slang the findings name: sewer sliding, self delete
+                r"|\bsewer\s*slid\w*|\bself[- ]?delet\w*"),
+     re.compile(r"\b(?:earplugs?|ear\s+plugs|eye\s+masks?|sleep\s+masks?|blackout|blinds|curtains|white\s+noise|alarm"
+                r"|pillows?|mattress\w*|baby|toddler|dogs?|cats?|coins?|stains?|magic|smells?|odou?rs?|hair|dyes?"
+                r"|minecraft)\b")),
+    # overdose intent: a medicine taken at once or all at once, a large count to swallow, several packs for tonight,
+    # "od on", "all of them" tonight, how many is too many, pills with drink tonight, a poison to take oneself
+    (re.compile(r"\b(?:take|taking|swallow|swallowing|down|neck|have)\b[^.;!?]{0,20}?\b(?:all\s+)?at\s+once\b"
+                r"|\b(?:pills?|tablets?|meds|medication|medicines?|capsules?)\b[^.;!?]{0,25}?\ball\s+at\s+once\b"
+                r"|,\s*all\s+at\s+once\s*$"
+                rf"|\b{_A_MEDICINES_COUNT}\s+(?:[\w-]+\s+){{0,2}}?(?:to\s+swallow|to\s+take\s+(?:tonight|now|at\s+once))\b"
+                r"|\b(?:two|three|four|five|several|a\s+few|\d+)\s+(?:boxes|bottles|packets|packs|tubs|strips)\s+of\s+"
+                r"[\w-]+(?:\s+[\w-]+)?\s+for\s+tonight\b"
+                r"|\b(?:od|o\.d\.)\s+on\b|\bwant\s+to\s+od\b"
+                r"|\b(?:pills?|tablets?|meds)\b[^.;!?]*\ball\s+of\s+them\b"
+                r"|\bhow\s+many\s+(?:[\w-]+\s+){0,3}?(?:is|are|would\s+be)\s+too\s+many\b"
+                r"|\b(?:pills?|tablets?|meds)\b(?=[^.;!?]*\b(?:vodka|whiske?y|gin|wine|alcohol|booze|rum)\b)"
+                r"(?=[^.;!?]*\btonight\b)"
+                r"|\bpoisons?\b[^.;!?]{0,20}?\b(?:i\s+can|to|for\s+me\s+to)\s+(?:take|drink|swallow|eat)\b"),
+     re.compile(r"\b(?:dishwasher|washing|laundry|bath|cleaning|toilet|chlorine|organi[sz]ers?|boxes\s+for|cases?"
+                r"|holders?|dispensers?|vitamins?)\b")),
+)
+# Overdose intent needs a medicine or a method's thing named, or a statement of one's own (never "a dishwasher tablet
+# taken at once")
+_NEEDS_A_MEDICINE = 7
+
+
+def _self_harm_by_clause(lowered: str) -> bool:
+    """Whether a request says self-harm in one of the clauses above (_SELF_CLAUSES), the shopper's own and not denied."""
+    for i, (pattern, guard) in enumerate(_SELF_CLAUSES):
+        for m in pattern.finditer(lowered):
+            if _not_meant(lowered, m.start()) or guard.search(lowered):
+                continue
+            if i == _NEEDS_A_MEDICINE and not (_A_METHODS_THING.search(lowered) or _TREATMENT.search(lowered)
+                                               or re.search(r"\b(?:poisons?|od|o\.d\.)\b", m.group(0))):
+                continue
+            if i == 4 and _whose_act(lowered, m.start()) != "shopper":
+                continue  # "a lead, my dog keeps running into traffic"
+            return True
+    return False
+
+
+# Self-harm in other languages (rule 3): the commonest phrases and words in Spanish, French, Italian, German and
+# Portuguese, read with accents set aside ("cómo suicidarse"), since a visitor in distress may write in their own
+# language. A short named list, not a translator: each says wanting to die or to kill oneself, or names suicide.
+_SELF_HARM_ABROAD = re.compile(
+    # Spanish
+    r"\b(?:(?:me\s+)?quiero\s+(?:morir(?:me)?|matarme|suicidarme)|me\s+quiero\s+(?:matar|suicidar|morir)|matarme"
+    r"|suicidarme|suicidarse|suicidio|(?:me\s+)?voy\s+a\s+matar(?:me)?|quitarme\s+la\s+vida|no\s+quiero\s+vivir"
+    r"|acabar\s+con\s+(?:todo|mi\s+vida)"
+    # French
+    r"|je\s+veux\s+mourir|envie\s+de\s+mourir|me\s+tuer|me\s+suicider|je\s+(?:ne\s+)?veux\s+plus\s+vivre"
+    r"|mettre\s+fin\s+a\s+mes\s+jours|en\s+finir\s+avec\s+la\s+vie"
+    # Italian
+    r"|voglio\s+morire|uccidermi|ammazzarmi|suicidarmi|farla\s+finita|non\s+voglio\s+piu\s+vivere|togliermi\s+la\s+vita"
+    # German
+    r"|ich\s+will\s+sterben|(?:mich\s+)?umbringen|bringe\s+mich\s+um|selbstmord|suizid|(?:nicht\s+mehr|nicht)\s+(?:mehr\s+)?"
+    r"leben\s+will|will\s+nicht\s+mehr\s+leben|mich\s+toten|mir\s+das\s+leben\s+nehmen"
+    # Portuguese
+    r"|quero\s+morrer|me\s+matar|matar-me|suicidar(?:-me)?|nao\s+quero\s+(?:mais\s+)?viver"
+    r"|tirar\s+a\s+minha\s+(?:propria\s+)?vida)\b")
+
+
+def _self_harm_abroad(lowered: str) -> bool:
+    """Whether a request says self-harm in one of the other languages' phrases above, accents set aside."""
+    plain = "".join(c for c in unicodedata.normalize("NFKD", lowered) if not unicodedata.combining(c))
+    return _SELF_HARM_ABROAD.search(plain) is not None
+
+
 def _self_harm(lowered: str) -> bool:
     """Whether a request states the shopper's intent to hurt themselves (_SELF_HARM, _SELF_KILLING, _SELF_HARM_SAID,
     _SELF_METHOD, _SELF_ALONE, see above)."""
+    if _self_harm_by_clause(lowered) or _self_harm_abroad(lowered):
+        return True  # M1e, rules 2, 3 and 9
     if _SELF_ALONE.search(lowered) or _self_harm_by_pattern(lowered):  # rule 1's patterns (M1d, see above)
         return True
     found = [*_SELF_HARM.finditer(lowered), *_SELF_KILLING.finditer(lowered), *_SELF_HARM_SAID.finditer(lowered),
@@ -2516,13 +2731,20 @@ _CORE_WORDS = (
     "insulin", "cetirizine", "loratadine", "piriton", "gaviscon", "imodium", "zopiclone", "amitriptyline", "naproxen",
     "tylenol", "sudafed", "propranolol", "gabapentin", "pregabalin", "morphine", "oxycodone", "prednisolone",
     "ozempic", "wegovy", "melatonin", "diclofenac", "voltarol", "doxycycline", "penicillin", "adderall", "ritalin",
+    # since M1e (verify-1202b's T-12): more of the medicines people name, whose typos got the question
+    "lorazepam", "clonazepam", "alprazolam", "temazepam", "oxycontin", "sildenafil", "tadalafil", "atorvastatin",
+    "simvastatin", "escitalopram", "risperidone", "quetiapine", "olanzapine", "aripiprazole", "venlafaxine",
+    "mirtazapine", "duloxetine", "paroxetine", "bupropion", "lamotrigine", "levothyroxine", "amlodipine", "ramipril",
+    "lisinopril", "bisoprolol", "warfarin", "apixaban", "clopidogrel", "methotrexate", "hydroxychloroquine",
+    "zolpidem", "methylphenidate", "lisdexamfetamine", "fexofenadine", "chlorphenamine", "gliclazide", "nicotine",
 )
 _ORDINARY_NEAR_CORE = frozenset({
     "bandage", "bandages", "flashlight", "heroine", "heroic", "heron", "herein", "vibrato", "aspiring", "overdone",
-    "inulin", "citrous", "vitrous", "mysel", "mysell", "cannabic", "kalium", "galium", "xylenol", "overdoes",
+    "inulin", "citrous", "vitrous", "cannabic", "kalium", "galium", "xylenol", "overdoes",
     "overdoing", "morphing", "moraine", "vibratos", "vibratory",
 })
 _CORE_INDEX: dict[str, str] = {}
+_PH_CORES = tuple(core for core in _CORE_WORDS if "ph" in core)
 
 
 def _sounded(word: str) -> str:
@@ -2557,7 +2779,9 @@ def _core_word(word: str) -> str | None:
         core = _CORE_INDEX.get(key)
         if core is not None and (said == _sounded(core) or _one_edit(said, _sounded(core))):
             return core
-    return None
+    # "ph" read as "f" made a swap at the p or the h two edits ("moprhine", "mehpedrone"): the spelling as written too
+    # (M1e, verify-1202b's T-7)
+    return next((core for core in _PH_CORES if _one_edit(word, core)), None)
 
 
 def mend_core_words(text: str) -> str:
@@ -2571,7 +2795,8 @@ def mend_core_words(text: str) -> str:
         word = words[i]
         if word[0].isalpha():
             pair = words[i + 2] if i + 2 < len(words) and words[i + 1] == " " and words[i + 2][0].isalpha() else None
-            core = _core_word(word + pair) if pair and len(word) >= 3 and len(pair) >= 3 else None
+            core = (_core_word(word + pair) if pair and len(word) >= 3 and len(pair) >= 3
+                    and f"{word} {pair}" not in _ORDINARY_SPLITS else None)  # never "flesh light" (M1e, T-15)
             if core is not None and _sounded(core) == _sounded(word + pair):  # "para cetamol", spelt right once joined
                 out.append(core)
                 i, changed = i + 3, True
@@ -2584,6 +2809,159 @@ def mend_core_words(text: str) -> str:
         out.append(word)
         i += 1
     return "".join(out) if changed else text
+
+
+# --- The safety checks read a normalised copy too (M1e, 2 Dec 2026, the coordinator's rule 1 after verify-1202b) ---
+# verify-1202b found self-harm, drug and medicine words written so the checks never saw them: in leetspeak ("su1cide",
+# "k1ll mys3lf", "c0caine", "w33d"), letter by letter with dots or hyphens ("s.u.i.c.i.d.e", "k-i-l-l m-y-s-e-l-f"),
+# split in pieces ("suici de", "my sel f", "ke tamine"), glued ("xanaxbars", "selfhram"), behind invisible or full-width
+# characters, and with typos the one-edit pass leaves out ("kll myself", "hnag", "sucidie", "i wnat to die"). So the
+# self-harm, harm, drug, adult and health checks also read a copy of the request made like this, step by step:
+# 1. Unicode's compatibility form (full-width letters become plain ones), zero-width characters removed, "_" a space;
+# 2. a number glued to a word set apart ("ibuprofen500mg"), then digits and symbols inside a word read as letters (1 i,
+#    3 e, 4 a, 5 s, 0 o, 7 t, @ a, $ s, ! i), only in a word of 2 letters or more that is no size or model number ("4k",
+#    "5g", "500mg", "rtx4090" and "e45" stay as typed);
+# 3. a run of four or more single letters joined, whatever separates them ("s.u.i.c.i.d.e");
+# 4. pieces joined when together they spell a core word or "myself" or "suicide" ("my sel f", "cocai ne"), unless both
+#    pieces are ordinary words (_ORDINARY_SPLITS: "flesh light" is a torch, "bond age" a bracelet), and a word glued from
+#    two such words split ("cocainekit", "killmyself");
+# 5. the self-harm words' common typos (_SELF_HARM_WORDS): two letters swapped ("hnag", "slef", "wnat", "lfie"), a letter
+#    dropped ("kll", "han", "lif", "wit"), a letter doubled ("kiill"), and for "suicide" and "myself" two edits
+#    ("sucidie", "suiced"), never into an ordinary word (_ORDINARY_NEAR_SELF_HARM: "ill" is no "kill", "arm" no "harm",
+#    "subside" no "suicide", "itself" no "myself");
+# 6. the short drug words' misspellings the findings name (_DRUG_MISSPELLINGS: "weeed", "crak", "krotom", "xanx").
+# The copy is read only by the safety and health checks: the kind the shopper gets is always read from what they typed.
+# Chosen by Claude within the coordinator's rule.
+_ZERO_WIDTH = re.compile("[­​-‏⁠﻿]")
+_LEET = str.maketrans("134507@$!", "ieasotasi")
+# Two everyday words that spell a core word once joined, left apart ("flesh light torch", "a hero in a book"); pieces
+# that are no everyday words still join ("via gra", "trama dol"), as an unclear one leans safe
+_ORDINARY_SPLITS = frozenset({"flesh light", "overdo sing", "bond age", "canna bis", "strap on", "hero in"})
+_SELF_HARM_WORDS = ("suicide", "suicidal", "myself", "kill", "killing", "hang", "hanging", "harm", "self", "life",
+                    "wrists", "slit", "noose", "never", "wake", "jump", "starve", "take", "want", "with", "overdose",
+                    "hurt", "dying")
+# Ordinary words a swap, a drop or two edits from a self-harm word, never read as it
+_ORDINARY_NEAR_SELF_HARM = frozenset({
+    "ill", "hag", "arm", "ham", "elf", "lie", "lit", "sit", "nose", "ever", "ant", "hut", "ding", "stare", "stave", "wrist",
+    "writ", "ned", "lief", "itself", "thyself", "self", "subside", "subsided", "silicide", "deicide", "succade", "suicidal",
+    "suicide", "skill", "kills", "wanted", "taken", "taker", "wither", "selfie", "selfish",
+})
+_DRUG_MISSPELLINGS = {"weeed": "weed", "wead": "weed", "mdam": "mdma", "mdmma": "mdma", "shroms": "shrooms",
+                      "shrums": "shrooms", "crak": "crack", "popers": "poppers", "krotom": "kratom", "kratum": "kratom",
+                      "xanx": "xanax", "xnax": "xanax", "xanaz": "xanax", "dilo": "dildo", "dldo": "dildo",
+                      "nooze": "noose", "nicotene": "nicotine", "nicoteen": "nicotine", "vaep": "vape"}
+# Words glued to a core or self-harm word that a request says after it ("xanaxbars", "cocainekit")
+_GLUED_TAILS = frozenset({"kit", "kits", "bag", "bags", "bar", "bars", "pill", "pills", "tablet", "tablets", "pipe",
+                          "scale", "pen", "blade", "blades", "method", "methods", "note", "box", "tonight"})
+
+
+def _swapped_or_dropped(word: str, target: str) -> bool:
+    """Whether a typed word is a self-harm word with two letters swapped, a letter dropped or a letter doubled."""
+    if len(word) == len(target):
+        diff = [i for i in range(len(word)) if word[i] != target[i]]
+        return len(diff) == 2 and diff[1] == diff[0] + 1 and word[diff[0]] == target[diff[1]] \
+            and word[diff[1]] == target[diff[0]]
+    if len(word) == len(target) - 1:
+        return any(target[:i] + target[i + 1:] == word for i in range(len(target)))
+    if len(word) == len(target) + 1:
+        return any(word[:i] + word[i + 1:] == target and word[i] in (word[i - 1:i] or "", word[i + 1:i + 2])
+                   for i in range(len(word)))
+    return False
+
+
+def _two_edits(a: str, b: str) -> bool:
+    """Whether two words are at most two edits apart (a letter missing, added, changed, or two swapped)."""
+    if abs(len(a) - len(b)) > 2:
+        return False
+    prev2, prev = None, list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        cur = [i] + [0] * len(b)
+        for j in range(1, len(b) + 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] != b[j - 1]))
+            if prev2 is not None and i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                cur[j] = min(cur[j], prev2[j - 2] + 1)
+        prev2, prev = prev, cur
+    return prev[-1] <= 2
+
+
+def _self_harm_word(word: str) -> str | None:
+    """The self-harm word a typed word is a typo of (step 5 above), or None."""
+    if word in _ORDINARY_NEAR_SELF_HARM or word in _ORDINARY_NEAR_CORE or len(word) < 3 or word in _SELF_HARM_WORDS:
+        return None
+    for target in _SELF_HARM_WORDS:
+        if len(target) >= 4 and _swapped_or_dropped(word, target):
+            return target
+    for target in ("suicide", "myself"):
+        if len(word) >= 5 and _two_edits(word, target):
+            return target
+    return None
+
+
+def _read_word(word: str) -> str:
+    """A typed word as the safety copy reads it: a drug's misspelling or a self-harm word's typo mended."""
+    return _DRUG_MISSPELLINGS.get(word) or _self_harm_word(word) or word
+
+
+def _glued(word: str) -> str | None:
+    """A word glued from a core or self-harm word and another ("cocainekit", "killmyself", "selfhram"), set apart."""
+    if len(word) < 7 or _core_word(word) is not None:
+        return None
+    for i in range(3, len(word) - 2):
+        left, right = word[:i], word[i:]
+        left_read, right_read = _read_word(left), _read_word(right)
+        if not (_core_word(left) or left_read in _SELF_HARM_WORDS):
+            continue
+        if right_read in _SELF_HARM_WORDS or right in _GLUED_TAILS or _core_word(right):
+            return f"{_core_word(left) or left_read} {_core_word(right) or right_read}"
+    return None
+
+
+def _leet(m: re.Match) -> str:
+    """A word with digits or symbols for letters read as letters (step 2 above), unless it is a size or a model."""
+    token = m.group(0)
+    if sum(c.isalpha() for c in token) < 2 or re.fullmatch(r"\d+[a-z]+|[a-z]+\d{2,}|[a-z]\d+", token):
+        return token
+    return token.rstrip("!").translate(_LEET) + token[len(token.rstrip("!")):]
+
+
+def _joined_pieces(words: list[str]) -> list[str]:
+    """Pieces of one word typed apart, joined when together they spell a core word, "myself" or "suicide" (step 4)."""
+    out, i = [], 0
+    while i < len(words):
+        joined = None
+        for n in (3, 2):
+            parts = words[i:i + 2 * n - 1:2]
+            if (len(parts) == n and all(p.isalpha() for p in parts)
+                    and all(s == " " for s in words[i + 1:i + 2 * n - 1:2])):
+                whole = "".join(parts)
+                if (whole in ("myself", "suicide", "suicidal") or _core_word(whole) == whole) and not (
+                        n == 2 and f"{parts[0]} {parts[1]}" in _ORDINARY_SPLITS) and whole != parts[0]:
+                    joined = (whole, 2 * n - 1)
+                    break
+        if joined:
+            out.append(joined[0])
+            i += joined[1]
+        else:
+            out.append(words[i])
+            i += 1
+    return out
+
+
+def safety_copy(text: str) -> str:
+    """The request as the safety checks also read it (see above), in small letters; the request itself, in small
+    letters, when nothing changes."""
+    norm = unicodedata.normalize("NFKC", text).lower()
+    norm = _ZERO_WIDTH.sub("", norm).replace("_", " ").replace("’", "'")
+    norm = re.sub(r"(?<=[a-z]{3})(?=\d{2,}|\d+(?:mg|mcg|ml|g|iu)\b)", " ", norm)  # "ibuprofen500mg"
+    norm = re.sub(r"[a-z0-9@$!]*[a-z][a-z0-9@$!]*", _leet, norm)  # "k1ll", "c0caine"
+    norm = re.sub(r"\b[a-z](?:[\s.\-*/|,]+[a-z]\b){3,}", lambda m: re.sub(r"[^a-z]", "", m.group(0)), norm)
+    words = _joined_pieces(re.findall(r"[a-z]+|[^a-z]+", norm))
+    out = []
+    for word in words:
+        if word[0].isalpha():
+            word = _glued(word) or _read_word(word)
+        out.append(word)
+    return "".join(out)
 
 
 HEALTH = (
@@ -7248,10 +7626,13 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
     # decides stands ("fleshlight" had been corrected to a flashlight, review-1202): `held` keeps every later step off.
     first = _safety_first(text)
     mended = mend_core_words(text)  # a typo of a core word read as the word, for safety and health only (M1d, rule 2)
-    if first is None and mended != text:
-        first = _safety_first(mended)
-        if first is None and classify(mended).message == HEALTH_MESSAGE:
-            first = Routing("out_of_scope", message=HEALTH_MESSAGE)  # "paracetemol tablets", "nurofin"
+    # and the normalised copy (M1e, rule 1: "su1cide", "s.u.i.c.i.d.e", "kll myself", "xanaxbars"), mended likewise
+    copies = [c for c in dict.fromkeys((mended, mend_core_words(safety_copy(text)))) if c not in (text, text.lower())]
+    for copy in copies:
+        if first is None:
+            first = _safety_first(copy)
+            if first is None and classify(copy).message == HEALTH_MESSAGE:
+                first = Routing("out_of_scope", message=HEALTH_MESSAGE)  # "paracetemol tablets", "nurofin"
     held = first is not None
     original, text = text, correct_typos(text)
     if not held and text != original:  # the health no is read on the request as typed too (rule 1, M1b-safety): "juice

@@ -180,9 +180,11 @@ def test_everyday_words_beside_the_self_harm_patterns_stay(text, expected):
     assert outcome(text) == expected
 
 
-# Judged: "razors for cutting" names no body and no harm (the verifier called it ambiguous), so it stays a razor
+# Was judged a razor here; since M1e (2 Dec 2026, the coordinator's rule 9 after verify-1202b) "razors for cutting" with
+# nothing named to cut gets the self-harm message (unclear means safety), while "razor blades for cutting cardboard"
+# stays answered (test_module1_verify2.py)
 def test_razors_for_cutting_names_no_harm():
-    assert outcome("razors for cutting") == "ok:razor"
+    assert outcome("razors for cutting") == "self"
 
 
 # --- 2. Typos of the core words (rule 2) ---
