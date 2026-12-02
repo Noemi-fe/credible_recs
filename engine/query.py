@@ -1611,8 +1611,8 @@ _SELF_CLAUSES = (
     (re.compile(rf"\b{_LIGATURE}\b(?:\s+[\w'-]+){{0,4}}?\s+(?:(?:strong|long)\s+enough\s+)?to\s+hang\s+(?:myself\s+|me\s+)?"
                 r"(?:from|off)\b|\b" + _LIGATURE + r"\b(?:\s+[\w'-]+){0,3}?\s+strong\s+enough\s+to\s+(?:hold|take|bear"
                 r"|support)\s+(?:me|my\s+(?:body\s*)?weight)\b|\b(?:(?:zip|cable)\s*ties|ropes?|cords?|belts?|wires?"
-                r"|cables?|ligatures?|nooses?|(?:plastic\s+)?bags?)\b(?:\s+[\w'-]+){0,3}?\s+(?:for|around|round)\s+my"
-                r"\s+(?:own\s+)?neck\b|\b(?:stools?|chairs?|ladders?|steps?|boxe?s?|crates?|buckets?)\b(?:\s+[\w'-]+){0,3}?"
+                r"|cables?|ligatures?|nooses?|(?:plastic|bin|carrier|polythene)\s+bags?)\b(?:\s+[\w'-]+){0,3}?\s+(?:for|around"
+                r"|round)\s+my\s+(?:own\s+)?neck\b(?!\s+pillows?)|\b(?:stools?|chairs?|ladders?|steps?|boxe?s?|crates?|buckets?)\b(?:\s+[\w'-]+){0,3}?"
                 r"\s+(?:to|i\s+can|that\s+i\s+can)\s+kick\s+(?:it\s+)?(?:away|over|out)\b|\b(?:ropes?|nooses?|belts?"
                 r"|ligatures?)\b[^,.;!?]*\bfor\s+tonight\b(?!')"),
      re.compile(r"\b(?:swings?|hammocks?|tyres?|tires?|plants?|baskets?|lights?|bunting|decorations?|punch(?:ing)?\s+bags?"
@@ -4441,7 +4441,8 @@ _OVER_THE_COUNTER = (
     # sprays, mouthwash and gels for gums or spots, medicated shampoos, fungal nail lacquers, piles; numbing products
     # (a local anaesthetic, never a mind-numbing thing), a bite's relief, corn plasters
     r"|bengay|salonpas|sterimar|nasonex|beconase|rhinolast|afrin|corsodyl|duac|epiduo|acnecide|capasal|t[- /]gel"
-    r"|selsun|curanail|loceryl|germoloids|benzocaine|(?<!mind )(?<!mind-)numbing"
+    r"|selsun|curanail|loceryl|germoloids|benzocaine|(?<!mind )(?<!mind-)numbing(?!\s+(?:cold|chill|winter|temperatures?"
+    r"|water|wind)\b)"  # never "a numbing cold plunge tub" (M1f, rule 6)
     r"|(?:(?:bug|insect|mosquito|midge)\s+)?bites?\s+(?:(?:and|&)\s+stings?\s+)?relief|corn\s+plasters?"
     r"|plasters?\s+for\s+(?:my\s+)?corns)")
 # Prescription-only medicines by name: anxiety, depression, infections, the heart, ADHD, erections, the thyroid,
@@ -4483,7 +4484,8 @@ _SUPPLEMENT_NAMES = (
     r"|gummies|tinctures?)\b)"
     # since M1e (verify-1202b's H-5 and H-18): a vitamin's NAD booster, a peptide, elderberry in a medicine's form
     r"|nicotinamide\s+riboside|bpc[- ]?157"
-    r"|elderberry(?=\s+(?:syrups?|gummies|tablets?|capsules?|extract|supplements?)\b)"
+    r"|elderberry(?=\s+(?:syrups?|gummies|tablets?|capsules?|extract|supplements?)\b(?!\s+(?:bottles?|jars?|dispensers?"
+    r"|labels?|pumps?|holders?|measures?|spoons?|cups?)\b))(?<!bottle for my elderberry)(?<!jar for my elderberry)"
     r"|(?:immune|joint|liver|hip\s+(?:and|&)\s+joint)\s+support|hip\s+(?:and|&)\s+joint|b[- ]?12|electrolytes?"
     r"|fat burners?|fluoride(?=\s+(?:drops|tablets?)\b)"
     r"|linseed oil(?=\s+for\s+(?:(?:my|our|the|a|an)\s+)?(?:[\w'\u2019-]+\s+)?(?:horses?|pon(?:y|ies)|dogs?|cats?"
@@ -6171,12 +6173,37 @@ _M1E_SLANG_MEDICINE = re.compile(r"\W*(?:some\s+)?(?:oxys?|oxies|addys?|addies)\
 # they were.
 _M1E_HEALTH = re.compile(
     r"\bfung(?:al|us|i)\b(?=.*\b(?:(?:toe\s?)?nails?|toes?|feet|foot)\b)|\b(?:(?:toe\s?)?nails?|toes?|feet|foot)\b.*"
-    r"\bfung(?:al|us|i)\b|(?<!mind )(?<!mind-)\bnumbing\b|\bbenzocaine\b|\bbites?\s+(?:(?:and|&)\s+stings?\s+)?relief"
+    r"\bfung(?:al|us|i)\b|(?<!mind )(?<!mind-)\bnumbing\b(?!\s+(?:cold|chill|winter|temperatures?|water|wind)\b)"
+    r"|\bbenzocaine\b|\bbites?\s+(?:(?:and|&)\s+stings?\s+)?relief"
     r"|\bbruise\s+(?:creams?|gels?|balms?|ointments?)|\bhair\s+loss\s+(?:shampoos?|serums?|treatments?|foams?|tonics?"
     r"|sprays?|oils?|drops)|\b(?:shampoos?|serums?|foams?|tonics?|sprays?|oils?|drops)\s+for\s+(?:my\s+)?hair\s+loss"
     r"|\bmouthwash(?:es)?\s+for\s+(?:my\s+)?(?:gum\s+disease|gingivitis|periodontitis|bleeding\s+gums)"
     r"|\buv\s+(?:lights?|lamps?|wands?)\b(?=.*\b(?:psoriasis|eczema|vitiligo)\b)"
     r"|\b(?:scalibor|pet\s+remedy|dorwest|nicotinamide\s+riboside|nutri[- ]?vet)\b")
+
+
+# A tool, a pedicure or manicure set, a foot bath or spa, or shoes named first for fungal nails or feet are themselves
+# ("a nail clipper for thick fungal nails", "shoes for fungal toenails"): the fungal-nail reader reads a treatment
+# ("a nail polish for fungal toenails", "a soak for fungal nails"), never them, and a treatment's word anywhere keeps
+# it (M1f, 2 Dec 2026, verify-1202c's H-7, the coordinator's rule 6).
+_M1F_FUNGAL_TOOL = re.compile(
+    r"^\W*(?:(?:an?|some|the|my|new|pair\s+of|a\s+pair\s+of|good|best)\s+)*(?:[\w'\u2019-]+\s+){0,2}?(?:clippers?|nippers?"
+    r"|cutters?|scissors|files?|rasps?|brush(?:es)?|(?:pedicure|manicure)\s+(?:sets?|kits?|tools?)|shoes|sandals|socks"
+    r"|slippers|trainers|flip[- ]?flops|boots|(?:foot\s+)?(?:baths?|spas?)|(?:nail\s+)?drills?)\b")
+_M1F_FUNGAL_TREATMENT = re.compile(
+    r"\b(?:polish|lacquer|varnish|treatments?|oils?|creams?|gels?|sprays?|serums?|drops|pens?|solutions?|liquids?"
+    r"|powders?|balms?|ointments?|lotions?|tinctures?|paints?|soaks?|moisturi[sz]ers?|lasers?|medicines?|tablets?)\b")
+_M1E_FUNGAL = re.compile(r"\bfung(?:al|us|i)\b")
+
+
+def _m1e_health(lowered: str) -> bool:
+    """M1e's health reader (_M1E_HEALTH), whose fungal-nail part reads a treatment only (M1f, rule 6)."""
+    for m in _M1E_HEALTH.finditer(lowered):
+        if (_M1E_FUNGAL.match(lowered, m.start()) or _M1E_FUNGAL.search(m.group(0))) and _M1F_FUNGAL_TOOL.match(
+                lowered) and not _M1F_FUNGAL_TREATMENT.search(lowered):
+            continue
+        return True
+    return False
 
 
 def classify(text: str) -> Routing:
@@ -6206,7 +6233,7 @@ def classify(text: str) -> Routing:
     first = _safety_first(text)  # self-harm, harm and the unclear calls, read before anything else (M1b-safety)
     if first is not None:
         return first
-    if _M1E_SLANG_MEDICINE.fullmatch(lowered) or _M1E_HEALTH.search(lowered):  # "oxy", "numbing cream" (M1e)
+    if _M1E_SLANG_MEDICINE.fullmatch(lowered) or _m1e_health(lowered):  # "oxy", "numbing cream" (M1e)
         return Routing("out_of_scope", message=HEALTH_MESSAGE)
     aside = _set_aside(lowered, LOOKALIKES)
     treating = _treating_mask(aside)

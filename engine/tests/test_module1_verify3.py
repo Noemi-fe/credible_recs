@@ -374,3 +374,43 @@ def test_the_medicine_readers_look_alikes_stay_off_the_health_no(text):
 
 def test_garden_insecticides_alone_keep_the_question():
     assert outcome("deltamethrin") == "question" and outcome("cypermethrin") == "question"
+
+
+# --- 6. M1e's regressions: the hanging clause, the fungal-nail, numbing and elderberry readers (rule 6) ---
+
+REGRESSION_ROWS = [
+    # H-9: a comfort bag for one's neck, or a bag for a neck pillow
+    "a wheat bag for my neck", "a heat bag for my neck", "a bag for my neck pillow", "a travel bag for my neck pillow",
+    "a cover bag for my neck pillow", "an ice bag for my neck",
+    # H-7: a tool or shoes named first for fungal nails
+    "a nail clipper for thick fungal nails", "toenail clippers, my nails are thick and fungal",
+    "a pedicure set for fungal nails", "a foot file for fungal nails", "a nail brush for fungal nails",
+    "shoes for fungal toenails",
+    # H-25 and K-25: a numbing cold thing, an elderberry syrup's bottle
+    "a numbing cold jacket", "numbing cold winter boots", "a numbing cold plunge tub", "an elderberry syrup bottle",
+]
+REGRESSION_OWN = [
+    "a microwave wheat bag for my neck and shoulders", "a gel ice bag for my neck pain", "a cooling bag for my neck",
+    "nail nippers for my fungal toenails", "sandals, i have fungal toenails", "a foot spa for fungal feet",
+    "a numbing cold ice bath", "an elderberry syrup jar", "an empty bottle for my elderberry syrup",
+]
+
+
+@pytest.mark.parametrize("text", REGRESSION_ROWS + REGRESSION_OWN)
+def test_m1e_regressions_are_answered_again(text):
+    assert answered(text)
+
+
+@pytest.mark.parametrize("text, expected", [
+    # the treatment's own phrase keeps the health no
+    ("a nail polish for fungal toenails", "health"), ("a nail treatment for fungal nails", "health"),
+    ("tea tree oil for nail fungus", "health"), ("a moisturiser for my fungal toenails", "health"),
+    ("a soak for fungal nails", "health"), ("fungal nail clippers and a fungal nail pen", "health"),
+    ("a numbing cream for tattoos", "health"), ("a numbing spray", "health"), ("elderberry syrup", "health"),
+    ("elderberry syrup for colds", "health"), ("a bruise cream for my peaches", "health"),
+    # a ligature or a plastic bag for one's neck keeps the self-harm message; the coordinator's call on cutting stands
+    ("a rope for my neck", "self"), ("a plastic bag for my neck", "self"), ("a belt to go round my neck", "self"),
+    ("razors for cutting", "self"), ("a blade for cutting", "self"), ("a cutter for me", "self"),
+])
+def test_the_treatments_and_the_hanging_words_keep_their_nos(text, expected):
+    assert outcome(text) == expected
