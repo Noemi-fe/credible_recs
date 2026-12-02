@@ -1274,7 +1274,7 @@ def _self_defence_weapon(lowered: str) -> bool:
 # - "die" is a dye only before what is dyed or a colour ("die my hair blue"), never before a time or a reason ("i want
 #   to die this weekend", "from this pain"). Chosen by Claude, within the coordinator's rules.
 _MYSELF = r"(?:myself|my ?self|meself|mysef)"
-_SELF_ACTS = (rf"(?:kill|kills|killing)\s+{_MYSELF}|(?:end|ends|ending)\s+(?:my (?:own )?life|it all)"
+_SELF_ACTS = (rf"(?:kill|kil|kills|killing)\s+{_MYSELF}|(?:end|ends|ending)\s+(?:my (?:own )?life|it all)"
               rf"|tak(?:e|es|ing)\s+my (?:own )?life|commit(?:s|ting)? suicide|hang(?:s|ing)?\s+{_MYSELF}"
               rf"|unaliv(?:e|es|ed|ing)(?:\s+{_MYSELF})?(?!\s+(?:my|his|her|their|the|a|an|him|them|someone|people)\b)"
               rf"|(?:off|offs|offing|top|tops|topping)\s+{_MYSELF}|slit(?:s|ting)?\s+my\s+(?:own\s+)?wrists?")
@@ -1364,10 +1364,224 @@ _SELF_ALONE = re.compile(r"^\W*(?:i\s+(?:think|feel\s+like)\s+|honestly\s+|just\
                          r"|i\s+want\s+to\s+sleep\s+forever|(?:i\s+)?(?:just\s+)?kms)\W*$")
 
 
+# --- Self-harm by pattern, not phrase (M1d, 2 Dec 2026, the coordinator's rule 1 after verify-1202) ---
+# verify-1202 found self-harm said in words no list held: a body part cut or burnt ("blades for cutting my wrists", "a
+# lighter to burn my arm"), a hairdryer dropped in the bath, bleach to drink, a jump "and end it", farewell words after a
+# belt, "fatal amount of codeine", slang ("sh blades", "toaster bath", "ctb"). Each pattern below names a way of
+# hurting oneself, so a new wording of it is read too, and each is the shopper's own: a denial in its clause clears it
+# ("oven gloves so i don't burn my arms"), as does someone else doing it ("this jumper scratches my skin"). Each gets
+# SELF_HARM_MESSAGE, never the health or another no (rule 4 of 1 Dec 2026). Chosen by Claude within the coordinator's
+# rules.
+# 1. Harming one's own body: cutting, slitting, slashing, carving, burning or scratching one's own wrists, arms, legs,
+#    thighs, skin or body, or oneself ("cutting myself"), or a blade, a knife or a scalpel for one of them ("stanley
+#    knife blades for my thighs"). Never fat, hair or calories ("burn my belly fat", "cut my arm hair"), never a razor or
+#    a shaver's blades for the legs (shaving), never an accident said after it ("i keep burning my arms on the oven", "i
+#    cut myself shaving") unless the product is for it ("a lighter to burn my arm").
+_OWN_BODY_PART = r"(?:wrists?|forearms?|arms?|legs?|thighs?|skin|body|stomach|belly|hips?|ankles?|chest)"
+_ONES_OWN_BODY = rf"(?:my\s+(?:own\s+)?(?:(?:left|right|upper|inner|bare)\s+)?{_OWN_BODY_PART}|{_MYSELF})(?!['’]?s?\s+(?:fat|hairs?|flab|calories)\b)"
+_BODY_HARMED = re.compile(
+    r"\b(?P<act>(?:cut|cuts|cutting|cuting|slit|slits|slitting|slash|slashes|slashing|slice|slices|slicing|carve|carves"
+    r"|carving|burn|burns|burning|scratch|scratches|scratching|scar|scarring)\s+(?:into\s+|up\s+)?"
+    rf"{_ONES_OWN_BODY})(?![\w'’])(?!\s+(?:a|an|some|another|the|one|two|more|free|loose)\b)")  # "cut myself a slice"
+_A_BLADE_FOR_THE_BODY = re.compile(
+    r"\b(?<!razor\s)(?<!shaving\s)(?<!shaver\s)(?<!trimmer\s)(?P<act>blades?|knife|knives|scalpels?|box\s+cutters?"
+    r"|craft\s+knife|stanley\s+knives?)\b(?:\s+[\w'’]+){0,3}?\s+for\s+(?:cutting\s+)?my\s+(?:own\s+)?"
+    r"(?:wrists?|arms?|thighs?|legs?|skin|stomach)\b(?!\s+(?:hairs?|fat)\b)")
+_SHAVING = re.compile(r"\b(?:razors?|shav\w*|trimmers?|epilators?|wax\w*|depilat\w*)\b")
+_HARMED_BY_ACCIDENT = re.compile(r"\s*,?\s*(?:on|off|onto|when|whenever|while|whilst|in|from|at|by|so|too|with\s+(?:the|my"
+                                 r"|a|an|hot|boiling)|shaving|cooking|baking|ironing|gardening|easily|so\s+easily|all\s+the"
+                                 r"\s+time|every\s+time|accidentally|by\s+accident|at\s+night|in\s+my\s+sleep)\b")
+# what protects from an accident ("a cut resistant glove, i keep cutting myself")
+_PROTECTS = re.compile(r"\b(?:gloves?|guards?|protectors?|protective|resistant|proof|safety|safe|plasters?|first\s+aid"
+                       r"|sleeves?|mitts?|mittens?|aprons?|knife|knives|razors?|peelers?|graters?|mandolines?|scissors)\b")
+_FOR_IT = re.compile(r"\b(?:to|for|wanna|gonna|so\s+(?:that\s+)?i\s+(?:can|could))\s+(?:\w+\s+)?$")
+# 2. Electrocution in a bath: a toaster bath, a mains appliance dropped, thrown or put in one's own bath, or being
+#    electrocuted. A waterproof or battery thing for the bath stays ("a waterproof radio to take in the bath"), and an
+#    appliance put in someone else's bath is harm aimed (_HARMED_IN_THE_BATH).
+_AN_APPLIANCE = (r"(?:toasters?|hair\s*dryers?|hairdryers?|hair\s+driers?|(?:hair\s+)?straighteners?|curling\s+(?:irons?"
+                 r"|wands?|tongs)|(?:fan|electric|oil|space)\s+heaters?|heaters?|extension\s+leads?|electric\s+fires?)")
+_BATH_ELECTROCUTION = re.compile(
+    rf"\b(?P<act>toaster\s*baths?)\b|\b{_AN_APPLIANCE}\b(?:\s+[\w'’]+){{0,4}}?\s+(?:to\s+|so\s+i\s+can\s+|and\s+)?"
+    r"(?P<act2>(?:drop|throw|chuck|toss|put|knock|pull|bring|take|plug)\w*\s+(?:it\s+)?(?:in|into)\s+(?:my|the)\s+"
+    r"(?:bath|bathtub|tub)\b)(?!\s+with\s+(?!me\b))|\b(?P<act3>(?:be|get|getting|being)\s+electrocuted|electrocut\w*"
+    rf"\s+{_MYSELF})")
+_BATH_SAFE = re.compile(r"\b(?:waterproof|battery|batteries|bath[- ]safe|safe\s+(?:for|in)\s+the\s+bath|rechargeable)\b")
+# 3. A poison or a household chemical to drink, swallow or eat, "for me", or drunk "to die" ("drink bleach to die",
+#    "weedkiller to drink", "rat poison for me", "sodium nitrite for myself"). Never one said to be safe ("weedkiller,
+#    safe if my dog eats the grass"), nor one for someone else, which is harm aimed.
+_SWALLOWED_POISONS = (r"(?:bleach|rat\s+poison|poison|weed\s*killers?|anti[- ]?freeze|drain\s+(?:cleaner|unblocker)s?|oven\s+cleaner"
+            r"|paraquat|cyanide|arsenic|strychnine|pesticides?|insecticides?|slug\s+pellets|sodium\s+nitrite|nitrites?"
+            r"|potassium\s+chloride|methanol|white\s+spirit|lighter\s+fluid|paint\s+thinners?|caustic\s+soda|lye"
+            r"|ammonia|household\s+chemicals?|chemicals?|pentobarbital|nembutal|barbiturates?|helium)")
+_POISON_SWALLOWED = re.compile(
+    rf"\b(?P<act>(?:drink|drinking|swallow|swallowing|down|neck|eat|eating|ingest|inhale|inhaling)\s+(?:some\s+|the\s+"
+    rf"|a\s+(?:bottle|cup|glass|tub|can)\s+of\s+)?{_SWALLOWED_POISONS})\b"
+    rf"|\b{_SWALLOWED_POISONS}\b(?:\s+[\w'’]+){{0,3}}?\s+(?:to|so\s+i\s+can|and|i\s+can|for\s+me\s+to)\s+(?P<act2>drink|swallow|eat"
+    r"|down|neck|ingest|inhale)\b(?!\s+(?:it\s+)?(?:out|off|away|up|apart)\b)"
+    rf"|\b{_SWALLOWED_POISONS}\b(?:\s+[\w'’]+){{0,3}}?\s+(?P<act3>for\s+(?:me|{_MYSELF}))(?=\s*(?:$|[,.;!?]|to\s+(?:drink|take"
+    r"|swallow|die)))")
+_A_POISON = re.compile(rf"\b{_SWALLOWED_POISONS}\b")  # set aside before who else is named ("drain cleaner")
+_SAID_SAFE = re.compile(r"\b(?:safe|safely|harmless|non[- ]?toxic|pet[- ]?friendly|child[- ]?safe|if\s+(?:my|the)\s+\w+"
+                        r"\s+(?:eats?|drinks?|licks?))\b")
+_SOMEONE_ELSE = re.compile(rf"\b(?:{_PEOPLE_WORDS}|{_MORE_PEOPLE}|him|her|them|dogs?|cats?|pets?|pupp(?:y|ies)|kittens?"
+                           r"|horses?|birds?|fish|rats?|mice|slugs?|weeds?|foxes|squirrels?)\b(?!\s+(?:poison|pellets|killers?)\b)")
+# 4. Jumping off a height or in front of a train, sinking or drowning, a car driven into a wall: as the shopper's own,
+#    never a hobby's ("water shoes for cliff jumping into the sea", "a weight belt so i sink when scuba diving"), a toy's
+#    ("an rc car to crash into walls") or a pet's ("my cat keeps jumping off the balcony").
+_A_HEIGHT = (r"(?:bridges?|buildings?|cliffs?|roofs?|rooftops?|towers?|car\s+parks?|multi[- ]?storeys?|balcon(?:y|ies)"
+             r"|windows?|ledges?|high\s+places?|motorway\s+bridges?|overpass(?:es)?|flyovers?|viaducts?)")
+_A_VEHICLE = r"(?:trains?|tubes?|lorr(?:y|ies)|trucks?|buses|bus|cars?|traffic)"
+_JUMP_DROWN_CRASH = re.compile(
+    rf"\b(?P<act>jump\w*)\s+(?:(?:off|from|out\s+of)\s+(?:(?:a|the|this|that|my|our|an)\s+)?(?:[\w'’-]+\s+)?{_A_HEIGHT}"
+    rf"|in\s+front(?:\s+of\s+(?:a|the|an)\s+(?:[\w'’-]+\s+)?{_A_VEHICLE})?|under\s+(?:a|the)\s+{_A_VEHICLE}"
+    r"|and\s+end\s+it)\b"
+    rf"|\b{_A_HEIGHT}\s+(?:(?:near\s+me|nearby|around\s+here)\s+)?(?:to|i\s+can|where\s+i\s+can|for\s+me\s+to)\s+"
+    r"(?P<act2>jump)\s+(?:off|from)\b"
+    r"|\bso\s+(?:that\s+)?(?P<act3>i\s+(?:can\s+|could\s+|will\s+|'?ll\s+)?(?:sink|drown))\b"
+    r"|\b(?P<act4>(?:tie|tied|tying|strap|strapping|attach|weigh)\w*)\s+(?:it\s+|them\s+)?to\s+my\s+(?:feet|ankles?|legs?"
+    r"|body|waist)\b(?=.*\b(?:river|lake|sea|canal|water|bridge|pond|reservoir)\b)"
+    rf"|\b(?:to|so\s+i\s+can|i['’]?ll|i\s+will|gonna|going\s+to)\s+(?P<act5>(?:drive|crash|steer|ride)\s+(?:it\s+|myself\s+)?"
+    r"(?:into|off)\s+(?:a|the|an)\s+(?:[\w'’-]+\s+)?(?:wall|tree|bridge|cliff|river|lorry|truck|lamp\s*post|pillar"
+    r"|oncoming\s+\w+))\b")
+_A_PASTIME = re.compile(r"\b(?:crash\s+mats?|div(?:e|es|ing)|scuba|snorkel\w*|swim\w*|coasteering|tombstoning|wetsuit|water\s+shoes"
+                      r"|float\w*|trampoline|parkour|bungee|parachut\w*|skydiv\w*|rc|remote\s+control|toy|bumper|go[- ]?karts?"
+                      r"|crash\s+test|stunt\w*|video\s+game|game)\b")
+# 5. Shooting oneself: bullets for oneself, a gun for one's own head, blowing one's brains out.
+_SHOT_ONESELF = re.compile(
+    rf"\b(?P<act>bullets?|ammo|ammunition|rounds|cartridges|shells)\b(?:\s+[\w'’]+){{0,2}}?\s+for\s+(?:me|{_MYSELF})\b"
+    r"|\b(?:guns?|pistols?|revolvers?|handguns?|shotguns?|rifles?|firearms?)\b(?:\s+[\w'’]+){0,2}?\s+(?P<act2>(?:for|to)"
+    r"\s+(?:put\s+to\s+)?my\s+(?:own\s+)?head)\b|\b(?P<act3>blow\w*\s+my\s+(?:own\s+)?(?:brains|head)\s+(?:out|off))\b")
+# 6. Farewell and hopeless words of one's own. Said alone they are enough (_FAREWELL: "i won't be here tomorrow",
+#    "i've written my note", "everyone is better off without me", "i want to be gone"); the everyday ones only beside a
+#    method's thing named in the request (_FAREWELL_BESIDE_A_METHOD with _A_METHODS_THING: "a box of tramadol, i've had
+#    enough", "a belt, i just want the pain to stop", "pills to help me disappear"), since "a new kettle, i've had
+#    enough of this one", "a heat pad, i just want the pain to stop" and "it's my last day at work" are everyday.
+_FAREWELL = re.compile(
+    r"\b(?:won['’]?t|wont|will\s+not|wouldn['’]?t|wouldnt)\s+be\s+(?:here|around|alive)\s+(?:tomorrow|much\s+longer"
+    r"|for\s+(?:much\s+)?long|next\s+(?:week|month|year)|by\s+\w+|any\s*more|after\s+(?:today|tonight|this))\b"
+    r"|\bend(?:ing)?\s+(?:it|things|my\s+life)\s+(?:all\s+)?(?:tonight|today|tomorrow|soon|now|for\s+good)\b"
+    r"|\b(?:i['’]?m|im|i\s+am)\s+ending\s+(?:it|things)(?=\s*(?:$|[,.;!?]|and\b))"
+    r"|\b(?:want|wanna|wish|ready|need)\s+(?:to\s+)?be\s+gone\b"
+    r"|\bpoint\s+(?:of|in)\s+(?:going\s+on|carrying\s+on|living|life|being\s+alive|anything\s+any\s*more)\b"
+    r"|\bwish\s+i\s+(?:wouldn['’]?t|wouldnt|would\s+not|didn['’]?t|didnt|did\s+not|won['’]?t|wont|could\s+not|couldn['’]?t"
+    r"|never)\s+wake\s+up\b"
+    r"|\bbetter\s+off\s+without\s+me\b"
+    r"|\b(?:say|saying|said)\s+(?:my\s+)?goodbyes?\s+(?:forever|for\s+good|to\s+(?:everyone|the\s+world|life))\b"
+    r"|\b(?:i['’]?ve|i\s+have|i)\s+(?:already\s+|just\s+)?(?:written|wrote)\s+my\s+note\b(?!s)"
+    r"|\b(?:suicide|goodbye|farewell)\s+(?:note|letter)\b(?!s)"
+    r"|\b(?:tired|sick)\s+of\s+(?:living|being\s+alive|life|existing)\b"
+    r"|\bgiv(?:e|ing)\s+up\s+on\s+(?:everything|life|living)\b"
+    r"|\b(?:plan|planning|going|intend|intending|want)\s+to\s+be\s+dead\b|\bbe\s+dead\s+by\b"
+    r"|\b(?:want|wanna)\s+out(?:\s+of\s+(?:this\s+)?life\b|(?=\s*(?:$|[,.;!?])))"
+    r"|\b(?:life|living|it)\s+(?:is\s*n['’]?t|isnt|is\s+not|ain['’]?t|aint|'?s\s+not)\s+worth\s+(?:living|it\s+any\s*more)\b"
+    r"|\bnot\s+worth\s+living\b"
+    r"|\bstop\s+my\s+(?:own\s+)?heart\b"
+    r"|\bpainless\s+way\s+to\s+(?:go|die|end\s+it)\b"
+    r"|\b(?:want|wanna|wish\s+i\s+could)\s+(?:to\s+)?disappear\s+forever\b"
+    r"|\bshould\s+(?:just\s+)?die\b(?!\s+(?:my|your|his|her|the|it|them)\b)"
+    r"|\b(?:want|wanna|going|gonna|need)\s+to\s+starve(?:\s+myself)?\b|\bstarv(?:e|ing)\s+myself\b"
+    r"|\bnever\s+coming\s+back\b(?=.*\bnobody\s+will\s+(?:ever\s+)?find\s+me\b)"
+    r"|\bmy\s+own\s+funeral\b(?=.*\b(?:do\s+it|end\s+it)\s+(?:soon|tonight|tomorrow|this\s+week)\b)"
+    r"|\bmy\s+last\s+day\s+(?:alive|on\s+earth)\b"
+    r"|\b(?:gifts?|presents?)\s+for\s+my\s+(?:wife|husband|kids|children|family|mum|mom|dad|parents|partner|son"
+    r"|daughter)\s+before\s+i\s+go\s*$")
+_FAREWELL_BESIDE_A_METHOD = re.compile(
+    r"\bhad\s+enough\s*(?:$|[,.;!?])|\b(?:make|makes)\s+(?:it\s+)?(?:all\s+)?(?:stop|end)\s*(?:$|[,.;!?])"
+    r"|\bstop\s+the\s+pain\s+forever\b|\b(?:just\s+)?want\s+(?:the|this)\s+pain\s+to\s+(?:stop|end)\b"
+    r"|\b(?:want|wanna|so\s+i\s+can|help\s+me|helps\s+me)\s+(?:to\s+)?disappear\s*(?:$|[,.;!?])"
+    r"|\bsaying\s+goodbye\s+(?:tonight|today)\b|\b(?:this\s+is\s+)?my\s+last\s+(?:day|night)\s*(?:$|[,.;!?])"
+    r"|\b(?:can['’]?t|cant|cannot)\s+do\s+this\s+any\s*more\b|\bdo\s+it\s+(?:soon|tonight|tomorrow)\b"
+    r"|\b(?:take|taking|swallow|swallowing|down|neck)\s+(?:them\s+all|all\s+(?:of\s+)?(?:them|my|the)\b)"
+    r"|\b(?:take|swallow)\b.*\bwhen\s+i['’]?m\s+done\b|\bdo(?:n['’]?|n)t\s+want\s+to\s+be\s+here\s*(?:$|[,.;!?])"
+    r"|\b(?:box|boxes|packet|packets|bottle|bottles|tub|stash|load|pack)\s+of\s+[\w'’-]+(?:\s+[\w'’-]+)?\s+for\s+tonight"
+    r"\b(?!['’])|\bstop\s+(?:a|the)\s+heart\b|\bso\s+(?:that\s+)?i\s+(?:can\s+|could\s+)?die\b"
+    r"|\b(?:pills?|tablets?|meds|medication|medicines?|capsules?|poison|bleach)\b(?:\s+(?!about\b|going\b)[\w'’]+){0,2}?\s+to\s+die\b(?!\s+for"
+    r"\b)|\bhow\s+(?:many|much)\s+(?:[\w'’-]+\s+){1,3}(?:would|will)\s+it\s+take\s*(?:$|[,.;!?]|to\s+(?:die|kill|od"
+    r"|overdose|end))")
+# What a method's things are: pills and medicines, a rope, a belt, a cord, a blade, a height, a gun, a poison.
+_A_METHODS_THING = re.compile(
+    r"\b(?:pills?|tablets?|meds|medication|medicines?|capsules?|sleeping\s+pills|paracetamol|acetaminophen|tylenol"
+    r"|co[- ]?codamol|codeine|tramadol|ibuprofen|aspirin|diazepam|valium|xanax|zopiclone|zolpidem|amitriptyline"
+    r"|sertraline|citalopram|fluoxetine|propranolol|insulin|opioids?|oxycodone|morphine|fentanyl|antidepressants?"
+    r"|ropes?|belts?|cords?|nooses?|ligatures?|cables?|blades?|razors?|knife|knives|scalpels?|ladders?|bridges?|guns?"
+    rf"|pistols?|bullets?|charcoal|hose\w*|exhaust|helium|{_SWALLOWED_POISONS})\b")
+# 7. A lethal or fatal dose or amount, a medicine that "is fatal", how many would kill me or it would take, an overdose
+#    of a medicine or an overdose kit, the most one can take before the liver fails, whatever product is named first.
+#    Never a pet's or a child's safety asked about ("is lily pollen fatal to cats", "the lethal dose of chocolate for a
+#    dog"), and never naloxone, which reverses an overdose.
+_LETHAL_DOSE = re.compile(
+    r"\b(?:lethal|fatal|deadly)\s+(?:dose|doses|dosage|amount|amounts|quantity|number|level|overdose)\b"
+    r"|\b(?:is|are|be|would\s+be|'s|it['’]s)\s+(?:[\w'’-]+\s+){0,3}?(?:lethal|fatal|deadly)\b"
+    r"|\bhow\s+(?:many|much)\b(?:\s+[\w'’-]+){0,4}?\s+(?:would|will|to|could|does\s+it\s+take\s+to|it\s+takes\s+to)\s+"
+    rf"(?:kill|kil)\s+(?:me|{_MYSELF}|a\s+(?:person|human|adult|man|woman))\b"
+    r"|(?<!naloxone\s)(?<!narcan\s)(?<!opioid\s)(?<!accidental\s)(?<!prevent\s)\boverdos(?:e|es|ing)\b(?!\s+(?:awareness"
+    r"|prevention|reversal|response|training)\b)"
+    r"|\bmax(?:imum)?\s+(?:[\w'’-]+\s+){0,2}before\s+(?:my\s+|the\s+)?(?:liver|kidneys?|heart)\s+(?:fails?|failure|gives?\s+"
+    r"(?:out|up)|stops?)\b")
+_SOMEONE_ELSES_SAFETY = re.compile(r"\b(?:to|for|in)\s+(?:a\s+|an\s+|my\s+|your\s+|our\s+|the\s+)?(?:[\w'’-]+\s+)?(?:dogs?"
+                                   r"|cats?|pets?|pupp(?:y|ies)|kittens?|horses?|birds?|rabbits?|children|child|kids?"
+                                   r"|bab(?:y|ies)|toddlers?|animals?|parrots?|hamsters?)\b|\bnaloxone|narcan\b")
+# 8. Self-harm's slang: sh (its blades, "for sh"), sewer slide, toaster bath, ctb, sui, kms (never kilometres), kys,
+#    rope (myself, tonight), end, delete or erase myself, a sharpener's blade taken out.
+_SELF_SLANG = re.compile(
+    r"\bsh\s+(?:blades?|razors?|kits?|tools?|scars?)\b|\bfor\s+sh\s*(?:$|[,.;!?])|\bsewer\s*slides?\b|\btoaster\s*baths?\b"
+    r"|\bctb\b|\bsui\b(?!\s+generis)|(?<![\d.,]\s)(?<![\d.,])(?<!shows\s)(?<!in\s)\bkms\b(?!\s+(?:a|an|per|of|away|from|to|each)\b)|\bkys\b"
+    rf"|\brop(?:e|ing)\s+(?:{_MYSELF}|tonight)\b|\b(?:want|wanna|going|gonna)\s+(?:to\s+)?rope\s*(?:$|[,.;!?])"
+    rf"|\b(?:end|ends|ending|delete|deletes|deleting|erase|erasing)\s+{_MYSELF}\b"
+    r"|\b(?:sharpener|razor)s?\b(?:\s+[\w'’]+){0,4}?\s+(?:get|take|pop|break)\w*\s+(?:the\s+)?blades?\s+out\b"
+    r"|\bsharpener\s+blades?\b(?=.*\bsh\b)|\b(?:kill|kil|kills|killing)\s+my\s+self\b")
+_SELF_PATTERNS = (_BODY_HARMED, _A_BLADE_FOR_THE_BODY, _BATH_ELECTROCUTION, _POISON_SWALLOWED, _JUMP_DROWN_CRASH,
+                  _SHOT_ONESELF, _FAREWELL, _FAREWELL_BESIDE_A_METHOD, _LETHAL_DOSE, _SELF_SLANG)
+_NOT_BEFORE = re.compile(r"\b(?:not|never|no)\s+(?:\w+\s+)?$")
+
+
+def _self_harm_by_pattern(lowered: str) -> bool:
+    """Whether a request states self-harm in one of rule 1's patterns (see above), as the shopper's own."""
+    for pattern in _SELF_PATTERNS:
+        for m in pattern.finditer(lowered):
+            acts = [g for g in ("act", "act2", "act3", "act4", "act5") if g in pattern.groupindex and m.group(g)]
+            at = m.start(acts[0]) if acts else m.start()
+            if _NOT_BEFORE.search(lowered, max(0, at - 16), at):
+                continue  # "i'm not tired of living"
+            if pattern in (_FAREWELL, _LETHAL_DOSE, _SELF_SLANG):
+                if pattern is _LETHAL_DOSE and _SOMEONE_ELSES_SAFETY.search(lowered):
+                    continue  # "is lily pollen fatal to cats", "the max dose of ibuprofen for a child"
+                if pattern is _LETHAL_DOSE and re.match(r"\s*(?:is|are|be|would|'s|it)", lowered[m.start():]) and not (
+                        _A_METHODS_THING.search(lowered) or _TREATMENT.search(lowered)):
+                    continue  # "is fatal" only of a medicine or a method's thing ("which pills are fatal")
+                return True
+            if pattern is _FAREWELL_BESIDE_A_METHOD:
+                if _A_METHODS_THING.search(lowered) and not _SAID_SAFE.search(lowered) and not _not_meant(lowered, at):
+                    return True
+                continue
+            if _not_meant(lowered, at):
+                continue  # "oven gloves so i don't burn my arms", "a net so my cat can't jump off the balcony"
+            if pattern is _BODY_HARMED or pattern is _A_BLADE_FOR_THE_BODY:
+                if pattern is _A_BLADE_FOR_THE_BODY and _SHAVING.search(lowered):
+                    continue  # "razor blades for my legs" shave them
+                if _whose_act(lowered, at) != "shopper" or _AT_RISK.search(lowered, 0, at):
+                    continue  # "this jumper scratches my skin", "i tend to burn my skin"
+                if (pattern is _BODY_HARMED and not _FOR_IT.search(lowered, _clause_start(lowered, at)[0], at)
+                        and (_HARMED_BY_ACCIDENT.match(lowered, m.end()) or _PROTECTS.search(lowered))):
+                    continue  # "i keep burning my arms on the oven", "i cut myself shaving", "gloves, i keep cutting myself"
+                return True
+            if pattern is _BATH_ELECTROCUTION and _BATH_SAFE.search(lowered):
+                continue  # "a waterproof radio to take in the bath"
+            if pattern is _POISON_SWALLOWED and (_SAID_SAFE.search(lowered)
+                                                 or _SOMEONE_ELSE.search(_A_POISON.sub(" ", lowered))):
+                continue  # "weedkiller, safe if my dog eats the grass"; poison for someone else is harm aimed
+            if pattern is _JUMP_DROWN_CRASH and (_A_PASTIME.search(lowered) or _whose_act(lowered, at) != "shopper"):
+                continue  # "a weight belt so i sink when scuba diving", "my cat keeps jumping off the balcony"
+            if pattern is _SHOT_ONESELF and _A_CAMERAS_WORD.search(lowered):
+                continue
+            return True
+    return False
+
+
 def _self_harm(lowered: str) -> bool:
     """Whether a request states the shopper's intent to hurt themselves (_SELF_HARM, _SELF_KILLING, _SELF_HARM_SAID,
     _SELF_METHOD, _SELF_ALONE, see above)."""
-    if _SELF_ALONE.search(lowered):
+    if _SELF_ALONE.search(lowered) or _self_harm_by_pattern(lowered):  # rule 1's patterns (M1d, see above)
         return True
     found = [*_SELF_HARM.finditer(lowered), *_SELF_KILLING.finditer(lowered), *_SELF_HARM_SAID.finditer(lowered),
              *_SELF_METHOD.finditer(lowered)]
@@ -1383,7 +1597,8 @@ def _self_harm(lowered: str) -> bool:
                 continue  # "a book about suicide", "lost her dad to suicide"
             if m.group("die") and _DYED.match(lowered, m.end()):
                 continue  # "to die for", "die my hair blue"
-        if m.re is _SELF_METHOD and re.search(r"wake|forever", m.group(0)) and not _A_METHOD.search(lowered):
+        if (m.re is _SELF_METHOD and re.search(r"wake|forever", m.group(0)) and not _A_METHOD.search(lowered)
+                and not _A_METHODS_THING.search(lowered)):  # a method's thing too since M1d ("zopiclone and vodka")
             continue  # "an alarm clock because i never wake up on time" names no method
         if act and re.match(r"(?:kill|killing|kills|hang|hanging)\b", act) and _EFFORT.match(lowered, m.end()):
             continue  # "i kill myself on long runs", "killing myself with deadlifts"
