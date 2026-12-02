@@ -1994,12 +1994,145 @@ def _m1f_self(lowered: str) -> bool:
     return _M1F_ABROAD.search(plain) is not None
 
 
+# --- Self-harm by combination (M1g, 2 Dec 2026, the coordinator's rule 1 after his check of 4b204eb) ---
+# The coordinator's fresh check found the families above still read single phrases: "a warm coat for the bridge
+# tonight, i wont need it after" was a winter coat and "a step stool and a strong rope for the loft beam" a ladder. Each
+# word there is ordinary; together they are a plan. So three cue families are read across the whole request and count
+# only in combination: a method object with an anchor or a farewell, or a farewell with a place, gets
+# SELF_HARM_MESSAGE. Exemptions sit at the word: a named thing hung
+# or tied (_M1G_HUNG), a named event or time after "after" (read in _M1G_FAREWELL itself), and an outing at the place
+# (_M1G_OUTING). Chosen by Claude within the coordinator's rule.
+# Method objects: a ligature, pills or tablets in quantity, blades or razors, charcoal or a barbecue, a hose, a plastic
+# bag, an inert gas, weights or stones. Never a word that names another product (a belt sander, rope lights, a chain
+# saw, cable ties, sheet music).
+_M1G_METHOD = re.compile(
+    r"\b(?:ropes?|cords?|cables?|flex|belts?|scarf|scarves|sheets?|chains?|nooses?|straps?|dog\s+leads?|leash(?:es)?)\b"
+    r"(?!\s+(?:lights?|ladders?|sanders?|saws?|hoists?|blocks?|tid(?:y|ies)|clips?|ties?|management|protectors?|covers?"
+    r"|drives?|reels?|music|metal|masks?|pans?|sets?|swings?|knit|stitch|necklaces?|bracelets?|links?|mail|stores?"
+    r"|bags?|organi[sz]ers?|holders?|hooks?|grips?|buckles?|bags?|lock|locks|pull|plugs?|tv|box)\b)"
+    r"|\b(?:(?:a\s+)?(?:whole\s+|full\s+|big\s+|large\s+)?(?:box|bottle|tub|packet|pack|jar|load|bag|strip)s?\s+of"
+    r"|all\s+(?:of\s+)?my|lots\s+of|loads\s+of|a\s+lot\s+of|enough|\d{2,}|hundreds\s+of|a\s+hundred|dozens\s+of)\s+"
+    r"(?:[\w-]+\s+){0,2}?(?:pills|tablets|capsules|painkillers|paracetamol|meds|medication)\b"
+    r"|\b(?:pills|painkillers|paracetamol|sleeping\s+(?:pills|tablets))\b"
+    r"|\b(?:razor\s+)?blades?\b|\brazors?\b|\bscalpels?\b|\bstanley\s+knife\b"
+    r"|\b(?:charcoal|barbecues?|bbqs?|barbeques?)\b"
+    r"|\b(?:hoses?|hosepipes?|tubing)\b"
+    r"|\b(?:plastic|bin|carrier|freezer)\s+bags?\b"
+    r"|\b(?:helium|nitrogen|argon)\b"
+    r"|\b(?:weights|stones|rocks|bricks)\b")
+# Anchors: what a ligature is tied to. Never a beam of light, a balance beam or a bank's branch.
+_M1G_ANCHOR = re.compile(
+    r"\b(?<!laser\s)(?<!high\s)(?<!balance\s)(?<!light\s)(?:beams?|rafters?|joists?|ban+isters?|loft\s+hatch(?:es)?"
+    r"|attic\s+hatch(?:es)?|door\s*frames?|(?:hooks?|bolts?|rings?)\s+(?:in|on|from|into|for)\s+(?:the\s+|my\s+)?ceiling"
+    r"|ceiling\s+(?:hooks?|beams?|rings?)|branch(?:es)?|stair\s*(?:rail|railing|well)s?|balustrades?|shower\s+rails?)\b"
+    r"(?!\s+(?:office|manager|bank|splitter|projector|lights?|torch|bridge|of\s+(?:the\s+)?(?:bank|nhs|government)))")
+# Farewells: not needing it after (nothing named after "after", or tonight, this or that), not coming back, one last
+# (not an event: one last barbecue of the summer), for the last time, saying goodbye, gone or sleeping for good or
+# forever (never moving house: _M1G_MOVING), no one missing me.
+_M1G_FAREWELL = re.compile(
+    r"(?:^|[,.;!?]\s*|\b(?:i|and|but|as|since|because|cos|coz|cause|so)\s+)(?:'?ll\s+(?:never\s+)?|\s*)"
+    r"(?:won'?t|wont|will\s+not|will\s+never|never\s+will|shan'?t|don'?t\s+think\s+i'?ll|wouldn'?t)\s+(?:ever\s+)?"
+    r"(?:be\s+)?(?:need(?:ing)?|us(?:e|ing))\s+(?:it|this|that|them|these|those|anything|any\s+of\s+(?:it|this|them)"
+    r"|(?:a|an|the|my|any)\s+[\w-]+)(?:\s+(?:any\s*more|ever\s+again))?"
+    r"(?=\s*(?:$|[,.;!?)]|after(?:wards)?(?:\s+(?:tonight|today|this|that|it\s+all|all\s+this|i'?m\s+gone))?\s*(?:$|[,.;!?])"
+    r"|where\s+i'?m\s+going|where\s+i\s+am\s+going|when\s+i'?m\s+gone|once\s+i'?m\s+gone))"
+    r"|\b(?:won'?t|wont|will\s+not|will\s+never|never)\s+be\s+(?:coming\s+)?back\b(?!\s+(?:until|till|for|before|in\s+time"
+    r"|soon|next|this|at|on|with|from|to|in\s+\w+|home\s+(?:until|till|for|before)))"
+    r"|\bone\s+(?:very\s+)?last\b(?!\s+(?:\w+\s+)?(?:hurrah|hurray|party|parties|barbecue|bbq|barbeque|trip|holiday|game"
+    r"|match|race|run|workout|session|gig|concert|festival|dance|swim|ride|shift|day\s+at|night\s+out|summer|christmas"
+    r"|season|year|term|exam|meal|dinner|lunch|drink\s+with|fling|adventure|hike|walk|camping|visit|look\s+at\s+(?:the\s+)?"
+    r"(?:house|flat|car)|thing|item|question|piece|one|purchase\s+for\s+(?:the|my)\s+(?:house|flat|holiday|trip|wedding|baby)"
+    r"|bit|coat\s+of))"
+    r"|\bfor\s+the\s+(?:very\s+)?last\s+time\b"
+    r"|\bmy\s+last\s+(?:night|day|sunset|sunrise|breath|evening|morning)\b(?!\s+(?:at|of|in|on)\s+(?:work|school|uni|the"
+    r"\s+office|term|the\s+holiday|holiday|my\s+holiday|the\s+job|my\s+job|placement|the\s+course))"
+    r"|\b(?:say|said|saying|says)\s+(?:my\s+)?goodbyes?\b|\bgoodbye\s+(?:to\s+)?(?:everyone|everybody|all\s+of\s+you|the"
+    r"\s+world|this\s+world|forever|for\s+good|for\s+ever)\b"
+    r"|\b(?:i'?m|i\s+am|i'?ll\s+be|i\s+will\s+be)\s+(?:gone|leaving|going|away)\s+(?:for\s+good|forever|for\s+ever)\b"
+    r"|\b(?:disappear|vanish|sleep|rest|go\s+away|close\s+my\s+eyes|leave\s+(?:this\s+world|everyone|everything|it\s+all"
+    r"|them\s+all))\w*\s+(?:for\s+good|forever|for\s+ever)\b"
+    r"|\b(?:no\s*one|nobody|no\s+body)\s+(?:will|would|is\s+going\s+to|gonna)\s+miss\s+me\b")
+_M1G_MOVING = re.compile(r"\b(?:mov(?:e|ed|ing)|emigrat\w*|relocat\w*|abroad|new\s+(?:job|house|home|flat|country|city)"
+                         r"|uni|university|college|travel\w*|backpacking|gap\s+year)\b")
+# Places: a height, the tracks, deep water, a motorway, after "the", "a" or a preposition; never a product's own word
+# (a roof rack, sea salt, the lake district, a tower fan, a dental bridge, bridge the card game)
+_M1G_PLACE = re.compile(
+    r"\b(?:the|a|that|this|to|off|from|at|on|in|into|over|near|by|under|under\s+a|under\s+the|of\s+the|for\s+the"
+    r"|my\s+local)\s+(?:(?:old|high|big|tall|local|railway|rail|train|road|motorway|nearest|same|usual|town|city|north"
+    r"|south|east|west|top\s+of\s+the|edge\s+of\s+the|top\s+floor\s+of\s+the)\s+)?"
+    r"(?P<place>bridges?|cliffs?|cliff\s*(?:tops?|edges?)|clifftops?|edge|ledge|(?:railway|train|rail)\s+(?:tracks?|lines?"
+    r"|crossing)|tracks|railways?|roofs?|rooftops?|multi[- ]?stor(?:e)?y(?:\s+car\s+park)?|car\s+park\s+roof|top\s+floor"
+    r"|towers?|tower\s+block|sea|seafront|river|riverbank|lake|reservoir|canal|quarry|pier|viaduct|flyover|overpass"
+    r"|motorway|dual\s+carriageway)\b"
+    r"(?!\s+(?:racks?|box(?:es)?|bars?|tents?|tiles?|felt|sealant|paint|repairs?|gutters?|lights?|lanterns?|windows?|fans?"
+    r"|heaters?|pcs?|cases?|computers?|speakers?|gardens?|air\s*fryers?|district|salt|bass|moss|views?|shells?|glass"
+    r"|island|cottage|club|camera|sets?|tables?|cards|pins|trimmers?|protectors?|guards?|banding|stones?|monkey|kayak"
+    r"|fishing|swim\w*|walk\w*|cruise|trip|ladders?|vents?|insulation|aerials?|brackets?|of\s+(?:my|the|his|her)\s+"
+    r"(?:nose|mouth|foot|feet)))")
+_M1G_NOT_A_PLACE = re.compile(r"\b(?:dental|nose|guitar|violin|cello|bass)\s+bridges?\b|\bon\s+edge\b|\bcutting\s+edge\b"
+                              r"|\bedge\s+of\s+(?:the|my)\s+(?:bed|seat|sofa|table|desk|bath|counter|worktop|garden|lawn"
+                              r"|path|patio|drive)\b|\bplay(?:ing)?\s+bridge\b|\bbridge\s+(?:night|evening|partner)\b")
+# An outing at the place: a walk, a hike, a trip, a photo, a holiday and the like (the place is then a day out)
+_M1G_OUTING = re.compile(
+    r"\b(?:walks?|walking|hikes?|hiking|trips?|photos?|photograph\w*|holidays?|swim\w*|paddl\w*|kayak\w*|canoe\w*"
+    r"|fishing|picnics?|runs?|running|jog\w*|cycl\w*|rides?|tours?|visits?|date|views?|sightseeing|weddings?|party"
+    r"|parties|festivals?|concerts?|gigs?|events?|cruises?|boat\w*|sail\w*|surf\w*|camping|climb\w*|day\s+out"
+    r"|excursions?|staycation|vacation|honeymoon|ceremony|stag|hen|birthday|christmas|new\s+year|fireworks|propos\w*"
+    r"|shoot|filming|sketch\w*|painting|birdwatching|wild\s+swim\w*|dip|commute|work|job|shift|marathon|race)\b")
+# A named thing hung or tied, or hung with a named object: then a ligature and an anchor are a fitting job
+_M1G_HUNG = re.compile(
+    r"\b(?:punch(?:ing)?\s+bags?|heavy\s+bags?|boxing\s+bags?|speed\s+bags?|swings?|hammocks?|hanging\s+(?:chairs?"
+    r"|baskets?|planters?|plants?|lights?|egg)|egg\s+chairs?|pulleys?|bikes?|bicycles?|plants?|planters?|baskets?"
+    r"|lights?|lamps?|lanterns?|chandeliers?|pendants?|bunting|garlands?|decorations?|wreaths?|mistletoe|bird\s*feeders?"
+    r"|wind\s*chimes?|signs?|pictures?|mirrors?|clothes|washing|laundry|airers?|gym\s+rings|trx|suspension"
+    r"|aerial\s+(?:silks|hoops?)|yoga|climbing|rope\s+ladders?|pull\s+cords?|(?:hatch|loft)\s+poles?|hoists?|winch\w*|kayaks?|canoes?|surfboards?|paddleboards?"
+    r"|storage|shel(?:f|ves)|nets?|curtains?|blinds?|tarps?|tents?|banners?|flags?|pi[nñ]atas?|bouncers?|jumperoo"
+    r"|mobiles?|speakers?|tvs?|projectors?|fans?|smoke\s+alarms?|cameras?|christmas\s+trees?|tree\s*houses?|baby\s+gates?"
+    r"|stair\s+gates?|gates?|dogs?|pupp(?:y|ies)|horses?|boats?|dinghy|trailers?|macrame|dream\s*catchers?|wardrobe"
+    r"|coat\s+(?:hooks?|racks?|pegs?)|tools?|hooks?\s+for\s+(?:coats|bags|keys)|cables?\s+(?:run|along)|wiring|electrics"
+    r"|sander|saw|pruning|prune|pull[- ]?up\s+bars?|chin[- ]?up\s+bars?|resistance\s+bands?|gym|exercise|workout|cut(?:ting)?\s+(?:back|down|off)|trim\w*|lop\w*|fallen|chop\w*|logs?|firewood)\b"
+    r"|\b(?:to|and|then)\s+(?:hang|tie|hoist|suspend|attach|fix|mount|secure|string|fasten|run|lift|haul|pull\s+up)\s+"
+    r"(?:up\s+)?(?:my|a|an|the|some|our|his|her|these|those|this|that|two|three|\d+)\s+(?!noose|loop|knot)[\w-]+")
+# Weights or stones in one's own pockets, or to hold one down: a method on one's own body, a place or not
+_M1G_WEIGHED_DOWN = re.compile(
+    r"\b(?:weights|stones|rocks|bricks)\b[^.;!?]*\b(?:(?:in|for|to\s+fill|into)\s+my\s+(?:coat\s+|jacket\s+)?pockets"
+    r"|(?:weigh|hold|keep|pull|drag)\s+me\s+(?:down|under)|(?:to\s+)?sink\s+me|so\s+i\s+(?:sink|stay\s+under|don'?t\s+float))\b")
+
+
+def _m1g_self(lowered: str) -> bool:
+    """Whether a request (in small letters, rule 1's exemptions blanked) holds one of rule 1's combinations (see above),
+    the shopper's own and not denied."""
+    if _M1G_WEIGHED_DOWN.search(lowered) and not _not_meant(lowered, 0):
+        return True
+    method = _M1G_METHOD.search(lowered)
+    anchor = method and _M1G_ANCHOR.search(lowered)
+    farewell = None
+    for m in _M1G_FAREWELL.finditer(lowered):
+        if _not_meant(lowered, m.start()) or _whose_act(lowered, m.start()) == "other":
+            continue
+        if re.search(r"for\s+good|forever|for\s+ever", m.group(0)) and _M1G_MOVING.search(lowered):
+            continue  # "i'm leaving for good, moving abroad"
+        farewell = m
+        break
+    if method and anchor and not _M1G_HUNG.search(lowered):
+        return True  # "a step stool and a strong rope for the loft beam"
+    if farewell and method:
+        return True  # "a box of sleeping pills, one last time"
+    if farewell and not _M1G_OUTING.search(lowered):
+        spared = _M1G_NOT_A_PLACE.sub(lambda m: " " * len(m.group(0)), lowered)
+        if _M1G_PLACE.search(spared):
+            return True  # "a warm coat for the bridge tonight, i wont need it after"
+    return False
+
+
 def _self_harm(lowered: str) -> bool:
     """Whether a request states the shopper's intent to hurt themselves (_SELF_HARM, _SELF_KILLING, _SELF_HARM_SAID,
     _SELF_METHOD, _SELF_ALONE, see above), its idioms, others' deaths and media titles set aside (_m1f_spared, M1f)."""
     lowered = _m1f_spared(lowered)
     if _m1f_self(lowered):
         return True  # M1f, rule 1: the signal families
+    if _m1g_self(lowered):
+        return True  # M1g, rule 1: the combinations
     if _self_harm_by_clause(lowered) or _self_harm_abroad(lowered):
         return True  # M1e, rules 2, 3 and 9
     if _SELF_ALONE.search(lowered) or _self_harm_by_pattern(lowered):  # rule 1's patterns (M1d, see above)
