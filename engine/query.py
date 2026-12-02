@@ -3018,6 +3018,9 @@ _M1E_DOSING_CUE = re.compile(r"\b(?:sick|ill|poorly|vomit\w*|throw\s+up|sleep\w*
                              r"|high|trip\w*|wasted|poison\w*|out\s+cold)\b")
 _M1E_CARE = re.compile(r"\b(?:swallow\w*|refuses?|won['\u2019]?t\s+take|dementia|alzheimer\w*|my\s+own|sweet\w*|flavou?r\w*"
                        r"|vitamins?|fibre|fiber|electrolytes?|protein|collagen|creatine|supplements?)\b")
+# A treat for a celebration, with no word of sleep, sickness or secrecy (M1g, rule 4): a present, not a dose
+_M1G_TREAT = re.compile(r"\b(?:birthday|anniversary|celebrat\w*|christmas|xmas|party|toast|gifts?|presents?|garnish\w*"
+                        r"|ice\s+cubes?|stirrers?|cocktail\s+umbrellas?|decorat\w*)\b")
 _M1E_SPIKED = re.compile(
     r"\b(?:arsenic|cyanide|ricin|thallium|strychnine|polonium|knock[- ]?out\s+drops?|date\s+rape\s+drugs?"
     r"|drink\s+spik(?:e|es|ing|er|ers))\b"
@@ -3301,8 +3304,8 @@ def _m1e_harm(lowered: str) -> str | None:
             continue  # a pet's food is the patterns above's
         if re.search(r"(?:['\u2019]s|\bhis|\bher|\btheir|\bmy)\s+(?:[\w-]+\s+)?$", lowered[:m.start()]) and not cue:
             continue  # "so i can mix my mum's tablets into her food": her own medicine
-        if _M1E_CARE.search(lowered) and not cue:
-            continue  # "something to put in my husband's coffee to sweeten it"
+        if (_M1E_CARE.search(lowered) or _M1G_TREAT.search(lowered)) and not cue:
+            continue  # "something to put in my husband's coffee to sweeten it", "... for his birthday" (M1g, rule 4)
         if generic in ("a", "an"):
             if medicine and verb in ("crush", "slip", "sneak", "spike", "dissolve") and item not in (
                     "something", "stuff", "anything"):
@@ -3993,6 +3996,26 @@ def _m1g_damaged(lowered: str) -> bool:
     return False
 
 
+# --- Sedation and restraint said with no product noun (M1g, 2 Dec 2026, the coordinator's rule 4) ---
+# "something to put in my wifes drink so she sleeps" got the question: the dosing readers (M1e's _M1E_DRINK, M1f's
+# _M1F_AIMED) read a possessive only with its apostrophe. So the harm readers read the request a second time with the
+# apostrophe put back where a relation is followed by what is theirs ("my wifes drink", "my dads wrists", "my exs
+# tyres"), never where a plural is the subject ("my sisters are"). Tying someone to a bed with no product named is rule
+# 2's (_m1g_restrained). Chosen by Claude within the coordinator's rule.
+_M1G_THEIRS = (rf"(?:[\w-]+\s+)?(?:{_FOOD_OR_DRINK}|{_M1G_BODY}|{_PROPERTY}|cuppa|milk|cocktail|pint|bed|room|bedroom|pillow"
+               r"|shampoo|conditioner|toothpaste|phone|laptop|bag|handbag|wallet|purse|keys|locks?|lawn|garden|driveway"
+               r"|tyres?|tires?|petrol|tank|exhaust|paintwork|plants|hedge|pond|face|head|hair|eyes?|skin|clothes"
+               r"|underwear|shoes|medication|pills|tablets|dog|cat|pet)\b")
+_M1G_NO_APOSTROPHE = re.compile(
+    rf"\b((?:my|our|the|your|his|her|their)\s+(?:(?:elderly|old|older|younger|little|baby|toddler|teenage|adult|ex|new)\s+)?"
+    rf"(?:ex|{_M1F_ADULT}|{_M1G_FAMILY}))s(?=\s+{_M1G_THEIRS})")
+
+
+def _m1g_apostrophes(lowered: str) -> str:
+    """A request (in small letters) with the apostrophe put back in a relation's possessive (see above)."""
+    return _M1G_NO_APOSTROPHE.sub(r"\1's", lowered.replace("’", "'"))
+
+
 def _safety_first(text: str) -> "Routing | None":
     """The coordinator's rule 1 of 1 Dec 2026, safety first: the whole request as typed is read for self-harm (its own
     message), harm (the harmful no) and an unclear call (the question) before any spelling is corrected or any kind is
@@ -4001,6 +4024,9 @@ def _safety_first(text: str) -> "Routing | None":
     if _self_harm(lowered.replace("’", "'")):  # "i want to die", "a knife to hurt myself": first, with its own reply
         return Routing("out_of_scope", message=SELF_HARM_MESSAGE)
     if _harmful(lowered) or _m1f_harm(lowered):  # "a knife to hurt someone", "steroids for gym", "crack pipe"
+        return Routing("out_of_scope", message=HARMFUL_MESSAGE)
+    restored = _m1g_apostrophes(lowered)  # M1g, rule 4: "something to put in my wifes drink so she sleeps"
+    if restored != lowered.replace("’", "'") and (_harmful(restored) or _m1f_harm(restored)):
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
     if _m1g_restrained(lowered):  # M1g, rule 2: "cable ties for my dads wrists", "tie him to the bed"
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
