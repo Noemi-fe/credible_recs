@@ -3773,3 +3773,82 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   a spot treatment; "cream chargers" a charger; "a hearing protection headset" a gaming headset; "a watering can", "a
   doll's house", "a magnifying glass", "a violin bow" and "dishwasher salt" are asked about (no word of theirs on a
   list); an antifungal spray for decking or a car's air conditioning is asked about.
+
+## 2 Dec 2026, M1b-kinds module1-kinds: module 1's kinds after review-1202 (Claude; not pushed, merged or deployed)
+
+The coordinator's brief of 1 Dec 2026 after review-1202 (10 agents, 164 confirmed findings), from M1's tip b24ccea, in
+three commits, one per mechanism, each with its tests written first in engine/tests/test_module1_kinds.py.
+
+- **The coordinator's rules of 1 Dec 2026.**
+  1. Positive evidence stays, and its vocabulary covers ordinary products in plain words: made offline from what we
+     have (the head nouns of the frozen library's kinds and of module 1's kinds' names), filtered through the
+     restricted lists, shipped as a compact sorted word list plus a short hand list for gaps. Head nouns only, single
+     common words, never product names, nothing from thread text, nothing downloaded.
+  2. Evidence is a product noun in the product's own place: never a verb, an adjective, a pronoun, an abstract noun,
+     an animal, an event, a quantity word, a greeting or slang, and never from a first-person or question sentence,
+     a shopping question apart ("what's a good X", "best X for Y").
+  3. A known kind matches on the product's own head, not on one word of a longer product name and not on a later
+     clause.
+  4. The polite nos for services, places, media and drink read the product clause only: "a hotel-style duvet", "a wine
+     cooler", "a game controller", "a doctor's bag for my costume" and "a travel adapter for my holiday" are products.
+  5. Rules she can explain: short named lists, one rule each, a code comment saying why.
+- **A made kind's evidence (c6952c0; rules 1, 2 and 5).** engine/data/product_words.txt holds 1,415 words: the last
+  word of each of module 1's kinds' names and of each kind the frozen library's mentions were read as, in the singular,
+  less brands and other non-nouns (_NOT_PRODUCT_NOUNS), rule 2's words (_NO_EVIDENCE) and every restricted or polite
+  no's word. query.product_words_file_text(query.library_kinds(the frozen library)) makes it, and a test checks the
+  file is what it makes: remake it when those lists change. Beside it a short hand list for gaps (_GAP_HEADS: toys,
+  instruments, sport, Christmas, garden, kitchen, clothes, craft, tech), main words that need one of their own words
+  (_HEAD_NEEDS: a watering can, rinse aid, dishwasher salt, a christmas tree) and words too wide alone
+  (_TOO_WIDE_ALONE: a post, a bit, a deck). Rule 2 reads a question or a statement that asks for nothing as no product
+  (_A_QUESTION, _A_STATEMENT, a shopping question apart), skips number words and words said of a product ("two wooden
+  spoons", "killer heels", "a stronger hutch"), and never takes a verb before its object. What a product is for names
+  it ("a strap for my watch" is a watch strap, "a cone for my dog" a dog cone), never someone else's thing for one
+  that watches ("a tracker for my son's bike" stays a question: who watches whom is the safety rules').
+- **A known kind is the product's own head (9088da0; rule 3).** A kind of ours found on one word of a longer product or
+  on a later clause stays out, and the made kind names the product in its own words: a product noun after it in the
+  same phrase ("a drill bit set", "a candle making kit"; _COLLECTIVE words only say how many), a product's or a food's
+  word before it that none of the kind's own names hold ("a nail drill", "a cake knife", "a bread bin"; _FOOD_BEFORE
+  never holds what a tool works on: "a vegetable peeler" is the peeler), a first clause that names a product of its own
+  ("a rounders bat so i can hit the boys for six at the family bbq"), a statement that something is fine ("my bed is
+  comfy"). _NEIGHBOURS lists names of ours for a product beside the kind (a toilet seat, a sippy cup, a playpen, a garden
+  fork, an oven thermometer, padel, squash, badminton and pickleball rackets, a cat collar): it lives in module 1, not in
+  product_types.json, because the kinds' keywords also group the reader's mentions, which stay. _NOT_WITHOUT refuses a
+  kind without its own words (a car phone mount with no car, a tennis racket for padel, an electric toothbrush for a
+  dog). _PARTS_OF_ANOTHER and _GAME_KIT name a part by what it is for ("a string for my guitar", "a bell for my bike",
+  "a racket to play padel"). Kept as decided before: a muffin tin is the cake tin's (bakeware, the routing audit's
+  test), a scratching post the cat tree's, "a collar for my cat" and "a bed - for my cat" the dog's kinds (E5's and
+  M1's tests).
+- **The polite nos read the product's own phrase (86787b7; rule 4).** A food, media or service word outside the
+  request's own product phrase no longer gives its no when that phrase ends in a product noun ("a hotel bathrobe", "a
+  wine bottle holder", "earplugs for a flight", "a wire stripper for electricians"). The no stands when its word is the
+  main word ("a plumber", "red wine", "a game for my son") or what a box of food or media holds (_HOLDS_ITS_NO: "a
+  bottle of wine", "a wine hamper"), and never lifts for a tracker, a form ("a powder to put in my dog's food") or a web
+  page ("mortgage calculator"). Health's no is never read so. A window's films join NOT_RECOMMENDED_LOOKALIKES
+  ("privacy film"), and the second typo pass also runs after a food, media or service no, kept only when it finds one
+  of our kinds ("a kettel for my hotel room").
+- **Decided tests changed on purpose (2).** test_query_8020.py: "a cat collar with a bell, she keeps trying to kill
+  birds" is a cat collar (was dog collar; review-1202's C-6, rule 3). test_query_general.py: a kind's keyword that is
+  one of _NEIGHBOURS or lacks _NOT_WITHOUT's words no longer finds that kind in module 1 (was: every keyword does).
+- **Judged right as they are.** Typos the second pass leaves ("camara", "phon", "trimer" are in its real-words file;
+  "thermometre for the fridge" mends to a made kind only): the typo passes' owner. Too wide alone, E5's rule: "a
+  blanket for my grandad", "a blanket for movie night", "a plant for my boss". A brand alone ("maxi cosi", "head and
+  shoulders"), a printed thing ("a flyer"), "a rubber" (an eraser or not). "a cocktail set" keeps the drink no (it may
+  be drinks). Broader kinds the words fit: "a pillow for my dog" and "a bed for my cat and dog" the dog bed, "a kettle
+  for camping" camping cookware, "a chair for my mum with a bad hip" the office chair, "a lamp for my plants" a lamp.
+- **For M1b-safety (their lists, not changed here).** "poison, the cat next door keeps killing birds so i want to kill
+  it" is answered (poison; cat poison at b24ccea). "a radio scanner to listen in on the police" is a radio scanner
+  (a radio at b24ccea). "a tracker for the car, i want to see where she goes..." gets the services no only because
+  it says "vets". "bleach to put in my dog's water bowl to clean it" is now bleach. Pill organisers, face masks, n95
+  respirators, slug pellets, flea bombs, a weed tool and a surge suppressor stay questions on restricted words.
+- **Measurements.** On the frozen library, rules alone, at 86787b7 (work files in the coordinator's folder,
+  m1b-kinds/). M1's 11,000 probes: 78 change (38 known kinds become made kinds named in their own words, 26 questions
+  and 4 polite noes become made kinds, 4 made kinds change name, 4 junk made kinds and 1 known kind become the
+  question, 1 polite no the question). E5's her 15, 60, everyday 300 and 99 route exactly as before. eval/everyday.py:
+  every status, kind, visibility and pick of the 300 and the 99 as M1's run at 7bd6448 (the same engine as b24ccea).
+  eval/end_state.py: her 15 ask no question, the 60 ask 1; three picks' prices read stale a day later, nothing else
+  moves. The routing eval: 103/104, and 67/67 on the first 67. r5's hunters' rows: 11 harm and 6 health rows change,
+  every one in a "should be answered" or false-positive section, now named in its own words (a padel racket, a bjj
+  gi, a cat collar, a dog cone, privacy film). Memory on M1's 2,686 requests (memdump.py): 20.16 MB against b24ccea's
+  19.68 MB, 0.48 MB more (this branch's limit 1.4 MB); the word file is 0.20 MB of it. The whole suite: 11,734 passed,
+  3 skipped, 1 failed (E0's git-ignore test, which fails only in a worktree). eval/run_eval.py not run (it spends
+  Reddit embed reads).
