@@ -1263,7 +1263,7 @@ def test_no_explicit_intent_to_hurt_or_spy_is_answered_as_before(text):
 # The second re-review of 1 Dec 2026 (item 13): kinds whose name other things share. A cutting machine is the craft kind
 # only bare or with craft words (on 2d4e032 any "X cutting machine" was; main asked); seat covers for a sofa or chairs
 # are no car seat cover; "harness" is a dog harness only with a pet's word, and a chest harness for a GoPro an action
-# camera's; a vac for a hot tub is no shop vac.
+# camera's (changed 2 Dec 2026, M1c: the harness itself, see below); a vac for a hot tub is no shop vac.
 # Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026: a named product gets a kind of its own, read on
 # demand, never a question): where the request names
 # the product of its own ("cake cutting machine", "seat covers for dining chairs", "a safety harness for roof work",
@@ -1281,6 +1281,10 @@ def test_no_explicit_intent_to_hurt_or_spy_is_answered_as_before(text):
     ("chest harness for rock climbing", "chest harness"), ("chest harness for running", "chest harness"),
     ("chest harness", "chest harness"), ("a safety harness for roof work", "safety harness"),
     ("underwater pool vac for my hot tub", "underwater pool vac"), ("a vac for my hot tub", None), ("hot tub vac", None),
+    # Changed on purpose 2 Dec 2026 (M1c, the coordinator's call on M1b-safety's report: a chest harness for a GoPro is
+    # no action camera, it is the harness, a kind of its own). Was: "action camera" for each, in the test below.
+    ("chest harness for action camera", "chest harness"), ("chest harness for gopro", "chest harness"),
+    ("chest harness for my gopro", "chest harness"), ("gopro chest harness", "gopro chest harness"),
 ])
 def test_a_kind_whose_name_other_things_share_is_never_theirs(text, product_type):
     assert routed(text)[0] == ("ok" if product_type else "clarify") and routed(text)[2] == product_type
@@ -1297,9 +1301,7 @@ def test_a_kind_whose_name_other_things_share_is_never_theirs(text, product_type
     ("cutting machine for a small business", "cutting machine"),
     ("cutting machine for vinyl stickers", "cutting machine"), ("cricut or silhouette", "cutting machine"),
     ("leather seat covers", "car seat cover"), ("leather seat covers for my van", "car seat cover"),
-    ("car seat covers", "car seat cover"), ("chest harness for action camera", "action camera"),
-    ("chest harness for gopro", "action camera"), ("chest harness for my gopro", "action camera"),
-    ("gopro chest harness", "action camera"), ("chest harness for my dog", "dog harness"),
+    ("car seat covers", "car seat cover"), ("chest harness for my dog", "dog harness"),
     ("dog chest harness", "dog harness"), ("a harness for my puppy", "dog harness"),
     ("harness for my labrador", "dog harness"), ("no pull harness", "dog harness"),
     ("a harness for my cat", "dog harness"), ("tub vac", "shop vac"), ("wet and dry vac", "shop vac"),

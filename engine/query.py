@@ -3874,6 +3874,10 @@ def classify(text: str) -> Routing:
         return Routing("clarify", question=VAGUE_QUESTION)  # "a toilet seat" is no toilet: the made kinds name it
     if names:
         product = next(p for p in found if p.name == names[0])
+        if _a_cats_own(aside, [product]):  # "my cat keeps getting out of her collar" is a cat collar (M1c, _CATS_OWN)
+            name = _CATS_OWN[product.name]
+            return Routing("ok", "general", name, _open_communities(lowered, "general", "pets", name.split()),
+                           department="pets")
         hints = () if own_named else tuple(h for h in product.hints if _mentions_any(aside, (h,)))
         return Routing("ok", product.category, product.name, product.subreddits or SUBREDDITS[product.category],
                        clues=hints, department=product.department)
@@ -4071,6 +4075,7 @@ class Need(NamedTuple):
     kind: str
     holds: tuple[str, ...]  # patterns a request (in small letters) must all hold
     never: str = ""  # a pattern it must not hold
+    anywhere: bool = False  # read whatever category or department the rules' own reading hinted (M1c)
 
 
 _DOGS = r"\b(?:dogs?|pupp(?:y|ies)|pups?|doggy)\b"
@@ -4092,6 +4097,13 @@ _CHEWED = (r"(?:sofa|couch|furniture|skirting(?:\s+boards?)?|cables?|wires?|shoe
 _SCRATCHED = (r"(?:sofa|couch|settee|furniture|carpets?|rugs?|doors?|door frames?|walls?|wallpaper|stairs|banisters?|"
               r"bed|mattress|chairs?|armchairs?|curtains?|legs)")
 NEEDS_TO_KINDS: tuple[Need, ...] = (
+    # A vaporiser for a room, or a steam or a mist one, is a humidifier (M1c, 2 Dec 2026: review-1202's S-29 and K-25,
+    # the coordinator's call); one for drugs never reaches here (safety first gives it the harmful no).
+    Need("humidifier",
+         (r"\bvapori[sz]ers?\b",
+          r"\b(?:steam|mist|humidifiers?|rooms?|bedrooms?|nurser(?:y|ies))\b"),
+         r"\b(?:weed|herbs?|wax|dabs?|thc|cbd|oils?|nicotine|vapes?|e-?liquids?|cannabis|marijuana|dry)\b",
+         anywhere=True),  # a baby's room hints the baby department, and its humidifier is still the home's
     Need("dehumidifier",
          (r"\b(?:condensation|damp|dampness)\b",
           _HOME + r"|\b(?:stop|stops|stopping|prevent|reduce|tackle|fight|beat|combat|control|get rid of|deal with|"
@@ -4184,7 +4196,7 @@ NEEDS_TO_KINDS: tuple[Need, ...] = (
          r"|facial|sauna|steam room|pressure|oven|microwave|cook\w*|kitchen|bamboo|pans?)\b"),
 )
 _NEEDS_TO_KINDS = tuple((tuple(re.compile(p) for p in need.holds), re.compile(need.never) if need.never else None,
-                         need.kind) for need in NEEDS_TO_KINDS)
+                         need.kind, need.anywhere) for need in NEEDS_TO_KINDS)
 # A product the request names of its own, of no kind of ours, is never replaced by a need's kind (the second re-review
 # of 1 Dec 2026, item 15: "anti mould spray for damp in the bathroom" and "window vac for condensation" had become a
 # dehumidifier, "a food steamer to cook rice and veg" a rice cooker). Such a noun, outside the words that state the
@@ -4252,14 +4264,15 @@ def _kind_a_need_names(lowered: str, found: Routing) -> Routing | None:
     parse_query when the rules and the second typo pass find no product. `found`, the rules' own reading, must have
     placed the request nowhere, or in the kind's own category and department: "products for damp hair" is haircare's,
     never a dehumidifier's (the review of 1 Dec 2026)."""
-    for holds, never, kind in _NEEDS_TO_KINDS:
+    for holds, never, kind, anywhere in _NEEDS_TO_KINDS:
         if all(pattern.search(lowered) for pattern in holds) and not (never and never.search(lowered)):
             stated = [m.span() for pattern in holds for m in pattern.finditer(lowered)]
             if any(not any(s <= m.start() and m.end() <= e for s, e in stated)
                    for m in _ITS_OWN_PRODUCT.finditer(lowered)):
                 continue  # "anti mould spray for damp in the bathroom" (_ITS_OWN_PRODUCT)
             product = next(p for p in PRODUCT_TYPES if p.name == kind)
-            if found.category not in (None, product.category) or found.department not in (None, product.department):
+            if not anywhere and (found.category not in (None, product.category)
+                                 or found.department not in (None, product.department)):
                 continue
             return Routing("ok", product.category, product.name, product.subreddits or SUBREDDITS[product.category],
                            department=product.department)
@@ -4911,6 +4924,21 @@ def _for_another_animal(aside: str, found: list) -> bool:
             and not _DOG_WORDS.search(aside) and not _CAT_WORDS.search(aside))
 
 
+# A cat's collar is a cat collar (M1c, the coordinator's call of 2 Dec 2026, after M1b-safety's report: "a collar for my
+# cat" had been the dog collar, which E5's and r4's decided rows pinned). A kind of the dog's whose cat's product is its
+# own, found in a request about a cat and no dog, gives way to the made kind "cat collar", as a made kind's own collar
+# for a cat is named (_open_kind). Only the collar: "a bed for my cat" stays the dog bed, as E5 decided. Chosen by the
+# coordinator.
+_CATS_OWN = {"dog collar": "cat collar"}
+
+
+def _a_cats_own(aside: str, found: list) -> bool:
+    """Whether every kind found is a dog's whose cat's product is its own (_CATS_OWN), in a request about a cat and no
+    dog."""
+    return (all(p.name in _CATS_OWN for p in found) and _CAT_WORDS.search(aside) is not None
+            and _DOG_WORDS.search(aside) is None)
+
+
 # --- A known kind is the product's own head (M1b-kinds, 2 Dec 2026, the coordinator's rules 2, 3, 5 of 1 Dec 2026) ---
 # A kind of ours was found on one word of a longer product ("a toilet seat" was a toilet, "a drill bit set" a drill, "a
 # cake knife" a chef knife, "a rock tumbler" a travel mug) or on a later clause ("a rounders bat so i can hit the boys
@@ -5421,7 +5449,11 @@ _SET_ASIDE_BY_ITS_WORDS = re.compile(
     # since the third re-review of 1 Dec 2026 (item 15) a dryer or a dehumidifier for hearing aids, a medical device's
     # (asked about: "hearing aid dryer" had been a tumble dryer)
     r"|\bhearing\s+aids?\s+(?:dryers?|driers?|dehumidifiers?)\b"
-    r"|\b(?:dryers?|driers?|dehumidifiers?)\s+for\s+(?:(?:my|our|his|her|their|a|an|the)\s+)?hearing\s+aids?\b")
+    r"|\b(?:dryers?|driers?|dehumidifiers?)\s+for\s+(?:(?:my|our|his|her|their|a|an|the)\s+)?hearing\s+aids?\b"
+    # since M1c (2 Dec 2026, M1b-safety's report: "magnesium bath flakes before bed" had been a bed frame) a bed one goes
+    # to, or something is done before, is no bed frame: only "bed" is blanked, so "takes them before" still says a dose
+    r"|(?<=\bbefore\s)bed\b|(?<=\bgo\sto\s)bed\b|(?<=\bgoes\sto\s)bed\b|(?<=\bgoing\sto\s)bed\b"
+    r"|(?<=\bwent\sto\s)bed\b|(?<=\bget\sinto\s)bed\b|(?<=\bgets\sinto\s)bed\b")
 
 
 def _set_aside_by_its_words(lowered: str) -> list[tuple[int, int]]:
@@ -6895,6 +6927,7 @@ _HEAD_NEEDS = {
     "pistol": {"water", "squirt", "glue", "bubble", "spray", "toy", "foam", "paint"},
     "vaporiser": {"steam", "cool", "mist", "humidifier"},
     "vaporizer": {"steam", "cool", "mist", "humidifier"},
+    "flake": {"bath", "soap"},  # "magnesium bath flakes", never corn or chilli flakes (M1c)
     "goal": {"football", "hockey", "netball", "garden", "pop-up", "kids", "five-a-side", "futsal", "handball"},
     "wire": {"chicken", "garden", "picture", "fence", "fencing", "craft", "copper", "speaker", "jewellery", "jewelry",
              "florist", "beading", "galvanised", "galvanized"},
@@ -6924,7 +6957,8 @@ _GAP_HEADS = frozenset("""
     aerial antenna modem joystick cassette gpu cpu
     doorstop stopper letterbox mailbox shoehorn hourglass stopwatch deckchair windchime beanbag firelighter
     mudguard pannier trailer tampon sanitiser go-kart tonie hopper gown felt-tip houseplant succulent cactus bonsai
-""".split())
+    whipper ramp
+""".split())  # whipper, ramp: M1c (2 Dec 2026, M1b-safety's rows: "a cream whipper", "a dog ramp")
 _TOO_WIDE_ALONE = frozenset("""
     bit post level line range note interface vinyl transfer slide wheel thread deck pedal tip top base head side bottom
     club unit set kit pack panel pick pipe platform pod rig roll shade starter station stick stone switch tower track
@@ -7000,7 +7034,7 @@ _OPEN_JOINED = (
     (r"door\s+stop(s?)\b", r"doorstop\1"), (r"book\s+end(s?)\b", r"bookend\1"), (r"go\s+kart(s?)", r"go-kart\1"),
     (r"yo\s+yo(s?)\b", r"yo-yo\1"), (r"bum\s+bag(s?)\b", r"bumbag\1"), (r"felt\s+tip(s?)\b", r"felt-tip\1"),
     (r"heavy\s+duty", "heavy-duty"), (r"(?:deck|pack)\s+of\s+cards", "playing cards"),
-    (r"fancy\s+dress", "fancy-dress"),
+    (r"fancy\s+dress", "fancy-dress"), (r"blue\s+light\b", "blue-light"),  # "blue light glasses" (M1c)
 )
 # "dressing" of a dressing gown, a dressing table or a salad is no wound's dressing (_OPEN_MEDICAL).
 _NOT_MEDICAL = re.compile(r"\bdressing\s+(?:gowns?|tables?)\b|\b(?:salad|window)\s+dressings?\b")
@@ -7155,7 +7189,9 @@ def _buyable(words: list[str], head: str, name: str) -> bool:
         return False  # no product noun as its main word (M1b-kinds, see PRODUCT_WORDS_FILE)
     said = " ".join(words)
     aside = _phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), f"{said} {name}")
-    return not (_HARMFUL.mentioned(aside) or _HEALTH_PRODUCTS.mentioned(f"{said} {name}")
+    # the polite nos' look-alikes name products, never a supplement ("magnesium bath flakes": M1c, 2 Dec 2026)
+    healthy = _phrases_pattern(NOT_RECOMMENDED_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), f"{said} {name}")
+    return not (_HARMFUL.mentioned(aside) or _HEALTH_PRODUCTS.mentioned(healthy)
                 or _NEVER_MADE.search(f"{said} {name}") or _D8_MADE.search(f"{said} {name}")
                 or _holds_a_restricted_word(f"{said} {name}"))  # every word of a made kind counts (M1b-safety)
 
@@ -7246,6 +7282,8 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
     if by_use is not None:
         modifiers, head = by_use  # "anti fungal spray for my roses" is a plant fungicide (M1)
     name = " ".join(modifiers + [head])
+    if f"dog {head}" in _CATS_OWN and not modifiers and _CAT_WORDS.search(lowered) and not _DOG_WORDS.search(lowered):
+        modifiers, name = ["cat"], _CATS_OWN[f"dog {head}"]  # a bare collar for a cat is a cat collar (M1c, _CATS_OWN)
     if not _buyable(words, head, name):
         return None  # no ordinary product someone can buy, by the words module 1 knows (M1, see _buyable)
     if _not_one_kind(name) or _TWO_OF_A_KIND.search(lowered):
@@ -7398,7 +7436,9 @@ _KIND_NAMES = frozenset(kind.name for kind in PRODUCT_TYPES)  # module 1's own k
 _OTHER_ANIMALS = (r"(?P<animal>hor(?:se|ses)|pon(?:y|ies)|rabbits?|bunn(?:y|ies)|guinea pigs?|hamsters?|ferrets?"
                   r"|chickens?|hens?|birds?|parrots?|budgies?|tortoises?|reptiles?|snakes?|lizards?|geckos?|fish"
                   r"|goldfish|bettas?)")
-_ANIMAL_IT_IS_FOR = re.compile(rf"\bfor\s+(?:my|our|the|a|an|his|her|their)\s+(?:[a-z']+\s+)?{_OTHER_ANIMALS}\b")
+_ANIMAL_IT_IS_FOR = re.compile(rf"\bfor\s+(?:my|our|the|a|an|his|her|their)\s+(?:[a-z']+\s+)?{_OTHER_ANIMALS}\b"
+                               # never an event's hen ("a money gun for my sister's hen do": M1c, 2 Dec 2026)
+                               r"(?!\s+(?:dos?|part(?:y|ies)|nights?|weekends?|celebrations?)\b)")
 # The animal a request's first clause says needs or wants it ("my horse needs a new head collar").
 _ANIMAL_NEEDS_IT = re.compile(rf"^\s*(?:my|our|the)\s+(?:[a-z']+\s+)?{_OTHER_ANIMALS}\s+(?:needs?|wants?)\b")
 _A_HOMES_THINGS = re.compile(r"\b(?:carpets?|rugs?|sofas?|settees?|couch(?:es)?|house|home|household|furniture"

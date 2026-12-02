@@ -1668,7 +1668,6 @@
     "highball glass",
     "martini glass",
     "water glass",
-    "shot glass",
     "stemware",
     "wineglass"
    ],
@@ -5701,15 +5700,7 @@
     "adventure camera",
     "go-pro",
     "360 cam",
-    "sports camera",
-    "gopro chest harness",
-    "go pro chest harness",
-    "gopro harness",
-    "action camera chest harness",
-    "action camera harness",
-    "action cam chest harness",
-    "gopro chest mount",
-    "action camera chest mount"
+    "sports camera"
    ],
    "title_words": [
     "action camera",
@@ -9098,7 +9089,16 @@
     "watch out",
     "watch tv",
     "can watch",
-    "could watch"
+    "could watch",
+    "cant watch",
+    "can't watch",
+    "can’t watch",
+    "cannot watch",
+    "couldnt watch",
+    "couldn't watch",
+    "couldn’t watch",
+    "can barely watch",
+    "can hardly watch"
    ]
   },
   {

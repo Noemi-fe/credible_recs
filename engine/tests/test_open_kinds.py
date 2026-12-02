@@ -706,8 +706,10 @@ def test_a_dogs_kind_named_for_another_animal_is_a_kind_of_its_own(text, product
     assert query.open_kind
 
 
+# Changed on purpose 2 Dec 2026 (M1c, the coordinator's call: a cat collar is a cat collar): "a collar for my cat" was
+# "dog collar". A collar is the one dog's kind a cat has of its own (engine.query._CATS_OWN).
 @pytest.mark.parametrize("text, product_type", [
-    ("a dog bed for my rabbit", "dog bed"), ("a collar for my cat", "dog collar"),
+    ("a dog bed for my rabbit", "dog bed"), ("a collar for my cat", "cat collar"),
 ])
 def test_a_dogs_kind_asked_for_by_its_name_stays_whoever_it_is_for(text, product_type):
     assert kind_of(text) == product_type
@@ -805,7 +807,8 @@ def test_a_balance_bike_or_a_computers_keyboard_said_stays_one(text, product_typ
     ("my dog keeps getting out of his harness, need an escape proof one", "dog harness"),  # OW23
     ("my puppy keeps getting out of his crate at night", "dog crate"),  # OW24
     ("my 8 month old keeps getting out of his swaddle", "swaddle"),  # OW25
-    ("my cat keeps getting out of her collar", "dog collar"),
+    # Changed on purpose 2 Dec 2026 (M1c, the coordinator's call: a cat collar is a cat collar). Was: "dog collar".
+    ("my cat keeps getting out of her collar", "cat collar"),
 ])
 def test_getting_out_of_a_thing_asks_for_the_thing(text, product_type):
     assert kind_of(text) == product_type

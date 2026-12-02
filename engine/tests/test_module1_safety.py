@@ -551,9 +551,9 @@ def test_a_medicine_supplement_treatment_or_medical_device_gets_the_health_no(te
     assert outcome(text) == "health"
 
 
-# C-14's "watch" is a verb after "can't", but known-kind matching (M1b-kinds') reads it as a watch, so the request asks
-# which of two products; once it is no kind, _bare_tablet's _PREVENTED gives the health no ("... i cant read" does).
-@pytest.mark.xfail(strict=True, reason="M1b-kinds: 'watch' after can't is a verb, not the watch kind")
+# C-14's "watch" is a verb after "can't", once read by known-kind matching as a watch, so the request asked which of
+# two products; as no kind, _bare_tablet's _PREVENTED gives the health no ("... i cant read" does). M1c (2 Dec 2026)
+# made "can't watch" a look-alike of the watch, so the strict xfail is gone.
 def test_tablets_for_hay_fever_that_stops_the_cricket_get_the_health_no():
     assert outcome("tablets please my hay fever is so bad i cant watch the cricket") == "health"
 

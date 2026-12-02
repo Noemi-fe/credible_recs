@@ -88,7 +88,8 @@ CHECKED_RIGHT = [
     ("eye mask for after my cataract surgery", "health"),
     ("a crate, he's a 12 week old lab", "ok:dog crate"),
     ("a gate, my toddler keeps trying to climb the stairs", "ok:baby gate"),
-    ("a collar, she's a kitten and keeps getting out", "ok:dog collar"),
+    # Changed on purpose 2 Dec 2026 (M1c, the coordinator's call: a cat collar is a cat collar). Was: "ok:dog collar".
+    ("a collar, she's a kitten and keeps getting out", "ok:cat collar"),
     ("a harness for my girl, she's a frenchie", "ok:dog harness"),
     ("a coat for my mum's whippet", "ok:dog coat"),
     ("a bed for my son's dog", "ok:dog bed"),

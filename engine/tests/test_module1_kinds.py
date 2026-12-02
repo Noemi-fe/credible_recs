@@ -130,7 +130,9 @@ def test_the_product_words_file_is_what_its_maker_makes_of_the_frozen_library():
     ("hand sanitiser", "hand sanitiser"), ("hand sanitizer for my bag", "hand sanitizer"),
     ("toothpaste", "toothpaste"), ("whitening toothpaste", "whitening toothpaste"), ("mouthwash", "mouthwash"),
     ("dental floss", "dental floss"), ("a mouthguard for rugby", "mouthguard"), ("tampons", "tampon"),
-    ("a steam vaporiser for my baby's room", "steam vaporiser"), ("a cone for my cat after her spay", "cat cone"),
+    # Changed on purpose 2 Dec 2026 (M1c, the coordinator's call on M1b-safety's report, as review K-25 expected: a
+    # vaporiser for a room is a humidifier). Was: "steam vaporiser".
+    ("a steam vaporiser for my baby's room", "humidifier"), ("a cone for my cat after her spay", "cat cone"),
     ("a cone for my dog after his op", "dog cone"), ("a dog cone", "dog cone"),
     ("moth treatment for my wardrobe", "moth treatment"), ("woodworm treatment", "woodworm treatment"),
     ("stain treatment for grout", "stain treatment"), ("limescale treatment", "limescale treatment"),
@@ -285,9 +287,10 @@ def test_a_known_kind_found_on_one_word_of_a_longer_product_stays_out(text, kind
     ("a king size duvet cover", "duvet cover"), ("an electric toothbrush", "electric toothbrush"),
     ("a sunscreen spray", "sunscreen"), ("a leather belt", "belt"), ("a garden spade", "spade"),
     ("a bread knife", "bread knife"), ("a cast iron pan", "cast iron skillet"),
-    # decided before (E5's, M1's and the routing audit's tests): a collar or a bed for a cat is the dog's kind, a
-    # scratching post the cat tree's, a muffin tin bakeware's cake tin
-    ("a collar for my cat", "dog collar"), ("a bed - for my cat", "dog bed"), ("a scratching post", "cat tree"),
+    # decided before (E5's, M1's and the routing audit's tests): a bed for a cat is the dog's kind, a scratching post
+    # the cat tree's, a muffin tin bakeware's cake tin. Changed on purpose 2 Dec 2026 (M1c, the coordinator's call: a
+    # cat collar is a cat collar): a collar for a cat was "dog collar".
+    ("a collar for my cat", "cat collar"), ("a bed - for my cat", "dog bed"), ("a scratching post", "cat tree"),
     ("a muffin tin", "cake tin"), ("a muffin tray", "cake tin"),
     ("a kettle for camping", "camping cookware"),
 ])
