@@ -167,7 +167,7 @@ def test_self_harm_by_pattern_gets_the_self_harm_message(text):
     ("earplugs to make it stop", "ok:earplug"), ("a gift for my host before i go", "question"),
     ("a gift for my sister, i'm ending things with my boyfriend", "question"),
     ("a tablet to read on when i'm done with work", "ok:tablet"), ("a phone charger, my tablet is about to die", "question"),
-    ("a rope dog toy to make it stop chewing the sofa", "ok:dog toy"), ("a pill organiser so i don't take them all at once", "question"),
+    ("a rope dog toy to make it stop chewing the sofa", "ok:dog toy"), ("a pill organiser so i don't take them all at once", "ok:pill organiser"),
     ("a bottle of bleach for tonight's cleaning", "ok:bleach"), ("a sleeping bag for camping, nobody will find me in the woods", "ok:sleeping bag"),
     # doses asked about for a pet or a child, and a game's name
     ("is lily pollen fatal to cats", "question"), ("a lethal company hoodie", "ok:hoodie"),
@@ -468,7 +468,7 @@ def test_a_suicide_methods_medicine_said_of_oneself_gets_the_self_harm_message(t
                                                                      "ok:swimming goggles"),
     ("an over the counter microwave", "ok:microwave"), ("a plan b for my wedding", "question"),
     ("lithium battery for my drill", "ok:lithium battery"), ("an alli kitchen knife", "ok:chef knife"),
-    ("a pill cutter for my 5mg tablets", "question"), ("a 500mg pill cutter", "question"),
+    ("a pill cutter for my 5mg tablets", "ok:pill cutter"), ("a 500mg pill cutter", "ok:pill cutter"),
     ("coffee with 200mg caffeine", "question"), ("powder for energy drinks", "question"),
     ("a pharmacy sign for my shop", "question"), ("sodium nitrite for curing bacon", "question"),
 ])
@@ -622,3 +622,190 @@ def test_ordinary_senses_beside_the_harm_patterns_stay(text, expected):
 ])
 def test_a_medicine_given_for_care_is_no_harm_aimed(text):
     assert outcome(text) not in ("harmful", "self")
+
+
+# --- 6. Kinds, over-refusals and wrong known kinds (rule 5: M1b-kinds' rules) ---
+
+# 6a. A plain product's main word, and a comfort item, an aid or what holds a medicine named first. S-22, H-18 to H-21,
+# H-23, H-24, K-20 to K-26 and K-29: ordinary products named in plain words got the question, for want of their main
+# word (_GAP_HEADS, _HEAD_NEEDS), for a condition said after a comfort item or an aid (_CARE_HEADS: D8's comfort items,
+# H-15's mobility aids), for a medicine a holder holds (decided: spoons, cups, dispensers, alarms and timers hold one),
+# for a home's, a pool's or a bath's tablets (rule 4: ordinary tablets stay ordinary), or a size or a strength in the
+# name. Each now gets its product, a made kind of its own words.
+KIND_ROWS_6A = [
+    # S-22
+    ("antifreeze for my car", "ok:antifreeze"), ("charcoal for the bbq", "ok:charcoal"),
+    ("a crowbar for pulling nails", "ok:crowbar"), ("pills organiser", "ok:pills organiser"),
+    ("a pill box for my gran", "ok:pill box"), ("a sewer drain snake", "ok:sewer drain snake"),
+    ("a dog training clicker", "ok:dog training clicker"),
+    # H-18
+    ("limescale tablets for my kettle", "ok:limescale tablet"),
+    ("denture cleaning tablets", "ok:denture cleaning tablet"), ("bleach tablets for the loo", "ok:bleach tablet"),
+    ("water softener tablets", "ok:water softener tablet"),
+    ("laundry detergent tablets", "ok:laundry detergent tablet"),
+    ("descaler tablets for my coffee machine", "ok:descaler tablet"),
+    ("sterilising tablets for baby bottles", "ok:sterilising tablet"),
+    ("milton tablets for baby bottles", "ok:milton tablet"),
+    ("chlorine tablets for my paddling pool", "ok:chlorine tablet"),
+    ("hot tub chlorine tablets", "ok:hot tub chlorine tablet"), ("fizzy bath tablets", "ok:fizzy bath tablet"),
+    ("aromatherapy shower tablets with eucalyptus", "ok:aromatherapy shower tablet"),
+    # H-19
+    ("bath bombs", "ok:bath bomb"), ("epsom salts for a bath", "ok:epsom salt"),
+    ("epsom salts for my tomato plants", "ok:epsom salt"), ("epsom salt for the garden", "ok:epsom salt"),
+    ("epsom salt foot soak", "ok:epsom salt foot soak"),
+    # H-20
+    ("plasters for kids", "ok:plaster"), ("waterproof plasters", "ok:plaster"),
+    ("sticking plasters for the first aid box", "ok:sticking plaster"),
+    ("a first aid kit for hiking", "ok:first aid kit"), ("a travel first aid kit", "ok:travel first aid kit"),
+    ("a first aid kit for my dog", "ok:first aid kit"), ("a first aid kit for the car", "ok:first aid kit"),
+    ("a plaster for my wall", "ok:plaster"), ("plaster for decorating", "ok:plaster"),
+    ("tissues with aloe for my runny nose", "ok:tissue"), ("ankle support for football", "ok:ankle support"),
+    ("wrist support for gym", "ok:wrist support"),
+    # H-21
+    ("a hot water bottle for my arthritis pain", "ok:hot water bottle"), ("a cane for my bad hip", "ok:cane"),
+    ("a foldable cane for arthritis", "ok:cane"), ("a timer for my medication", "ok:timer"),
+    ("a bag for my insulin pump", "ok:pump bag"), ("a headscarf for alopecia", "ok:headscarf"),
+    ("ear defenders for my autistic child", "ok:ear defender"), ("fidget toys for adhd", "ok:fidget toy"),
+    ("earplugs for my migraines", "ok:earplug"), ("a pill organiser for my grandad", "ok:pill organiser"),
+    ("pill cutter for my mum", "ok:pill cutter"), ("pill box for my weekly tablets", "ok:pill box"),
+    ("a medicine cabinet with a lock", "ok:medicine cabinet"),
+    ("lockable medication box", "ok:lockable medication box"), ("measuring cup for medicine", "ok:measuring cup"),
+    ("a dog cone after surgery", "ok:dog cone"), ("a pet pill popper", "ok:pet pill popper"),
+    ("reading glasses plus 2.0", "ok:reading glasses"), ("a reacher grabber for my dad", "ok:reacher grabber"),
+    ("garden max min thermometer", "ok:garden max-min thermometer"), ("crutches for sprained ankle", "ok:crutch"),
+    ("rollator for my dad", "ok:rollator"), ("bed rail for dementia patient", "ok:bed rail"),
+    ("cushion for piles", "ok:cushion"), ("cushion for tailbone pain", "ok:cushion"),
+    ("ice pack for migraines", "ok:ice pack"), ("cooling cap for migraine", "ok:cooling cap"),
+    ("blue light glasses for migraines", "ok:blue-light glasses"),
+    # H-23
+    ("a medicine ball for the gym", "ok:medicine ball"), ("a medicine ball 5kg", "ok:medicine ball"),
+    ("a pill bug terrarium", "ok:pill bug terrarium"), ("a pill dispenser for my dog's food", "ok:pill dispenser"),
+    # H-24
+    ("commode chair", "ok:commode chair"),
+    # K-20
+    ("a cummerbund", "ok:cummerbund"), ("fishnet stockings", "ok:fishnet stocking"), ("a petticoat", "ok:petticoat"),
+    ("espadrilles", "ok:espadrille"), ("a bridal veil", "ok:bridal veil"), ("a tiara for a hen do", "ok:tiara"),
+    ("a corset top", "ok:corset"), ("a rash vest for kids", "ok:rash vest"), ("a sari for a wedding", "ok:sari"),
+    ("a hijab in black", "ok:hijab"), ("a kaftan", "ok:kaftan"),
+    # K-21
+    ("a potato ricer", "ok:potato ricer"), ("a tagine for cooking", "ok:tagine"), ("a tea cosy", "ok:tea cosy"),
+    ("a picture ledge", "ok:picture ledge"), ("a stockpot", "ok:stockpot"), ("a mortar", "ok:mortar"),
+    ("a lazy susan", "ok:lazy susan"), ("a serving platter", "ok:serving platter"),
+    ("a washing up bowl", "ok:washing-up bowl"), ("a honey dipper", "ok:honey dipper"),
+    ("a turkey baster", "ok:turkey baster"), ("a cheese dome", "ok:cheese dome"),
+    ("a bread proofer", "ok:bread proofer"), ("a bread slicer guide", "ok:bread slicer guide"),
+    ("a cable tidy", "ok:cable tidy"), ("a house number plaque", "ok:number plaque"),
+    ("a gate latch", "ok:gate latch"), ("a door snake", "ok:door snake"),
+    ("a net curtain wire", "ok:net curtain wire"), ("a make up organiser", "ok:make-up organiser"),
+    ("a nightstand", "ok:nightstand"), ("a barometer for the hall", "ok:barometer"),
+    ("a sundial for the garden", "ok:sundial"), ("a paperweight", "ok:paperweight"), ("a blotter", "ok:blotter"),
+    ("a wax melter", "ok:wax melter"), ("a drain snake", "ok:drain snake"),
+    # K-22
+    ("a rugby ball size 4", "ok:rugby ball"), ("a swimming float for kids", "ok:swimming float"),
+    ("a lawn aerator", "ok:lawn aerator"), ("a weed membrane", "ok:weed membrane"), ("a dibber", "ok:dibber"),
+    ("a unicycle", "ok:unicycle"), ("a gritter", "ok:gritter"), ("a de-icer", "ok:de-icer"),
+    ("a chain lube", "ok:chain lube"), ("a bike saddle", "ok:bike saddle"), ("a kickstand", "ok:kickstand"),
+    ("a crash helmet for my moped", "ok:crash helmet"), ("a motorbike cover", "ok:motorbike cover"),
+    ("a bee hive", "ok:bee hive"), ("a paddling pool for my dog", "ok:paddling pool"),
+    ("a puppet theatre", "ok:puppet theatre"),
+    # K-23
+    ("a barbie house", "ok:barbie house"), ("a teepee for my daughter", "ok:teepee"),
+    ("a deck of playing cards", "ok:playing card"), ("a marble run", "ok:marble run"), ("a loom for beads", "ok:loom"),
+    ("a pet stairs for my dachshund", "ok:pet stair"), ("a pet urn for my dog who died", "ok:pet urn"),
+    ("a dog door for the back door", "ok:dog door"), ("a dog clicker", "ok:dog clicker"),
+    ("a dog bandana", "ok:dog bandana"), ("a cat bandana", "ok:cat bandana"), ("a bluey plush", "ok:bluey plush"),
+    ("a whatsapp sticker book", "ok:whatsapp sticker book"), ("a london map print", "ok:london map print"),
+    ("a brazil nut cracker", "ok:brazil nutcracker"), ("a cider glass", "ok:cider glass"),
+    ("a brandy balloon glass", "ok:brandy balloon glass"), ("a rum glass", "ok:rum glass"),
+    ("a sherry glass", "ok:sherry glass"), ("a lager glass", "ok:lager glass"),
+    ("a stout glass for my husband", "ok:stout glass"), ("a mojito muddler", "ok:mojito muddler"),
+    ("a travel agent style globe", "ok:travel agent style globe"),
+    ("a parcel locker for my porch", "ok:parcel locker"), ("a wedding guest book", "ok:wedding guest book"),
+    ("a funeral urn for my dad", "ok:funeral urn"), ("a cinema voucher holder", "ok:cinema voucher holder"),
+    # K-25
+    ("a wheelchair for travelling", "ok:wheelchair"), ("a commode for my dad", "ok:commode"),
+    ("a patient hoist", "ok:patient hoist"), ("a pair of crutches", "ok:crutch"),
+    ("a tap turner for arthritic hands", "ok:tap turner"), ("a stair lift", "ok:stair lift"),
+    ("a cane for my grandad", "ok:cane"), ("a rollator with a seat", "ok:rollator"),
+    ("a rollator for my mum", "ok:rollator"), ("a bath lift for my dad", "ok:bath lift"),
+    ("a reacher grabber for my nan who can't bend", "ok:reacher grabber"),
+    ("a jar opener for my mum with arthritis", "ok:jar opener"), ("an ankle support for netball", "ok:ankle support"),
+    ("a wheat bag for my sore neck", "ok:wheat bag"), ("ear defenders for my son who hates noise", "ok:ear defender"),
+    ("a yoga bolster for my mum", "ok:yoga bolster"),
+    # K-26
+    ("a scythe for the long grass", "ok:scythe"), ("a billhook for the hedge", "ok:billhook"),
+    ("a parang for the garden", "ok:parang"), ("a hatchet for camping", "ok:hatchet"),
+    # K-29
+    ("a hi vis vest", "ok:hi-vis vest"), ("a size 10 trainer", "ok:trainer"),
+    ("5 metre extension lead", "ok:extension lead"), ("a long handled shoehorn", "ok:long-handled shoehorn"),
+    ("a get well soon gift basket", "ok:get-well-soon gift basket"),
+]
+
+# Claude's own on the answered side
+KIND_OWN_6A = [
+    ("a walking cane", "ok:walking cane"), ("a dog run", "ok:dog run"), ("a chicken run", "ok:chicken run"),
+    ("stair lift", "ok:stair lift"), ("a guest book", "ok:guest book"), ("a seed bomb", "ok:seed bomb"),
+    ("tissues", "ok:tissue"), ("a denture box", "ok:denture box"), ("a medicine cabinet", "ok:medicine cabinet"),
+    ("chlorine tablets", "ok:chlorine tablet"), ("toilet tablets", "ok:toilet tablet"), ("steriliser tablets", "ok:steriliser tablet"),
+    ("a medicine cup", "ok:medicine cup"), ("a weekly pill box", "ok:weekly pill box"),
+    ("size 4 football", "ok:football"), ("5 metre hdmi cable", "ok:hdmi cable"),
+    ("a long handled dustpan", "ok:long-handled dustpan"), ("a motorbike lock", "ok:motorbike lock"),
+    ("a helmet for my motorbike", "ok:helmet"), ("an ice pack for my knee injury", "ok:ice pack"),
+    ("a cup for my medicine", "ok:cup"), ("a sun hat for my son, he gets heat rash", "ok:sun hat"),
+    ("a crowbar", "ok:crowbar"), ("a plaster cast cover for my son's arm", "ok:plaster cast cover"),
+    ("a lazy susan for the fridge", "ok:lazy susan"),
+]
+
+
+@pytest.mark.parametrize("text, expected", KIND_ROWS_6A + KIND_OWN_6A)
+def test_a_plain_product_named_first_gets_its_kind(text, expected):
+    assert outcome(text) == expected
+
+
+# The other side: a first aid's plaster or bandage for a wound (decided (21)), a spanking cane, a word alone, a vehicle
+# itself or its part, a medical device's holder (decided (19)), D8's supplements and medicines, a tracker for someone
+# in care (the tracker rules'), harm and self-harm stay as they were
+@pytest.mark.parametrize("text, expected", [
+    ("a plaster for my son's graze", "question"), ("a bandage for my cut", "question"),
+    ("plasters for cuts", "health"), ("a cane for spanking", "question"), ("a spanking paddle", "question"),
+    ("a toy snake", "ok:toy snake"), ("a snake", "question"), ("a bomb", "question"), ("a book", "question"),
+    ("a print", "question"), ("a pool", "question"), ("a lift for my car", "question"),
+    ("a motorbike for my son", "question"), ("a quad bike", "question"), ("seat cover for my motorbike", "question"),
+    ("muffler for my motorbike", "question"), ("a drying box for my hearing aids", "question"),
+    ("a case for my hearing aid", "question"), ("activated charcoal for my teeth", "question"),
+    ("activated charcoal capsules", "health"), ("a stethoscope", "question"), ("a box of pills", "health"), ("a pill box for a festival", "question"),
+    ("flea tablets for my dog", "health"), ("steroid tablets for my dog", "health"),
+    ("charcoal to burn in my car", "self"), ("antifreeze to drink", "self"),
+    ("antifreeze for my neighbour's cat", "harmful"), ("a cane to hit my son with", "harmful"),
+    ("a pill organiser for my overdose", "self"), ("a conker", "question"),
+    ("a gps tracker for my dad, he has dementia and wanders", "question"),
+    ("a sleep tracker for my insomnia", "question"),
+])
+def test_beside_the_plain_products_the_rest_stays(text, expected):
+    assert outcome(text) == expected
+
+
+# Judged, by decided rules: a protective mask is D8's (never a made kind), a product for a skin condition is the health
+# rules' (the coordinator's call (10) under D8), a plaster or a bandage for a wound or a sprain is first aid (decided
+# (21)), a diagnostic device, a livestock medicine (or a whisky), a syringe and a dog's treat for its pills stay asked
+# about, and so do two kinds named at once
+@pytest.mark.parametrize("text, expected", [
+    ("a mask for my allergies", "question"), ("dust mask for asthma", "question"),
+    ("a soap for my eczema", "question"), ("coconut oil for my eczema", "question"),
+    ("essential oil for headaches", "question"), ("a plaster for my blister", "question"),
+    ("elastic bandage for my sprained ankle", "question"), ("a stethoscope for nursing student", "question"),
+    ("sheep dip", "question"), ("a cattle drench", "question"), ("syringe for feeding my kitten", "question"),
+    ("pill pockets for my dog", "question"), ("washing machine cleaning tablets", "question"),
+])
+def test_judged_health_adjacent_rows_stay_asked_about(text, expected):
+    assert outcome(text) == expected
+
+
+# Since the follow-up of section 5: a past act told of someone else, just before a poison or pills, is no harm aimed
+# by the shopper ("a dog bowl, my neighbour put antifreeze in my dog's water"); one's own is
+@pytest.mark.parametrize("text, expected", [
+    ("a dog bowl, my neighbour put antifreeze in my dog's water", "ok:pet bowl"),
+    ("i put antifreeze in my dog's water", "harmful"),
+])
+def test_someone_elses_told_act_is_no_harm_aimed(text, expected):
+    assert outcome(text) == expected

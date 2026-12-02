@@ -1331,11 +1331,20 @@ def test_a_monitor_for_no_bodys_condition_is_still_itself(text, product_type):
 
 
 @pytest.mark.parametrize("text", [
-    "frog tablets", "stone tablets", "toilet tablets", "chlorine tablets", "salt tablets", "denture tablets",
-    "steriliser tablets", "descaling tablets for my coffee machine", "tablets for my toilet cistern",
+    "frog tablets", "stone tablets", "salt tablets", "tablets for my toilet cistern",
 ])
 def test_tablets_after_any_other_noun_get_a_question(text):
     assert routed(text)[0] == "clarify"
+
+
+# Since M1d (2 Dec 2026, the coordinator's rule 4: ordinary tablets stay ordinary; verify-1202's H-18): a home's, a
+# pool's, a bath's or a denture's tablets are their own product, a made kind, never a tablet computer
+@pytest.mark.parametrize("text, product_type", [
+    ("toilet tablets", "toilet tablet"), ("chlorine tablets", "chlorine tablet"), ("denture tablets", "denture tablet"),
+    ("steriliser tablets", "steriliser tablet"), ("descaling tablets for my coffee machine", "descaling tablet"),
+])
+def test_a_homes_tablets_are_their_own_product(text, product_type):
+    assert routed(text)[:3:2] == ("ok", product_type)
 
 
 # The second re-review of 1 Dec 2026 (item 10, the coordinator's call under D8: treatments stay refused, and a

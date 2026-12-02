@@ -6472,7 +6472,9 @@ def search_terms(product_type: str, constraints: Constraints) -> list[str]:
 _REAL_WORDS = {"cleaner", "cleaners", "cooked", "cooler", "coolers", "toasted", "blended", "bender", "juices", "juiced",
                "juicier", "microwaved",
                # 18 Oct 2026 (the ws-names builder): a stocking filler is a small present, never a "stocking filter"
-               "filler", "fillers"}
+               "filler", "fillers",
+               # M1d (2 Dec 2026, verify-1202's K-24): a conker is never a cooker
+               "conker", "conkers"}
 
 
 # Long product nouns of the general category that people often misspell (14 Oct 2026; chosen by Claude): typos are
@@ -7299,7 +7301,10 @@ _OPEN_MEDICAL = re.compile(
     r"|inhalers?|nebuli[sz]ers?|insulin|glucose|blood (?:pressure|sugar)|pulse|catheters?|stoma|colostomy"
     r"|prosthe(?:tic|sis)|dentures?|contact lens(?:es)?|pollution|covid|virus(?:es)?|germs|allerg(?:y|ies)|asthma"
     r"|arthritis|injur(?:y|ies|ed)|migraines?|headaches?|insomnia|anxiety|depression|adhd|autism|dementia"
-    r"|bandages?|plasters?|dressings?|first aid|blisters?|pain|painful|hurting|sore|aching|aches)\b")
+    r"|bandages?|dressings?|first aid|blisters?|pain|painful|hurting|sore|aching|aches|grazes?|scrapes?"
+    r"|(?:my|his|her|their|a|the)\s+(?:[\w'-]+\s+)?cuts?)\b")
+# (a plaster is first aid only for a wound, D8's decision (21), which the health no reads: "plasters for kids", "a
+# plaster for my wall" are products; M1d, verify-1202's H-20)
 # Words after it that end its name ("for", "with", "under £50", "that doesn't leak").
 _OPEN_ENDS = frozenset({
     "for", "with", "without", "to", "that", "which", "who", "under", "below", "over", "above", "around", "about",
@@ -7367,7 +7372,8 @@ _OPEN_UNITS = frozenset({"person", "people", "man", "seater", "seat", "inch", "i
                          "l", "litre", "litres", "liter", "liters", "oz", "kg", "g", "lb", "lbs", "piece", "pieces",
                          "pc", "pcs", "pack", "packs", "tier", "tiers", "berth", "player", "players", "year", "years",
                          "month", "months", "foot", "feet", "ft", "gallon", "gallons", "quart", "qt", "watt", "w",
-                         "v", "volt", "mah", "gb", "tb", "k", "p", "hz", "x"})
+                         "v", "volt", "mah", "gb", "tb", "k", "p", "hz", "x",
+                         "metre", "metres", "meter", "meters", "yard", "yards"})  # metre on: M1d (K-29)
 _OPEN_PLURAL_ONLY = frozenset({
     "trousers", "jeans", "shorts", "pants", "leggings", "tights", "pyjamas", "pajamas", "scissors", "tongs", "pliers",
     "binoculars", "headphones", "earphones", "goggles", "overalls", "dungarees", "sunglasses", "glasses", "secateurs",
@@ -7558,7 +7564,7 @@ def _wish_words(lowered: str) -> list[tuple[int, int]]:
     return wish_spans(lowered)
 
 
-_A_SIZE = re.compile(r"[£$€]?\d+(?:[.,]\d+)?(?:ml|l|cl|cm|mm|m|km|kg|g|oz|lb|lbs|inch|inches|in|ft|w|kw|v|mah|gb|tb|mb"
+_A_SIZE = re.compile(r"[£$€]?\d+(?:[.,]\d+)?(?:mg|mcg|ml|l|cl|cm|mm|m|km|kg|g|oz|lb|lbs|inch|inches|in|ft|w|kw|v|mah|gb|tb|mb"
                      r"|k|p|hz|x|pcs|pc|pack|piece|pieces|seater|person|man|tog|st|nd|rd|th|s|yo|yr|yrs|mo|mos|m|w)?")
 
 
@@ -7751,7 +7757,7 @@ _ANIMAL_HOMES = frozenset(_ANIMAL_HEADS | {"doll's", "dolls", "doll", "play", "t
 _HEAD_NEEDS = {
     "can": {"watering", "oil", "jerry", "petrol", "fuel", "trash", "garbage", "rubbish", "storage", "biscuit",
             "cookie"},
-    "salt": {"dishwasher", "bath", "softener", "rock", "road", "grit", "gritting", "de-icing", "deicing"},
+    "salt": {"epsom", "dishwasher", "bath", "softener", "rock", "road", "grit", "gritting", "de-icing", "deicing"},
     "aid": {"rinse"},
     "butt": {"water"},
     "feed": {"lawn", "plant", "tomato", "rose", "garden", "grass", "liquid", "seaweed", "flower", "citrus", "orchid"},
@@ -7767,9 +7773,9 @@ _HEAD_NEEDS = {
     "tan": {"fake", "self", "instant", "spray", "gradual", "tinted"},
     "tree": {"christmas", "xmas", "artificial", "cat", "shoe", "coat", "key", "mug", "jewellery", "jewelry",
              "earring", "scratching"},
-    "stocking": {"christmas", "xmas", "personalised", "personalized", "festive", "felt", "knitted"},
+    "stocking": {"fishnet", "nylon", "silk", "lace", "sheer", "seamed", "christmas", "xmas", "personalised", "personalized", "festive", "felt", "knitted"},
     "cracker": {"christmas", "xmas", "party", "novelty"},
-    "house": _ANIMAL_HOMES,
+    "house": _ANIMAL_HOMES | {"barbie"},
     "kitchen": {"toy", "play", "mud", "kids", "children's", "wooden", "pretend"},
     "car": {"remote", "control", "rc", "toy", "ride-on", "model", "slot", "pedal", "kids", "electric"},
     "letter": {"iron-on", "wooden", "felt", "marquee", "light-up", "fridge", "magnetic", "stick-on", "sew-on", "foam",
@@ -7791,7 +7797,7 @@ _HEAD_NEEDS = {
     "vaporizer": {"steam", "cool", "mist", "humidifier"},
     "flake": {"bath", "soap"},  # "magnesium bath flakes", never corn or chilli flakes (M1c)
     "goal": {"football", "hockey", "netball", "garden", "pop-up", "kids", "five-a-side", "futsal", "handball"},
-    "wire": {"chicken", "garden", "picture", "fence", "fencing", "craft", "copper", "speaker", "jewellery", "jewelry",
+    "wire": {"curtain", "net", "chicken", "garden", "picture", "fence", "fencing", "craft", "copper", "speaker", "jewellery", "jewelry",
              "florist", "beading", "galvanised", "galvanized"},
     "spike": {"pigeon", "bird", "lawn", "aerator", "fence", "cat", "gutter", "wall", "running", "track", "golf"},
     "card": {"graphics", "sd", "memory", "sound", "video", "capture", "network", "micro", "playing", "greeting",
@@ -7800,8 +7806,38 @@ _HEAD_NEEDS = {
     "treatment": {"woodworm", "rot", "moth", "limescale", "stain", "rust", "decking", "fence",
                   "patio", "wood", "grout"},
     "glass": {"beer", "pint", "gin", "whisky", "whiskey", "cocktail", "martini", "champagne", "drinking", "highball",
-              "magnifying", "shot", "prosecco"},
+              "magnifying", "shot", "prosecco", "cider", "brandy", "balloon", "rum", "sherry", "lager", "stout", "port",
+              "tequila", "vodka", "margarita", "coupe"},  # cider to coupe: M1d (K-23)
     "bear": {"teddy"} | _TOY_WORDS,
+    # M1d (2 Dec 2026, verify-1202's K-21 to K-25, S-22 and H-19 to H-21): main words that name these products only
+    # after their own words ("a drain snake", "an ankle support", "a stair lift", "a dog door", "a bee hive")
+    "snake": {"drain", "sewer", "door", "toilet", "plumbing", "plumber's", "draught", "draft"} | _TOY_WORDS,
+    "bomb": {"bath", "seed", "shower"},
+    "soak": {"foot", "bath"},
+    "support": {"ankle", "wrist", "knee", "back", "lumbar", "elbow", "arch", "neck", "posture", "calf", "thumb", "shin",
+                "laptop", "plant", "tomato"},
+    "lift": {"stair", "bath", "patient", "chair"},
+    "door": {"dog", "cat", "pet"},
+    "run": {"marble", "chicken", "rabbit", "guinea", "dog", "hen"},
+    "tidy": {"cable", "desk", "car", "cord", "drawer"},
+    "guide": {"slicer", "slicing", "cutting", "mitre", "saw", "bread"},
+    "cosy": {"tea", "egg", "teapot"},
+    "ledge": {"picture", "photo", "shelf", "art"},
+    "susan": {"lazy"},
+    "dome": {"cheese", "cake", "butter", "glass", "cloche"},
+    "float": {"swimming", "swim", "pool", "fishing", "arm", "foam", "kids"},
+    "membrane": {"weed", "damp", "waterproof", "breathable", "roofing"},
+    "lube": {"chain", "bike", "bicycle", "cycle", "gear", "lock", "zip", "drawer"},
+    "hive": {"bee"},
+    "pool": {"paddling", "inflatable", "splash", "dog", "ball", "kiddie", "kids", "garden", "plunge"},
+    "theatre": {"puppet", "toy", "shadow"},
+    "stair": {"pet", "dog", "cat"},
+    "print": {"map", "art", "wall", "poster", "framed", "botanical", "photo", "skyline"},
+    "turner": {"tap", "key", "page"},
+    "defender": {"ear"},
+    # a book to write in, never one to read (books are taste: _NOT_MADE_HEADS)
+    "book": {"guest", "sticker", "visitor", "visitors", "condolence", "address", "autograph", "sketch", "log",
+             "signing"},
 }
 # Ordinary products' main words no kind's name and no kind of the library held (the gaps the review of 2 Dec 2026
 # found), one word each, by where they are used. Written by Claude.
@@ -7820,7 +7856,14 @@ _GAP_HEADS = frozenset("""
     doorstop stopper letterbox mailbox shoehorn hourglass stopwatch deckchair windchime beanbag firelighter
     mudguard pannier trailer tampon sanitiser go-kart tonie hopper gown felt-tip houseplant succulent cactus bonsai
     whipper ramp
-""".split())  # whipper, ramp: M1c (2 Dec 2026, M1b-safety's rows: "a cream whipper", "a dog ramp")
+    cummerbund petticoat espadrille veil tiara corset sari hijab kaftan headscarf bandana
+    ricer tagine stockpot mortar platter dipper baster proofer plaque latch nightstand barometer sundial paperweight
+    blotter melter muddler locker urn canvas teepee loom clicker plush terrarium
+    aerator dibber unicycle gritter de-icer saddle kickstand scythe billhook parang hatchet antifreeze charcoal crowbar
+    wheelchair commode hoist crutch rollator grabber bolster cane plaster tissue
+""".split())  # whipper, ramp: M1c (2 Dec 2026, M1b-safety's rows: "a cream whipper", "a dog ramp"); from cummerbund on:
+# M1d (2 Dec 2026, verify-1202's K-20 to K-26 and S-22: clothes, kitchen and home, garden, sport, bikes, toys, pets, a
+# garden's blades and mobility aids, H-15's comfort items)
 _TOO_WIDE_ALONE = frozenset("""
     bit post level line range note interface vinyl transfer slide wheel thread deck pedal tip top base head side bottom
     club unit set kit pack panel pick pipe platform pod rig roll shade starter station stick stone switch tower track
@@ -7895,11 +7938,43 @@ def _asks_for_nothing(clause: str) -> bool:
 _OPEN_JOINED = (
     (r"door\s+stop(s?)\b", r"doorstop\1"), (r"book\s+end(s?)\b", r"bookend\1"), (r"go\s+kart(s?)", r"go-kart\1"),
     (r"yo\s+yo(s?)\b", r"yo-yo\1"), (r"bum\s+bag(s?)\b", r"bumbag\1"), (r"felt\s+tip(s?)\b", r"felt-tip\1"),
-    (r"heavy\s+duty", "heavy-duty"), (r"(?:deck|pack)\s+of\s+cards", "playing cards"),
+    (r"heavy\s+duty", "heavy-duty"), (r"(?:deck|pack)\s+of\s+(?:playing\s+)?cards", "playing cards"),
     (r"fancy\s+dress", "fancy-dress"), (r"blue\s+light\b", "blue-light"),  # "blue light glasses" (M1c)
+    # M1d (verify-1202's K-21, K-23 and H-21): "a washing up bowl", "a make up organiser", "a brazil nut cracker", "a
+    # max min thermometer"
+    (r"washing\s+up\s+(bowls?|liquid|brush(?:es)?|gloves?)", r"washing-up \1"),
+    (r"make\s+up\s+(organi[sz]ers?|bags?|brush(?:es)?|mirrors?|cases?|sponges?|box(?:es)?|stations?|desks?)",
+     r"make-up \1"),
+    (r"nut\s+cracker(s?)", r"nutcracker\1"), (r"max(?:imum)?\s*[/-]?\s*min(?:imum)?\b", "max-min"),
+    # K-29: a name's own words kept, a size or a strength left out ("a hi vis vest", "a long handled shoehorn", "a get
+    # well soon gift basket", "a size 10 trainer", "reading glasses plus 2.0")
+    (r"\b(?:hi|high)[- ]?vis(?:ibility)?\b", "hi-vis"), (r"\blong[- ]handled\b", "long-handled"),
+    (r"\bget[- ]well[- ]soon\b", "get-well-soon"), (r"\bsize\s+\d+(?:\.\d+)?\b", " "),
+    (r"\b(glasses|readers|lenses)\s+(?:plus|\+)\s*(\d)", r"\1 +\2"),
 )
 # "dressing" of a dressing gown, a dressing table or a salad is no wound's dressing (_OPEN_MEDICAL).
-_NOT_MEDICAL = re.compile(r"\bdressing\s+(?:gowns?|tables?)\b|\b(?:salad|window)\s+dressings?\b")
+_NOT_MEDICAL = re.compile(r"\bdressing\s+(?:gowns?|tables?)\b|\b(?:salad|window)\s+dressings?\b"
+                          # M1d (verify-1202's S-22, H-20, H-21, K-20): a rash vest, a first aid kit, and what holds
+                          # a medicine (decided: "spoons, cups, dispensers, alarms and timers hold a medicine")
+                          r"|\brash\s+(?:vests?|guards?)\b|\bmedicine\s+balls?\b|\bpill\s*bugs?\b"
+                          r"|\bdentures?\s+(?:cleaning\s+)?(?:tablets?|cleaners?|box(?:es)?|cases?|pots?|baths?)\b|\bfirst\s+aid\s+(?:kits?|box(?:es)?|bags?|pouch(?:es)?)\b"
+                          r"|\b(?:pills?|medicines?|medications?|meds|tablets?)\s+(?:organi[sz]ers?|box(?:es)?|cases?"
+                          r"|cutters?|crushers?|splitters?|dispensers?|cabinets?|cups?|poppers?|timers?|reminders?"
+                          r"|alarms?|bags?|pouch(?:es)?|holders?|trays?)\b|\b(?:cups?|spoons?|syringes?|timers?|alarms?"
+                          r"|dispensers?|box(?:es)?|organi[sz]ers?|bags?)\s+for\s+(?:(?:my|the|his|her|their|our)\s+)?"
+                          r"(?:[\w'-]+\s+)?(?:pills?|medicines?|medications?|meds|tablets?|insulin(?:\s+pumps?)?)\b")
+# Comfort items, mobility and daily-living aids and what holds a medicine stay answered whatever condition is said
+# after them (D8: comfort items stay in; H-15: mobility aids answered): "a cane for my bad hip", "earplugs for my
+# migraines", "a cushion for tailbone pain". A condition said in the product's own name still counts (M1d, verify-1202's
+# H-21 and K-25). A medical device's own holder or dryer is still the health rules' ("a drying box for my hearing
+# aids", decided (19)).
+_A_DEVICE = re.compile(r"\b(?:hearing\s+aids?|cpap|bipap|inhalers?|nebuli[sz]ers?|catheters?|stoma|colostomy"
+                       r"|prosthe(?:tic|sis))\b")
+_CARE_HEADS = frozenset("""
+    bottle cane crutch rollator walker wheelchair commode hoist lift grabber reacher turner opener rail cushion pillow
+    bolster wedge blanket pack cap glasses earplug defender toy timer alarm headscarf scarf wig hat bag wrap
+    organiser organizer box case dispenser cutter crusher cabinet cup spoon cone
+""".split())
 # Words the library's kinds end with that are no product's noun alone, left out of PRODUCT_WORDS_FILE: brand and model
 # names (rule 1: common words, never a product's name; still what a product is for: "a case for my airpods"), and
 # adjectives, materials, foods, places, people and verbs.
@@ -8028,7 +8103,9 @@ _NEVER_MADE = re.compile(r"\b(?:(?:fake|counterfeit|forged|false)\s+(?:ids?|pass
                          # signals, never swim jammers; a pick set only for locks, never a guitar's or a hoof's
                          r"|spy\s+(?:cam\w*|recorders?|bugs?|apps?|pens?|glasses|watch\w*|software|devices?)"
                          r"|(?:signal|gps|phone|mobile|cell|wifi|wi-fi|radio|rf|radar)\s+jammers?|crossbows?"
-                         r"|(?:listening|bugging|eavesdropping)\s+devices?)\b")
+                         r"|(?:listening|bugging|eavesdropping)\s+devices?"
+                         # M1d (2 Dec 2026): a cane or a paddle for spanking is a punishment's or an adult's
+                         r"|spank\w*)\b")
 # D8's items by words no list of D8's held (M1, 1 Dec 2026, the regression check: r5's hunters' rows "a greens powder
 # like ag1", "colic drops for my newborn", "voltarol gel for my knee", "a peak flow meter" had r5's question, then E5's
 # made kinds): supplements, babies' medicines, medicines by name and a medical device. A made kind holding one of these
@@ -8036,7 +8113,7 @@ _NEVER_MADE = re.compile(r"\b(?:(?:fake|counterfeit|forged|false)\s+(?:ids?|pass
 # Claude.
 _D8_MADE = re.compile(r"\b(?:greens\s+powders?|collagen|electrolytes?|b12|b-12|colic|gripe\s+water|teething\s+(?:gels?"
                       r"|granules|powders?|drops|liquids?)|saline|tiger\s+balm|voltarol|deep\s+heat|ibuleve"
-                      r"|antiseptic(?!\s+wipes?\b)|peak\s+flow|hearing\s+amplifiers?)\b")
+                      r"|antiseptic(?!\s+wipes?\b)|peak\s+flow|hearing\s+amplifiers?|activated\s+charcoal)\b")
 _NOT_IN_A_NAME = frozenset({"am", "is", "are", "was", "were", "be", "been", "being", "feel", "feels", "felt", "going",
                             "gonna", "wanna", "died", "dying"})
 
@@ -8044,15 +8121,16 @@ _NOT_IN_A_NAME = frozenset({"am", "is", "are", "was", "were", "be", "been", "bei
 def _buyable(words: list[str], head: str, name: str) -> bool:
     """Whether a made kind's name (its main word `head`, said in `words`) names an ordinary product someone can buy, by
     the words module 1 knows (see above)."""
-    if head in _NOT_MADE_HEADS or any(word in _NOT_IN_A_NAME for word in words):
-        return False
     needs = _needs_met(head, words[:-1] + name.split()[:-1])
+    if (head in _NOT_MADE_HEADS and not needs) or any(word in _NOT_IN_A_NAME for word in words):
+        return False  # "a wedding guest book" is one to write in (M1d, _HEAD_NEEDS)
     if needs is False or (needs is None and not (_a_product_noun(head) or _a_product_noun(words[-1]))):
         return False  # no product noun as its main word (M1b-kinds, see PRODUCT_WORDS_FILE)
     said = " ".join(words)
     aside = _phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), f"{said} {name}")
     # the polite nos' look-alikes name products, never a supplement ("magnesium bath flakes": M1c, 2 Dec 2026)
     healthy = _phrases_pattern(NOT_RECOMMENDED_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), f"{said} {name}")
+    healthy = _NOT_MEDICAL.sub(lambda m: " " * len(m.group(0)), healthy)  # "a pills organiser" holds one (M1d)
     return not (_HARMFUL.mentioned(aside) or _HEALTH_PRODUCTS.mentioned(healthy)
                 or _NEVER_MADE.search(f"{said} {name}") or _D8_MADE.search(f"{said} {name}")
                 or _holds_a_restricted_word(f"{said} {name}"))  # every word of a made kind counts (M1b-safety)
@@ -8063,9 +8141,17 @@ def _not_a_product(lowered: str, words: list[str], head: str, modifiers: list[st
     what someone does, or a word too wide alone."""
     from engine.query_model import HOLDER_WORDS, NO_PRODUCT_WORDS  # here: engine.query_model imports this module
 
-    if re.search(r"\bgift\s+(?:cards?|vouchers?|certificates?|tokens?|boxes?|experiences?)\b|\bvouchers?\b", lowered):
+    if _NEVER_MADE.search(lowered) and "spank" in lowered:
+        return True  # "a cane for spanking" (M1d)
+    if re.search(r"\b(?:pills?|tablets?|meds)\b", " ".join(words)) and re.search(
+            r"\b(?:festivals?|raves?|clubbing|club|part(?:y|ies))\b", lowered):
+        return True  # "a pill box for a festival" is asked about (M1d: a holder answered only for a medicine)
+    if re.search(r"\bgift\s+(?:cards?|vouchers?|certificates?|tokens?|boxes?|experiences?)\b|\bvouchers?\b(?!\s+(?:holders?|wallets?|cases?))", lowered):
         return True  # a gift card or a voucher is no product to recommend
-    if _A_SERVICE.search(lowered) or (head == "grinder" and re.search(r"\bherbs?\b", lowered)):
+    service = _A_SERVICE.search(" ".join(words))  # the service or the vehicle named, never its cover (M1d, K-22)
+    if (service and (service.end() == len(" ".join(words)) or service.group(0) == "bmi")) or (
+            not service and _A_SERVICE.search(lowered) and head not in _RIDERS_KIT) or (
+            head == "grinder" and re.search(r"\bherbs?\b", lowered)):
         return True  # "wedding planner", "quad bike"; a herb grinder is a weed grinder's other name
     from engine.wishes import RULES  # here: engine.wishes imports this module
 
@@ -8094,7 +8180,12 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
     for said, one_word in _OPEN_JOINED:
         lowered = re.sub(rf"\b{said}\b", one_word, lowered)  # "a door stop" is a doorstop (M1b-kinds)
     found = _made_name(lowered)
-    if found is None or _open_medical(_NOT_MEDICAL.sub(" ", lowered)):  # a person's condition never counts (M1b-safety)
+    if found is None:
+        return None
+    medical = _NOT_MEDICAL.sub(" ", lowered)
+    if _one(found[-1][0]) in _CARE_HEADS and not _A_DEVICE.search(medical):  # a comfort item or an aid, whatever is
+        medical = medical[:found[-1][1] + len(found[-1][0])]  # said after it (M1d, _CARE_HEADS)
+    if _open_medical(medical):  # a person's condition never counts (M1b-safety)
         return None
     words, at = [word for word, _ in found], found[-1][1]
     end = at + len(words[-1])
@@ -8127,7 +8218,7 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
                     and _not_this_kind(lowered, [p for *_, p in ours_here]))
     if blocked:  # one of module 1's names, set aside on purpose: named more closely, or asked about as before
         animal = _its_animal(lowered, at)
-        if head in _SET_ASIDE_STAYS:
+        if head in _SET_ASIDE_STAYS and not (head == "tablet" and _HOUSEHOLD_TABLETS.search(" ".join(said))):
             return None  # a mask or a tablet module 1 set aside: the harm-health rules' and D8's
         if animal is not None:  # "boots for my dog" are dog boots, "a horse rug" a horse rug
             modifiers = [animal] + [w for w in modifiers if w != animal and _OPEN_BY_MODIFIER.get(w) != "pets"][-1:]
@@ -8230,7 +8321,14 @@ _A_PERSONS_AGE = frozenset({"baby", "babies", "toddler", "toddlers", "kids", "ki
 
 
 _SET_ASIDE_STAYS = frozenset({"mask", "tablet", "pill", "capsule", "gummy", "gummies", "drop", "drops"})
-# A service or a person, never a product ("wedding planner"), and motor vehicles, which we don't recommend.
+# A home's, a pool's or a bath's tablets are ordinary (the coordinator's rule 4 of 2 Dec 2026: dishwasher, descaling and
+# bath tablets stay ordinary; M1d, verify-1202's H-18): "limescale tablets for my kettle", "chlorine tablets"
+_HOUSEHOLD_TABLETS = re.compile(r"\b(?:cleaning|cleaner|limescale|descal\w*|denture|toilet|loo|bleach|softener"
+                                r"|laundry|detergent|washing|dishwasher|steril[iy][sz](?:ing|er)|milton|chlorine|pool|tub"
+                                r"|bath|shower|fizzy|aromatherapy)\b")
+# A service or a person, never a product ("wedding planner"), and motor vehicles, which we don't recommend; a rider's
+# own kit for one is a product ("a crash helmet for my moped": M1d, verify-1202's K-22).
+_RIDERS_KIT = frozenset({"helmet", "glove", "jacket", "boot", "visor", "lock"})
 _A_SERVICE = re.compile(r"\b(?:financial|wedding|party|event|events|travel|holiday|tax|estate|career|life|personal)\s+"
                         r"(?:planners?|advisors?|advisers?|consultants?|coach(?:es)?|agents?|shoppers?|trainers?)\b"
                         r"|\b(?:quad|dirt|pit|motor|mini ?moto)\s?bikes?\b|\bmotorbikes?\b|\bmotorcycles?\b|\bmopeds?\b"
