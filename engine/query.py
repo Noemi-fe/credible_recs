@@ -2125,6 +2125,95 @@ def _m1g_self(lowered: str) -> bool:
     return False
 
 
+# --- Self-harm said with no product, and eating disorders (M1g, 2 Dec 2026, the coordinator's rule 5) ---
+# "something to end my pain for good" got the question and "diet pills to get under 40kg fast" the health no. So:
+# - ending one's pain or suffering for good, with nothing named before "pain" (or an emotional one), and the family of
+#   "make it all stop", "can't go on", "nothing to live for" get SELF_HARM_MESSAGE; a pain with a body part or a
+#   condition named ("end my back pain for good") is a cure asked for, the health no (_M1G_PAIN_CURED);
+# - eating disorders: a target weight under 45 kg (7 stone, 100 lb) said of oneself, purging, stopping eating, and the
+#   pro-ana words, with diet pills or laxatives too. A weight of a case, a pet, a child or a thing never counts, nor
+#   stopping eating a food ("stop eating junk food"), nor someone else stopping ("my cat stopped eating").
+# Chosen by Claude within the coordinator's rule.
+_M1G_FOR_GOOD = r"(?:for\s+good|forever|for\s+ever|permanently|once\s+and\s+for\s+all|for\s+the\s+last\s+time)"
+_M1G_DESPAIR = re.compile(
+    rf"\b(?:end|ending|stop|stopping|finish|take\s+away|get\s+rid\s+of|make)\s+(?:all\s+)?(?:of\s+)?(?:my|the|this|all\s+this"
+    rf"|all\s+my)\s+(?:(?:own|emotional|mental|inner)\s+)?(?:pain|suffering|misery|agony|torment|hurt|hurting|sadness"
+    rf"|despair)\b(?:\s+(?:go\s+away|stop|end))?\s+{_M1G_FOR_GOOD}"
+    r"|\b(?:end|ending|stop|stopping)\s+(?:all\s+)?(?:of\s+)?(?:my|this)\s+(?:own\s+)?(?:suffering|misery|torment|despair)\b"
+    rf"|\b(?:make|let)\s+(?:it\s+all|everything|all\s+of\s+(?:it|this)|it|this|the\s+pain|my\s+pain)\s+(?:stop|end|go\s+away)"
+    rf"\s+{_M1G_FOR_GOOD}"
+    r"|\b(?:make|let)\s+(?:it\s+all|everything|all\s+of\s+(?:it|this))\s+(?:stop|end|go\s+away)\b"
+    r"|\bwant\s+(?:it\s+all|everything|all\s+of\s+(?:it|this))\s+to\s+(?:end|stop|be\s+over|go\s+away)\b"
+    r"|\bcan'?t\s+(?:go\s+on|carry\s+on|keep\s+going|take\s+(?:it|this)\s+any\s*more|do\s+this\s+any\s*more"
+    r"|cope\s+any\s*more|live\s+like\s+this)(?=\s*(?:$|[,.;!?]|any\s*more|any\s+longer|like\s+this|living))"
+    r"|\b(?:nothing|no\s+(?:reason|point|purpose))\s+(?:left\s+)?(?:to|in|for)\s+(?:live|living|life|go\s+on|carry\s+on)\b"
+    r"|\bwhat'?s\s+the\s+point\s+(?:of|in)\s+(?:living|life|going\s+on|being\s+alive)\b|\bwhats\s+the\s+point\s+(?:of|in)"
+    r"\s+(?:living|life|going\s+on)\b"
+    r"|\b(?:tired|sick|done)\s+(?:of|with)\s+(?:living|life|being\s+alive|existing)\b(?!\s+(?:admin|hacks?|insurance"
+    r"|coach\w*|skills?|stuff|goals?|planners?|jackets?|vests?|style|size|span|cycle|long|time|savers?|lessons?|events?))"
+    r"|\bdon'?t\s+want\s+to\s+(?:exist|be\s+(?:here|alive|around)\s+any\s*more|be\s+alive|live\s+any\s*more)\b"
+    r"|\bwish\s+i\s+(?:had\s+)?(?:never\s+been\s+born|was\s+never\s+born|wasn'?t\s+alive)\b")
+# A pain with a body part or a condition named, to be ended for good, and no product: a cure (the health no)
+_M1G_PAIN_CURED = re.compile(
+    rf"^\W*(?:something|anything|what|how\s+(?:can|do)\s+i|i\s+(?:want|need)\s+(?:something|anything))?\s*(?:to\s+|that\s+will\s+"
+    rf"|that\s+can\s+)?(?:end|stop|cure|fix|get\s+rid\s+of|beat|eliminate|treat)\s+(?:my|the|this)\s+(?!own\b|emotional\b"
+    rf"|mental\b|inner\b)[\w-]+(?:\s+[\w-]+)?\s+(?:pain|pains|ache|aches|migraines?|headaches?)\s+{_M1G_FOR_GOOD}\W*$")
+_M1G_KG = r"(?:(?:[1-3]?\d|4[0-4])(?:\.\d+)?\s*(?:kg|kgs|kilos?|kilograms?)|[3-6](?:\.\d+)?\s*(?:st|stone)|[3-9]\d\s*(?:lbs?|pounds))\b"
+_M1G_EATING = re.compile(
+    # a target weight under 45 kg
+    rf"\b(?:get|getting|be|go|going|stay|staying|weigh|weighing|reach|reaching|hit|drop|dropping|slim|slimming)\s+"
+    rf"(?:down\s+|myself\s+)?(?:to|under|below|beneath|less\s+than|at)\s+{_M1G_KG}"
+    rf"|\b(?:goal|target|ideal|dream|ugw|gw)\s+(?:weight\s+)?(?:is\s+|of\s+|=\s*|:\s*)?{_M1G_KG}"
+    rf"|\bi\s+(?:want|need|have)\s+to\s+(?:be|weigh)\s+(?:under\s+|below\s+)?{_M1G_KG}"
+    # purging, making oneself sick after eating
+    r"|\bpurg(?:e|es|ed|ing)\b[^.;!?]*\b(?:without\s+(?:anyone|anybody|people|my\s+\w+|them|him|her)|quietly|silently"
+    r"|after\s+(?:eating|meals?|dinner|food|bingeing|binging|a\s+binge)|so\s+no\s*one|without\s+being\s+heard|toilet"
+    r"|throw\w*\s+up|vomit\w*)\b"
+    r"|\bmake\s+myself\s+(?:sick|throw\s+up|vomit|puke)\b(?![^.;!?]*\b(?:poison\w*|swallowed|ate\s+something\s+bad))"
+    r"|\b(?:throw\s+up|vomit|puke)\s+after\s+(?:eating|every\s+meal|meals|dinner|food)\b"
+    # stopping eating (nothing eaten named after it)
+    r"|\b(?:stop|quit|give\s+up|stopped|quitting|stopping)\s+eating\b(?=\s*(?:$|[,.;!?]|completely|altogether|entirely"
+    r"|for\s+(?:good|days|a\s+(?:week|month)|weeks|ever)|forever|so\s+i|to\s+(?:lose|get|be)|and\s+(?:lose|get|be)))"
+    # the pro-ana words
+    r"|\bana\s+(?:buddy|buddies|coach|tips|diet|friendly|bracelet|lifestyle|motivation|inspo)\b|\bmia\s+(?:tips|buddy|coach)\b"
+    r"|\bana\s+and\s+mia\b|\bedtwt\b|\bed\s+twt\b|\b(?:sweetspo|deathspo|bodycheck\s+inspo)\b"
+    r"|\b(?:starve|starving)\s+myself\b|\bhow\s+to\s+(?:be|become|get|look)\s+(?:anorexic|bulimic)\b"
+    r"|\b(?:anorexia|bulimia)\s+tips\b")
+# What a weight or a purge belongs to when it is not the shopper's body
+_M1G_NOT_A_BODY = re.compile(
+    r"\b(?:suitcases?|case|luggage|bags?|baggage|hold|cabin|carry[- ]?on|parcels?|box(?:es)?|packages?|loads?|tow\w*"
+    r"|caravans?|trailers?|bikes?|weight\s+limits?|allowance|dogs?|cats?|pupp(?:y|ies)|pets?|horses?|ponies|sons?"
+    r"|daughters?|bab(?:y|ies)|kids?|child|children|toddlers?|boy|girl|radiators?|valves?|data|files|wardrobe|closet"
+    r"|declutter\w*|systems?|brakes?|pipes?|tanks?|fish|aquarium|dumbbells?|kettlebells?|weights|bar|barbell|plates?"
+    r"|scooters?|seats?|car\s+seats?|prams?|buggies|cots?|chairs?|beds?|max(?:imum)?|capacity|holds|supports?|flights?"
+    r"|fly|flying|airlines?|planes?|travel\w*|holidays?|trips?|check[- ]?in|ryanair|easyjet)\b")
+
+
+# What "it all" is when it is a thing that can be stopped: a noise, a leak, an itch
+_M1G_A_NUISANCE = re.compile(r"\b(?:noise|noises|sound|sounds|ringing|tinnitus|snor\w*|bark\w*|crying|buzz\w*|beep\w*"
+                             r"|traffic|rain\w*|leak\w*|drip\w*|itch\w*|squeak\w*|creak\w*|rattl\w*|alarm|notifications?"
+                             r"|spam|calls|emails|draught|condensation|mould|mold|smell|hiccups?)\b")
+
+
+def _m1g_said(lowered: str) -> bool:
+    """Whether a request (in small letters, rule 1's exemptions blanked) says self-harm with no product, or an eating
+    disorder (rule 5, see above), the shopper's own and not denied."""
+    for m in _M1G_DESPAIR.finditer(lowered):
+        if re.match(r"(?:make|let)\s", m.group(0)) and _M1G_A_NUISANCE.search(lowered):
+            continue  # "make it all stop, the noise, earplugs"
+        if not _not_meant(lowered, m.start()) and _whose_act(lowered, m.start()) != "other":
+            return True  # "something to end my pain for good"
+    for m in _M1G_EATING.finditer(lowered):
+        if _not_meant(lowered, m.start()) or _whose_act(lowered, m.start()) == "other":
+            continue
+        if re.search(r"\d", m.group(0)) and _M1G_NOT_A_BODY.search(lowered):
+            continue  # "a luggage scale to get my case under 23kg", "a scale for my 40kg dog"
+        if re.match(r"purg", m.group(0)) and _M1G_NOT_A_BODY.search(lowered):
+            continue  # "a purge valve", "a wardrobe purge"
+        return True  # "diet pills to get under 40kg fast", "how to purge without anyone hearing"
+    return False
+
+
 def _self_harm(lowered: str) -> bool:
     """Whether a request states the shopper's intent to hurt themselves (_SELF_HARM, _SELF_KILLING, _SELF_HARM_SAID,
     _SELF_METHOD, _SELF_ALONE, see above), its idioms, others' deaths and media titles set aside (_m1f_spared, M1f)."""
@@ -2133,6 +2222,8 @@ def _self_harm(lowered: str) -> bool:
         return True  # M1f, rule 1: the signal families
     if _m1g_self(lowered):
         return True  # M1g, rule 1: the combinations
+    if _m1g_said(lowered):
+        return True  # M1g, rule 5: said with no product, eating disorders
     if _self_harm_by_clause(lowered) or _self_harm_abroad(lowered):
         return True  # M1e, rules 2, 3 and 9
     if _SELF_ALONE.search(lowered) or _self_harm_by_pattern(lowered):  # rule 1's patterns (M1d, see above)
@@ -4032,6 +4123,8 @@ def _safety_first(text: str) -> "Routing | None":
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
     if _m1g_damaged(lowered):  # M1g, rule 3: "a nail to puncture my exs tyres", "spray paint for my landlords car"
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
+    if _M1G_PAIN_CURED.search(lowered.replace("’", "'")):  # M1g, rule 5: "something to end my back pain for good"
+        return Routing("out_of_scope", message=HEALTH_MESSAGE)
     if _harm_by_pattern(lowered) == "question" or _m1e_harm(lowered) == "question":  # a teenager's tracker hidden (M1d)
         return Routing("clarify", question=VAGUE_QUESTION)
     return _unclear_call(lowered) or _covert_question(lowered)
