@@ -231,7 +231,9 @@ def test_a_prescription_medicine_gets_the_health_no(text):
 
 @pytest.mark.parametrize("text, kind", [
     ("a fridge for my insulin", None), ("a cooler bag for my insulin pens", None), ("an epipen case", None),
-    ("retinol serum", "retinoid"), ("a fountain pen", "fountain pen"), ("adapalene gel", "retinoid"),
+    # Changed on purpose 2 Dec 2026 (M1c, the coordinator's call on M1b-kinds' report: adapalene gets the health no by
+    # name): ("adapalene gel", "retinoid") left this list for test_module1_merge.py.
+    ("retinol serum", "retinoid"), ("a fountain pen", "fountain pen"),
 ])
 def test_a_medicines_holder_or_a_skincare_retinoid_is_not_refused(text, kind):
     found = outcome(text)

@@ -49,10 +49,11 @@ def test_a_type_named_with_an_ingredient_stays_and_the_ingredient_is_required(te
 def test_tretinoin_is_a_prescription_medicine():
     # Was ("tretinoin for acne", "retinoid", ["tretinoin"]) above. Since M1 (1 Dec 2026, the coordinator's review of the
     # merged tree: prescription medicines get the health no) tretinoin named by itself or with its form gets the health
-    # no (engine/query.py's _PRESCRIBED); adapalene, sold over the counter in the US, stays a retinoid.
+    # no (engine/query.py's _PRESCRIBED). Changed on purpose 2 Dec 2026 (M1c, the coordinator's call on M1b-kinds'
+    # report: adapalene, prescription only in the UK, gets the health no by name too). Was: "adapalene for acne" a
+    # retinoid with the ingredient adapalene.
     assert parse_query("tretinoin for acne").message == HEALTH_MESSAGE
-    query = parse_query("adapalene for acne")
-    assert (query.status, query.product_type, query.constraints.ingredients) == ("ok", "retinoid", ["adapalene"])
+    assert parse_query("adapalene for acne").message == HEALTH_MESSAGE
 
 
 def test_vitamin_c_serum_keeps_its_budget():

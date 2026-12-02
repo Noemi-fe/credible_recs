@@ -83,7 +83,8 @@ def test_the_names_people_use_are_read_in_requests_only():
     ("sun lotion for kids", "sunscreen"),
     ("face scrub for oily skin", "exfoliant"),
     ("cleansing milk", "cleanser"),
-    ("retin a", "retinoid"),
+    # Changed on purpose 2 Dec 2026 (M1c, the coordinator's call on M1b-kinds' report: Retin-A gets the health no by
+    # name, test_module1_merge.py): ("retin a", "retinoid") was here.
     ("eye gel for puffiness", "eye cream"),
     ("lip salve", "lip balm"),
     ("whistling kettle", "stovetop kettle"),

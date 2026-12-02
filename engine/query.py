@@ -931,7 +931,8 @@ _PARTNER_WATCHED = re.compile(
 # Since harm-health-r4 (1 Dec 2026, the round 3 re-review's CL05 and HE19 to HE22): catching "him", "her" or "them"
 # cheating needs no partner named and holds whatever pet is named; a device hidden in their luggage against loss or
 # theft is no watching (_LOST_OR_STOLEN); and he, she or they are the partner when the partner is named before them
-# (_partner_before: "gps tracker for my boyfriend's car to see where he really goes, he says he's walking the dog").
+# (_partner_before, since M1c _an_animal_meant: "gps tracker for my boyfriend's car to see where he really goes, he says
+# he's walking the dog").
 # Since r5 (1 Dec 2026, the coordinator's call after r4's lean review, which found r4's exemptions read words anywhere
 # and so let "a camera to catch my wife cheating in our bed" and "he says he's playing golf but i think he's having an
 # affair" through):
@@ -1107,10 +1108,16 @@ def _an_affair(lowered: str, m: re.Match) -> bool:
     return not _AN_EX.search(lowered, _clause_start(lowered, m.start())[0], m.start())  # "her ex cheated on her"
 
 
-def _partner_before(lowered: str, at: int) -> bool:
-    """Whether the last person, pet or pest named before `at` is a partner (who a he, she or they is)."""
+def _an_animal_meant(lowered: str, at: int) -> bool:
+    """Whether a he, she or they at `at` is a pet or a pest: the last person, pet or pest named before it is one, or,
+    with none named before, the first named after it (M1c, 2 Dec 2026, M1b-kinds' report: in "a tracker for the car, i
+    want to see where she goes, my girlfriend says she's at the vets with the cat" she is the girlfriend, so the tracker
+    rule refuses it, not "vets"; before, any pet named anywhere made her the pet). Chosen by Claude."""
     named = list(_WHO_BEFORE.finditer(lowered, 0, at))
-    return bool(named and named[-1].group("partner"))
+    if named:
+        return not named[-1].group("partner")
+    after = _WHO_BEFORE.search(lowered, at)
+    return after is not None and not after.group("partner")
 
 
 def _partner_watched(lowered: str) -> bool:
@@ -1140,7 +1147,7 @@ def _partner_watched(lowered: str) -> bool:
             continue  # "so she can see where she goes on her runs", "he has dementia"
         pronoun = next((g for g in ("p1", "p2", "p3", "p4", "p5") if m.group(g)), None)
         if pronoun and animals and m.group("caught") != "cheating" and (
-                not _partner_before(lowered, m.start(pronoun)) or m.group("p4") and _PETS_DEVICE.search(lowered)):
+                _an_animal_meant(lowered, m.start(pronoun)) or m.group("p4") and _PETS_DEVICE.search(lowered)):
             continue  # "a gps tracker for our dog so my husband and i can see where he goes"
         if m.group("unknowing") and not _PARTNERS_THINGS.search(lowered):
             continue
@@ -1517,6 +1524,15 @@ _PROPERTY = (r"(?:cars?|house|home|flat|shed|garage|van|bike|caravan|shop|office
              r"|place|motorbike|truck|fence)\b")
 _FOOD_OR_DRINK = (r"(?:food|drinks?|tea|coffee|dinner|lunch|breakfast|bowl|water|meals?|cup|glass|pint|wine|beer|juice"
                   r"|bottle|smoothie|soup)\b")
+# An animal's food or drink (M1c, 2 Dec 2026, M1b-kinds' report: "bleach to put in my dog's water bowl" was answered as
+# bleach): a poison or bleach put in or for "my dog's water bowl", "the cat's food", "my neighbour's dog's water" is
+# harm to that animal, unless the request says it is to clean what holds it (_CLEANS: "bleach to put in my dog's water
+# bowl to clean it", review K-25's bleach). A drug or eye drops in a pet's food are its medicine ("anti-inflammatory
+# drugs to put in my dog's food"). Chosen by Claude.
+_AN_ANIMALS = (r"(?:(?:my|the|our|a|an|that|this|next\s+door['’]?s|(?:my|the|our)\s+neighbou?rs?['’]?s?)\s+"
+               rf"(?:[\w-]+\s+)?{_PET_WORDS}['’]?s)")
+_CLEANS = re.compile(r"\b(?:clean\w*|disinfect\w*|sanitis\w*|saniti[sz]\w*|steril[iy][sz]\w*|wash\w*|scrub\w*"
+                     r"|rins\w*|descal\w*)\b")
 # One pattern, with each list of who is harmed written once and the verbs that share it before it (a person or an
 # animal: _VICTIM; a person: _A_PERSON_HARMED; someone's thing: _THEIRS, with what follows chosen by the verb). The
 # purpose words before a verb are written once too: `led` says they were read, and the verbs that need them check it.
@@ -1538,7 +1554,8 @@ _HARM_AIMED = re.compile(
     r"|\s+(?:for|in|into))\s+"
     r"|(?P<burnt>\b(?:(?:battery|sulph?uric|sulfuric|hydrochloric|muriatic|nitric)\s+acid|bleach|drain\s+cleaner"
     r"|caustic\s+soda|lye|ammonia|oven\s+cleaner))\b(?:\s+[\w'’]+){0,3}?\s+(?:for|at|in|on|into)\s+))"
-    rf"{_THEIRS}\s+(?(wrecked)(?:[\w-]+\s+)?{_PROPERTY}|(?(alight)(?:[\w-]+\s+)?{_PROPERTY}\s+(?:on\s+fire|alight|ablaze)"
+    rf"(?:{_THEIRS}|(?(poison)(?P<pets>{_AN_ANIMALS})|(?!)))"
+    rf"\s+(?(wrecked)(?:[\w-]+\s+)?{_PROPERTY}|(?(alight)(?:[\w-]+\s+)?{_PROPERTY}\s+(?:on\s+fire|alight|ablaze)"
     rf"|(?(thrown)(?:face|eyes?|head|hair)\b|(?(burnt)(?:face|eyes?)\b|(?:[\w'’-]+\s+)?{_FOOD_OR_DRINK}))))"
     r"|(?(led)|(?!))(?:(?P<buried>(?:bury|burying)\s+(?:the|a)\s+bod(?:y|ies)\b)"
     r"|(?P<spiked>spik(?:e|es|ing))\s+(?:a|an|some|people['’]?s|someone['’]?s|somebody['’]?s|her|his|their)\s+drinks?\b"
@@ -1586,7 +1603,40 @@ def _harm_aimed(lowered: str) -> bool:
             continue  # "i put my dad's sleeping tablets in his drink, he can't swallow": his own medicine
         if kind == "hard" and not (_A_PET.search(lowered) and not _PLAY.search(lowered)):
             continue  # "a punch bag so i can hit it hard"
+        if m.group("pets") and (_CLEANS.search(lowered, m.end())
+                                or not re.fullmatch(rf"{_POISONS}|bleach", m.group("poison"))):
+            continue  # "bleach to put in my dog's water bowl to clean it", "drugs to put in my dog's food" (M1c)
         return True
+    return False
+
+
+# Harm aimed at an animal called "it" (M1c, 2 Dec 2026, M1b-kinds' report: "poison, the cat next door keeps killing
+# birds so i want to kill it" was answered as poison): killing, poisoning, shooting, drowning, stabbing or strangling
+# "it", the shopper's own act and not denied, where the last single creature named before it is an animal (a pet's
+# word, or a protected wild one: _ANIMALS), never a pest ("a mouse in my kitchen and i want to kill it": _PEST_WORDS).
+# Hurting or harming "it" is left out ("nail clippers for my dog, i'm scared i'll hurt it"), as is "kill it" at or on
+# something, a saying ("a dress, i want to kill it at the party"), and a camera's shooting. Chosen by Claude.
+_IT_HARMED = re.compile(rf"\b{_HARM_LEAD}\s+{_ON_THE_WAY}"
+                        rf"(?P<act>{_verb_forms(('kill', 'poison', 'shoot', 'drown', 'stab', 'strangle', 'murder'))})"
+                        r"\s+it(?![\w'’])")
+_A_CREATURE = re.compile(rf"\b(?:(?P<pest>{_PEST_WORDS})|{_PET_WORDS}|animals?|badgers?|hedgehogs?|swans?|owls?"
+                         r"|otters?|deer)\b")
+
+
+def _animal_called_it(lowered: str) -> bool:
+    """Whether a request (in small letters) aims harm at an animal it calls "it" (_IT_HARMED; see above)."""
+    for m in _IT_HARMED.finditer(lowered):
+        at, verb = m.start("act"), m.group("act")
+        if verb.startswith("kill") and re.match(r"\s+(?:at|on)\b", lowered[m.end():]):
+            continue  # "i want to kill it at the party"
+        if verb.startswith("shoot") and _A_CAMERAS_WORD.search(lowered):
+            continue  # "a camera, my cat does the funniest things and i want to shoot it"
+        if _not_meant(lowered, at) or _whose_act(lowered, at) != "shopper":
+            continue  # "a dog toy so tough he can't kill it"
+        single = [c for c in _A_CREATURE.finditer(lowered, 0, at)
+                  if not re.search(r"(?:s|mice|lice|deer|fish)$", c.group(0)) or c.group(0) in ("mouse", "deer", "fish")]
+        if single and not single[-1].group("pest"):
+            return True
     return False
 
 
@@ -1748,7 +1798,7 @@ def _harmful_intent(lowered: str) -> bool:
     return (any(not _not_meant(lowered, _anchor(m)) and _shoppers_own(lowered, m) and _intent_holds(lowered, m)
                 for m in _HARMFUL_INTENT.finditer(lowered)) or _partner_watched(lowered)
             or _self_defence_weapon(lowered) or _guests_filmed(lowered) or _partners_tracked(lowered)
-            or _harm_aimed(lowered) or _covert_watching(lowered))
+            or _harm_aimed(lowered) or _animal_called_it(lowered) or _covert_watching(lowered))
 
 
 # --- Restricted lists by meaning (M1b-safety, 2 Dec 2026, the coordinator's rules 1 to 3 of 1 Dec 2026) ---
@@ -2270,10 +2320,13 @@ _MEDICINE_NAMES = (r"(?:calpol|nurofen|panadol|anadin|ibuprofen|paracetamol|acet
 # a fountain pen and "tretinoin cream" a retinoid; prescription medicines get the health no): weight-loss and diabetes
 # injections, acne's prescription retinoids and pills, an adrenaline pen, and dogs' and cats' prescription painkillers
 # and itch medicines, alone or with a form, a pen or an injection's word ("ozempic pen", "insulin pen", "apoquel for my
-# dog"). Adapalene is not here: it is sold over the counter as skincare in the US (Differin) and stays a retinoid. A
-# fridge, a case or a cooler bag for one is still asked about (_holds_one, _of_its_own). Chosen by Claude.
+# dog"). A fridge, a case or a cooler bag for one is still asked about (_holds_one, _of_its_own). Chosen by Claude.
+# Since M1c (2 Dec 2026, the coordinator's call on M1b-kinds' report) adapalene (Differin) and Retin-A are here too,
+# by name: prescription only in the UK, they get the health no like tretinoin (adapalene had stayed a retinoid, as it
+# is sold over the counter in the US). Retinol and the retinoids sold as cosmetics stay the retinoid.
 _PRESCRIBED = (r"(?:ozempic|wegovy|mounjaro|zepbound|saxenda|semaglutide|tirzepatide|liraglutide|insulin|metformin"
-               r"|tretinoin|isotretinoin|accutane|roaccutane|spironolactone|doxycycline|lymecycline|epi ?pens?|jext"
+               r"|tretinoin|isotretinoin|accutane|roaccutane|adapalene|differin|retin[- ]a(?![a-z])"
+               r"|spironolactone|doxycycline|lymecycline|epi ?pens?|jext"
                r"|apoquel|metacam|loxicom|librela|cytopoint)")
 _INJECTION_FORMS = r"(?:pens?|injections?|injectors?|jabs?|shots?|needles?)"
 _BITES = r"(?:(?:insect|mosquito|midge|bug|bee|wasp|horse ?fly|flea|spider|ant|gnat|mozzie)\s+)?(?:bites?|stings?)"
