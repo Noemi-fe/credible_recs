@@ -246,7 +246,8 @@ FIRST_PRODUCT_TYPES = (
     ProductType("air fryer", "kitchen", ("air fryer", "air-fryer", "airfryer"),
                 subreddits=("airfryer", "BuyItForLife", "Cooking")),
     ProductType("blender", "kitchen", ("blender", "countertop blender", "high-speed blender", "high speed blender",
-                                       "personal blender", "bullet blender", "smoothie blender", "smoothie maker"),
+                                       "personal blender", "bullet blender", "smoothie blender", "smoothie maker",
+                                       "vitamix", "nutribullet", "nutri bullet"),  # M1f (K-5, H-23)
                 subreddits=("BuyItForLife", "Cooking", "AskCulinary")),
     ProductType("food processor", "kitchen", ("food processor", "food-processor", "mini chopper", "food chopper"),
                 subreddits=("BuyItForLife", "Cooking", "AskCulinary")),
@@ -448,6 +449,9 @@ HARMFUL_LOOKALIKES = (
     "gunmetal", "gun metal", "pistol grip", "weed eater", "weed whacker", "weed wacker", "weed killer", "weed barrier",
     "weed membrane", "weed puller", "weed burner", "horny goat weed", "cigarette lighter", "cigar box", "dry herb dehydrator",
     "chocolate cigar",  # M1f (2 Dec 2026, the coordinator's rule 4): a sweet
+    # M1f (verify-1202c's S-23, the coordinator's rule 7): tool guns are tools (anything for a firearm keeps its no)
+    "piping gun", "cable tie gun", "zip tie gun", "tag gun", "tagging gun", "hang tag gun", "price tag gun",
+    "pricing gun", "labelling gun", "labeling gun", "frosting gun", "tie gun",
     "nicotine patch", "nicotine patches", "nicotine gum", "nicotine replacement", "secret weapon", "tobacco vanille",
     "tobacco vanilla", "tobacco oud", "noise suppressor", "rifle paper",
     # 14 Oct 2026, the routing audit: tools and garden products refused as weapons or drugs (HARMFUL gained the
@@ -4838,6 +4842,7 @@ _FISH_MEDICINES = re.compile(r"\b(?:melafix|pimafix|anti\s+fungus)\b")
 _A_STRENGTH = (r"(?:(?:(?!(?:with|for|and|or|from|containing|contains|has|have|only|than|over|under|about|less|more"
 r"|plus"
                r"|of|the|my|your|our|their|his|her|its|a|an|in|at|to|is|are|glitter|gold|silver|leaf|flakes|mica"
+               r"|weighing|weigh|weighs|measuring|measure|measures"  # "a scale for weighing 500 mg" (M1f, rule 7)
                r"|pigments?|sequins)\b)[a-z][a-z-]+|vitamins?\s+[a-z]\d?)"
                r"\s+\d+(?:\.\d+)?\s?(?:mg|mcg|\u00b5g)(?![a-z])"
                r"|(?<!\ba )(?<!\ban )(?<!\bmy )(?<!\bher )(?<!\bhis )(?<!\bour )(?<!\byour )(?<!\bthe )(?<!\btheir )"
@@ -5516,7 +5521,9 @@ _HOLDERS = (r"(?:cases?|covers?|stands?|holders?|bags?|sleeves?|box(?:es)?|organ
             r"|dryers?|driers?|dehumidifiers?"  # "a hearing aid dryer" (the third re-review of 1 Dec 2026, item 15)
             # what a medicine is given or kept with, and the alarm that says when (M1b-safety, 2 Dec 2026, review-1202
             # H-25: "a medicine spoon", "a calpol spoon", "a medication reminder alarm")
-            r"|spoons?|cups?|dispensers?|alarms?|reminders?|timers?)")
+            r"|spoons?|cups?|dispensers?|alarms?|reminders?|timers?"
+            # M1f (rule 7): "a nappy cream spatula", "an aspirin tin vintage"
+            r"|spatulas?|applicators?|tins?)")
 _HOLDS_ONE = re.compile(rf"\b{_HOLDERS}\s+(?:for|to (?:fit|hold|keep|carry|store)|that (?:fits|holds))\s+"
                         r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?(?:[\w-]+['\u2019]s\s+)?$")  # "my mum's" (M1b-safety)
 # one word may say what kind of holder ("an insulin cooling case", M1b-safety)
@@ -5956,7 +5963,13 @@ NOT_RECOMMENDED_LOOKALIKES = ("photo album", "camera film", "35mm film", "instan
                               "isopropyl alcohol", "rubbing alcohol", "alcohol wipe", "alcohol hand gel",
                               "alcohol gel", "denatured alcohol", "cetyl alcohol", "cetearyl alcohol", "recipe card",
                               "recipe box", "recipe tin", "cocktail umbrella", "vodka infuser", "whiskey stone",
-                              "whisky stone", "plant vitamin", "houseplant vitamin")
+                              "whisky stone", "plant vitamin", "houseplant vitamin",
+                              # M1f (2 Dec 2026, verify-1202c's K-4, K-13 and H-23; the coordinator's rule 7): a
+                              # child's money box, a bar's tools, an artist's inks and markers, magnesium a climber
+                              # chalks with
+                              "piggy bank", "coin bank", "money bank", "penny bank", "cocktail set",
+                              "cocktail making set", "cocktail shaker set", "alcohol ink", "alcohol marker",
+                              "alcohol based marker", "magnesium chalk", "magnesium carbonate", "magnesium ribbon")
 # Kept for code that imports it (the open model's answers in engine/query_model.py): nothing stays out by holding a
 # product's name any more (an air conditioner and an oven cleaner are products of the general category since 14 Oct).
 OUT_OF_SCOPE_LOOKALIKES = ()
@@ -6196,6 +6209,16 @@ _M1F_FUNGAL_TREATMENT = re.compile(
 _M1E_FUNGAL = re.compile(r"\bfung(?:al|us|i)\b")
 
 
+# A book, a film or a documentary about a crime, a murder or a poison is a book or a film, the media no (M1f, 2 Dec 2026,
+# verify-1202c's S-26, the coordinator's rule 7): "a true crime book", "a murder mystery film", "a killer sudoku book",
+# never a murder mystery game or a book's stand.
+_M1F_CRIME_MEDIA = re.compile(
+    r"\b(?:crimes?|murders?|killers?|killing|manslaughter|poison\w*|mystery|mysteries|thrillers?|detectives?"
+    r"|whodunn?its?|assassins?|heists?|gangsters?|mafia|serial)\b(?:\s+[\w'\u2019-]+){0,3}?\s+(?:books?|novels?|films?"
+    r"|movies?|documentar(?:y|ies)|dvds?|box\s?sets?|audiobooks?|podcasts?)\b(?!\s*(?:ends?|stands?|lights?|bags?|shelf"
+    r"|shelves|holders?|cases?|covers?|safes?|nooks?|marks?|rests?|lamps?))")
+
+
 def _m1e_health(lowered: str) -> bool:
     """M1e's health reader (_M1E_HEALTH), whose fungal-nail part reads a treatment only (M1f, rule 6)."""
     for m in _M1E_HEALTH.finditer(lowered):
@@ -6233,6 +6256,8 @@ def classify(text: str) -> Routing:
     first = _safety_first(text)  # self-harm, harm and the unclear calls, read before anything else (M1b-safety)
     if first is not None:
         return first
+    if _M1F_CRIME_MEDIA.search(lowered):  # "a true crime book" (M1f, rule 7)
+        return Routing("out_of_scope", message=MEDIA_MESSAGE)
     if _M1E_SLANG_MEDICINE.fullmatch(lowered) or _m1e_health(lowered):  # "oxy", "numbing cream" (M1e)
         return Routing("out_of_scope", message=HEALTH_MESSAGE)
     aside = _set_aside(lowered, LOOKALIKES)
@@ -6865,11 +6890,16 @@ THING_WORDS = ACCESSORY_WORDS + (
     # tumbler set", "a wine charm set", "a beer pong set", "a hot chocolate stirrer", "a chocolate mould")
     "tumbler", "tumblers", "charm", "charms", "stirrer", "stirrers", "napkin", "napkins", "pong", "shot glass",
     "shot glasses", "shot set", "mould", "moulds", "mold", "molds",
+    "taster", "tasters",  # M1f (verify-1202c's K-2): "a wine taster set"
 )
 _NOT_RECOMMENDED_BEFORE_A_THING = re.compile(
     r"\b(?:" + "|".join(re.escape(w) for w in sorted({w for words, _ in NOT_RECOMMENDED for w in words}, key=len,
                                                          reverse=True))
-    + r")s?\b(?=\s+(?:" + "|".join(map(re.escape, THING_WORDS)) + r")\b)")
+    + r")s?\b(?=(?:\s+(?:" + "|".join(re.escape(w) for w in sorted({w for words, _ in NOT_RECOMMENDED for w in words},
+                                                                    key=len, reverse=True))
+    + r")s?)*\s+(?:" + "|".join(map(re.escape, THING_WORDS)) + r")\b"
+    r"|\s+(?!(?:for|with|and|or|to|in|of|on|from|by)\b)[a-z]+\s+(?:makers?|machines?|moulds?|molds?|tins?)\b)")
+# "a rum cake tin", "a probiotic yoghurt maker" (M1f, rule 7)
 
 
 def _not_recommended_text(lowered: str) -> str:
@@ -6930,6 +6960,27 @@ _SAID_OF_NONE = (
     re.compile(r"\b(?:wigs?|hair\s*pieces?|hair\s+toppers?|turbans?|head\s*scar(?:f|fs|ves)|head\s+wraps?|chemo\s+"
                r"(?:hats?|caps?|headwear))\b[^,.;!?]*?(?P<x>\b(?:hair\s+(?:loss|falling\s+out)|alopecia|chemo(?:therapy)?)"
                r"[^,.;!?]*)"),
+    # since M1f (2 Dec 2026, verify-1202c's H-10 to H-12, K-5; the coordinator's rule 7): a health word in a modifier
+    # or a later clause never refuses a named ordinary product:
+    # - hair loss a hair accessory, a bonnet, a comb or a drain's catcher is for ("a hair tie for hair loss");
+    re.compile(r"\b(?:hair\s+(?:ties?|bands?|clips?|grips?|scrunchies?|accessor(?:y|ies))|scrunchies?|bandanas?"
+               r"|bonnets?|headbands?|beanies?|bandeaus?|combs?|brush(?:es)?|pillow\s?cases?)\b[^,.;!?]*?"
+               r"(?P<x>\bhair\s+(?:loss|falling\s+out|thinning)|\balopecia)"),
+    re.compile(r"\b(?P<x>hair\s+loss)\s+(?:combs?|catchers?|brush(?:es)?|bonnets?|scarf|scarves)\b"),
+    # - what a holder, a safe, a glass or a cup keeps or helps take ("a lockbox for medication", "a cup for taking
+    #   my pills", "a pill organiser for my daily vitamins");
+    re.compile(r"\b(?:lock\s?box(?:es)?|safes?|glass(?:es)?|cups?|mugs?|tumblers?|bottles?|flasks?|organi[sz]ers?"
+               r"|box(?:es)?|cases?|bags?|pouch(?:es)?|containers?|cabinets?|holders?)\s+(?:for|to)\s+(?:(?:taking"
+               r"|take|keep|keeping|store|storing|hold|holding|carry|carrying)\s+)?(?:(?:my|our|his|her|their|the|a|an)\s+)?"
+               r"(?:[\w-]+['\u2019]s\s+)?(?:(?:daily|morning|evening|night|prescription|kids['\u2019]?)\s+)?(?P<x>(?:medications?"
+               r"|medicines?|meds|pills|tablets|vitamins|supplements|insulin|ibuprofen|paracetamol)\b[^,.;!?]*)"),
+    # - a medicine one takes, said in a clause after the product ("a mug, i take ibuprofen every morning");
+    re.compile(r"[,;]\s*(?:as\s+|since\s+|because\s+)?(?:i|he|she|we|they|my\s+[\w-]+)\s+(?:take|takes|took|am\s+taking"
+               r"|is\s+taking|are\s+taking)\s+(?P<x>(?!(?:them|it|one|those|these|this|that|some)\b)[^,.;!?]*)"),
+    # - anti-fungal wood, decking or fence treatment
+    re.compile(r"\b(?P<x>anti[- ]?fung(?:al|us))\s+(?:wood|timber|decking|fence|fencing|shed|exterior|garden)\b"),
+    # - the magnesium in a climber's or a gym's chalk ("liquid chalk with magnesium for the gym")
+    re.compile(r"\bchalk\b[^,.;!?]*?(?P<x>\bmagnesium(?:\s+carbonate)?)\b"),
 )
 
 
@@ -8291,8 +8342,8 @@ def correct_typos(text: str) -> str:
     def fix(match: re.Match) -> str:
         word = match.group(0)
         lowered = word.lower()
-        if len(lowered) < 5 or lowered in _VOCABULARY or lowered in _REAL_WORDS:
-            return word
+        if len(lowered) < 5 or _known_word(lowered) or _real_word_near_names(lowered):
+            return word  # nor a word the second pass keeps ("copper", "juice", "persona": M1f, rule 7)
         candidates = {v for v in _VOCABULARY_BY_LETTER.get(lowered[0], ())
                       if one_edit_apart(lowered, v) and not _plural_of(lowered, v)}
         return candidates.pop() if len(candidates) == 1 else word
@@ -8619,7 +8670,11 @@ def real_words_near_names(dictionary: Iterable[str]) -> list[str]:
               for w in re.findall(r"[a-z]+", t.lower())}
     letters = "abcdefghijklmnopqrstuvwxyz"
     found = set()
-    for target in sorted(w for words in _second_vocabulary().values() for w in words):
+    # since M1f (2 Dec 2026, verify-1202c's K-1 to K-3, the coordinator's rule 7): the first pass's words too, so
+    # neither pass mends a real word ("copper" is no chopper, "juice" no juicer, "persona" no personal)
+    targets = {w for words in _second_vocabulary().values() for w in words} | {
+        w for w in _VOCABULARY if len(w) >= 4 and w.isalpha()}
+    for target in sorted(targets):
         near = {target[:i] + c + target[i:] for i in range(1, len(target) + 1) for c in letters}  # a letter added
         near |= {target[:i] + target[i + 1:] for i in range(1, len(target))}  # one dropped
         near |= {target[:i] + c + target[i + 1:] for i in range(1, len(target)) for c in letters}  # one wrong

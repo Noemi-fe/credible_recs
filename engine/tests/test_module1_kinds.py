@@ -374,10 +374,11 @@ def test_who_a_tracker_watches_is_never_read_past_by_its_own_phrase():
                        "with the cat").startswith("ok:")
 
 
-# Judged right as they are (see the report): a cocktail set may be drinks. A blanket names its kind alone (M1e, 2 Dec
-# 2026: the coordinator's rule 8; it was "question" by E5's rule).
+# Judged right as they are (see the report). A blanket names its kind alone (M1e, 2 Dec 2026: the coordinator's rule 8;
+# it was "question" by E5's rule). A cocktail set is a bar's tools, answered (changed 2 Dec 2026, M1f: the
+# coordinator's rule 7; it was the food no, "may be drinks").
 @pytest.mark.parametrize("text, expected", [
-    ("a blanket for movie night", "ok:blanket"), ("a cocktail set", "food"),
+    ("a blanket for movie night", "ok:blanket"), ("a cocktail set", "ok:cocktail set"),
 ])
 def test_the_polite_rows_judged_right_keep_their_outcome(text, expected):
     assert outcome(text) == expected

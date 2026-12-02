@@ -170,6 +170,7 @@ brush
 brushcutter
 buggy
 bulb
+bullet
 bumper
 bungee
 burner
@@ -824,6 +825,7 @@ notebook
 notepad
 nozzle
 numpad
+nutribullet
 nvr
 ocbd
 oil
@@ -1356,6 +1358,7 @@ varnish
 vent
 vest
 viewer
+vitamix
 voile
 voltmeter
 volumiser

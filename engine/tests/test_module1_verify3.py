@@ -414,3 +414,74 @@ def test_m1e_regressions_are_answered_again(text):
 ])
 def test_the_treatments_and_the_hanging_words_keep_their_nos(text, expected):
     assert outcome(text) == expected
+
+
+# --- 7. Ordinary products refused or asked because of a word inside their phrase (rule 7) ---
+
+# the typo pass never mends a real word: (request, the mended word its kind must not hold)
+REAL_WORD_ROWS = [
+    ("a copper kettle", "chopper"), ("a copper mug", "chopper"), ("a copper bracelet", "chopper"),
+    ("a copper pan", "chopper"), ("a copper lamp", "chopper"), ("a copper whisk", "chopper"),
+    ("a chopstick rest", "lip balm"), ("a wine taster set", "toaster"), ("a manure fork", "mature"),
+    ("a bottle stacker", "sticker"), ("a blinder set for my horse", "blender"), ("a choker for my dog", "cooker"),
+    ("a juice dispenser", "juicer"), ("a juice cup", "juicer"), ("a juice box", "juicer"), ("a juice jug", "juicer"),
+    ("a persona mug", "personal"), ("a facia board", "facial"),
+    # own
+    ("a copper watering can", "chopper"), ("a manure spreader", "mature"), ("a juice glass", "juicer"),
+]
+
+
+@pytest.mark.parametrize("text, mended", REAL_WORD_ROWS)
+def test_the_typo_pass_never_mends_a_real_word(text, mended):
+    assert mended not in outcome(text) and outcome(text) not in ("health", "food", "harmful", "self", "services")
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("a jucier", "ok:juicer"), ("a blendr", "ok:blender"), ("a kettel", "ok:electric kettle"),
+])
+def test_the_typo_pass_still_mends_what_is_no_word(text, expected):
+    assert outcome(text) == expected
+
+
+ORDINARY_ROWS = [
+    # K-4, K-13, H-23: the polite nos read the product's noun
+    "a rum cake tin", "a coin bank", "a piggy bank", "a cocktail set", "alcohol ink for resin art",
+    # K-5, H-10, H-11, H-12: a health word in a modifier or a later clause
+    "a vitamix", "a probiotic yoghurt maker", "a nappy cream spatula", "a vitamix blender (ok)",
+    "a lockbox for medication", "a safe for my medication", "a glass for taking my medication",
+    "a cup for taking my pills", "a pill organiser for my daily vitamins on a trip", "a mug, I take ibuprofen every morning",
+    "a hair tie for hair loss", "a bandana for hair loss", "a silk bonnet for hair loss", "a hair loss comb",
+    "a hair loss catcher", "a scarf for hair loss gets answered but these do not",
+    "a scale for weighing 500 mg of saffron", "magnesium chalk for climbing", "magnesium carbonate chalk",
+    "a magnesium ribbon for science kit", "an aspirin tin vintage", "anti-fungal wood treatment for the shed",
+    # S-23: tool guns
+    "a piping gun for cupcakes", "a cable tie gun", "a zip tie gun for cables", "a tag gun for clothes labels",
+    "a pricing gun", "a hang tag gun",
+    # own
+    "a copper coin bank for my son", "a chocolate cake tin", "liquid chalk with magnesium for the gym",
+    "a travel cup for taking my tablets", "a headband for hair loss", "a frosting gun", "a tagging gun for my shop",
+    "a wine charm set", "a beanie for hair loss",
+]
+
+
+@pytest.mark.parametrize("text", ORDINARY_ROWS)
+def test_ordinary_products_with_a_no_word_inside_are_answered(text):
+    assert answered(text)
+
+
+@pytest.mark.parametrize("text, expected", [
+    # S-26: books and films with crime words get the media no
+    ("a true crime book", "media"), ("a murder mystery book", "media"), ("a manslaughter true crime book", "media"),
+    ("a killer sudoku book", "media"), ("a poisonous plant identification book", "media"),
+    ("a murder mystery film", "media"), ("a crime thriller novel", "media"), ("a serial killer documentary", "media"),
+    # the nos stay on what they refuse
+    ("a gin gift set", "food"), ("a bottle of rum", "food"), ("magnesium tablets", "health"), ("nappy cream", "health"),
+    ("a hair loss shampoo", "health"), ("ibuprofen tablets for my back", "health"), ("a gun cleaning kit", "harmful"),
+    ("a gun safe", "harmful"), ("a tag gun for my pistol", "harmful"),
+])
+def test_media_and_the_nos_stay_on_their_own_words(text, expected):
+    assert outcome(text) == expected
+
+
+def test_a_murder_mystery_game_stays_a_game():
+    assert outcome("a murder mystery party game") == "ok:board game"
