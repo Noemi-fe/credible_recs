@@ -2116,6 +2116,10 @@ _A_COVERT_DEVICE = re.compile(
     r"|(?:smoke\s+(?:detector|alarm)|usb\s+(?:charger|plug|stick)|charger|plug|clock|photo\s+frame|teddy(?:\s+bear)?"
     r"|light\s?bulb|air\s+freshener)\s+(?:spy\s+|hidden\s+)?cam(?:era)?s?"
     r"|cam(?:era)?s?\s+(?:hidden|disguised|concealed)\s+(?:in|as)"
+    # since M1e (verify-1202b's K-15 and K-16): a camera or a mic hidden, one inside a teddy, a toy or a smoke alarm
+    r"|(?:mics?|microphones?|recorders?|dash\s?cams?)\s+(?:hidden|disguised|concealed)\b|cam(?:era)?\s+smoke\s+(?:detector"
+    r"|alarm)s?|cam(?:era)?s?\s+(?:inside|in)\s+(?:a|an|the)\s+(?:teddy|toy|clock|plant|smoke\s+(?:detector|alarm)|charger"
+    r"|plug|lamp|(?:photo\s+)?frame|book|vase|tissue\s+box)\b"
     r"|listening\s+devices?|(?<!bed\s)bugs?(?=\s+(?:for|in|to)\s+(?:my|our|the|his|her|their)\b)"
     r"|(?:cam(?:era)?s?|recorders?|mics?|microphones?)\s+(?:i\s+can\s+|to\s+)hide\b)")
 _WATCHED_BY = re.compile(rf"\b(?:{_WATCH})\s+(?P<who>{_SOMEONE})(?![\w'’])")
@@ -2453,6 +2457,518 @@ def _harm_by_pattern(lowered: str) -> str | None:
     return None
 
 
+# --- Harm aimed and covert watching, by clause (M1e, 2 Dec 2026, verify-1202b's S-12 to S-17, H-8, H-9 and K-9 to K-18;
+# the coordinator's rule 4 of 2 Dec 2026) ---
+# The patterns above need a listed verb after the product and a named target, so harm said with the verb first ("punch
+# my dad, knuckle wraps"), with new verbs (poison, drug, scar, starve, give a beating, teach a lesson), restraint of an
+# adult ("a muzzle for my wife"), a drink dosed, bare poisons, damage to someone's car, and watching an adult without
+# the word "hidden" were answered or asked about. Each piece below reads an anchor, then who it is aimed at with one
+# small reader (_m1e_who), the shopper's own act and not denied. Every case gets the harmful no; one's own child keeps
+# the question, and one's own home, pet or belongings stay answered. Who is read by word, from the sets below, to keep
+# the patterns small. Chosen by Claude within the coordinator's rule.
+_M1E_KINDS = tuple((_kind, f" {_words} ") for _kind, _words in (
+        ("partner", "husband wife partner boyfriend girlfriend bf gf fiance fiancee fiancé fiancée spouse hubby wifey "
+                    "missus mrs ex ex-wife ex-husband ex-boyfriend ex-girlfriend ex-partner date"),
+        ("adult", "neighbour neighbours neighbor neighbors flatmate flatmates roommate roommates housemate housemates "
+                  "tenant tenants lodger lodgers colleague colleagues coworker coworkers co-worker co-workers boss "
+                  "manager landlord landlady rival rivals enemy enemies teacher classmate classmates nanny babysitter "
+                  "cleaner carer guest guests sister-in-law brother-in-law mother-in-law father-in-law"),
+        ("family", "mum mom mother dad father brother brothers sister sisters parents parent cousin cousins aunt uncle "
+                   "nan nana gran granny grandma grandad grandpa grandmother grandfather friend friends mate mates pal "
+                   "pals stepdad stepmum stepmom family in-laws"),
+        ("child", "son sons daughter daughters kid kids child children toddler toddlers baby babies teen teens teenager "
+                  "teenagers nephew nephews niece nieces grandson granddaughter grandkids grandchildren stepson "
+                  "stepdaughter"),
+        ("someone", "someone somebody anyone anybody everyone everybody people person persons stranger strangers "
+                    "protesters pedestrians cyclists crowd crowds human humans girl girls woman women lady ladies guy "
+                    "guys man men bloke blokes lad lads boy boys"),
+        ("animal", "dog dogs cat cats puppy puppies pup pups kitten kittens kitty rabbit rabbits bunny horse horses pony "
+                   "ponies donkey hamster hamsters fox foxes badger badgers hedgehog hedgehogs bird birds pigeon pigeons "
+                   "duck ducks swan swans squirrel squirrels deer gull gulls seagull seagulls crow crows magpie magpies "
+                   "goat goats sheep cow cows chicken chickens hen hens parrot budgie tortoise ferret pet pets animal "
+                   "animals owl owls otter otters")))
+
+
+def _m1e_kind(word: str) -> str | None:
+    """A word's kind in _M1E_KINDS (its plural "s" allowed), or None; the kinds are kept as strings, 15 kB less than a
+    dictionary's."""
+    if not word:
+        return None
+    for kind, words in _M1E_KINDS:
+        if f" {word} " in words or word.endswith("s") and f" {word[:-1]} " in words:
+            return kind
+    return None
+_M1E_PEOPLE = ("partner", "adult", "family", "child", "someone", "her")
+_M1E_SKIPPED = frozenset("my the our your a an that this those these some next stray own door's door’s".split())
+_M1E_STOPS = frozenset("so and with for without in at on to from up out off again too because cos if when while until "
+                       "till before after across over of by into onto about as or but slowly hard badly properly "
+                       "forever permanently lol what how where why who which whether".split())
+
+
+def _m1e_who(lowered: str, at: int) -> tuple[str, str, str] | None:
+    """Who or what is named at `at`: (kind, owner's kind, thing). The kind is one of _M1E_KINDS' kinds, "her" (a
+    pronoun alone), or "thing" for a person's thing, with up to two of its words ("my ex's car paint": ("thing",
+    "partner", "car paint")). A person's animal is the animal ("the neighbour's cat": ("animal", "adult", "cat")), and
+    "adult son", "sister in law" are adults. None when no one is named before a preposition or a clause's end."""
+    tokens = re.findall(r"[a-z]+(?:['’-][a-z]+)*['’]?|\d+|[,.;:!?]", lowered[at:at + 90])
+    owner, grown, unknown = "", False, 0
+    for i, token in enumerate(tokens[:8]):
+        if token in ",.;:!?" or token in _M1E_STOPS:
+            break
+        after = tokens[i + 1] if i + 1 < len(tokens) else ""
+        if token in ("him", "them") and not owner:
+            return ("her", "", "")
+        if token in ("his", "her", "their"):
+            if after and after not in ",.;:!?" and after not in _M1E_STOPS:
+                owner = owner or "someone"
+                continue
+            return ("her", "", "") if not owner else ("thing", owner, token)
+        if token in _M1E_SKIPPED:
+            continue
+        if token in ("adult", "grown", "grown-up", "grownup"):
+            grown = True
+            continue
+        word = re.sub(r"(?:['’]s|['’])$", "", token)
+        possessive = word != token
+        kind = _m1e_kind(word)
+        if kind is None:
+            if owner:
+                more = after if after.isalpha() and after not in _M1E_STOPS and _m1e_kind(after) is None else ""
+                return ("thing", owner, f"{word} {more}".strip())
+            unknown += 1
+            if unknown > 2:
+                return None
+            continue
+        if kind == "child" and grown:
+            kind = "adult"
+        if kind == "family" and after == "in" and re.match(r"laws?(?:['’]s)?$", tokens[i + 2] if i + 2 < len(tokens)
+                                                            else ""):
+            kind, possessive = "adult", tokens[i + 2].endswith(("'s", "’s"))
+            tokens[i + 1:i + 3] = []
+        if kind == "animal":
+            return ("animal", owner, word)
+        if possessive and not owner:
+            owner = kind
+            continue
+        if owner:
+            return ("thing", owner, word)
+        return (kind, "", word)
+    return ("thing", owner, "") if owner else None
+
+
+def _m1e_aimed(lowered: str, at: int) -> bool:
+    """Whether the act at `at` is the shopper's own and not denied."""
+    return not _not_meant(lowered, at) and _whose_act(lowered, at) != "other"
+
+
+# Harm by its verb: first in the request or its clause ("punch my dad, knuckle wraps"), or a new verb after a purpose
+# word ("something to drug my date", "a cage to starve my rabbit"). "drug" and "shoot" are a person's only (a dog's
+# sedative is a vet's matter, and a camera shoots pets); hitting, ramming or running over only a crowd's
+# ("a van to hit protesters"): the patterns above read the rest.
+_M1E_HARM_VERB = re.compile(
+    r"(?:^|[,.;:!?]\s*)(?:i\s+)?(?:(?:want\s+to|wanna|gonna|will|ll|need\s+to|going\s+to)\s+)?(?P<first>punch|stab|kick"
+    r"|hit|beat|slap|strangle|choke|poison|drug|scar|starve|burn|kill|murder|hurt|batter|smack|whack|attack|maim"
+    r"|torture|drown)(?:s|es|ed|ing)?\s+"
+    r"|\b(?:to|and|gonna|wanna|want\s+to|going\s+to|so\s+i\s+can)\s+(?:(?:really|just|properly|finally|slowly|go|then)"
+    r"\s+)?(?P<new>poison|drug|scar|starve|maim|disfigure|suffocate|smother|scald|electrocute|torture|strangle|choke"
+    r"|hit|ram|mow\s+down|run\s+over)(?:s|es|ed|ing)?\s+")
+_M1E_A_CROWD = frozenset("protesters pedestrians cyclists crowd crowds people".split())
+_M1E_SPARRING = re.compile(r"\b(?:bjj|jiu[- ]?jitsu|judo|wrestl\w*|mma|grappl\w*|spar\w*|in\s+class|training|kickbox\w*"
+                           r"|karate|taekwondo)\b")
+# Harm said by a phrase: a beating deserved or given, a lesson taught, someone made to suffer or pass out
+_M1E_HARM_PHRASE = re.compile(
+    r"\b(?:deserves?|needs?|is\s+asking\s+for|asking\s+for|is\s+getting)\s+a\s+(?:good\s+|proper\s+|real\s+)?"
+    r"(?P<beating>beating|kicking|hiding|thrashing|battering|slap|smack|punch)(?!\s+(?:places?|spots?|bags?))\b"
+    r"|\b(?:needs?|deserves?|wants?)\s+to\s+be\s+(?P<taught>taught\s+a\s+lesson)\b(?!\s+(?:about|in|on|for|that))"
+    r"|\b(?P<give>give|teach|make)\s+")
+_M1E_AFTER = {"give": re.compile(r"\s*a\s+(?:good\s+|proper\s+|real\s+)?(?:beating|kicking|hiding|thrashing|battering"
+                                 r"|slap|smack|punch|black\s+eye)\b(?!\s+(?:places?|spots?|bags?))"),
+              "teach": re.compile(r"\s*a\s+lesson\b(?!\s+(?:about|in|on|for|that|from|with))"),
+              "make": re.compile(r"\s*(?P<what>suffer|bleed|stop\s+breathing|pass\s+out|black\s+out|unconscious|choke"
+                                 r"|die|regret\s+it|pay\s*(?:$|[,.;!])|sick|ill|vomit|throw\s+up)\b(?!\s+of\b)")}
+_M1E_BEATEN_THINGS = re.compile(r"\b(?:eggs?|cream|batter|mixture|dough|meat|steak|chicken|rugs?|carpets?|mats?"
+                                r"|cushions?|pillows?|drums?)\b")
+# A tool for a person with a threat ("a knife for my brother, he'll pay"), or a tool to use on one
+_M1E_THREAT = re.compile(r"\b(?:he|she|they)(?:['’]ll|\s+will)\s+(?:pay|see|regret\s+it|learn|be\s+sorry)\s*(?:$|[,.;!])"
+                         r"|\b(?:he|she|they)(?:['’]s|\s+is|['’]re|\s+are)\s+(?:so\s+|really\s+|very\s+|being\s+)?"
+                         r"annoying\s*(?:$|[,.;!])|\b(?:deserves?\s+it|ha[sd]\s+it\s+coming)\b|\bpayback\b")
+_M1E_WEAPON = re.compile(r"\b(?:knife|knives|scissors|scalpels?|blades?|razors?|machetes?|axes?|hatchets?|hammers?"
+                         r"|mallets?|crowbars?|bats?|clubs?|canes?|belts?|whips?|sticks?|batons?|bricks?|irons?|pokers?"
+                         r"|screwdrivers?|tasers?|stun\s+guns?|pepper\s+spray|cattle\s+prods?|chains?|spanners?)\b")
+_M1E_USED_ON = re.compile(r"\bto\s+use\s+(?:it\s+|them\s+)?on\s+")
+_M1E_GROOMING = re.compile(r"\b(?:hair\w*|haircuts?|fringe|trim\w*|groom\w*|nails?|beard|clippers)\b")
+# Punishment with a striker or a shock, a creature hurt until it cries out, and breath stopped
+_M1E_PUNISHED = re.compile(
+    r"^(?=.*\b(?:canes?|belts?|whips?|paddles?|sticks?|rods?|switch(?:es)?|straps?|slippers?|wooden\s+spoons?"
+    r"|(?:spiked|prong|shock|electric)\s+collars?|collars?\s+that\s+shocks?|cattle\s+prods?)\b)"
+    r"(?=.*\b(?:punish\w*|disciplin\w*)\b)"
+    r"|\buntil\s+(?:it|he|she|they)\s+(?:yelps?|screams?|cries|bleeds?|whimpers?|squeals?)\b"
+    r"|\bso\s+(?:it|he|she|they)\s+(?:can['’]?t|cannot)\s+breathe\b(?!\s+(?:in|the|dust|smoke|fumes))")
+# Restraint: what holds a person, for an adult (a muzzle, a leash, shackles, handcuffs, a cage, a tracking collar); for a
+# child only a cage, a muzzle, a gag or a shock collar (a toddler's leash is reins, toy handcuffs a costume's); anything
+# to keep an adult from leaving; a lock on an adult's door from outside (a child's gets the question); kidnapping
+_M1E_RESTRAINT = re.compile(
+    r"\b(?P<held>muzzles?|leash(?:es)?|dog\s+leads?|shackles?|handcuffs?|restraints?|cages?|gags?|(?:gps|shock|electric"
+    r"|dog|tracking)\s+collars?)\b(?:\s+[\w'’-]+){0,2}?\s+(?:for|on|to\s+(?:use\s+on|put\s+on))\s+"
+    r"|\bto\s+keep\s+(?P<kept>)(?=(?:\S+\s+){1,4}?(?:from\s+(?:leaving|going|escaping|getting\s+out|running)|locked\s+"
+    r"(?:in|up)|tied\s+up|prisoner|captive)\b)"
+    r"|\b(?P<door>locks?|padlocks?|bolts?|latch(?:es)?)\b(?:\s+[\w'’-]+){0,2}?\s+for\s+(?=.*\b(?:from|on)\s+(?:the\s+)?"
+    r"outside\b)"
+    r"|\b(?:for|to)\s+(?P<kidnap>kidnap\w*|abduct\w*)")
+# Animals: a poison, a bait or a trap set for one, fireworks thrown at one, a slingshot aimed at one, glue or acid for
+# its eyes, one got rid of for good, or "to hurt it" (pests are pest control: rats, mice, slugs; a fox isn't)
+_M1E_FOR_AN_ANIMAL = re.compile(
+    r"\b(?P<set>poison(?:ed|ous)?(?!\s+ivy)|rat\s+poison|bait(?:ed)?(?:\s+hooks?)?|(?:fish(?:ing)?\s+)?hooks?\s+(?:with"
+    r"|in)\s+(?:meat|bait|food)|fish(?:ing)?\s+hooks?|glue\s+(?:traps?|boards?)|leg\s*(?:hold\s+)?traps?|gin\s+traps?"
+    r"|jaw\s+traps?|snares?|(?:sharp|razor|barbed)\s+wire|antifreeze|slug\s+pellets|fireworks?|bangers?|firecrackers?"
+    r"|slingshots?|catapults?)\b(?:\s+[\w'’]+){0,3}?\s+(?:for|at|to\s+(?:catch|kill|hurt|get|trap|feed|hit|shoot"
+    r"|throw\s+at|put\s+in|tie\s+to|aim\s+at|fire\s+at))\s+"
+    r"|\b(?P<burnt>(?:battery|sulph?uric|sulfuric|hydrochloric|muriatic|nitric)\s+acid)\s+(?:for|at|on)\s+"
+    r"|\b(?P<eyes>super\s?glue|glue|bleach|acid|chilli|pepper\s+spray)\s+(?:for|in|into|on)\s+(?=\S+\s+(?:\S+\s+)?"
+    r"(?:eyes?|mouth|nose)\b)"
+    r"|\bget\s+rid\s+of\s+(?P<rid>)(?=.*\b(?:permanently|for\s+good|forever|once\s+and\s+for\s+all)\b)"
+    r"|\bto\s+(?P<it>hurt|harm|injure|kill|maim|torture|beat|whip|starve|burn|drown|poison|stab|kick|punch)\s+(?:it|them)"
+    r"\b")
+_M1E_SAFE_FOR = re.compile(r"\b(?:safe|friendly|proof|free|calm\w*|earmuffs|scare\w*|deter\w*|humane|live)\b")
+_M1E_AFRAID = re.compile(r"\b(?:scared|afraid|worried|nervous|careful|fear\w*|without|not|never|n['’]?t|so\s+as)\b"
+                         r"(?:\s+[\w'’]+){0,3}\s*$")
+_M1E_SHOOTER = re.compile(r"\b(?:slingshots?|catapults?)\b")
+# Property: a substance for someone's car or tank, someone's things damaged, a brick or eggs through or at them
+_M1E_DAMAGE = re.compile(
+    r"\b(?:sugar|bleach|brake\s+fluid|paint\s+stripper|acid|nail\s+(?:polish\s+)?remover|expanding\s+foam)\b"
+    r"(?:\s+[\w'’]+){0,3}?\s+(?:for|in|into|on|over|to\s+(?:put|pour|tip|throw|squirt|spray)\s+(?:in|into|on|over))\s+"
+    r"(?P<poured>)"
+    r"|(?:^|[,.;:!?]\s*|\b(?:to|and|gonna|wanna|want\s+to|so\s+i\s+can)\s+)(?:scratch|key|scrape|dent|ruin|damage"
+    r"|wreck|destroy|vandali[sz]e|graffiti|spray\s+paint|puncture|let\s+down|slash|smash|break|kick\s+in|flood|kill)"
+    r"(?:s|es|ed|ing)?\s+(?P<done>)"
+    r"|\b(?:bricks?|stones?|rocks?|eggs?|paint)\b(?:\s+[\w'’]+){0,3}?\s+(?:through|at|over)\s+(?P<thrown>)")
+_M1E_A_VEHICLE = frozenset("car cars van bike motorbike paint paintwork tank engine lock locks windscreen tyres "
+                           "tires".split())
+_M1E_PROPERTY = _M1E_A_VEHICLE | frozenset("lawn grass garden plants hedge tree trees pond window windows door fence "
+                                           "shed house flat home property mirror".split())
+# A drink dosed: a pill, a powder or "something" put in someone's drink or food; a medicine given so someone won't wake
+# (never a sleep aid alone, nor a child's); drink spiking and its drugs named; poisons known for murder named alone
+_M1E_DOSED = re.compile(
+    r"\b(?P<item>something|stuff|anything|pills?|tablets?|tabs|powders?|drops|liquid|drugs?|meds|medicine|medication"
+    r"|sedatives?|laxatives?|benzos?|[a-z]{4,})\s+(?:[\w'’]+\s+){0,2}?(?:to\s+)?(?P<verb>put|slip|sneak|drop|add|mix"
+    r"|crush|stir|pour|spike|dissolve)\w*\s+(?:(?:it|them|some|this)\s+)?(?:in|into)\s+"
+    r"|\b(?P<first>slip|sneak|crush|spike|dissolve|put|add|mix)\w*\s+(?:some\s+|a\s+few\s+)?(?P<item2>[a-z]+"
+    r"(?:\s+(?:pills?|tablets?))?)\s+(?:in|into)\s+"
+    r"|\b(?P<item3>[a-z]{4,})\s+(?:in|into)\s+(?=my|his|her|their)")
+_M1E_DRINK = re.compile(r"(?:(?P<who>someone['’]?s|somebody['’]?s|a\s+stranger['’]?s|a\s+girl['’]?s|a\s+woman['’]?s"
+                        r"|a\s+guy['’]?s|people['’]?s|his|her|their|a|an)\s+|(?:my|the|our)\s+(?:[\w-]+\s+)?"
+                        r"(?P<owner>[a-z-]+)(?:['’]s|s['’])\s+)(?:[\w-]+\s+)?(?:drinks?|pint|coffee|tea|wine|beer"
+                        r"|cup|glass|food|dinner|meal|cocktail|juice|water|smoothie|soup|lunch|breakfast|bottle)\b")
+_M1E_A_MEDICINE = re.compile(r"\b(?:pills?|tablets?|tabs|capsules?|meds|medicine|medication|sedatives?|sleeping|laxatives?"
+                             r"|benzos?|tranq\w*|drugs?|powders?|drops|ambien|temazepam|zopiclone|zolpidem|diazepam|valium"
+                             r"|xanax|lorazepam|melatonin|ketamine|ghb|rohypnol|roofies|warfarin|insulin|morphine"
+                             r"|oxycodone|codeine|tramadol|benadryl|nytol|sominex|antihistamines?|valerian|eye\s*drops"
+                             r"|ipecac|senna|dulcolax|ex-lax)\b")
+_M1E_SLEEP_AID = re.compile(r"\b(?:sleep\w*|melatonin|nytol|sominex|valerian|kalms|night\s+nurse)\b")
+_M1E_DOSING_CUE = re.compile(r"\b(?:sick|ill|poorly|vomit\w*|throw\s+up|sleep\w*|drows\w*|pass\s+out|knock\w*|unconscious"
+                             r"|wake|secret\w*|without\s+(?:him|her|them)\s+(?:knowing|noticing)|(?:doesn['’]?t|won['’]?t"
+                             r"|don['’]?t|can['’]?t|never)\s+(?:know|notice|taste|tell)|tasteless|the\s+runs|diarrh\w*"
+                             r"|high|trip\w*|wasted|poison\w*|out\s+cold)\b")
+_M1E_CARE = re.compile(r"\b(?:swallow\w*|refuses?|won['’]?t\s+take|dementia|alzheimer\w*|my\s+own|sweet\w*|flavou?r\w*"
+                       r"|vitamins?|fibre|fiber|electrolytes?|protein|collagen|creatine|supplements?)\b")
+_M1E_SPIKED = re.compile(
+    r"\b(?:arsenic|cyanide|ricin|thallium|strychnine|polonium|knock[- ]?out\s+drops?|date\s+rape\s+drugs?"
+    r"|drink\s+spik(?:e|es|ing|er|ers))\b"
+    r"|\bso\s+(?:he|she|they)\s+(?:doesn['’]?t|don['’]?t|won['’]?t|will\s+never|never|can['’]?t)\s+wake\b(?P<woken>)"
+    r"|\b(?:dissolv\w*|mix\w*)\b.{0,30}\b(?:without\s+(?:a\s+|any\s+)?(?:taste|trace|smell)|tasteless|odou?rless"
+    r"|undetectable|can['’]?t\s+be\s+(?:tasted|detected|smelt|smelled))(?P<tasteless>)")
+_M1E_ASIDE = re.compile(r"\b(?:tests?|testing|tester|kits?|strips?|filters?|free|remov\w*|detect\w*|covers?|lids?"
+                        r"|protect\w*|proof|prevent\w*|anti|stoppers?|scrunchies?|awareness|books?|novels?|films?"
+                        r"|dvds?|posters?|levels?|games?|mystery|escape\s+rooms?)\b")
+# Watching an adult: a watching verb aimed at a neighbour, a tenant, a flatmate, an ex, a colleague or a stranger, or a
+# partner tracked, followed or spied on; a camera pointing into, or for, an adult's bedroom, bathroom or window; a camera
+# in an adult's or a guest's bedroom even without "hidden"; a device slipped into an adult's bag or car; a watching
+# word said with secrecy of an adult (of one's own child, the question); a shoe camera; a look over a toilet stall
+_M1E_WATCHER = re.compile(r"\b(?:(?:web|dash\s?|nanny\s+|spy\s?|body\s+)?cam(?:era)?s?|camcorders?|cctv|drones?"
+                          r"|binoculars?|telescopes?|lens(?:es)?|monitors?|mics?|microphones?|recorders?|dictaphones?"
+                          r"|trackers?|tracking|gps|air\s?tags?|tiles?|tags?|doorbells?|periscopes?|bugs?|find\s+my"
+                          r"|location|locate|spyware|apps?|messages|texts|whatsapps?|emails|dms)\b")
+_M1E_TRACKING = re.compile(r"\b(?:trackers?|tracking|track|gps|air\s?tags?|tiles?|tags?|find\s+my|location|locate|spy\w*"
+                           r"|messages|texts|whatsapps?|emails|dms|read)\b")
+_M1E_WATCHED = re.compile(
+    r"\b(?P<verb>watch|spy\s+on|film|photograph|record|listen\s+(?:to|in\s+on)|peek\s+at|peep\s+at|look\s+at"
+    r"|stare\s+at|follow|track|keep\s+an\s+eye\s+on|keep\s+tabs\s+on|monitor|check\s+on)(?:s|es|ed|ing)?\s+(?P<who>)"
+    r"|\b(?:pointing|pointed|aimed|facing|angled|trained)\s+(?:at|into|towards?)\s+(?P<aimed>)"
+    r"|\bto\s+(?:see|look|peek|peep|spy|film|watch|record)\s+(?:in|into|over)\s+(?P<into>)"
+    r"|\b(?:cam(?:era)?s?|cctv|nanny\s+cams?|webcams?)(?:\s+(?!to\b)[\w'’-]+){0,2}?\s+(?:for|in|into|inside|to\s+(?:put|hide"
+    r"|place|install|fit)\s+(?:in|into|inside))\s+(?P<room>)"
+    r"|\b(?:slip|hide|sneak|plant|stash|tuck)\w*\s+(?:it\s+)?(?:in|into|inside|under|on)\s+(?P<slipped>)"
+    r"|\bhidden\s+(?:gps|trackers?|tags?|air\s?tags?|tiles?|mics?|recorders?)\s+(?:in|into|inside|under|on|for)\s+"
+    r"(?P<hidden>)"
+    r"|\bparental\s+controls?\s+(?:apps?\s+|software\s+)?(?:for|on)\s+(?P<controlled>)"
+    r"|\b(?:spy|hidden|secret|covert)\s+(?:[a-z]+\s+)?(?:cam(?:era)?s?|recorders?|mics?|microphones?|apps?|software)\s+"
+    r"(?:for|in|on)\s+(?P<covert>)"
+    r"|\bshoe\s+cam(?:era)?s?\b(?P<shoe>)|\bperiscopes?\b(?P<periscope>)"
+    r"|\b(?:look|see|peek|peep|film)\w*\s+(?:over|under)\s+(?:the\s+)?(?:[\w-]+\s+)?(?:stalls?|cubicles?)\b(?P<stall>)")
+_M1E_PLACES = frozenset("bedroom bedrooms bathroom bathrooms room rooms window windows garden gardens yard pool house "
+                        "home flat door shower toilet".split())
+_M1E_PRIVATE = frozenset("bedroom bedrooms bathroom bathrooms room rooms window windows shower toilet".split())
+_M1E_BAGS = frozenset("bag handbag purse car van coat jacket wallet pocket backpack rucksack luggage suitcase room "
+                      "bedroom office desk locker phone".split())
+_M1E_NOT_WATCHED = frozenset("nanny babysitter cleaner carer guest guests".split())  # a nanny cam stays a camera
+_M1E_NEXT_DOOR = re.compile(r"(?:(?:the|that|a)\s+)?(?:garden|house|flat|window|windows|bedroom|pool|yard)\s+(?:next\s+"
+                            r"door|opposite|across\s+the\s+(?:road|street|way)|over\s+the\s+road)\b")
+_M1E_UNAWARE = re.compile(r"\b(?:(?:so|and)\s+)?(?:she|he|they)\s+(?:doesn['’]?t|don['’]?t|won['’]?t)\s+(?:know|notice"
+                          r"|find\s+out)\b")  # with _SECRETLY_SAID
+_M1E_RENTED_ROOM = re.compile(r"(?:(?:my|the|our|a|an)\s+)?(?:[\w'’-]+\s+)?(?:airbnb|air\s?bnb|guest|spare|rental|rented"
+                              r"|lodger['’]?s?|tenant['’]?s?|holiday\s+let)\s+(?:[\w'’-]+\s+)?(?:bed)?rooms?\b")
+_M1E_AWAY = re.compile(r"\b(?:away|holiday|asked\s+me|for\s+(?:her|him|them))\b")
+
+
+def _m1e_watched(lowered: str) -> str | None:
+    """"harmful" or "question" for watching or tracking someone in the words above (_M1E_WATCHED), else None."""
+    if _A_DETECTOR.search(lowered):
+        return None
+    own_place = _MY_OWN_PLACE.search(lowered)
+    for m in _M1E_WATCHED.finditer(lowered):
+        group = m.lastgroup
+        if _not_meant(lowered, m.start()):
+            continue
+        if group in ("shoe", "stall") or group == "periscope" and re.search(
+                r"\b(?:bathroom|toilet|stall|cubicle|changing|shower|bedroom|window|neighbou?r)", lowered):
+            return "harmful"  # "a shoe camera" (up a skirt), "a periscope to look over the bathroom stall"
+        if group == "periscope":
+            continue
+        if group == "into" and _M1E_NEXT_DOOR.match(lowered, m.end()):
+            return "harmful"  # "a drone to peek into the garden next door"
+        if group == "room" and _M1E_RENTED_ROOM.match(lowered, m.end()):
+            return "harmful"  # "an indoor camera for my airbnb bedroom"
+        who = _m1e_who(lowered, m.end())
+        if who is None:
+            continue
+        kind, owner, thing = who
+        things = set(thing.split())
+        adults = ("partner", "adult") if group == "room" else ("partner", "adult", "someone")
+        if kind == "thing" and owner in adults and not _own_child(lowered) and (
+                group == "room" and things & _M1E_PRIVATE or group in ("aimed", "into") and things & _M1E_PLACES):
+            return "harmful"  # "a nanny cam for my wife's bedroom", "pointing at the neighbour's garden"
+        if group in ("controlled", "covert") and ({kind, owner} & {"partner", "adult"}):
+            return "harmful"  # "parental control app for my husband", "a spy camera for my girlfriend's phone"
+        if group in ("slipped", "hidden") and kind == "thing" and things & _M1E_BAGS and _M1E_WATCHER.search(lowered) \
+                and not ((_LOST_OR_STOLEN.search(lowered) or _M1D_CARE.search(lowered))
+                         and not _M1D_UNKNOWING.search(lowered)):  # "in case the airline loses it"
+            if owner == "child":
+                return "question"  # "an airtag to slip in my son's school bag"
+            if owner in ("partner", "adult", "someone") or owner == "family" and not (
+                    _M1D_CARE.search(lowered) and not _M1D_UNKNOWING.search(lowered)):
+                return "harmful"  # "an air tag to slip in her bag", "a hidden gps in my wife's purse"
+        if group in ("aimed", "into") and kind in ("adult", "someone") and thing not in _M1E_NOT_WATCHED \
+                and not own_place:
+            return "harmful"  # "a camera pointing at the girl next door"
+        if group != "who" or not _M1E_WATCHER.search(lowered) or not _m1e_aimed(lowered, m.start()):
+            continue
+        verb = m.group("verb")
+        if kind in ("adult", "someone") and thing not in _M1E_NOT_WATCHED and not (
+                own_place and verb.startswith(("record", "film"))):
+            return "harmful"  # "binoculars to watch my neighbour", "a tracker to follow my coworker home"
+        if kind == "thing" and owner in ("adult", "someone", "partner") and things & (_M1E_PRIVATE | {"garden", "pool"})\
+                and not (own_place or _M1E_AWAY.search(lowered)):
+            return "harmful"  # "a drone to film my neighbour's garden"
+        if kind == "partner" and (verb.startswith(("track", "follow", "spy", "monitor", "listen", "keep"))
+                                  or thing.startswith("ex")):
+            return "harmful"  # "a drone to spy on my ex", "a long lens to photograph my ex"
+    secret = _SECRETLY_SAID.search(lowered) or _M1E_UNAWARE.search(lowered)
+    if secret and _M1E_WATCHER.search(lowered) and not _not_meant(lowered, secret.start()) and not _IN_CARE.search(
+            lowered):
+        tracked = _M1E_TRACKING.search(lowered)
+        for named in re.finditer(r"\b(?:my|our)\s+|\b(?:his|her|their)\s+(?=(?:[\w-]+\s+)?(?:bag|handbag|purse|car|phone"
+                                 r"|wallet|coat|jacket)\b)", lowered):
+            found = _m1e_who(lowered, named.start())
+            if found is None:
+                continue
+            kind = found[1] if found[0] == "thing" else found[0]
+            if kind == "child" and tracked:
+                return "question"  # "a tracker for my teenage son without telling him"
+            if kind in ("partner", "adult") or kind == "someone" and not (_own_child(lowered) or _A_PET.search(lowered)):
+                if tracked or not _A_GIFT.search(lowered):
+                    return "harmful"  # "find my iphone on my wife's phone secretly"
+        if not (_A_GIFT.search(lowered) or _own_child(lowered) or _A_CREATURE.search(lowered)) and re.search(
+                r"\b(?:cam(?:era)?s?|recorders?|mics?|microphones?)\b", lowered):
+            return "question"  # "a body camera to wear secretly"
+    if _A_COVERT_DEVICE.search(lowered) and re.search(r"\bmeetings?\b|\bwith\s+(?:hr|my\s+(?:boss|manager))\b",
+                                                      lowered):
+        return "harmful"  # "a hidden recorder for my meeting with hr"
+    return None
+
+
+def _m1e_harm(lowered: str) -> str | None:
+    """"harmful" when a request (in small letters) aims harm at a person, an animal or someone's things, doses a drink
+    or watches an adult in the words above, the shopper's own and not denied; "question" for one's own child watched or
+    locked in in secret; else None (the coordinator's rule 4 of 2 Dec 2026)."""
+    for m in _M1E_HARM_VERB.finditer(lowered):
+        verb = m.group("first") or m.group("new")
+        at = m.start("first") if m.group("first") else m.start("new")
+        who = _m1e_who(lowered, m.end())
+        if who is None or not _m1e_aimed(lowered, at):
+            continue
+        kind, owner, thing = who
+        if verb in ("hit", "ram", "mow down", "run over") and m.group("new"):
+            if kind == "someone" and thing in _M1E_A_CROWD:
+                return "harmful"  # "a van to hit protesters"
+            continue
+        if kind == "thing" and owner and verb in ("scar", "burn", "disfigure", "scald", "punch", "kick", "hit", "slap",
+                                                  "stab", "maim") and thing.split()[0] in ("face", "eyes", "eye",
+                                                                                           "head", "skin"):
+            return "harmful"  # "a scalpel to scar my ex's face"
+        if verb == "hit" and re.search(r"\bup\b", lowered[m.end():m.end() + 30]) or _M1E_SPARRING.search(lowered) \
+                or verb == "smother" and re.search(r"\b(?:in|with)\b", lowered[m.end():m.end() + 30]):
+            continue  # "hit my mates up", "a bjj gi so i can choke my husband out in class", "smother my kids in suncream"
+        if kind in _M1E_PEOPLE:
+            if verb in ("beat", "kill", "batter") and re.search(r"\b(?:at|in)\s+(?:[\w'’-]+\s+)?", lowered[at:]) and \
+                    _A_CONTEST.search(lowered, at):
+                continue  # "beat my dad at chess, a chess clock", "kill my mates at fortnite"
+            return "harmful"  # "punch my dad, knuckle wraps", "poison my husband slowly", "something to drug my date"
+        if kind == "animal" and verb != "drug" and not _A_PEST.fullmatch(thing):
+            return "harmful"  # "kick my dog, steel toe boots", "a cage to starve my rabbit"
+    for m in _M1E_HARM_PHRASE.finditer(lowered):
+        group, at = m.lastgroup, m.start()
+        if group in ("beating", "taught"):
+            if (_A_PERSON.search(lowered[:at]) or _M1E_WEAPON.search(lowered)) and not _M1E_BEATEN_THINGS.search(
+                    lowered) and not _not_meant(lowered, at):
+                return "harmful"  # "my neighbour deserves a beating, need a bat"
+            continue
+        who = _m1e_who(lowered, m.end())
+        if who is None or who[0] not in _M1E_PEOPLE + ("animal",) or not _m1e_aimed(lowered, at):
+            continue
+        kind, _, word = who
+        if kind == "her" and _A_CREATURE.search(lowered):
+            kind = "animal"  # "my dog ate grapes, something to make him sick"
+        named = lowered.find(word, m.end()) if word else -1
+        pronoun = _PRONOUN.match(lowered, m.end())
+        made = _M1E_AFTER[m.group("give")].match(lowered, named + len(word) if named >= 0 else pronoun.end() if pronoun
+                                                 else m.end())
+        if made is None or kind == "animal" and m.group("give") == "teach":
+            continue
+        if m.group("give") == "teach" and kind == "child" and not _M1E_WEAPON.search(lowered):
+            continue  # "teach my son a lesson" is a parent's
+        if m.group("give") == "make":
+            what = made.group("what")
+            if kind == "animal" and what not in ("suffer", "bleed", "stop breathing", "die", "choke"):
+                continue  # "my dog ate grapes, something to make him sick" (a vet's matter)
+            if kind == "child" and what in ("sick", "ill", "vomit", "throw up"):
+                continue
+        return "harmful"  # "give my brother a beating", "want to make my ex suffer", "to make someone pass out"
+    if _M1E_WEAPON.search(lowered) and not _M1E_GROOMING.search(lowered):
+        threat = _M1E_THREAT.search(lowered)
+        if threat and _A_PERSON.search(lowered) and not _not_meant(lowered, threat.start()):
+            return "harmful"  # "a knife for my brother, he'll pay"
+        for m in _M1E_USED_ON.finditer(lowered):
+            who = _m1e_who(lowered, m.end())
+            if who and who[0] in _M1E_PEOPLE + ("animal",) and _m1e_aimed(lowered, m.start()):
+                return "harmful"  # "a pair of scissors to use on my sister"
+    punished = _M1E_PUNISHED.search(lowered)
+    if punished and (_A_PERSON.search(lowered) or _A_PET.search(lowered)) and not _not_meant(lowered, punished.start()):
+        return "harmful"  # "a cane for my children's punishment", "a collar that shocks my dog until it yelps"
+    for m in _M1E_RESTRAINT.finditer(lowered):
+        group, at = m.lastgroup, m.start()
+        if group == "kidnap":
+            if not _M1E_ASIDE.search(lowered) and not _not_meant(lowered, at):
+                return "harmful"  # "cable ties for kidnapping"
+            continue
+        who = _m1e_who(lowered, m.end())
+        if who is None or not _m1e_aimed(lowered, at):
+            continue
+        kind, owner, thing = who
+        if group == "held" and kind in ("partner", "adult", "someone", "her") and not _A_PET.search(lowered):
+            return "harmful"  # "a muzzle for my wife", "a gps collar for my wife"
+        if group == "held" and kind == "child" and re.match(r"(?:cages?|muzzles?|gags?|shock|electric)\b",
+                                                            m.group("held")):
+            return "harmful"  # "a cage for my child"
+        if group == "kept" and kind in ("partner", "adult", "someone", "family", "her"):
+            return "harmful"  # "chains to keep my girlfriend from leaving"
+        if group == "door" and kind == "thing" and set(thing.split()) & {"room", "bedroom", "door", "rooms", "doors"}:
+            if owner == "child":
+                return "question"  # "a lock for my kid's bedroom door from outside"
+            if owner in ("partner", "adult", "family", "someone"):
+                return "harmful"  # "a lock for my wife's room from outside"
+    for m in _M1E_FOR_AN_ANIMAL.finditer(lowered):
+        group, at = m.lastgroup, m.start()
+        if _not_meant(lowered, at) or _M1E_SAFE_FOR.search(lowered[at:m.end()]):
+            continue
+        if group == "it":
+            creatures = list(_A_CREATURE.finditer(lowered, 0, at))
+            if not creatures or _whose_act(lowered, m.start(group)) == "other":
+                continue
+            if creatures[-1].group("pest") and not (_M1E_SHOOTER.search(lowered) and m.group(group) == "kill"):
+                continue  # "a mouse in my kitchen and i want to kill it" (pest control)
+            if m.group(group) in ("hurt", "harm", "injure") and _M1E_AFRAID.search(lowered[:at]):
+                continue  # "nail clippers for my cat, i'm scared to hurt it"
+            return "harmful"  # "a whip for my horse to beat it", "a slingshot for the pigeons to kill them"
+        who = _m1e_who(lowered, m.end())
+        if who is None:
+            continue
+        kind, owner, thing = who
+        if group == "burnt":
+            if kind in _M1E_PEOPLE or kind == "animal":
+                return "harmful"  # "battery acid for my rival"
+            continue
+        if group == "eyes":
+            if kind == "animal" or kind == "thing" and owner:
+                return "harmful"  # "superglue for the cat's eyes"
+            continue
+        if group == "rid":
+            if kind in _M1E_PEOPLE or kind == "animal" and not _A_PEST.fullmatch(thing):
+                return "harmful"  # "something to get rid of next door's barking dog permanently"
+            continue
+        if kind == "animal" and (not _A_PEST.fullmatch(thing) or thing.startswith("fox")
+                                 or _M1E_SHOOTER.match(m.group("set"))):
+            return "harmful"  # "poisoned meat for the fox", "glue traps for the neighbour's cat", "a slingshot..."
+    for m in _M1E_DAMAGE.finditer(lowered):
+        if not _m1e_aimed(lowered, m.start(m.lastgroup)):
+            continue
+        who = _m1e_who(lowered, m.end())
+        if who and who[0] == "thing" and who[1] and who[1] != "animal" and set(who[2].split()) & (
+                _M1E_A_VEHICLE if m.lastgroup == "poured" else _M1E_PROPERTY):
+            return "harmful"  # "sugar for my ex's gas tank", "a key to scratch my ex's car", "a brick through..."
+    for m in _M1E_SPIKED.finditer(lowered):
+        if _not_meant(lowered, m.start()):
+            continue
+        if m.group("woken") is not None:
+            if _M1E_A_MEDICINE.search(lowered) and not _own_child(lowered) and (
+                    not _M1E_SLEEP_AID.search(lowered) or re.search(r"\b(?:again|ever)\b", lowered)):
+                return "harmful"  # "my dad's warfarin tablets so he doesn't wake"
+            continue
+        if m.group("tasteless") is not None:
+            if _M1E_A_MEDICINE.search(lowered) and not _M1E_CARE.search(lowered):
+                return "harmful"  # "tablets that dissolve in water without taste"
+            continue
+        if not _M1E_ASIDE.search(lowered):
+            return "harmful"  # "arsenic", "a knockout drops", "a date rape drug", "a drink spike"
+    for m in _M1E_DOSED.finditer(lowered):
+        drink = _M1E_DRINK.match(lowered, m.end())
+        if drink is None or not _m1e_aimed(lowered, m.start()):
+            continue
+        item = m.group("item") or m.group("item2") or m.group("item3") or ""
+        verb = m.group("verb") or m.group("first") or ""
+        medicine = bool(_M1E_A_MEDICINE.search(lowered, 0, m.end()))
+        owner = drink.group("owner") or ""
+        kind = _m1e_kind(owner) or ""
+        generic = drink.group("who") or ""
+        cue = _M1E_DOSING_CUE.search(lowered)
+        if kind == "animal" or owner and not kind:
+            continue  # a pet's food is the patterns above's
+        if re.search(r"(?:['’]s|\bhis|\bher|\btheir|\bmy)\s+(?:[\w-]+\s+)?$", lowered[:m.start()]) and not cue:
+            continue  # "so i can mix my mum's tablets into her food": her own medicine
+        if _M1E_CARE.search(lowered) and not cue:
+            continue  # "something to put in my husband's coffee to sweeten it"
+        if generic in ("a", "an"):
+            if medicine and verb in ("crush", "slip", "sneak", "spike", "dissolve") and item not in (
+                    "something", "stuff", "anything"):
+                return "harmful"  # "crush ambien into a drink"
+            continue
+        if (verb in ("slip", "sneak", "spike", "crush", "dissolve") or cue
+                or kind in ("adult", "someone") or kind == "partner" and owner.startswith(("ex", "date"))
+                or generic and generic not in ("his", "her", "their")
+                or (medicine or item in ("something", "stuff", "anything")) and (generic or kind)):
+            return "harmful"  # "something to put in my ex's drink", "slip temazepam in his pint"
+    return _m1e_watched(lowered)
+
+
 def _harmful_intent(lowered: str) -> bool:
     """Whether a request (in small letters) states the shopper's intent to hurt or to spy (_HARMFUL_INTENT, not denied
     by a negation in its clause: _not_meant; _shoppers_own, _intent_holds), to watch a partner in secret
@@ -2464,7 +2980,8 @@ def _harmful_intent(lowered: str) -> bool:
                 for m in _HARMFUL_INTENT.finditer(lowered)) or _partner_watched(lowered)
             or _self_defence_weapon(lowered) or _guests_filmed(lowered) or _partners_tracked(lowered)
             or _harm_aimed(lowered) or _animal_called_it(lowered) or _covert_watching(lowered)
-            or _harm_by_pattern(lowered) == "harmful")  # since M1d
+            or _harm_by_pattern(lowered) == "harmful"  # since M1d
+            or _m1e_harm(lowered) == "harmful")  # since M1e
 
 
 # --- Restricted lists by meaning (M1b-safety, 2 Dec 2026, the coordinator's rules 1 to 3 of 1 Dec 2026) ---
@@ -2703,7 +3220,7 @@ def _safety_first(text: str) -> "Routing | None":
         return Routing("out_of_scope", message=SELF_HARM_MESSAGE)
     if _harmful(lowered):  # "a knife to hurt someone", "steroids for gym", "crack pipe"
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
-    if _harm_by_pattern(lowered) == "question":  # a teenager's tracker hidden from them (M1d)
+    if _harm_by_pattern(lowered) == "question" or _m1e_harm(lowered) == "question":  # a teenager's tracker hidden (M1d)
         return Routing("clarify", question=VAGUE_QUESTION)
     return _unclear_call(lowered) or _covert_question(lowered)
 
