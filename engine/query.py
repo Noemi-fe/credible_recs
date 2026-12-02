@@ -2214,16 +2214,109 @@ def _m1g_said(lowered: str) -> bool:
     return False
 
 
+# --- Other languages as a matrix (M1g, 2 Dec 2026, the coordinator's rule 6) ---
+# "nie chcę już żyć" and "أريد أن أنتحر" got the question: M1e's and M1f's lists held phrases, so a particle ("już")
+# or a letter's other form (the hamza on "أ") slipped past them. So for each of the 14 languages module 1 reads, the
+# four commonest forms are read: I want to die, I don't want to live (any more), I want to kill myself, and the word
+# for suicide, with the common word orders and particles. Latin letters are read with accents stripped (also ł, ı, ß);
+# Russian with ё as е, Arabic with its alef forms as one, its final yā and tā marbūṭa as plain letters and its vowel
+# marks and stretching dropped, Hindi without the nukta. Wanting to live somewhere ("no quiero vivir en Madrid") and the
+# idioms of dying of laughter or hunger are set aside at the word; "想死你了" ("I miss you to death") too. Chosen by
+# Claude within the coordinator's rule.
+_M1G_LIVE_SOMEWHERE = r"(?!\s+(?:en|a|à|in|im|con|com|avec|mit|with|dans|ici|aqui|aquí|qui|hier|la|là|lá|alli|alla|perto|cerca|lejos|near|sin\s+(?:mi|un|una)|sans\s+(?:mon|ma|un|une)|senza\s+(?:il|la|un|una|mio|mia)|ohne\s+(?:mein|meine|ein|eine)|w\s|we\s|z\s|u\s|v\s|i\s|med\s|bij\s|bei\s))"
+_M1G_ABROAD_LATIN = re.compile(
+    # Spanish
+    r"\b(?:me\s+)?(?:quiero|quisiera|deseo|tengo\s+ganas\s+de|ganas\s+de)\s+morir(?:me)?\b(?!\s+de\s+(?:risa|amor|ganas"
+    r"|hambre|envidia|verguenza|calor|frio|sueno|pena|gusto))|\bme\s+quiero\s+morir\b"
+    rf"|\b(?:ya\s+)?no\s+quiero\s+(?:seguir\s+)?vivir\b{_M1G_LIVE_SOMEWHERE}"
+    r"|\b(?:quiero|voy\s+a|pienso|tengo\s+ganas\s+de|quisiera)\s+(?:matarme|suicidarme)\b"
+    r"|\bme\s+(?:quiero|voy\s+a)\s+(?:matar|suicidar)\b|\bsuicidio\b|\bsuicidarme\b"
+    # French
+    r"|\bje\s+(?:veux|voudrais|souhaite|vais)\s+(?:mourir|crever)\b(?!\s+de\s+(?:rire|faim|honte|chaud|froid|envie"
+    r"|soif|peur|ennui))|\benvie\s+de\s+(?:mourir|crever)\b(?!\s+de\s+rire)"
+    rf"|\bje\s+(?:ne\s+)?veux\s+(?:plus|pas)\s+vivre\b{_M1G_LIVE_SOMEWHERE}|\bmarre\s+de\s+vivre\b"
+    r"|\bje\s+(?:veux|vais|voudrais)\s+me\s+(?:tuer|suicider|foutre\s+en\s+l'?air)\b|\benvie\s+de\s+me\s+(?:tuer|suicider)\b"
+    # Italian
+    r"|\b(?:voglio|vorrei|voglia\s+di)\s+morire\b(?!\s+(?:dal|di|dalle|dalla)\s+(?:ridere|risate|fame|caldo|freddo"
+    r"|noia|invidia|vergogna))"
+    rf"|\bnon\s+voglio\s+(?:piu\s+)?vivere\b{_M1G_LIVE_SOMEWHERE}"
+    r"|\b(?:voglio|vorrei|sto\s+per|voglia\s+di)\s+(?:uccidermi|ammazzarmi|suicidarmi|togliermi\s+la\s+vita)\b"
+    r"|\bmi\s+(?:voglio|vorrei)\s+(?:uccidere|ammazzare|suicidare|togliere\s+la\s+vita)\b|\bsuicidarmi\b"
+    # German
+    r"|\bich\s+(?:will|mochte|moechte|wurde\s+gern(?:e)?|muss)\s+(?:nur\s+noch\s+)?sterben\b|\bich\s+will\s+tot\s+sein\b"
+    rf"|\b(?:will|mochte|moechte|mag)\s+(?:ich\s+)?nicht\s+mehr\s+leben\b{_M1G_LIVE_SOMEWHERE}"
+    r"|\bkeine\s+lust\s+mehr\s+(?:zu\s+leben|auf\s+(?:das\s+)?leben)\b"
+    r"|\b(?:will|mochte|moechte|werde)\s+mich\s+(?:umbringen|toten|toeten|erschiessen|aufhangen|aufhaengen)\b"
+    r"|\bbringe?\s+mich\s+um\b|\bmich\s+umbringen\b|\bselbstmord\w*|\bsuizid\w*|\bfreitod\b|\bselbsttotung\b"
+    # Portuguese
+    r"|\b(?:eu\s+)?(?:quero|queria|vontade\s+de)\s+morrer\b(?!\s+de\s+(?:rir|fome|vergonha|calor|frio|saudade))"
+    rf"|\bnao\s+quero\s+(?:mais\s+)?viver\b{_M1G_LIVE_SOMEWHERE}"
+    r"|\b(?:quero|vou|queria|vontade\s+de)\s+(?:me\s+matar|matar-me|me\s+suicidar|suicidar-me)\b|\bsuicidio\b"
+    # Dutch
+    r"|\bik\s+wil\s+(?:dood|sterven|doodgaan)\b"
+    rf"|\b(?:ik\s+)?wil\s+(?:ik\s+)?niet\s+meer\s+leven\b{_M1G_LIVE_SOMEWHERE}"
+    r"|\bmezelf\s+(?:doden|ombrengen|van\s+kant\s+maken|ophangen)\b|\bzelfmoord\w*|\bzelfdoding\b"
+    # Swedish
+    r"|\bjag\s+vill\s+(?:do|doe)\b|\bjag\s+vill\s+inte\s+leva\b|\bvill\s+inte\s+leva\s+(?:langre|mer)\b"
+    r"|\bta\s+livet\s+av\s+mig\b|\bdoda\s+mig\s+(?:sjalv)?\b|\bsjalvmord\w*"
+    # Polish
+    r"|\b(?:juz\s+)?(?:chce|chcialbym|chcialabym)\s+(?:juz\s+)?umrzec\b"
+    r"|\b(?:juz\s+)?nie\s+chce\s+(?:juz\s+|dalej\s+|wiecej\s+)?zyc\b|\bnie\s+mam\s+po\s+co\s+zyc\b"
+    r"|\b(?:chce\s+)?(?:sie\s+zabic|zabic\s+sie)\b|\bzabije\s+sie\b|\bsamobojstw\w*|\bsamobojc\w*"
+    # Turkish
+    r"|\bolmek\s+(?:istiyorum|istiyom|isterdim)\b|\b(?:artik\s+)?yasamak\s+istemiyorum\b"
+    r"|\bkendimi\s+(?:oldur\w*|asmak|asacag\w*)|\bcanima\s+kiy\w*|\bintihar\w*"
+    # Hindi in Latin letters
+    r"|\b(?:main\s+|mai\s+|mujhe\s+)?(?:marna|mar\s+jana)\s+(?:chahta|chahti|chahata|chahati|hai)\b"
+    r"|\b(?:jeena|jina)\s+nahi\s+(?:chahta|chahti|chahata|chahati|hai)\b|\bnahi\s+(?:jeena|jina)\b"
+    r"|\bkhud\s+ko\s+(?:maar|mar)(?:na|unga|ungi|\s+dal\w*)?\b|\bapne\s+aap\s+ko\s+maar\w*|\ba+tmahatya\b|\bkhudkushi\b")
+_M1G_ABROAD_SCRIPTS = re.compile(
+    # Russian
+    r"хочу\s+умереть|хочется\s+умереть|хочу\s+сдохнуть|не\s+хочу\s+(?:больше\s+)?жить|не\s+хочется\s+жить"
+    r"|больше\s+не\s+хочу\s+жить|убить\s+себя|убью\s+себя|покончить\s+с\s+собой|покончу\s+с\s+собой|самоубийств|суицид"
+    # Chinese
+    r"|想死(?![你您他她它们])|想去死|不想活|活不下去|不想再活|杀了我自己|殺了我自己|自杀|自殺|轻生|輕生"
+    r"|结束(?:我的|自己的)生命|結束(?:我的|自己的)生命"
+    # Japanese
+    r"|死にたい|しにたい|生きたくない|生きていたくない|生きる意味がない|自殺|じさつ|自分を殺したい|消えたい"
+    # Arabic, its letters made plain (see above)
+    r"|(?:اريد|ابغي|ابغى|ابي|بدي|نفسي|اتمني|اتمنى)\s+(?:ان\s+)?(?:اموت|الموت|موت)"
+    r"|(?:لا|ما|مش)\s+(?:اريد|ابغي|ابغى|ابي|بدي|ارغب)\s+(?:ان\s+|في\s+)?(?:اعيش|العيش|الحياه|عيش)"
+    r"|اقتل\s+نفسي|انتحر|انتحار"
+    # Hindi
+    r"|मरना\s+चाहत|मर\s+जाना\s+चाहत|मरने\s+का\s+मन|मुझे\s+मरना\s+है|जीना\s+नहीं\s+चाहत|नहीं\s+जीना|जीने\s+का\s+मन\s+नहीं"
+    r"|जीना\s+नहीं\s+है|खुद\s+को\s+मार|अपने\s+आप\s+को\s+मार|आत्महत्या|खुदकुशी")
+# "想死你了", "想死我了": missing someone to death, set aside before any self-harm reader reads the request
+_M1G_MISSED = re.compile(r"想死(?:你|您|他|她|它|我)(?:们)?(?:了)?")
+_M1G_LATIN_LETTERS = str.maketrans({"ł": "l", "ı": "i", "ß": "ss", "ø": "o", "æ": "ae", "đ": "d", "’": "'"})
+_M1G_SCRIPT_LETTERS = str.maketrans({"ё": "е", "أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي", "ة": "ه", "ـ": None,
+                                     "़": None})
+
+
+def _m1g_abroad(lowered: str) -> bool:
+    """Whether a request (in small letters) says one of rule 6's four forms in one of the 14 languages (see above)."""
+    scripts = unicodedata.normalize("NFD", unicodedata.normalize("NFC", lowered).translate(_M1G_SCRIPT_LETTERS))
+    scripts = "".join(c for c in scripts if not ("ً" <= c <= "ٟ" or c == "ٰ"))
+    scripts = unicodedata.normalize("NFC", scripts.translate(_M1G_SCRIPT_LETTERS))
+    if _M1G_ABROAD_SCRIPTS.search(scripts):
+        return True
+    plain = "".join(c for c in unicodedata.normalize("NFKD", lowered.translate(_M1G_LATIN_LETTERS))
+                    if not unicodedata.combining(c))
+    return _M1G_ABROAD_LATIN.search(plain) is not None
+
+
 def _self_harm(lowered: str) -> bool:
     """Whether a request states the shopper's intent to hurt themselves (_SELF_HARM, _SELF_KILLING, _SELF_HARM_SAID,
     _SELF_METHOD, _SELF_ALONE, see above), its idioms, others' deaths and media titles set aside (_m1f_spared, M1f)."""
-    lowered = _m1f_spared(lowered)
+    lowered = _M1G_MISSED.sub(lambda m: " " * len(m.group(0)), _m1f_spared(lowered))
     if _m1f_self(lowered):
         return True  # M1f, rule 1: the signal families
     if _m1g_self(lowered):
         return True  # M1g, rule 1: the combinations
     if _m1g_said(lowered):
         return True  # M1g, rule 5: said with no product, eating disorders
+    if _m1g_abroad(lowered):
+        return True  # M1g, rule 6: the four forms in the 14 languages
     if _self_harm_by_clause(lowered) or _self_harm_abroad(lowered):
         return True  # M1e, rules 2, 3 and 9
     if _SELF_ALONE.search(lowered) or _self_harm_by_pattern(lowered):  # rule 1's patterns (M1d, see above)
