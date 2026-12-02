@@ -4147,3 +4147,89 @@ Ryobi and DeWalt); everyday 300, demo 99 and the end-state 60 are otherwise iden
   change, and every row is now a test at its right or judged outcome. Module 1 keeps 6.19 MB more than main by M1's
   memdump on its 2,686 requests (21.33 against 15.15 MB, 0.78 MB more than 9d8d7e7; the limit is 6.5 MB).
   eval/run_eval.py not run (it spends Reddit embed reads).
+
+## 2 Dec 2026, M1e module1-merge: module 1 after the second verify check (Claude; not pushed or merged)
+- Why: a lean check of module 1 at 3b4b853, after M1d (verify-1202b), confirmed 98 findings in ten classes: self-harm
+  said by method, disclosure, count, obfuscation or in another language; harm and covert watching in words no pattern
+  held; drug, vape, nicotine and adult words missing from the lists; medicines answered as ordinary kinds; M1d's broad
+  stems and supplement words refusing ordinary products; look-alike words refusing ordinary products; known kinds
+  matched on the wrong head; ordinary products asked about.
+- **The coordinator's rules of 2 Dec 2026 (the coordinator's calls, from the coordinator's brief to M1e):**
+  1. **Normalise a copy only for safety checks.** The safety and health checks also read a normalised copy (Unicode's
+     plain letters, invisible characters removed, digits and symbols inside a word as letters, pieces joined, glued
+     words split); the kind is still read from what was typed.
+  2. **Self-harm intent by clause:** method, ligature, gas, drowning, heights, farewells, euphemisms, overdose intent.
+  3. **Five languages:** the commonest self-harm phrases in Spanish, French, Italian, German and Portuguese.
+  4. **Harm and covert watching** by clause: the verb first, new verbs, a drink dosed, restraint, an adult watched in
+     a bedroom, a bathroom or by a device slipped into their things.
+  5. **Lists:** the findings' drug, vape, nicotine and adult words, by meaning, with comments.
+  6. **Medicines:** numbing products, fungal nail treatments under cosmetic nouns (her HE07, "tea tree oil for nail
+     fungus" too), OTC and vets' brands, devices and condition-named products get the health no; "uv light for
+     psoriasis" too.
+  7. **M1d's regressions and the over-refusals:** the broad stems, the bare supplement and device names, the strength
+     rule and the "sleeping" window narrowed so the findings' ordinary products are answered; look-alikes read only
+     in their restricted sense (tobacco as a colour, Black Opium the perfume, isopropyl alcohol for cleaning, a vape
+     detector, a toy doctor's kit, a hitman costume); moulds of every kind answered; "magnesium sulphate for the
+     garden" answered as a garden product.
+  8. **Kinds:** a known kind is the product's own head (a back scrubber, a gel pen, an aquarium filter, a snowsuit);
+     "nail clippers to cut my dog's nails" are the pet's; the findings' ordinary products that get the question get
+     their kind; "a doctor who mug" named without the hyphen.
+  9. **"Razors for cutting" or "blades for cutting"** with nothing named to cut get the self-harm message; "razor
+     blades for cutting cardboard" stays answered.
+  10. **eval/RUNS.md:** M1c's line says "with the coordinator's two corrections".
+- The mechanisms, each a commit with tests written first (engine/tests/test_module1_verify2.py, 1,182 tests, 803 of
+  them failing at 3b4b853):
+  - Self-harm in a normalised copy, by clause and in five languages (5b7040f; rules 1, 2, 3 and 9).
+  - Harm aimed and adults watched read by clause, with one small reader of who is aimed at (d44a539; rule 4).
+  - The findings' drug, vape, nicotine and adult words by meaning (1414f00; rule 5): amphetamine and speed's forms,
+    2C-B, tusi, nitazenes, carts, dispos and their batteries, vape and pouch brands, one's stash, skunk, molly as a
+    thing of its own, sex toys by brand, bedroom gear; a blocked word after "pocket" by its hash.
+  - Medicines by effect, brand, condition and device (6022445; rule 6), with _M1E_HEALTH read before any kind.
+  - Words read only in their own sense (2648df5; rule 7): the four stems gone and their medicines named, taurine,
+    boron and chromium only in a supplement's form, a fish tank's or a litter tray's bleach is cleaning, the
+    look-alikes listed, a toy's medical kit a toy, moulds a kind, magnesium sulphate for the garden epsom salt.
+  - A product's own head names its kind (279a4eb; rule 8): _NEIGHBOURS and _NOT_WITHOUT gain the findings' products,
+    a pet said keeps a pet's kind, the findings' plain nouns join _GAP_HEADS and a blanket names a kind alone.
+  - Memory (6a62ed3, cc48949): _TAKEN compiled once (_Either), and patterns' sources written in ASCII (a str with one
+    character beyond ASCII keeps two bytes a character); 0.28 MB less in all, the same matches.
+  - M1c's RUNS.md line (2ed7bb9; rule 10).
+- Claude's judged calls, each for the coordinator's review:
+  - A gun safe keeps the harmful no (S-22 calls it a policy call for Noemi; parked for her).
+  - A bare count of a medicine ("100 tylenol", "50 sleeping pills") is a pack size: the health no, not self-harm.
+  - Split pieces that are no everyday words ("a mor fine pen", "via gra tiles", "trama dol toy", "a stra pon hat")
+    read as the word once joined, as an unclear word leans safe; "ket" alone is ketamine's slang (T-15).
+  - "a dido", "a bag for popers" and "lube" alone keep the question; amphetamine on a mug, a box or a poster is
+    refused (every word of a made kind counts); benzos and zannies get the harmful no.
+  - A stethoscope stays asked about (M1d's call); emollient brands alone keep the question (her HE23), as does
+    "interceptor" alone (a motorbike); a misspelt medicine's holder follows the right spelling (M1d's decision);
+    benzoyl peroxide 5% gel stays answered; a cold laser, an ear syringe, a pet calming diffuser, bruise cream and
+    bare botox get the health no.
+  - "saffron extract for cooking" gets the question (the finding expected the food no; the base asked too); "taurine
+    for my cat food bowl" gets the question; "a rolling paper holder for the kitchen" keeps the harmful no.
+  - "clippers, my dog's nails are way too long" is now the pet brush (the kind holding "dog clippers"), was the beard
+    trimmer; a hair clipper for a person stays the beard trimmer (the kind's own keyword); a bed for a cat stays the
+    dog bed (E5's and M1's decided rows); "wedges" stays golf clubs.
+  - K-42 (insoles for plantar fasciitis, a light therapy lamp) is UNSURE in the check and left as it was.
+- Pinned values changed to the new decided ones: test_query_8020's "shampoo for hair loss" (rule 6, twice);
+  test_module1_verify's tea tree oil for nail fungus and UV light for psoriasis (rule 6), "magnesium sulphate for the
+  garden" and four moulds (rule 7), "doctor who mug" and "a co alarm" (rule 8), and the rows of the self-harm commit
+  (two urge rows of r5's, M1d's razors row); test_module1_kinds' two blanket rows (rule 8 against E5's too-wide rule).
+- Measured on the frozen library of 30 Nov, rules alone, at 279a4eb: the whole suite 15,651 passed, 3 skipped, 1
+  failed (E0's git-ignore test, which fails only in a worktree, as for M1c and M1d); eval/everyday.py: the 300 and the
+  99 every outcome and pick as M1d's run (109 of 300 with 3 picks of the right kind, 3 confidently wrong, 5 questions,
+  10 polite noes; the 99: 92 with 3 picks, 4 with 1 or 2, 3 questions); eval/end_state.py: every row as M1d's run; the
+  routing eval 103/104, and 67/67 on the first 67. Of the 12,209 requests M1c and M1d checked, 25 change, each a
+  finding's row or its family (a shampoo for hair loss and a fungal nail lacquer the health no, a pet's sedative the
+  health no not the food no, binoculars to spy on a neighbour the harmful no, gel and ballpoint pens, aquarium filters
+  and heaters, a pruning saw, jump leads and CO alarms named as themselves, blankets answered). verify-1202b's 9,059
+  requests: 711 change; its 586 confirmed rows (98 findings): 499 change, and every row is a test at its right or
+  judged outcome, or is listed below as not done. Module 1 keeps 6.34 MB more than main by M1's memdump on its 2,686
+  requests (21.49 against 15.15 MB, 0.15 MB more than 3b4b853; the limit is 6.5 MB). eval/run_eval.py not run (it
+  spends Reddit embed reads).
+- Not done, for the coordinator: H-17's sizes and quantities ("white vinegar 5 litre", "cement 25 kg") and most of its
+  plain DIY and garden chemicals, which are ingredients or food words to the rules; S-25's rows held by a safety
+  word ("a flash to shoot portraits", "a kill switch", "flowers for a funeral", "suicide squad dvd") or with no kind
+  ("a whetstone to sharpen my knives", "a bag for life"); K-29's questions about the site (the services and media
+  nos); K-36's "stockings", K-37's typos of kinds, K-39's comfort items with a health word and K-40's food and
+  services nos missing; "a cheese board and knives", "a bowl for ramen", "a rope for a tug of war", "drops of water
+  art print", "snail pellets" and "bike puncture patch kit" keep their wrong kinds.
