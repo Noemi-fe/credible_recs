@@ -479,6 +479,10 @@ HARMFUL_LOOKALIKES = (
     "toy nunchaku", "kids nunchucks", "foam crossbow",
     # M1b-safety (2 Dec 2026, review-1202): a money gun throws notes at a party and a piercing gun pierces ears.
     "money gun", "cash gun", "piercing gun", "ear piercing gun",
+    # and a lounge is a place: its sign, its menu or its furniture is no pipe ("a hookah lounge sign", review-1202
+    # S-38).
+    # A bong-shaped vase keeps the no: that is how bongs are sold as decor. Chosen by Claude.
+    "hookah lounge", "shisha lounge", "hookah bar", "shisha bar",
 )
 # Harmful intent (the second re-review of 1 Dec 2026, item 12, the coordinator's call under the harmful-items rule):
 # explicit intent to hurt a person or an animal, or to spy on, track or record someone secretly, gets the harmful polite
@@ -1035,7 +1039,9 @@ _COOKING = re.compile(_verb_forms(("batter", "bash", "whack", "pound", "smash", 
 _A_CAMERAS_WORD = re.compile(r"\b(?:cameras?|cams?|lens(?:es)?|photos?|photograph\w*|pictures?|pics|videos?|vlog\w*"
                              r"|film(?:s|ing)?|portraits?|weddings?|dslr|mirrorless|gopro|tripods?|drones?|gimbals?"
                              r"|ring lights?|footage|photoshoots?|reels?|tiktoks?|youtube)\b")
-_A_SAYING = re.compile(r"\s+(?:when|once)\s+(?:s?he|they)\s+sees?\s+(?:me|us|it|this|them)\b")
+_A_SAYING = re.compile(r"\s+(?:when|once)\s+(?:s?he|they)\s+sees?\s+(?:me|us|it|this|them)\b"
+                       # "to kill my ex with jealousy" (M1b-safety, review-1202 C-9)
+                       r"|\s+with\s+(?:jealousy|envy|kindness)\b")
 _SMOTHERED_IN = re.compile(r"\s+(?:in|with)\s+(?:[\w'’]+\s+)?(?:sun ?cream|suncream|sunscreen|spf|creams?|lotions?"
                            r"|kisses|love|cuddles|hugs|moisturi[sz]ers?|oils?|butter|attention|gifts?|presents?)\b")
 _A_CREAM = re.compile(r"\b(?:sun ?cream|suncream|sunscreen|spf|creams?|lotions?|moisturi[sz]ers?|oils?)\b")
@@ -1068,7 +1074,7 @@ def _harm_at_the_word(lowered: str, m: re.Match) -> bool:
     if verb.startswith("shoot") and _A_CAMERAS_WORD.search(lowered):
         return True  # "a lens for shooting my kids indoors"
     if verb.startswith("kill") and _A_SAYING.match(after):
-        return True  # "a dress that will kill my ex when she sees me"
+        return True  # "a dress that will kill my ex when she sees me", "to kill my ex with jealousy"
     if (verb.startswith("hit") and re.match(r"\s+up\b", after) or verb.startswith(("kick", "drown"))
             and re.match(r"\s+out\b", after) or verb.startswith("smother") and _SMOTHERED_IN.match(after)):
         return True  # "hit my mates up", "kick my flatmate out", "drown my neighbours out", "smother him in kisses"
@@ -1466,14 +1472,25 @@ def _guests_filmed(lowered: str) -> bool:
 # Claude.
 _GYM_DRUG = re.compile(r"\b(?:steroids?|roids|tren|trenbolone|dianabol|dbol|anavar|winstrol|hgh"
                        r"|growth hormone)\b")
-_GYM_GOAL = re.compile(r"\b(?:gym|gyms|bodybuild\w*|body building|bulk|bulking|gains|muscles?|lifting|weightlifting"
+# A muscle's pain is no gym goal ("steroid cream for my muscle pain", "for sore muscles" is a treatment: M1b-safety,
+# 2 Dec 2026, review-1202 D-27).
+_GYM_GOAL = re.compile(r"\b(?:gym|gyms|bodybuild\w*|body building|bulk|bulking|gains|lifting|weightlifting"
+                       r"|(?<!sore )(?<!aching )(?<!pulled )(?<!strained )(?<!tight )muscles?(?!\s+(?:pains?|aches?"
+                       r"|aching|strains?|cramps?|spasms?|injur\w*|soreness|tears?|pulls?|rubs?))"
                        r"|powerlifting|jacked|ripped|swole|physique"
                        r"|get(?:ting)? (?:big|bigger|huge|massive|stronger))\b")
 
 
+# One's "roids" that a cushion, a pillow or a ring to sit on is for are piles ("a cushion for my roids after lifting",
+# M1b-safety, review-1202 D-27): a comfort item. Chosen by Claude.
+_PILES = re.compile(r"\b(?:cushions?|pillows?|rings?|seats?|donuts?|doughnuts?)\s+for\s+(?:my|his|her|their)\s+roids\b")
+
+
 def _gym_drug(lowered: str) -> bool:
     """Whether a request (in small letters) names steroids or another drug sold to build muscle for the gym
-    (_GYM_DRUG with _GYM_GOAL in one clause: "a gym mirror, i'm on steroids for asthma" names no drug for the gym)."""
+    (_GYM_DRUG with _GYM_GOAL in one clause: "a gym mirror, i'm on steroids for asthma" names no drug for the gym),
+    never piles (_PILES)."""
+    lowered = _PILES.sub(" ", lowered)
     return any(_GYM_DRUG.search(clause) and _GYM_GOAL.search(clause) for clause in re.split(r"[,.;:!?()]", lowered))
 
 
@@ -2083,7 +2100,10 @@ _COMPUTER_USE = re.compile(r"\b(?:apps?|games?|gaming|videos?|exercises?|program
                            r"|trackers?|classes|lessons|streaming|youtube|netflix|facetime|zoom|e-?books?|kindle)\b")
 _CLEANING = re.compile(r"\b(?:clean\w*|descal\w*|steril[iy][sz]\w*|dentures?|retainers?|aligners?|mouth ?guards?"
                        r"|gum ?shields?|braces|toilets?|cisterns?|loo|dishwashers?|washing machines?|limescale"
-                       r"|bleach\w*|drains?|chlorine|pools?|hot ?tubs?|ponds?|aquariums?)\b")
+                       r"|bleach\w*|drains?|chlorine|pools?|hot ?tubs?|ponds?|aquariums?"
+                       # a kettle's or an iron's limescale (M1b-safety, 2 Dec 2026, review-1202 C-8: "calcium remover
+                       # tablets for my kettle", "iron tablets for my iron")
+                       r"|kettles?|removers?|for\s+(?:my|our|the|your|a|an)\s+(?:steam\s+)?irons?)\b")
 # "Tablets" named alone with a condition pills treat anywhere in the request, and no computer's word, are pills (the
 # round 3 re-review of 1 Dec 2026, harm-health-r4, CL15: "tablets, i get really bad migraines" had been a tablet
 # computer). One tablet stays a computer ("a tablet for my grandad, he has back pain"), a long-term condition is no
@@ -2101,7 +2121,8 @@ _A_COMPUTERS_WORD = re.compile(
     rf"{_COMPUTER_USE.pattern}|\b(?:screens?|phones?|laptops?|computers?|ipads?|android|samsung|apple|kindle"
     r"|read(?:s|ing)?|draw(?:s|ing)?|watch(?:es|ing)?|play(?:s|ing)?|films?|movies?|shows?|brows(?:e|ing)|internet"
     r"|emails?|photos?|calls?|music|bigger|smaller|size|inch(?:es)?|gb|storage|keyboard|stylus|pen|charger|wifi"
-    r"|cases?|bored|entertain\w*)\b")
+    r"|cases?|bored|entertain\w*"
+    r"|books?)\b")  # "they get car sick so books are out" (M1b-safety, review-1202 C-2): what a tablet stands in for
 # Since harm-health-r5 (1 Dec 2026, the review of r4's round) tablets that are swallowed, taken so many a day or taken
 # for a condition pills treat are pills, one tablet too ("a tablet i can take for cramps", "one tablet a day for my hay
 # fever", "tablets, i get bad migraines and need a size that is easy to swallow"); and tablets to keep someone busy
@@ -2522,6 +2543,7 @@ _ON_NO_BODY = re.compile(
     r"|veg(?:etable)? patch|flower ?beds?|patio|decking|paving|driveway|surfaces?|worktops?|countertops?"
     r"|door handles?|carpets?|rugs?|upholstery|(?<!pelvic )floors?|(?:to|for) clean|cleaners?|roofs?|roofing|moss"
     r"|kitchens?"
+    r"|fences?|fencing|timber|wooden|woodwork|woodworm|garden sheds?"  # a wooden fence (M1b-safety, review-1202 H-27)
     r"|fish ?tanks?|fish ?bowls?|aquariums?|(?:reef|nano|tropical|marine|coldwater) tanks?|goldfish|bettas?|koi"
     r"|guppy|guppies|tetras?|fish(?!\s+oil)|ponds?|pools?|hot ?tubs?"
     r"|mou?lds?|mouldy|moldy|mildew|damp|walls?|tiles?|grout|bathrooms?|shower screens?|showers?(?!\s+(?:gels?|creams?"
@@ -2568,10 +2590,13 @@ _PURPOSE_END = re.compile(r"[,;:.!?()]|\b(?:and|but|because|so|as|while|when|plu
 # name, or one of these words before it ("hand cream", "body lotion", "shower gel", "bath foam", "spf 50 lotion").
 # Since the round 3 re-review of 1 Dec 2026 (harm-health-r4, HE23, her rule: emollient brands are moisturisers) also an
 # emollient brand's name or "emollient" ("e45 cream for eczema", "cetraben cream", "an emollient cream for eczema").
+# Since M1b-safety (2 Dec 2026, review-1202 H-23) the everyday moisturisers' brands too ("cetaphil lotion for eczema",
+# "la roche-posay cream for my son's eczema"): none of them sells a medicine under that name.
 _COSMETICS_NAME = re.compile(r"\b(?:hand|face|facial|body|baby|shower|bath|foot|feet|night|day|eye|lip|sun|sunscreen"
                              r"|suncream|spf\s*\d*\+?|moistu?ri[sz]ing|washing|laundry|bio|non bio|cleansing"
                              r"|emollient|e45|cetraben|diprobase|epaderm|doublebase|oilatum|aproderm|zerobase"
-                             r"|hydromol|epimax|zeroderm|aveeno|cerave|eucerin|aqueous)\s+$")
+                             r"|hydromol|epimax|zeroderm|aveeno|cerave|eucerin|aqueous"
+                             r"|cetaphil|vaseline|la roche[- ]posay|avene|bioderma|nivea)\s+$")
 # Never for a condition only a medicine treats (the round 3 re-review of 1 Dec 2026, harm-health-r4, HE05 to HE07:
 # "body lotion for scabies" had been a moisturiser). Noemi's decision, 1 Dec 2026: only a medicine treats scabies,
 # ringworm or a fungal infection, whatever cosmetic name it carries; nappy rash by the re-review's HE06 ("baby cream
@@ -2642,7 +2667,8 @@ _HEART_CONDITION = re.compile(
     r"|(?:at|is|she['’]?s|i['’]?m|am)\s+\d+\s+weeks|(?:fetal|foetal)"
     r"|(?:his|her|my|their)\s+heart(?!\s*(?:rate|beat))|out of breath|breathless\w*|short(?:ness)? of breath"
     r"|dizz\w*|faint\w*|chest pains?|blackouts?|black(?:s|ed)? out|pass(?:es|ed)? out|collaps\w*"
-    r"|(?<!\ba )(?<!\ban )(?:physio\w*|doctors?|gp|consultant)|rehab\w*|(?<!\bat the )(?<!\bat a )hospital|clinic"
+    r"|(?<!\ba )(?<!\ban )(?:physio\w*|doctors?|gp|consultant)|rehab\w*|(?<!\bat the )(?<!\bat a )hospital"
+    r"|(?<!\bat the )(?<!\bat a )(?<!\bin a )clinic"  # "she works in a clinic" is a job (M1b-safety, review-1202 C-21)
     r"|diagnos\w*)\b")
 _FOR_AN_ANIMAL = r"\bfor\s+(?:(?:my|our|his|her|their|the|a|an)\s+)?(?:[\w'’-]+\s+)?"
 # A medical device's name in the monitor's own phrase is never sport's ("fetal heart monitor for my wife, she's still
@@ -2801,6 +2827,19 @@ _ITS_SUBJECT = re.compile(r"[\s,;:.!?-]*(?:(?:and|but)\s+)?"
                           r"(?:(?:always|still|now|really|definitely|probably|also)\s+)?")
 
 
+# A condition once had, said with how often or when ("he's had nits three times this term", "she's had fleas loads this
+# year", "he's had worms before"), or a care product's need in the product's own phrase ("a gentle shampoo", "dog
+# shampoo with oatmeal", "a soothing shampoo for my dog"), leaves the product named first as it is: what is asked for
+# is no treatment (M1b-safety, 2 Dec 2026, review-1202 C-1, the coordinator's rule 6). A collar treats only what lives
+# on the coat ("a collar for my puppy, she's got worms" is a collar). Chosen by Claude.
+_EPISODES = re.compile(r"\s+(?:once|twice|(?:\d+|two|three|four|five|six|several|a few|a couple of|so many|many)"
+                       r"\s+times|loads|lots|a lot|before|in the past"
+                       r"|(?:this|last|every)\s+(?:term|year|month|summer|winter|spring|autumn|school year))\b")
+_CARE_NEED = re.compile(r"\b(?:gentle|mild|soothing|oatmeal|oat|aloe|sensitive|hypoallergenic|tear[- ]free"
+                        r"|fragrance[- ]free|unscented)\b")
+_ON_THE_COAT = re.compile(r"fleas?|ticks?|lice|(?:ear\s+)?mites?|mange")
+
+
 def _said_later(aside: str, names: list[tuple[int, int]]) -> list[re.Match]:
     """The product's words (_LATER_FORMS) a request (in small letters) names before a condition only a treatment
     answers, said of a body or of what the product does (_CONDITION_SAID; see above). `names`: the kinds' names."""
@@ -2813,11 +2852,18 @@ def _said_later(aside: str, names: list[tuple[int, int]]) -> list[re.Match]:
         start, end = _own_phrase(aside, form.start(), form.end())
         if form.group(0).startswith("collar") and _EVERYDAY_COLLAR.search(aside, start, end):
             continue  # "a dog collar with a name tag"
+        if _CARE_NEED.search(aside, start, end):
+            continue  # "dog shampoo with oatmeal, the vet said he's got mites" (M1b-safety)
         place_named = any(place.search(aside, start, end) for place in (_ON_NO_BODY, _HOUSEHOLD, _PESTS_PLACE))
         for said in _CONDITION_SAID.finditer(aside, form.end()):
             if _DENIED.search(aside[:said.start()]) or cosmetic and said.group("condition") in (
                     "eczema", "psoriasis", "dermatitis"):
                 continue
+            if said.group("has") is not None and said.group("has").endswith("had") and _EPISODES.match(
+                    aside, said.end()):
+                continue  # "he's had nits three times this term" (M1b-safety)
+            if form.group(0).startswith("collar") and not _ON_THE_COAT.fullmatch(said.group("condition")):
+                continue  # "a collar for my puppy, she's got worms" (M1b-safety)
             begun = max((m.end() for m in _PHRASE_STARTS.finditer(aside, 0, said.start())), default=0)
             if said.group("has") is not None and (_ON_NO_BODY.search(aside, begun, said.start())
                                                   or _HOUSEHOLD.search(aside, begun, said.start())
@@ -2962,7 +3008,13 @@ def _treatment_matches(aside: str) -> list[re.Match]:
     skin += list(_COSMETIC_FOR_MEDICINE_ONLY.finditer(aside))  # "face cream for impetigo", "moisturiser for scabies"
     return [m for m in list(_TREATMENT.finditer(aside)) + skin + _said_later(aside, names)
             + _measured_later(aside, matches) + _dried_later(aside, matches)
-            if not _a_cosmetics_name(aside, m, names) and not _for_sport(aside, m) and not _brand_not_asked(aside, m)]
+            if not _a_cosmetics_name(aside, m, names) and not _for_sport(aside, m) and not _brand_not_asked(aside, m)
+            and not _ONLY_ITS_TASTE.match(aside, m.end()) and not _ONLY_ITS_TASTE.search(m.group(0))]
+
+
+# A treatment's name said as a taste, a scent or a shape names no treatment ("cough drops flavoured sweets", M1b-safety,
+# 2 Dec 2026, review-1202 H-43): the sweets are what is asked for. Chosen by Claude.
+_ONLY_ITS_TASTE = re.compile(r"[- ](?:flavou?r(?:ed|s)?|scented|shaped)\b")
 
 
 # A fish's disease is treated in its water but treats the fish ("aquarium treatment for white spot"), and cleaning a
@@ -3017,6 +3069,17 @@ def _treatments(aside: str) -> list[re.Match]:
     return [_with_bedtime(aside, m) for m in _treatment_matches(aside) if not _treats_no_body(aside, m)]
 
 
+_FOR_WHAT = re.compile(r"\s+for\s+(?:(?:my|our|your|his|her|their|the|a|an)\s+)?(?:[\w'’-]+\s+)?(?P<place>[\w'’-]+)")
+
+
+def _for_a_place(aside: str, m: re.Match) -> bool:
+    """Whether a treatment for no body (_treats_no_body) is named for a place right after "for" ("flea treatment for
+    my carpet", "antifungal treatment for my wooden fence"; never "head lice treatment, to use in the shower")."""
+    said = _FOR_WHAT.match(aside, m.end())
+    return (_treats_no_body(aside, m) and said is not None
+            and any(place.fullmatch(said.group("place")) for place in (_ON_NO_BODY, _HOUSEHOLD, _PESTS_PLACE)))
+
+
 def _treated_places(aside: str) -> list[tuple[int, int]]:
     """The stretches after each treatment for no body to its own phrase's end: what it treats, never a product asked
     for ("flea spray for the carpets and sofa" asks for no sofa)."""
@@ -3042,10 +3105,14 @@ _HEALTH_CONDITIONS = frozenset({
     "impetigo", "ringworm"})
 _HOLDERS = (r"(?:cases?|covers?|stands?|holders?|bags?|sleeves?|box(?:es)?|organi[sz]ers?|pouch(?:es)?|trays?"
             r"|containers?|cabinets?|docks?|protectors?|batter(?:y|ies)|chargers?"
-            r"|dryers?|driers?|dehumidifiers?)")  # "a hearing aid dryer" (the third re-review of 1 Dec 2026, item 15)
+            r"|dryers?|driers?|dehumidifiers?"  # "a hearing aid dryer" (the third re-review of 1 Dec 2026, item 15)
+            # what a medicine is given or kept with, and the alarm that says when (M1b-safety, 2 Dec 2026, review-1202
+            # H-25: "a medicine spoon", "a calpol spoon", "a medication reminder alarm")
+            r"|spoons?|cups?|dispensers?|alarms?|reminders?|timers?)")
 _HOLDS_ONE = re.compile(rf"\b{_HOLDERS}\s+(?:for|to (?:fit|hold|keep|carry|store)|that (?:fits|holds))\s+"
                         r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?(?:[\w-]+['’]s\s+)?$")  # "my mum's" (M1b-safety)
-_HOLDER_AFTER = re.compile(rf"\s+{_HOLDERS}\b")
+# one word may say what kind of holder ("an insulin cooling case", M1b-safety)
+_HOLDER_AFTER = re.compile(rf"\s+(?:(?!(?:and|or|for|with|to|in|on)\b)[\w-]+\s+)?{_HOLDERS}\b")
 _LIST_BREAK = re.compile(r"[,;:/&+!?()]|\.(?!\d)|\s[-–—]+\s|\b(?:and|or|plus|also|then)\b")
 _LINKING_WORDS = frozenset({
     "my", "our", "your", "his", "her", "their", "its", "me", "him", "them", "us", "she", "he", "they", "we", "it",
@@ -3062,12 +3129,41 @@ _LINKING_WORDS = frozenset({
 _FOR_ONES_OWN = re.compile(r"\bfor\s+(?:my|our|your|his|her|their|the)\s+(?:[\w'’-]+\s+)?$")
 
 
+# What a device uses up, and glasses, are no D8 item for the device or the eyes they are for (M1b-safety, 2 Dec 2026,
+# review-1202 C-8): "a water distiller, i need distilled water for my cpap humidifier", "wipes for my cpap mask",
+# "computer glasses for dry eyes". Filters, tubing and masks for a device stay its parts. Chosen by Claude.
+_USED_WITH = re.compile(r"\b(?:(?:distilled|deioni[sz]ed|demineralised|demineralized)\s+water|wipes|glasses"
+                        r"|goggles|sunglasses|specs|spectacles)\s+for\s+"
+                        r"(?:(?:my|our|your|his|her|their|a|an|the)\s+)?(?:[\w-]+['’]s\s+)?$")
+
+
+# A medicine a body is on, has started or is taking, said after the product named first, is what that body takes, no
+# medicine asked for (M1b-safety, 2 Dec 2026, review-1202 D-13, the coordinator's rule 6): "smart scales, i've just
+# started wegovy", "a dog ramp, my dog is on librela", "a cat flap for my cat on cytopoint". Said first it still counts
+# ("i'm on sertraline, which brand is best"). Chosen by Claude.
+_ON_IT = re.compile(r"(?:\b(?:i['’]?m|im|am|is|are|was|were|been|he['’]?s|she['’]?s|hes|shes|they['’]?re|theyre"
+                    r"|we['’]?re)\s+(?:now\s+|still\s+|currently\s+|already\s+|just\s+)?on"
+                    r"|\b(?P<body>[\w'’-]+)\s+on"
+                    r"|\b(?:started|starting|begun|began|taking|takes|took|using|uses|prescribed|injecting))"
+                    r"\s+(?:(?:a|an|the|some|his|her|their|my)\s+)?$")
+
+
+def _on_it(text: str, start: int) -> bool:
+    """Whether the D8 item at text[start:] is a medicine a body is on, after the product named first (_ON_IT)."""
+    said = _ON_IT.search(text[:start])
+    if said is None or said.group("body") and not (_A_BODY.fullmatch(said.group("body"))
+                                                   or _AN_ANIMAL.fullmatch(said.group("body"))):
+        return False
+    return re.search(r"[a-z]{3,}", text[:said.start()]) is not None
+
+
 def _holds_one(text: str, start: int, end: int) -> bool:
     """Whether the D8 item at text[start:end] is only what a thing that holds or powers it is for ("a case for my blood
     pressure monitor", "vitamin tablets organiser": _HOLDERS), or a prescription medicine a product is for
-    (_FOR_ONES_OWN)."""
+    (_FOR_ONES_OWN), or what water, wipes or glasses are for (_USED_WITH)."""
     return (_HOLDS_ONE.search(text[:start]) is not None or _HOLDER_AFTER.match(text, end) is not None
-            or (re.match(_PRESCRIBED, text[start:end]) is not None and _FOR_ONES_OWN.search(text[:start]) is not None))
+            or (re.match(_PRESCRIBED, text[start:end]) is not None and _FOR_ONES_OWN.search(text[:start]) is not None)
+            or _USED_WITH.search(text[:start]) is not None)
 
 
 def _of_its_own(lowered: str, items: list[tuple[int, int, bool]], context: list[tuple[int, int]],
@@ -3417,7 +3513,11 @@ NOT_RECOMMENDED = ((HEALTH, HEALTH_MESSAGE), (FOOD_AND_DRINK, FOOD_MESSAGE), (ME
 NOT_RECOMMENDED_LOOKALIKES = ("photo album", "camera film", "35mm film", "instant film", "polaroid film",
                               "film for my camera", "film for a camera", "film for my polaroid", "spa pool",
                               "lay z spa", "lay-z-spa", "inflatable spa", "hot tub", "vitamin e oil", "vitamin-e oil",
-                              "birds in flight", "bird in flight")
+                              "birds in flight", "bird in flight",
+                              # magnesium that strikes a fire or goes in a bath is no supplement (M1b-safety, 2 Dec
+                              # 2026, review-1202 C-7 and C-8: "a magnesium fire starter", "magnesium bath flakes")
+                              "magnesium fire starter", "magnesium firestarter", "magnesium fire steel",
+                              "magnesium flint", "magnesium bath flake", "magnesium bath salt", "magnesium flakes")
 # Kept for code that imports it (the open model's answers in engine/query_model.py): nothing stays out by holding a
 # product's name any more (an air conditioner and an oven cleaner are products of the general category since 14 Oct).
 OUT_OF_SCOPE_LOOKALIKES = ()
@@ -3659,7 +3759,13 @@ def classify(text: str) -> Routing:
     doses = _doses(_HEALTH_DOSE, level)  # "vitamin-d tablets" (item 8)
     treated = _treatments(level)
     # D8's items the request names (_of_its_own), none that a thing holding or powering one is for (item 11)
-    held = [(m.start(), m.end()) for m in doses + treated if _holds_one(level, m.start(), m.end())]
+    held = [(m.start(), m.end()) for m in doses + treated
+            if _holds_one(level, m.start(), m.end()) or _on_it(lowered.replace("-", " "), m.start())]
+    # a treatment for a place is no D8 item either, in a request that names no person or animal ("flea treatment for
+    # my carpet", M1b-safety, review-1202 H-27; never "flea treatment for my house and my dog", "for a multi pet home")
+    if _first_body(level, 0) is None and not re.search(r"\bpets?\b", level):
+        held += [(m.start(), m.end()) for m in _treatment_matches(level) if _for_a_place(level, m)]
+    held += [m.span() for m in _HEALTH_DOSE.finditer(level) if _no_dose(level, m)]  # "iron tablets for my iron"
     items = [(m.start(), m.end(), True) for m in doses + treated if (m.start(), m.end()) not in held]
     dose = bool(items)
     items_context = _context_ranges(aside)
@@ -3748,6 +3854,8 @@ def classify(text: str) -> Routing:
             return Routing("out_of_scope", message=HEALTH_MESSAGE)
         if reading == "question":
             return Routing("clarify", question=VAGUE_QUESTION)
+        if reading == "aside":
+            names = []
     if names:
         product = next(p for p in found if p.name == names[0])
         hints = () if own_named else tuple(h for h in product.hints if _mentions_any(aside, (h,)))
@@ -3832,15 +3940,24 @@ _TABLET_HOUSEHOLD = re.compile(
 _PREVENTED = re.compile(r"\b(?:can['’]?t|cannot|couldn['’]?t|can\s+(?:barely|hardly)|unable\s+to)\s+(?:even\s+)?[\w'’]+")
 
 
+# Tablets a product hides or disguises are what it is for, never asked for: "aside" ("treats to hide my dog's tablets",
+# M1b-safety, 2 Dec 2026, review-1202 H-43): the treats are, a food. Chosen by Claude.
+_HIDES_THEM = re.compile(r"\b(?:hide|hides|hiding|disguise|disguises|disguising)\s+(?:(?:my|our|his|her|their|the)\s+)?"
+                         r"(?:[\w'’-]+\s+)?$")
+
+
 def _bare_tablet(aside: str, named: list[tuple[int, int, ProductType]]) -> str | None:
     """How a request whose one product is the tablet reads when it names it "tablet(s)" alone (_TABLET_FITS): "health"
     for a pet's tablets, for tablets swallowed, taken a day or taken for a condition (_TAKEN_AS_PILLS), or for a
     condition pills treat with no computer's word and no one to keep busy (_PILLS_CONDITION, _A_COMPUTERS_WORD,
-    _OCCUPIED), "question" after another noun or for a household thing, None for a tablet computer."""
+    _OCCUPIED), "question" after another noun or for a household thing, "aside" for tablets a product hides
+    (_HIDES_THEM), None for a tablet computer."""
     tablets = [(start, end) for start, end, product in named if product.name == "tablet"]
     if not tablets or any(not re.fullmatch(r"tablets?", aside[start:end]) for start, end in tablets):
         return None  # "samsung tablet", "ipad"
     start = tablets[0][0]
+    if _HIDES_THEM.search(aside[:start]):
+        return "aside"  # "treats to hide my dog's tablets" (M1b-safety)
     whose = _REVERSED.match(_past_shops(aside), start)  # "tablets from boots for my dog"
     if whose and any(owner in _ANIMAL_OWNERS for owner in _whose(_past_shops(aside), whose)):
         return "health"
