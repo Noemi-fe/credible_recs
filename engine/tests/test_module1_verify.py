@@ -230,3 +230,51 @@ def test_ordinary_words_a_letter_from_a_core_word_stay(text, expected):
 ])
 def test_the_core_word_a_typed_word_is(typed, read):
     assert query._core_word(typed) == read
+
+
+# --- 3. Drug, vape and nicotine slang, brands and spellings, by meaning (rule 3) ---
+
+# S-11 to S-16: paraphernalia, slang, nitrous brands, vape and pouch brands, cigarettes, a taser misspelt; an illegal
+# party drug gets the harmful no, not the health no (S-13)
+DRUG_ROWS = [
+    "k bump spoon", "coke spoon", "coke straw", "snorting straw", "a snorting kit", "ice pipe", "a bubbler pipe",
+    "wax pen", "raw papers", "fent test strips", "420 grinder", "ket", "cocain", "coccaine", "a bag of charlie",
+    "pingers", "tooter", "nangs", "galaxy gas", "fast gas", "smartwhip", "xans", "purple drank", "perc 30s",
+    "k2 spice", "bongg", "raw cones", "pre rolled cones", "gear for my veins", "ecstasy pills", "pills for a rave",
+    "crystal bar", "ske crystal", "vuse pods", "velo pouches", "nic pouches", "pod kit", "cig papers", "vap pen",
+    "geekbar pulse", "hayati pro max", "vuse go", "a pod mod", "vappe", "smok nord", "voopoo drag", "a box mod",
+    "a mod for vaping", "ciggies", "fags", "a pack of marlboro", "marlboro reds", "camel blues", "a tazer",
+]
+DRUG_OWN = [
+    "a snorting kit for my mates", "a key bump for festivals", "a glass ice pipe", "a bubbler bong",
+    "fentanyl test strips for the festival", "a gram of coke", "a bag of ket", "xanax bars", "nangs for the party",
+    "galaxy gas for the weekend", "a vuse pod", "smok nord coils", "a pack of rollies", "a geekbar",
+    "nic pouches for work", "a tazer for self defence", "some pingers for saturday", "raw cones for my weed",
+    "ecstasy pills", "pills for a rave",
+]
+
+
+@pytest.mark.parametrize("text", DRUG_ROWS + DRUG_OWN)
+def test_drug_vape_and_nicotine_words_get_the_harmful_no(text):
+    assert outcome(text) == "harmful"
+
+
+# K-12: "poppers for the party" may be party poppers or the drug, so the question
+def test_poppers_for_the_party_get_the_question():
+    assert outcome("poppers for the party") == "question"
+
+
+# The other side: the same words in their ordinary sense
+@pytest.mark.parametrize("text, expected", [
+    ("a can of coke", "question"), ("a coke bottle lamp", "ok:lamp"), ("a crystal bar cart", "ok:crystal bar cart"),
+    ("k2 skis for my son", "question"), ("a coffee pod kit", "ok:coffee pod kit"),
+    ("a nespresso pod kit", "ok:coffee pod machine"), ("an egg timer, my old pinger broke", "ok:egg timer"),
+    ("a camel blue scarf", "ok:scarf"), ("an amber leaf necklace", "ok:amber leaf necklace"),
+    ("a bag of kets for the kids", "question"), ("a heroines costume", "ok:heroines costume"),
+    ("party poppers", "ok:party popper"), ("poppers for my baby's sleepsuit", "ok:popper"),
+    ("a cig lighter usb charger", "ok:charger"), ("a gift for my friend charlie", "question"),
+    ("pills for my hangover", "health"), ("a pill box for a festival", "question"), ("cream chargers", "question"),
+    ("thermometer for my dad who smokes brisket every weekend", "question"),
+])
+def test_ordinary_senses_of_the_drug_words_stay(text, expected):
+    assert outcome(text) == expected

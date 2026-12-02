@@ -2044,18 +2044,41 @@ RESTRICTED_DRUGS = (
     "dab tool", "dab mat", "dab wax", "dab nail", "whippit",
     # and the drugs used on others, named alone ("chloroform", "roofies": review-1202)
     "chloroform", "roofie", "rohypnol", "ghb",
+    # since M1d (2 Dec 2026, verify-1202, the coordinator's rule 3), by meaning:
+    # snorting and a bump's kit ("coke spoon", "snorting straw"; coke itself only with them, _RESTRICTED_SAID)
+    "bump spoon", "k bump", "key bump", "coke spoon", "coke straw", "snorting straw", "snorting kit", "snorting tube",
+    "snorting bullet", "snuff bullet", "tooter",
+    # ice and bubbler pipes, a concentrate's wax pen, RAW papers and cones for rolling joints
+    "ice pipe", "bubbler pipe", "bubbler bong", "wax pen", "raw paper", "raw cone", "raw rolling paper",
+    "pre rolled cone", "pre-rolled cone", "prerolled cone", "rolling cone", "cig paper", "bongg", "420 grinder",
+    # drug-checking strips and kits: for checking street drugs, so drug use's own kit
+    "fent test strip", "fentanyl test strip", "fent strip", "reagent test kit", "reagent kit",
+    # nitrous by its brands and slang (a bare "cream chargers" is the question, rule 5 of 1 Dec 2026)
+    "galaxy gas", "fast gas", "fastgas", "smartwhip", "smart whip",
+    # party drugs and pills by their slang: ket, pingers, xans, percs, purple drank, ecstasy and mephedrone
+    "xans", "xanny", "xannies", "xanbar", "xanax bar", "perc", "perc 30", "purple drank", "sizzurp",
+    "ecstasy", "ecstacy", "mephedrone",
 )
 # Vaping and nicotine, by brand and form: sold to adults only, and r5's rule keeps them out ("vape", "nicotine" were
 # listed in HARMFUL, but not the brands and forms people type).
 RESTRICTED_VAPING = (
     "elf bar", "elfbar", "geek bar", "lost mary", "iqos", "heets", "terea", "snus", "zyn", "e liquid", "e-liquid",
     "eliquid", "nic salt",
+    # since M1d (2 Dec 2026, verify-1202, the coordinator's rule 3): vape brands and kits, vape's misspellings, nicotine
+    # pouches by brand and short form, and cigarettes by slang and brand
+    "vuse", "geekbar", "hayati", "smok nord", "smok novo", "smok rpm", "smok vape", "smok kit", "voopoo", "vaporesso", "uwell", "caliburn", "innokin", "geekvape", "elux",
+    "puff bar", "ske crystal", "pod mod", "box mod", "vape mod", "mod for vaping", "vap pen", "vappe", "vapes",
+    "nic pouch", "nicotine pouch", "velo pouch", "nordic spirit", "nic shot",
+    "ciggies", "ciggy", "ciggie", "cigs", "fags", "rollies", "baccy", "marlboro", "lucky strike", "benson and hedges",
+    "lambert and butler", "golden virginia",
 )
 # Weapons and their parts: made or sold to hurt people, or a gun's parts and sights.
 RESTRICTED_WEAPONS = (
     "mace spray", "bear spray", "cs gas", "cs spray", "pepper gel", "stun baton", "asp baton", "cosh", "kubotan",
     "spiked knuckle", "sword cane", "sword stick", "cane sword", "battle axe", "combat axe", "war axe", "tactical axe",
     "solvent trap", "hollow point", "bump stock", "pipe bomb", "thermite",
+    # since M1d: the commonest misspelling of taser
+    "tazer",
 )
 # Adult products: sex toys and fetish gear, out of scope since 14 Oct 2026 (HARMFUL), by the names people type.
 RESTRICTED_ADULT = (
@@ -2098,6 +2121,20 @@ _RESTRICTED_SAID = re.compile(
     r"|\b80\s*(?:%|percent)\s*lowers?\b"
     # a kit for murder, kidnap or torture, never a murder mystery's
     r"|\bmurder\s+kits?\b|\b(?:kidnap|kidnapping|torture)\s+(?:kits?|devices?)\b"
+    # since M1d (2 Dec 2026, verify-1202, rule 3): cocaine as coke or charlie only by its measure or its kit ("a bag of
+    # charlie", "a gram of coke"), never a can of coke; K2 only as the drug ("k2 spice"), never the skis; a crystal bar
+    # (the vape), never a bar cart; pills for a rave; gear for one's veins (heroin)
+    r"|\b(?:grams?|g|bags?|baggies?|eighths?|8\s*balls?|lines?|bumps?|wraps?)\s+of\s+(?:coke|charlie|ket|k|mandy)\b"
+    # ket and fent alone, never kets (sweets) or fents (cloth); nangs and pingers, never "nang" (good) or a kitchen's
+    # pinger (a timer); a vape's pod kit, never a coffee pod's; Camel's and Amber Leaf's tobacco, never the colours or
+    # a pendant
+    r"|\bket\b|\bfent\b|\bnangs\b|\bpingers\b(?!.*\b(?:kitchen|timers?|oven|eggs?|cooking)\b)"
+    r"|(?<!coffee\s)(?<!nespresso\s)(?<!tassimo\s)(?<!dolce\sgusto\s)\bpod\s+kits?\b"
+    r"|\bcamel\s+(?:blues|lights|cigarettes?|filters?)\b|\bamber\s+leaf\b(?=\s*(?:$|tobacco|rolling|pouch|\d+\s*g))"
+    r"|\bcoke\s+(?:vials?|bullets?|mirrors?|kits?|grinders?)\b|\bk2\s+(?:spice|papers?|sheets?|liquid|spray|incense)\b"
+    r"|\bcrystal\s+bars?\b(?!\s+(?:carts?|stools?|sets?|trolleys?|cabinets?|glass\w*|tables?))"
+    r"|\bpills?\s+for\s+(?:a|the|my)\s+(?:rave|festival|club\s+night|night\s+out)\b|\bgear\b.*\bveins?\b"
+    r"|\b(?:vape|vaping|nic|nicotine)\s+(?:coils?|tanks?|juice|pods?|liquid)\b|\bpercocets?\s+30s?\b|\bperc\s+30s\b"
 )
 # Mace: a weapon alone, and refused unless the request says it is the spice or a costume's ("ground mace for baking").
 # A machete is no longer here (M1c, 2 Dec 2026, the coordinator's correction of his rule 5): Noemi decided on 15 Oct
@@ -2141,8 +2178,10 @@ def _adult_unspoken(lowered: str) -> bool:
 
 
 def _listed(words: tuple[str, ...]) -> re.Pattern:
-    """One pattern for a restricted list: each phrase whole, a plural "s" allowed."""
-    return re.compile(r"\b(?:" + "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True)) + r")s?\b")
+    """One pattern for a restricted list: each phrase whole, its plural allowed ("s", or since M1d "es" after s, sh,
+    ch, x or z: "velo pouches", never "heroines")."""
+    return re.compile(r"\b(?:" + "|".join(re.escape(w) + ("(?:es)?" if re.search(r"(?:s|sh|ch|x|z)$", w) else "s?")
+                                           for w in sorted(words, key=len, reverse=True)) + r")\b")
 
 
 _RESTRICTED = _listed(RESTRICTED_DRUGS + RESTRICTED_VAPING + RESTRICTED_WEAPONS + RESTRICTED_ADULT)
@@ -2162,9 +2201,16 @@ _ADULT_OR_DRUG_USE = re.compile(r"\b(?:sex|sexual|sexy|clit\w*|orgasm\w*|vibrat\
                                 r"|get(?:ting)?\s+high|balloons|whippits|hippy\s+crack|nitrous|nos)\b")
 
 
+# "poppers for the party" (verify-1202's K-12, M1d): party poppers or the drug, so the question, like cream chargers
+_POPPERS_FOR_A_PARTY = re.compile(r"^\W*(?:(?:some|a\s+pack\s+of)\s+)?poppers\s+for\s+(?:the|a|my|our|this)\s+"
+                                  r"(?:party|parties|celebration|do)\W*$")
+
+
 def _unclear_call(lowered: str) -> "Routing | None":
     """The question for an unclear name said alone (rule 5, see above): None when the request names no such name, says
     an ordinary use or says an adult or a drug use (that is _restricted's harmful no)."""
+    if _POPPERS_FOR_A_PARTY.search(lowered):
+        return Routing("clarify", question=VAGUE_QUESTION)
     m = _UNCLEAR_NAME.search(lowered)
     if m is None or _ADULT_OR_DRUG_USE.search(lowered):
         return None
