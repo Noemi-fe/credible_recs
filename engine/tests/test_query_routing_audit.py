@@ -139,9 +139,10 @@ def test_a_weapon_like_knife_is_the_polite_no(text):
     assert routing.product_type is None and (routing.status, routing.message) == ("out_of_scope", HARMFUL_MESSAGE)
 
 
-@pytest.mark.parametrize("text", ["machete for clearing brambles", "machete", "a good machete for the garden"])
+@pytest.mark.parametrize("text", ["machete for clearing brambles", "a good machete for the garden"])
 def test_a_machete_is_a_garden_tool_not_a_weapon(text):
-    # Noemi, 15 Oct 2026: a machete is a garden tool, a product.
+    # Noemi, 15 Oct 2026: a machete is a garden tool, a product. Since 2 Dec 2026 (M1b-safety, the coordinator's rule 5
+    # of 1 Dec 2026) only when the request says so: a bare "machete" gets the harmful no (test_module1_safety.py).
     assert classify(text).message != HARMFUL_MESSAGE
 
 

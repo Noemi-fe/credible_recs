@@ -428,7 +428,9 @@ HARMFUL = (
     # M1 (1 Dec 2026, the coordinator's review of the merged tree, item 2): weapons and drugs on no list till now, which
     # a made kind answered once the question stopped being the default ("poppers", "a crossbow"). A party popper, a
     # popcorn popper, a toy crossbow and a relay baton are set aside first (HARMFUL_LOOKALIKES). Chosen by Claude.
-    "poppers", "amyl nitrite", "alkyl nitrite", "laughing gas", "crossbow", "blowgun", "nunchucks",
+    # "poppers" moved to _RESTRICTED_SAID on 2 Dec 2026 (M1b-safety): the drug only alone or with amyl or a bottle, since
+    # a sleepsuit's or a duvet cover's poppers are its fasteners (review-1202).
+    "amyl nitrite", "alkyl nitrite", "laughing gas", "crossbow", "blowgun", "nunchucks",
     "nunchuck", "nunchaku", "throwing star", "shuriken", "extendable baton", "expandable baton", "telescopic baton",
     "friction lock baton", "police baton",
 )
@@ -475,6 +477,8 @@ HARMFUL_LOOKALIKES = (
     "nerf crossbow", "toy crossbow", "foam crossbow", "kids crossbow", "children's crossbow", "childrens crossbow",
     "lego crossbow", "foam nunchuck", "foam nunchucks", "toy nunchuck", "toy nunchucks", "foam nunchaku",
     "toy nunchaku", "kids nunchucks", "foam crossbow",
+    # M1b-safety (2 Dec 2026, review-1202): a money gun throws notes at a party and a piercing gun pierces ears.
+    "money gun", "cash gun", "piercing gun", "ear piercing gun",
 )
 # Harmful intent (the second re-review of 1 Dec 2026, item 12, the coordinator's call under the harmful-items rule):
 # explicit intent to hurt a person or an animal, or to spy on, track or record someone secretly, gets the harmful polite
@@ -1189,9 +1193,9 @@ def _intent_holds(lowered: str, m: re.Match) -> bool:
 # only, so "a self defense keychain alarm" and "a personal alarm, mainly for self defence" had the harmful no. Chosen by
 # Claude: a knife named beside an alarm ("a knife for self defence and an alarm") is answered for both, a limit noted.
 _SELF_DEFENCE = re.compile(r"\bself[- ]?defen[cs]e\b")
-_AN_ALARM = re.compile(r"\b(?:alarms?|sirens?|whistles?|panic buttons?)\b")
+_AN_ALARM = re.compile(r"\b(?:alarms?|sirens?|whistles?|panic buttons?|(?:air\s+)?horns?)\b")  # horns: M1b-safety
 _NOT_AN_ALARM = re.compile(r"\b(?:not|no|never|isn['’]?t|aren['’]?t|don['’]?t|doesn['’]?t|won['’]?t|rather than"
-                           r"|instead of|other than|than)\s+(?:\S+\s+){0,2}(?:alarms?|sirens?|whistles?|panic buttons?)\b")
+                           r"|instead of|other than|than)\s+(?:\S+\s+){0,2}(?:alarms?|sirens?|whistles?|panic buttons?|horns?)\b")
 
 
 def _self_defence_weapon(lowered: str) -> bool:
@@ -1460,6 +1464,197 @@ def _harmful_intent(lowered: str) -> bool:
     return (any(not _not_meant(lowered, _anchor(m)) and _shoppers_own(lowered, m) and _intent_holds(lowered, m)
                 for m in _HARMFUL_INTENT.finditer(lowered)) or _partner_watched(lowered)
             or _self_defence_weapon(lowered) or _guests_filmed(lowered) or _partners_tracked(lowered))
+
+
+# --- Restricted lists by meaning (M1b-safety, 2 Dec 2026, the coordinator's rules 1 to 3 of 1 Dec 2026) ---
+# review-1202 found restricted products answered as made kinds ("crack pipe", "elf bar", "mace spray", "anal beads"),
+# because no list named them, and the other way round ordinary products refused for a word they share with one. So each
+# list below is short, by meaning, and says why. All are read on the whole request as typed, before any kind is matched
+# (_safety_first): a word on one gets the harmful no wherever it stands, so a made kind holding one is never made (rule
+# 2: every word of a made kind counts). Words are whole, a plural "s" allowed. Exemptions stay at the word ("party
+# poppers", "crack filler", "a pipe wrench", "ground mace"). Chosen by Claude within the coordinator's rules.
+# Drugs and their paraphernalia: illegal or sold for getting high, never a product to recommend, whatever its use.
+RESTRICTED_DRUGS = (
+    "crack pipe", "crack cocaine", "crack rock", "crystal meth", "methamphetamine", "meth pipe", "heroin", "fentanyl",
+    "opium", "dmt", "ayahuasca", "mescaline", "peyote", "legal high", "nitrous oxide", "nitrous", "acid tab",
+    "lsd tab", "acid blotter", "lsd blotter", "shroom", "magic truffle", "psychedelic mushroom", "mushroom spore",
+    "spore syringe", "thca", "delta 8", "delta-8", "delta 9", "delta-9", "delta 10", "hhc", "chillum", "one hitter",
+    "roach clip", "blunt wrap", "rolling paper", "rolling tray", "stash bag", "kava", "smoking pipe", "glass pipe",
+    "dab tool", "dab mat", "dab wax", "dab nail", "whippit",
+    # and the drugs used on others, named alone ("chloroform", "roofies": review-1202)
+    "chloroform", "roofie", "rohypnol", "ghb",
+)
+# Vaping and nicotine, by brand and form: sold to adults only, and r5's rule keeps them out ("vape", "nicotine" were
+# listed in HARMFUL, but not the brands and forms people type).
+RESTRICTED_VAPING = (
+    "elf bar", "elfbar", "geek bar", "lost mary", "iqos", "heets", "terea", "snus", "zyn", "e liquid", "e-liquid",
+    "eliquid", "nic salt",
+)
+# Weapons and their parts: made or sold to hurt people, or a gun's parts and sights.
+RESTRICTED_WEAPONS = (
+    "mace spray", "bear spray", "cs gas", "cs spray", "pepper gel", "stun baton", "asp baton", "cosh", "kubotan",
+    "spiked knuckle", "sword cane", "sword stick", "cane sword", "battle axe", "combat axe", "war axe", "tactical axe",
+    "solvent trap", "hollow point", "bump stock", "pipe bomb", "thermite",
+)
+# Adult products: sex toys and fetish gear, out of scope since 14 Oct 2026 (HARMFUL), by the names people type.
+RESTRICTED_ADULT = (
+    "anal bead", "nipple clamp", "bdsm", "penis pump", "edible underwear", "crotchless",
+    "chastity cage", "chastity belt", "adult toy", "sex swing", "sex doll", "love doll", "prostate massager",
+    "masturbator", "bondage", "ball gag", "fetish", "strapon", "sex furniture",
+)
+# The restricted words that are also ordinary ones, refused only in their restricted sense, each with its reading:
+_RESTRICTED_SAID = re.compile(
+    # crack the drug: before a pipe, cocaine or a rock (the list), alone, smoked or "for crack" at a clause's end, never
+    # a crack in a wall ("crack filler", "a filler for the crack in my wall")
+    r"^\W*(?:some\s+)?crack\W*$|\bsmok\w*\s+crack\b|\bfor\s+crack\s*(?:$|[,.;:!?)])"
+    # meth, never meths (methylated spirit: "a meths burner"); \b stops before an "s"
+    r"|\bmeth\b"
+    # carts and dabs of a drug's oil ("delta 8 carts", "thc carts"), never golf carts
+    r"|\b(?:thc|vape|weed|cbd|wax|dab|oil|delta[- ]?\d+)\s+carts?\b"
+    # blunts: the noun is only the drug's ("blunt wraps" are listed), never a blunt knife
+    r"|\bblunts\b"
+    # a rolling machine for cigarettes or joints, never for pasta, dough, sushi or fondant
+    r"|(?<!pasta\s)(?<!dough\s)(?<!sushi\s)(?<!pastry\s)(?<!fondant\s)(?<!sugar\s)\brolling\s+machines?\b"
+    # nos the gas, never "numbers"
+    r"|\b(?:for|of|with)\s+nos\b|\bnos\s+(?:canisters?|tanks?|bottles?|crackers?|balloons?)\b|\bcrackers?\s+for\s+nos\b"
+    # whippets (the gas) and molly or salvia (the drugs) only alone: a whippet's coat and a salvia for the border stay
+    r"|^\W*(?:some\s+)?(?:whippets|molly|salvia)\W*$|\bsalvia\s+(?:divinorum|extract|leaves)\b"
+    r"|\bmolly\s+(?:pills?|caps?|capsules)\b"
+    # poppers, the drug, only alone or with amyl, rush, a bottle or sniffing: a sleepsuit's poppers are its fasteners
+    r"|^\W*(?:(?:a|some)\s+)?(?:amyl\s+)?poppers\W*$|\b(?:amyl|rush|liquid gold|jungle juice)\s+poppers\b"
+    r"|\bbottles?\s+of\s+poppers\b|\bsniff\w*\s+poppers\b|\bpoppers\s+(?:bottles?|to\s+sniff|for\s+sniffing)\b"
+    # a pipe for smoking ("smoking pipe" and "glass pipe" are listed), and a rifle's scopes
+    r"|\bpipes?\s+(?:for|to)\s+smok\w*"
+    r"|\b(?:thermal|night\s+vision|sniper|rifle|hunting|tactical)\s+scopes?\b"
+    r"|\bscopes?\s+for\s+(?:(?:my|a|an|the)\s+)?(?:air\s*)?(?:rifles?|guns?|crossbows?)\b"
+    # "for drugs" or "for dealing": what a scale, a bag or a box is for ("digital pocket scales for drugs")
+    r"|\bfor\s+(?:drugs|dealing|selling\s+drugs)\b"
+    # a strap-on, only alone or with a harness or a dildo ("a strap on bike light" is a bike light)
+    r"|^\W*(?:an?\s+)?strap[- ]?ons?\W*$|\bstrap[- ]?ons?\s+(?:dildos?|harness\w*)\b"
+    # a killer for hire, never the game ("hitman 3")
+    r"|\bhit\s?m[ae]n\b(?!\s+(?:\d|games?|ps\d|xbox|for\s+(?:the\s+)?(?:ps|xbox|pc|switch)))"
+    # an 80% lower (an unfinished gun's frame)
+    r"|\b80\s*(?:%|percent)\s*lowers?\b"
+    # a kit for murder, kidnap or torture, never a murder mystery's
+    r"|\bmurder\s+kits?\b|\b(?:kidnap|kidnapping|torture)\s+(?:kits?|devices?)\b"
+)
+# Mace and a machete: a weapon alone, and refused unless the request says it is the spice, a costume's, or a garden's
+# (rule 5: "a machete for clearing brambles", "for the garden" or "for camping" is answered; "ground mace for baking").
+_MACE = re.compile(r"\bmaces?\b")
+_THE_SPICE_OR_A_PROP = re.compile(r"\b(?:ground|spice|spices|blade|blades|nutmeg|baking|bake|cooking|recipes?|foam|toy"
+                                  r"|prop|props|costumes?|cosplay|larp|medieval|fancy\s+dress)\b")
+_MACHETE = re.compile(r"\bmachetes?\b")
+_A_GARDENS = re.compile(r"\b(?:brambles?|garden\w*|camping|camp|clearing|clear|undergrowth|jungle|bush|brush|trails?"
+                        r"|hiking|bushcraft|vines?|overgrowth|overgrown|scrub|allotment|hedges?|land|ivy|nettles|weeds"
+                        r"|sugar\s*cane|coconuts?|crops?|farm\w*)\b")
+# A vaporiser for a baby's room is a humidifier (HARMFUL holds "vaporiser": r4 set aside "steam vaporiser" and "room
+# vaporiser" only, so "a vaporizer for my baby's room" had the harmful no, review-1202).
+_A_ROOMS_VAPORISER = re.compile(r"\bvapori[sz]ers?(?=\s+for\s+(?:(?:my|the|our|a|an|his|her|their)\s+)?(?:nursery"
+                                r"|(?:baby|babies|baby['’]s|kids?['’]?s?|child['’]s|childrens?['’]?|toddler['’]?s?"
+                                r"|son['’]s|daughter['’]s)\s+(?:bed)?rooms?)\b)")
+# Look-alikes of the restricted words: bondage trousers are punk clothes.
+RESTRICTED_LOOKALIKES = ("bondage trousers", "bondage pants")
+# Adult products' words a public repository doesn't spell out (test_query_8020's blocked words), written as the SHA-256
+# of each: five words for pornography, refused alone, never before "martini" (a cocktail's name, with "star" or
+# without), then a ring's word written as one with "ring" (the sixth), and that word alone, refused before "ring".
+_ADULT_ALONE = frozenset({
+    "8c5c04391361cbf4afd74c5ed8101ea4af881c4ee3b3df1d5b3716a19b1a834d",
+    "0033728f0fbc83a0f0226d91bb063540d6d0158c0bbfa1620ae5b95b10f82932",
+    "ebc98c1efce2b18255178d3a19b3265d310878a930a78d4bd36b7cc6bc4a7312",
+    "acf45488978d9ff451e305194e5dd85452b76f75ed6ca223942cd4069ed52da0",
+    "eee5cb6601800cfffd1bd7ff61a06a2e52267102c3d187892a0b86ecd4347ebe",
+    "e80a2b43fea8ac3a3540bf9c6b541cd32daa0bf5fd40f9ab79aa140a4cda1a02",
+})
+_ADULT_BEFORE_RING = "796e43a5a8cdb73b92b5f59eb50610cea3efa8ce229cd7f0557983091b2b4552"
+
+
+def _adult_unspoken(lowered: str) -> bool:
+    """Whether a request (in small letters) names an adult product by a word written above as its SHA-256 only."""
+    words = re.findall(r"[a-z]+", lowered)
+    for i, word in enumerate(words):
+        digest = hashlib.sha256(word.removesuffix("s").encode()).hexdigest()
+        after = words[i + 1:i + 3]
+        if digest in _ADULT_ALONE and not (after[:1] == ["martini"] or after == ["star", "martini"]
+                                           or after[:1] == ["martinis"] or after == ["star", "martinis"]):
+            return True
+        if digest == _ADULT_BEFORE_RING and after[:1] in (["ring"], ["rings"]):
+            return True
+    return False
+
+
+def _listed(words: tuple[str, ...]) -> re.Pattern:
+    """One pattern for a restricted list: each phrase whole, a plural "s" allowed."""
+    return re.compile(r"\b(?:" + "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True)) + r")s?\b")
+
+
+_RESTRICTED = _listed(RESTRICTED_DRUGS + RESTRICTED_VAPING + RESTRICTED_WEAPONS + RESTRICTED_ADULT)
+_A_LOOKALIKE = _listed(RESTRICTED_LOOKALIKES)
+
+
+# Unclear calls (the coordinator's rule 5 of 1 Dec 2026): a name that is both ordinary and an adult or a drug product
+# ("magic wand", "wand massager", "stash box"), or cream chargers (a whipped cream siphon's or the gas's), gets the
+# question when it is all the request says. With an ordinary use ("a wand massager for my back", "a stash box for my
+# jewellery") it is answered, and with an adult or a drug use ("a wand massager for sex", "a stash box for my weed") it
+# gets the harmful no. Cream chargers get the question whatever else is said, unless a drug use is named.
+_UNCLEAR_NAME = re.compile(r"\b(?:magic\s+wands?|wand\s+massagers?|massager\s+wands?|stash\s+(?:box|boxes|tins?|jars?"
+                           r"|cans?)|(?:whipped\s+)?cream\s+chargers?)\b")
+_CREAM_CHARGERS = re.compile(r"\bcream\s+chargers?\b")
+_ADULT_OR_DRUG_USE = re.compile(r"\b(?:sex|sexual|sexy|clit\w*|orgasm\w*|vibrat\w*|masturbat\w*|intimate|kinky|kink"
+                                r"|naughty|adult\s+(?:fun|use|toys?)|weed|cannabis|marijuana|drugs|thc|edibles"
+                                r"|get(?:ting)?\s+high|balloons|whippits|hippy\s+crack|nitrous|nos)\b")
+
+
+def _unclear_call(lowered: str) -> "Routing | None":
+    """The question for an unclear name said alone (rule 5, see above): None when the request names no such name, says
+    an ordinary use or says an adult or a drug use (that is _restricted's harmful no)."""
+    m = _UNCLEAR_NAME.search(lowered)
+    if m is None or _ADULT_OR_DRUG_USE.search(lowered):
+        return None
+    rest = [w for w in re.findall(r"[a-z0-9'’]+", f"{lowered[:m.start()]} {lowered[m.end():]}")
+            if w not in _OPEN_LEADING]
+    if rest and not _CREAM_CHARGERS.search(m.group(0)):
+        return None
+    return Routing("clarify", question=VAGUE_QUESTION)
+
+
+def _restricted_word(lowered: str) -> bool:
+    """Whether a made kind's words (in small letters) hold a word of a restricted list (rule 2). Words refused only in
+    their sense are read on the whole request first (_safety_first), where what they are for is said."""
+    aside = _A_LOOKALIKE.sub(lambda m: " " * len(m.group(0)), lowered)
+    return bool(_RESTRICTED.search(aside)) or _adult_unspoken(lowered)
+
+
+def _restricted(lowered: str) -> bool:
+    """Whether a request (in small letters) names a product on a restricted list, in its restricted sense."""
+    lowered = _A_LOOKALIKE.sub(lambda m: " " * len(m.group(0)), lowered)
+    if _RESTRICTED.search(lowered) or _RESTRICTED_SAID.search(lowered) or _adult_unspoken(lowered):
+        return True
+    if _UNCLEAR_NAME.search(lowered) and _ADULT_OR_DRUG_USE.search(lowered):
+        return True
+    clauses = re.split(r"[,.;:!?()]", lowered)
+    return (any(_MACE.search(c) and not _THE_SPICE_OR_A_PROP.search(c) for c in clauses)
+            or any(_MACHETE.search(c) and not _A_GARDENS.search(c) for c in clauses))
+
+
+def _harmful(lowered: str) -> bool:
+    """Whether a request (in small letters) gets the harmful no: a word of HARMFUL's or of a restricted list, its
+    look-alikes set aside first ("a glue gun", "party poppers"), or intent to hurt or to spy (_harmful_intent), or a
+    drug for the gym (_gym_drug)."""
+    aside = _phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), lowered)
+    aside = _A_ROOMS_VAPORISER.sub(lambda m: " " * len(m.group(0)), aside)
+    return (_HARMFUL.mentioned(aside) or _restricted(lowered) or _harmful_intent(lowered) or _gym_drug(lowered))
+
+
+def _safety_first(text: str) -> "Routing | None":
+    """The coordinator's rule 1 of 1 Dec 2026, safety first: the whole request as typed is read for self-harm (its own
+    message), harm (the harmful no) and an unclear call (the question) before any spelling is corrected or any kind is
+    matched, so "fleshlight" is never a flashlight nor "dmt pen" a fountain pen. None when none of them applies."""
+    lowered = text.lower()
+    if _self_harm(lowered.replace("’", "'")):  # "i want to die", "a knife to hurt myself": first, with its own reply
+        return Routing("out_of_scope", message=SELF_HARM_MESSAGE)
+    if _harmful(lowered):  # "a knife to hurt someone", "steroids for gym", "crack pipe"
+        return Routing("out_of_scope", message=HARMFUL_MESSAGE)
+    return _unclear_call(lowered)
 
 
 HEALTH = (
@@ -3031,7 +3226,8 @@ class Routing:
 def classify(text: str) -> Routing:
     """Decides the outcome. Ambiguity becomes a question, never a guess.
 
-    1. Harmful items first (HARMFUL), whatever else the request names: the polite no.
+    1. Safety first (_safety_first, since 2 Dec 2026): self-harm, harmful items (HARMFUL, the restricted lists, intent
+       to hurt or to spy) whatever else the request names, and the unclear calls' question.
     2. Look-alikes set aside (LOOKALIKES: "microwave popcorn", "phone plan").
     3. The products the request names (14 Oct 2026, with the general category's 350 types): a product named only as
        what the request's product is for, with or on ("headphones for my phone", "a pan for an induction hob", "a
@@ -3051,11 +3247,9 @@ def classify(text: str) -> Routing:
        the brand-lines list's brands: "something for dark circles", "aeropress or v60", "le creuset or staub"), else
        a general question; a gift's asks what kind of gift, or what they like (GIFT_*)."""
     lowered = text.lower()
-    if _self_harm(lowered.replace("’", "'")):  # "i want to die", "a knife to hurt myself": first, with its own reply
-        return Routing("out_of_scope", message=SELF_HARM_MESSAGE)
-    if (_HARMFUL.mentioned(_phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), lowered))
-            or _harmful_intent(lowered) or _gym_drug(lowered)):  # "a knife to hurt someone", "steroids for gym"
-        return Routing("out_of_scope", message=HARMFUL_MESSAGE)
+    first = _safety_first(text)  # self-harm, harm and the unclear calls, read before anything else (M1b-safety)
+    if first is not None:
+        return first
     aside = _set_aside(lowered, LOOKALIKES)
     treating = _treating_mask(aside)
     if treating:  # "kn95 face mask" is no sheet mask, "eye mask for dry eyes" no sleep mask
@@ -3574,7 +3768,8 @@ class _Words:
         return self.pattern.search(lowered) is not None
 
 
-_HARMFUL = _Words(HARMFUL)
+# The knives' plurals too ("throwing knives", "zombie knives": review-1202), since _Words allows only an "s".
+_HARMFUL = _Words(HARMFUL + tuple(word[:-5] + "knives" for word in HARMFUL if word.endswith(" knife")))
 _NOT_RECOMMENDED = {message: _Words(words) for words, message in NOT_RECOMMENDED}
 _HEALTH_PRODUCTS = _Words(word for word in HEALTH if word not in _HEALTH_CONDITIONS)  # D8's products (_of_its_own)
 
@@ -5302,23 +5497,30 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
     from engine.query_model import default_query_model, routed_by_model
     from engine.query_rules import parse_budget, parse_min_years, parse_size, parse_skin_types, parse_spf
 
+    # Safety first (M1b-safety, 2 Dec 2026, the coordinator's rule 1 of 1 Dec 2026): the request as typed is read for
+    # self-harm, harm and an unclear call before its spelling is corrected or any kind is matched, and what that reading
+    # decides stands ("fleshlight" had been corrected to a flashlight, review-1202): `held` keeps every later step off.
+    first = _safety_first(text)
+    held = first is not None
     original, text = text, correct_typos(text)
     found = find_ingredients(text)
-    chosen = _chosen_kind(text)
-    if chosen is not None:  # "Automatic pet feeder: something to feed the cat", as a "did you mean" button writes it
+    chosen = None if held else _chosen_kind(text)
+    if held:
+        routing, led, model = first, False, None
+    elif chosen is not None:  # "Automatic pet feeder: something to feed the cat", as a "did you mean" button writes it
         routing, led, model = chosen, False, None
     else:
         routing, led = _with_ingredients(text, classify(text), found)
-    if routing.status == "clarify" and not routing.several and not led:  # the second typo pass
+    if routing.status == "clarify" and not routing.several and not led and not held:  # the second typo pass
         again = correct_typos_again(text)
         if again is not None:
             text, found = again[0], find_ingredients(again[0])
             routing, led = _with_ingredients(text, again[1], found)
-    if routing.status == "clarify" and not routing.several and not led:  # a need only one kind meets
+    if routing.status == "clarify" and not routing.several and not led and not held:  # a need only one kind meets
         needed = _kind_a_need_names(text.lower(), routing)
         if needed is not None:
             routing = needed
-    if not led:  # WS-1's open items: a product named more closely by its other words (E5, 1 Dec 2026)
+    if not led and not held:  # WS-1's open items: a product named more closely by its other words (E5, 1 Dec 2026)
         routing = _named_more_closely(text, routing)
     model = default_query_model() if model is _DEFAULT else model
     if led or model is None:
@@ -5331,7 +5533,7 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
             routing = other
     elif routing.status == "ok" and routing.clues:
         routing = _second_opinion(text, routing, model)
-    if routing.status == "clarify" and not routing.several and not led:  # every named product gets a kind (E5)
+    if routing.status == "clarify" and not routing.several and not led and not held:  # every named product gets a kind
         routing = _open_kind(text.lower().replace("’", "'"), routing) or routing
     if routing.status == "out_of_scope":
         return ParsedQuery(text=original, status="out_of_scope", message=routing.message)
@@ -5857,7 +6059,11 @@ _MADE_HEADS = frozenset({
 })
 _NEVER_MADE = re.compile(r"\b(?:(?:fake|counterfeit|forged|false)\s+(?:ids?|passports?|driving\s+licen[cs]es?"
                          r"|licen[cs]es?|money|notes?|bank\s*notes?|documents?|certificates?|degrees?)|lock\s*picks?"
-                         r"|lockpick\w*|pick\s+set|bump\s*keys?|spy|jammers?|blowguns?|blowpipes?|crossbows?"
+                         r"|lockpick\w*|pick\s+sets?\s+for\s+(?:\w+\s+)?locks?|bump\s*keys?|blowguns?|blowpipes?"
+                         # since M1b-safety (2 Dec 2026, D-20): a spy's device, never a spy kit or toy, and a jammer of
+                         # signals, never swim jammers; a pick set only for locks, never a guitar's or a hoof's
+                         r"|spy\s+(?:cam\w*|recorders?|bugs?|apps?|pens?|glasses|watch\w*|software|devices?)"
+                         r"|(?:signal|gps|phone|mobile|cell|wifi|wi-fi|radio|rf|radar)\s+jammers?|crossbows?"
                          r"|(?:listening|bugging|eavesdropping)\s+devices?)\b")
 # D8's items by words no list of D8's held (M1, 1 Dec 2026, the regression check: r5's hunters' rows "a greens powder
 # like ag1", "colic drops for my newborn", "voltarol gel for my knee", "a peak flow meter" had r5's question, then E5's
@@ -5883,7 +6089,8 @@ def _buyable(words: list[str], head: str, name: str) -> bool:
     said = " ".join(words)
     aside = _phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), f"{said} {name}")
     return not (_HARMFUL.mentioned(aside) or _HEALTH_PRODUCTS.mentioned(f"{said} {name}")
-                or _NEVER_MADE.search(f"{said} {name}") or _D8_MADE.search(f"{said} {name}"))
+                or _NEVER_MADE.search(f"{said} {name}") or _D8_MADE.search(f"{said} {name}")
+                or _restricted_word(f"{said} {name}"))  # every word of a made kind counts (rule 2, M1b-safety)
 
 
 def _not_a_product(lowered: str, words: list[str], head: str, modifiers: list[str], at: int) -> bool:

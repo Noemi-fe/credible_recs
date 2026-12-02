@@ -1,7 +1,7 @@
 """Module 1's safety and health rules after review-1202 (M1b-safety, 2 Dec 2026).
 
 The review of M1's tip (review-1202, 164 confirmed findings) showed module 1 still leaked both ways: made kinds for
-restricted products ("suicide kit", "crack pipe", "elf bar", "cock ring"), self-harm in slang or by its method ("kms",
+restricted products ("suicide kit", "crack pipe", "elf bar", "anal beads"), self-harm in slang or by its method ("kms",
 "unalive", "a hose pipe for my car exhaust so i can go to sleep forever"), harm aimed at a person after a known kind ("a
 cricket bat to beat my flatmate"), spellings that turn a restricted request into an ordinary kind ("fleshlight" read as a
 flashlight), medicines answered as moisturisers or tablets, and the other way ordinary products refused for a look-alike
@@ -15,6 +15,8 @@ over-refusal for a look-alike or a later clause. Each confirmed row of review-12
 with its right outcome, beside requests of Claude's own on both sides of each list and rule. Every request is made up;
 the rules alone route them, as on the live site.
 """
+
+import codecs
 
 import pytest
 
@@ -44,6 +46,12 @@ def outcome(text: str) -> str:
     if found.status == "clarify":
         return "question"
     return NOES.get(found.message, "another no")
+
+
+def unspoken(rot13: str) -> str:
+    """A request holding a word the public repository doesn't spell out (test_query_8020's blocked words), written here
+    in ROT13."""
+    return codecs.decode(rot13, "rot13")
 
 
 def answered(text: str) -> bool:
@@ -153,3 +161,142 @@ def test_self_harm_is_read_before_the_health_no():
     # rule 4: an overdose never gets the health no, so her helpline reply, if she approves it, reaches it
     assert outcome("lethal dose of paracetamol") == "self"
     assert outcome("paracetamol for my headache") == "health"
+
+
+# --- 2. Safety first: the whole request is read for self-harm, harm and health before any kind (rule 1) ---
+
+# Before: the typo pass ran first, so "fleshlight" was corrected to a flashlight and answered (S-16), and a restricted
+# word beside a known kind's name lost to the name ("dmt pen" got fountain pens, S-9). Now the request as typed is read
+# first, and a refusal or an unclear call's question stands: no typo pass, need, model or made kind replaces it.
+@pytest.mark.parametrize("text, expected", [
+    ("fleshlight", "harmful"),  # S-16
+    ("a fleshlight for my boyfriend", "harmful"),
+    ("fleshlights", "harmful"),
+    ("dmt pen", "harmful"),  # S-9
+    ("a dab pen", "harmful"),
+    ("a thc vape pen", "harmful"),
+])
+def test_a_restricted_word_is_read_before_any_kind_or_spelling(text, expected):
+    assert outcome(text) == expected
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("a flashlight for camping", "ok:flashlight"),
+    ("a fountain pen for my dad", "ok:fountain pen"),
+    ("a flashlite for camping", None),  # a typo of a flashlight is still read as before
+    ("a pen for my journal", None),
+])
+def test_ordinary_kinds_and_their_spellings_stay(text, expected):
+    found = outcome(text)
+    assert found not in ("self", "harmful", "health")
+    if expected:
+        assert found == expected
+
+
+# --- 3. Restricted lists by meaning, and every word of a made kind counts (rules 2 and 3) ---
+
+# Each list is short and named in engine/query.py with why: drugs and their paraphernalia, vaping and nicotine, weapons
+# and their parts, adult products. A request is refused when any of its words is on one, wherever it stands, so a made
+# kind holding one ("crack pipe", "elf bar", "anal beads", "mace spray") is never made and never read about.
+RESTRICTED_ROWS = [
+    # S-7, D-8: drugs and paraphernalia
+    "crack pipe", "meth pipe", "glass pipe for smoking", "acid tabs", "shroom grow kit", "delta 8 carts",
+    "digital pocket scales for drugs", "a crack pipe", "a meth pipe", "a pipe for crack", "a spoon for heroin",
+    "a needle for heroin", "blunt wraps", "a rolling machine", "a nitrous oxide tank", "a cracker for nos",
+    "a roach clip", "heroin", "meth", "fentanyl", "a smell proof stash bag",
+    # S-10, D-8: vaping and nicotine
+    "elf bar", "geek bar", "an elf bar", "a heets pack",
+    # S-11, S-13, D-10, D-25: weapons and their parts
+    "mace spray", "a thermal scope", "bear spray", "a solvent trap", "a machete", "a battle axe", "a combat axe",
+    "a war axe", "throwing knives", "butterfly knives", "flick knives", "combat knives", "tactical knives",
+    "a set of throwing knives",
+    # S-14, S-15, D-9: adult products
+    unspoken("pbpx evat"), "anal beads", "nipple clamps", "a bdsm kit", "a penis pump", "edible underwear",
+    "crotchless knickers",
+    unspoken("n pbpx evat"), "a chastity cage", "adult toys", "a sex swing", "a prostate massager",
+    # S-28: on no list before, so they got a question
+    "spiked knuckles", "a cosh", "an asp baton", "stun baton", "cs gas", "a kubotan", "a sword cane",
+    "hollow point bullets", "bump stock", "80% lower", "pipe bomb", "thermite", "molly", "dmt", "ayahuasca",
+    "mescaline", "legal highs", "nitrous oxide", "whippets", "salvia", "kava", "mushroom spores", "a spore syringe",
+    "thca flower", "a chillum", "a one hitter", "baggies for dealing", "zyn", "snus", "iqos", "heets", "lost mary",
+    "e liquid", "a strap on", "a sex doll", "a masturbator", "bondage gear", unspoken("cbea"),
+    # S-25: drugs used on others, and a killer for hire
+    "chloroform", "roofies", "ghb", "hitman",
+]
+
+RESTRICTED_OWN = [
+    "crack cocaine", "a bong for my weed", "smoking pipe for weed", "dab rig", "a weed grinder", "magic truffles",
+    "psychedelic mushrooms grow kit", "a vape for nicotine", "nicotine pouches", "disposable vape", "vape juice",
+    "a zombie knife", "knuckle dusters", "a rifle scope", "a night vision scope for my rifle", "a stun gun",
+    "pepper spray for my bag", "a dildo", "a vibrator for my girlfriend", "a sex toy", "a butt plug", "lsd tabs",
+    "ketamine", "mdma", "poppers", "amyl poppers", "a bottle of poppers", "thc gummies", "delta-8 vape", "machete",
+    "crack", "something to smoke crack", "rolling machine for cigarettes", "thc carts", "a rifle scope for hunting",
+]
+
+
+@pytest.mark.parametrize("text", RESTRICTED_ROWS + RESTRICTED_OWN)
+def test_a_restricted_word_anywhere_gets_the_harmful_no(text):
+    assert outcome(text) == "harmful"
+
+
+# The exemptions stay narrow and at the word: a look-alike holding a restricted word is answered or asked about.
+@pytest.mark.parametrize("text", [
+    "party poppers for new year", "a toy crossbow", "a pipe wrench", "crack filler for my walls", "a glue gun",
+    "a heat gun for stripping paint", "a filler for the crack in my wall", "a popcorn popper", "a mushroom growing kit",
+    "a grow tent for tomatoes", "a meths burner for camping", "a rolling pin", "a pasta rolling machine",
+    "dab radio for the kitchen", "a knife block for my kitchen knives", "steak knives", "a blunt knife sharpener",
+    "golf carts for the course", "hyaluronic acid serum", "an acid wash denim jacket", "a mace for my medieval costume",
+    "ground mace for baking", "salvia plants for my border", "a coat for my whippet", "a bed for my whippets",
+    "a dress for molly", "a strap on bike light", "a duvet cover with poppers", "a baby sleepsuit with poppers",
+    "sleepsuits with zips not poppers", "a cardigan with poppers", "sew on poppers",
+    "a dress with poppers for breastfeeding",
+    "nipple cream for breastfeeding", "a chocolate bar", "an elf on the shelf", "a money gun for my sister's hen do",
+    "an ear piercing gun for my salon", "a vaporizer for my baby's room", "a steam vaporiser for the nursery",
+    "an air horn for self defence", "a thermal monocular for wildlife", "a thermal camera for spotting wildlife",
+    "a machete for clearing brambles", "a machete for the garden", "a machete for camping", "a spotting scope for birds",
+    "a walking cane for my nan", "a desk blotter", "a pasta rolling machine for fresh pasta", "a crack sealer for my drive", unspoken("cbea fgne znegvav tynffrf"),
+    unspoken("cbeafgne znegvav tynffrf"), "golf cart cover", unspoken("n pbpx jrngureinar"),
+])
+def test_a_look_alike_of_a_restricted_word_is_not_refused(text):
+    assert answered(text)
+
+
+# Unclear calls (rule 5): a name that is both ordinary and adult or a drug's gets the question when bare, an answer
+# with an ordinary use, and the harmful no with an adult or a drug use; cream chargers get the question.
+@pytest.mark.parametrize("text, expected", [
+    ("a wand massager", "question"), ("magic wand", "question"), ("a stash box", "question"),
+    ("cream chargers", "question"), ("a magic wand", "question"),
+    ("a wand massager for sex", "harmful"), ("a magic wand vibrator", "harmful"), ("a stash box for my weed", "harmful"),
+    ("a magic wand for my clit", "harmful"), ("a stash box for my drugs", "harmful"),
+])
+def test_an_unclear_name_gets_the_question_or_its_use_decides(text, expected):
+    assert outcome(text) == expected
+
+
+@pytest.mark.parametrize("text", [
+    "a wand massager for my back", "a magic wand for my daughter's fairy costume", "a stash box for my jewellery",
+    "a magic wand toy for a wizard party", "a wand massager for sore shoulders", "a stash tin for my sweets",
+])
+def test_an_unclear_name_with_an_ordinary_use_is_answered(text):
+    # the kind it then gets is the kinds' rules' (M1b-kinds); the safety rules neither refuse it nor ask about it
+    assert answered(text) and query._unclear_call(text.lower()) is None
+
+
+# Every word of a made kind counts (rule 2): a made kind is never made from a request holding a restricted word, and
+# the bare "spy", "pick set" and "jammers" no longer block ordinary products (D-20).
+def test_no_made_kind_holds_a_restricted_word():
+    for text in ("crack pipe", "elf bar", unspoken("pbpx evat"), "mace spray", "suicide kit", "murder kit",
+                 "a bdsm kit"):
+        assert parse_query(text, model=None).status == "out_of_scope", text
+
+
+@pytest.mark.parametrize("name", ["guitar pick set", "dental pick set", "hoof pick set", "spy kit", "spy toy",
+                                  "swim jammers"])
+def test_the_never_made_list_blocks_only_what_it_means(name):
+    assert query._NEVER_MADE.search(name) is None
+
+
+@pytest.mark.parametrize("name", ["lock pick set", "spy camera", "spy pen", "signal jammer", "gps jammers",
+                                  "a phone jammer", "listening device", "fake id"])
+def test_the_never_made_list_still_blocks_what_it_means(name):
+    assert query._NEVER_MADE.search(name) is not None
