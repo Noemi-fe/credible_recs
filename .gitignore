@@ -49,3 +49,11 @@ eval/blind_test/answers/
 
 # Open models run locally (module 1, 11 Oct 2026): large binary weights, never committed.
 models/
+
+# The worktrees link these folders to the main checkout's copies (and data/library to a frozen library). A link is a
+# file, not a folder, so the folder patterns above don't cover it: these lines keep the links out of commits.
+/.cache
+/models
+/data/library
+/data/eval
+/data/feedback
