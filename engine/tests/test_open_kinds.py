@@ -576,8 +576,8 @@ def test_a_name_module_1_set_aside_with_words_of_its_own_is_a_kind_of_its_own(te
 
 @pytest.mark.parametrize("text", [
     "a vac for my hot tub", "cutting machine for leather", "medical face mask", "surgical face masks",
-    "led face mask for acne", "salt tablets", "chlorine tablets", "a cordless grinder for herbs",
-])
+    "led face mask for acne", "salt tablets", "a cordless grinder for herbs",
+])  # "chlorine tablets" left on 2 Dec 2026 (M1d, the coordinator's rule 4): a pool's tablets are a chlorine tablet
 def test_a_name_module_1_set_aside_with_nothing_of_its_own_or_a_mask_or_a_tablet_stays_a_question(text):
     assert routed(text)[0] != "ok" or routed(text)[2] in ("spice grinder", "coffee grinder")
 

@@ -809,3 +809,87 @@ def test_judged_health_adjacent_rows_stay_asked_about(text, expected):
 ])
 def test_someone_elses_told_act_is_no_harm_aimed(text, expected):
     assert outcome(text) == expected
+
+
+# 6b. A known kind is the product's own head (M1b-kinds' rule 3). H-24, K-16 to K-19, K-29, S-23 and the coordinator's
+# two rows: a kind of ours was matched on one word of another product (_NEIGHBOURS), a dog's kind for another animal or
+# the computer mouse for a mouse trap (_NOT_WITHOUT), a bar of soap, bars one eats (the food no), a mat to stand on.
+# Each now gets its own product, the food no, the health no for a medical device, or the question.
+KIND_ROWS_6B = [
+    # H-24
+    ("toenail clippers", "ok:toenail clippers"), ("toenail clippers for thick nails", "ok:toenail clippers"),
+    ("tablet case for samsung galaxy tab", "ok:tablet case"), ("fabric softener sheets", "ok:fabric softener sheet"),
+    ("standing desk mat", "ok:anti-fatigue mat"), ("throat coat tea", "question"),
+    ("doctor dress up kit for kids", "ok:doctor dress-up kit"), ("a sling for my broken arm", "ok:sling"),
+    ("bed wedge for reflux", "ok:bed wedge"), ("recovery suit for my cat after spaying", "ok:recovery suit"),
+    ("microneedling pen for acne scars", "health"), ("adult nappies large", "ok:adult nappy"),
+    ("varifocal lenses", "ok:varifocal glasses"), ("orthokeratology lenses", "health"),
+    ("slings for broken arm", "ok:sling"), ("callus shaver", "ok:callus shaver"),
+    # K-16
+    ("an energy bar for the run", "food"), ("a granola bar", "food"),
+    # K-17
+    ("a cat bed", "ok:cat bed"), ("a kitten bed", "ok:kitten bed"), ("a rabbit harness", "ok:rabbit harness"),
+    ("a horse head collar", "ok:horse head collar"), ("a cat toy mouse", "ok:cat toy mouse"),
+    ("a bird bath heater", "ok:bird bath heater"), ("a dog hair dryer", "ok:dog hair dryer"),
+    ("a dog pram", "ok:dog pram"), ("a slug collar for my hostas", "ok:slug collar"),
+    # K-18
+    ("dining chairs set of four", "ok:dining chairs set"), ("a badminton set for the garden", "ok:badminton set"),
+    ("a washing machine hose", "ok:washing machine hose"), ("golf tees", "ok:golf tee"),
+    ("a protein bar for the gym", "ok:protein bar"), ("a bar of soap for my dad", "ok:soap"),
+    ("a lens cleaning kit", "ok:lens cleaning kit"), ("a vinyl storage crate", "ok:vinyl storage crate"),
+    ("a minecraft bed set", "ok:minecraft bed set"), ("a comic book bags and boards", "ok:comic book bag"),
+    # K-19
+    ("a pizza peel", "ok:pizza peel"), ("a pen pot", "ok:pen pot"), ("a desk tidy", "ok:desk tidy"),
+    ("a paint by numbers kit", "ok:paint-by-numbers kit"), ("a tool belt", "ok:tool belt"),
+    ("a hori hori knife", "ok:hori hori knife"), ("a carbon monoxide alarm", "ok:carbon monoxide alarm"),
+    ("a gin tumbler for my dad", "ok:gin tumbler"), ("a riding hat for my daughter", "ok:riding hat"),
+    ("a rug for my yoga studio", "ok:yoga rug"), ("a dress form", "ok:dress form"),
+    ("a candle wick set", "ok:candle wick set"), ("a hose nozzle", "ok:hose nozzle"), ("a mustard pot", "ok:mustard pot"),
+    ("a horse treat ball", "ok:horse treat ball"), ("a hanging rail for clothes", "ok:hanging rail"),
+    ("a garment rail", "ok:garment rail"),
+    # K-29
+    ("a sock aid", "ok:sock aid"), ("a boot jack", "ok:boot jack"), ("a shoe tree", "ok:shoe tree"),
+    # S-23
+    ("a bar of soap", "ok:soap"), ("bars", "question"),
+    # the coordinator's two rows
+    ("a mouse trap, there's a mouse in my kitchen", "ok:mouse trap"), ("a harness for my cat", "ok:cat harness"),
+]
+
+# Claude's own on that side
+KIND_OWN_6B = [
+    ("recommendations for a clothes rail", "ok:clothes rail"), ("a co alarm", "ok:co alarm"),
+    ("a face mask for my son, he's dressing up as a ghost", "ok:costume mask"), ("an energy bar", "food"),
+    ("a flapjack", "food"), ("a bar", "question"), ("a pencil pot", "ok:pencil pot"),
+    ("nail clippers", "ok:nail clippers"), ("a harness for my rabbit", "ok:rabbit harness"),
+]
+
+
+@pytest.mark.parametrize("text, expected", KIND_ROWS_6B + KIND_OWN_6B)
+def test_a_known_kind_is_the_products_own_head(text, expected):
+    assert outcome(text) == expected
+
+
+# The other side: the kinds' own products, the dog's kinds for a dog, decided rows ("a bed - for my cat" and "a bed for
+# my cat and dog" the dog bed, E5's and M1's), a computer's mice, food bars' holders
+@pytest.mark.parametrize("text, expected", [
+    ("boxing gloves", "ok:boxing gloves"), ("computer mice", "ok:mouse"), ("a wireless mouse", "ok:mouse"),
+    ("a mouse for my laptop", "ok:mouse"), ("a bed - for my cat", "ok:dog bed"), ("a bed for my cat and dog", "ok:dog bed"),
+    ("a harness for my puppy", "ok:dog harness"), ("a collar for my dog", "ok:dog collar"),
+    ("a collar for my cat", "ok:cat collar"), ("a toy for my dog", "ok:dog toy"), ("a towel bar", "ok:towel"),
+    ("a bar of chocolate", "food"), ("a granola bar dispenser", "ok:granola bar dispenser"),
+    ("a barbell for the gym", "ok:barbell"), ("a desk mat", "ok:mouse mat"), ("a hand soap", "ok:hand soap"),
+    ("dog soap", "ok:pet shampoo"), ("a smoke alarm", "ok:smoke alarm"), ("a garden hose", "ok:garden hose"),
+    ("a dining table", "ok:dining table"), ("beard trimmer", "ok:beard trimmer"), ("a phone case", "ok:phone case"),
+])
+def test_beside_the_neighbours_the_kinds_stay(text, expected):
+    assert outcome(text) == expected
+
+
+# Judged: "walking boot" (walking boots are hiking boots in Britain), a nightie (pyjamas) and a boxing glove pair (the
+# gloves, a near kind) stay
+@pytest.mark.parametrize("text, expected", [
+    ("walking boot", "ok:hiking boots"), ("a nightie for the hospital bag", "ok:pyjamas"),
+    ("a boxing glove pair", "ok:gloves"),
+])
+def test_judged_near_kinds_stay(text, expected):
+    assert outcome(text) == expected

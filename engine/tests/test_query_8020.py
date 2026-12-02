@@ -1304,7 +1304,9 @@ def test_a_kind_whose_name_other_things_share_is_never_theirs(text, product_type
     ("car seat covers", "car seat cover"), ("chest harness for my dog", "dog harness"),
     ("dog chest harness", "dog harness"), ("a harness for my puppy", "dog harness"),
     ("harness for my labrador", "dog harness"), ("no pull harness", "dog harness"),
-    ("a harness for my cat", "dog harness"), ("tub vac", "shop vac"), ("wet and dry vac", "shop vac"),
+    ("tub vac", "shop vac"), ("wet and dry vac", "shop vac"),
+    # changed 2 Dec 2026 (M1d, the coordinator's call: a cat's harness is never the dog harness)
+    ("a harness for my cat", "cat harness"),
 ])
 def test_a_kind_whose_name_other_things_share_is_still_itself(text, product_type):
     assert routed(text)[:3:2] == ("ok", product_type)

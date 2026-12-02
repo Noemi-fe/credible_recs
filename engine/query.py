@@ -3211,7 +3211,9 @@ _PETS_BY_NAME = (
 # pumps for lymphoedema, a physiotherapist's machines, a sharps bin, fertility trackers, spirometers, oxygen,
 # catheters' and stomas' bags, wound dressings for an ulcer, a defibrillator, home tests, and a liquid bandage.
 _DEVICES_BY_NAME = (
-    r"(?:accu[- ]?chek|contour\s+next|one\s?touch(?:\s+(?:verio|ultra|select))?|lancing\s+devices?|omnipod"
+    # M1d (verify-1202's H-24): a skin-needling pen and night lenses that reshape the eye
+    r"(?:micro[- ]?needling\s+pens?|derma\s?pens?|ortho(?:keratology|[- ]k)\s+lens(?:es)?"
+    r"|accu[- ]?chek|contour\s+next|one\s?touch(?:\s+(?:verio|ultra|select))?|lancing\s+devices?|omnipod"
     r"|medtronic|infusion\s+sets?|insulin\s+pumps?|pari\s+(?:boy|nebuli[sz]ers?)|airofit|resmed|airfit"
     r"|suction\s+machines?|feeding\s+(?:tubes?|pumps?)|peg\s+feeding|cochlear\s+implants?|dental\s+implant\s+kits?"
     r"|lymph(?:o)?edema\s+pumps?|lymphoedema\s+pumps?|continuous\s+passive\s+motion|cpm\s+machines?"
@@ -4314,6 +4316,8 @@ FOOD_AND_DRINK = (
     "hot sauce", "spices", "green tea", "black tea", "herbal tea", "loose leaf tea", "tea bags", "matcha", "oolong",
     "dog food", "cat food", "puppy food", "kitten food", "pet food", "dog treats", "cat treats", "baby food",
     "baby formula", "formula milk", "protein bar", "meal kit", "groceries", "recipe", "recipes",
+    # M1d (2 Dec 2026, verify-1202's K-16): bars one eats
+    "energy bar", "granola bar", "cereal bar", "snack bar", "flapjack",
     # 14 Oct 2026, the routing audit: kettle chips had been an electric kettle, vanilla essence a toner.
     "kettle chips", "kettle crisps", "kettle corn", "crisps", "vanilla essence", "vanilla extract", "almond extract",
 )
@@ -5155,6 +5159,9 @@ LONG_TAIL_PRODUCTS: dict[str, tuple[str, str, str | None]] = {
        for phrase in ("life jacket", "lifejacket", "life vest", "buoyancy aid", "pfd")},
     **{phrase: ("mouse mat", "general", "tech")
        for phrase in ("mouse mat", "mousemat", "mouse pad", "mousepad", "desk mat")},
+    # M1d (verify-1202's H-24): a mat to stand on at a standing desk is an anti-fatigue mat, never a mouse mat
+    **{phrase: ("anti-fatigue mat", "general", "home")
+       for phrase in ("standing desk mat", "anti-fatigue mat", "anti fatigue mat")},
     **{phrase: ("bike pump", "general", "outdoor")
        for phrase in ("bike pump", "bicycle pump", "track pump", "cycle pump")},
 }
@@ -5818,11 +5825,23 @@ _NEIGHBOURS = (  # here, not in product_types.json: the kinds' keywords also gro
     "squash racket", "squash racquet", "casserole dish", "luggage tag", "luggage scale", "luggage trolley", "frisbee",
     "cat collar", "cat bell collar", "kitten collar", "bbq tool set", "bbq tools", "bbq tool", "barbecue tool set",
     "barbecue tools",
+    # M1d (2 Dec 2026, verify-1202's H-24, K-17 to K-19 and K-29): products a kind of ours was matched inside ("toenail
+    # clippers" were a beard trimmer, "a pizza peel" an exfoliant, "a pen pot" a saucepan, "golf tees" a t-shirt)
+    "toenail clippers", "toenail clipper", "nail clippers", "nail clipper", "tablet case", "tablet cases",
+    "tablet cover", "softener sheets", "softener sheet", "dryer sheets", "dryer sheet", "throat coat", "bed wedge",
+    "recovery suit", "varifocal lenses", "varifocal lens", "callus shaver", "corn shaver", "cat bed", "kitten bed",
+    "bird bath heater", "birdbath heater", "dog hair dryer", "pet hair dryer", "dog pram", "pet pram", "dog stroller",
+    "pet stroller", "dog buggy", "dining chairs", "dining chair", "badminton set", "washing machine hose",
+    "dishwasher hose", "golf tees", "golf tee", "protein bar", "lens cleaning kit", "lens cleaner", "storage crate",
+    "record crate", "vinyl crate", "bed set", "comic book bags", "comic bags", "pizza peel", "pen pot", "pencil pot",
+    "desk tidy", "tool belt", "hori hori knife", "hori hori", "carbon monoxide alarm", "carbon monoxide detector",
+    "co alarm", "riding hat", "yoga rug", "dress form", "candle wick", "candle wicks", "hose nozzle", "mustard pot", "hanging rail", "garment rail", "clothes rail", "sock aid", "boot jack", "shoe tree",
+    "dress up", "dressing up", "adult nappies", "adult nappy",
 )  # not a muffin tin (the cake tin is bakeware's kind, a routing audit's decided row) nor a scratching post (the cat
 # tree's, decided in the 80/20 round's tests): a kind for the products beside it, shown under a name that fits them
 _FOOD_BEFORE = frozenset("""
     cake cakes bread muffin cupcake pizza cheese butter egg steak fish burger sandwich cookie biscuit pie cocktail
-    whisky whiskey
+    whisky whiskey gin rum vodka tequila brandy
 """.split())  # a food or a spirit that makes another product of a kind's ("a bread bin", "a whisky tumbler"), never
 # what a tool works on or holds ("a vegetable peeler", "a tea flask", "a beer fridge": the peeler, flask and fridge)
 _NOT_WITHOUT = {  # a kind found whose request has none of its own words, or one of another's
@@ -5830,6 +5849,20 @@ _NOT_WITHOUT = {  # a kind found whose request has none of its own words, or one
     "electric toothbrush": (None, re.compile(r"\b(?:dogs?|puppy|puppies|cats?|kittens?|pets?)\b")),
     "car phone mount": (re.compile(r"\b(?:cars?|vans?|vent|dash(?:board)?|driving|windscreen|windshield|sat ?nav)\b"),
                         None),
+    # M1d (2 Dec 2026, verify-1202's K-17, H-24 and the coordinator's two rows): a dog's kind for another animal and no
+    # dog ("a harness for my cat", "a horse head collar", "a slug collar for my hostas", "a horse treat ball"), the
+    # computer mouse for a mouse trap or a toy mouse, a baby carrier for an arm
+    "dog harness": (None, re.compile(r"^(?!.*\b(?:dogs?|pupp(?:y|ies)|pups?)\b).*\b(?:cats?|kittens?|rabbits?"
+                                     r"|bunn(?:y|ies)|ferrets?|guinea\s+pigs?|horses?|pon(?:y|ies))\b")),
+    "dog collar": (None, re.compile(r"^(?!.*\b(?:dogs?|pupp(?:y|ies)|pups?)\b).*\b(?:horses?|pon(?:y|ies)|slugs?"
+                                    r"|snails?|head\s*collars?|headcollars?)\b")),
+    "dog toy": (None, re.compile(r"^(?!.*\b(?:dogs?|pupp(?:y|ies)|pups?)\b).*\b(?:horses?|pon(?:y|ies)|rabbits?"
+                                 r"|bunn(?:y|ies)|guinea\s+pigs?|hamsters?|gerbils?|parrots?|birds?|budgies?|ferrets?)\b")),
+    "mouse": (None, re.compile(r"\bmouse\s*traps?\b|\bmousetraps?\b|\b(?:toy|cat|catnip|clockwork)\s+mouse\b"
+                               r"|\b(?:the|of|for|kill|catch|trap)\s+mice\b"
+                               r"|\bthere(?:'s|’s|\s+is)\s+a\s+mouse\b|\bmouse\s+(?:in|under|behind)\s+(?:my|the|our)\b")),
+    "baby carrier": (None, re.compile(r"^(?!.*\b(?:bab(?:y|ies)|newborn|infant|toddler)\b).*\b(?:arm|wrist|shoulder"
+                                      r"|elbow|broken|fractured?|injur\w*|sprain\w*)\b")),
 }
 
 
@@ -5842,7 +5875,8 @@ def _neighbours_aside(aside: str) -> str:
 
 _NEIGHBOURS_TURNED = re.compile("|".join(
     rf"\b{re.escape(n.split()[1])}s?\s+for\s+(?:my|our|the|a|an|his|her|their)\s+{re.escape(n.split()[0])}s?\b"
-    for n in _NEIGHBOURS if len(n.split()) == 2))
+    for n in _NEIGHBOURS if len(n.split()) == 2 and n not in ("cat bed", "kitten bed")))  # "a bed for my cat" stays
+# the dog bed, as E5 and M1 decided; "a cat bed" named so is a cat bed (verify-1202's K-17, M1d)
 
 
 def _a_neighbour(aside: str, matches: list, name: str) -> bool:
@@ -7758,7 +7792,8 @@ _HEAD_NEEDS = {
     "can": {"watering", "oil", "jerry", "petrol", "fuel", "trash", "garbage", "rubbish", "storage", "biscuit",
             "cookie"},
     "salt": {"epsom", "dishwasher", "bath", "softener", "rock", "road", "grit", "gritting", "de-icing", "deicing"},
-    "aid": {"rinse"},
+    "aid": {"rinse", "sock"},
+    "form": {"dress"},  # "a dress form" (M1d, K-19)
     "butt": {"water"},
     "feed": {"lawn", "plant", "tomato", "rose", "garden", "grass", "liquid", "seaweed", "flower", "citrus", "orchid"},
     "seed": {"lawn", "grass", "wildflower", "vegetable", "veg", "flower", "herb", "tomato", "sunflower", "bird"},
@@ -7767,7 +7802,7 @@ _HEAD_NEEDS = {
     "stripper": {"wire", "cable", "paint", "wallpaper", "varnish"},
     "cannon": {"confetti", "bubble", "foam", "snow", "party", "glitter", "streamer"},
     "prop": {"photo", "booth", "party", "halloween", "theatre", "theater", "stage", "costume", "wedding", "selfie"},
-    "jack": {"trolley", "car", "bottle", "scissor", "floor", "hydraulic", "axle"},
+    "jack": {"boot", "trolley", "car", "bottle", "scissor", "floor", "hydraulic", "axle"},
     "punch": {"hole", "paper", "leather", "belt"},
     "pi": {"raspberry"},
     "tan": {"fake", "self", "instant", "spray", "gradual", "tinted"},
@@ -7867,8 +7902,8 @@ _GAP_HEADS = frozenset("""
 _TOO_WIDE_ALONE = frozenset("""
     bit post level line range note interface vinyl transfer slide wheel thread deck pedal tip top base head side bottom
     club unit set kit pack panel pick pipe platform pod rig roll shade starter station stick stone switch tower track
-    drive file finder floor handle key layer measure cube display crystal
-""".split())
+    drive file finder floor handle key layer measure cube display crystal bar
+""".split())  # bar: "bars" alone name nothing (M1d, verify-1202's S-23)
 # Where a product noun is evidence (rule 2): never in a question or a statement that asks for nothing ("are you a
 # robot", "what's the point", "this is my last post"); a shopping question is one ("what's a good violin", "what
 # violin for a beginner", "best violin for a child"). Never a word said only of it ("killer heels", "a stronger
@@ -7920,7 +7955,7 @@ def _a_noun_follows(tokens: list[tuple[str, int]]) -> bool:
 
 
 _CONTAINERS = frozenset({"bag", "box", "pack", "packet", "tub", "tin", "jar", "bottle", "sack", "carton", "roll", "bucket",
-                         "tube", "can"})
+                         "tube", "can", "bar"})  # bar: "a bar of soap" is soap (M1d, verify-1202's S-23)
 # Things that watch, track or listen: never named by someone else's thing they are for ("a tracker for my son's bike"
 # keeps the question): who watches whom is the safety rules' (M1b-kinds).
 _WATCHING_HEADS = frozenset({"tracker", "monitor", "camera", "cam", "recorder", "locator", "finder", "tag", "gps",
@@ -7951,6 +7986,9 @@ _OPEN_JOINED = (
     (r"\b(?:hi|high)[- ]?vis(?:ibility)?\b", "hi-vis"), (r"\blong[- ]handled\b", "long-handled"),
     (r"\bget[- ]well[- ]soon\b", "get-well-soon"), (r"\bsize\s+\d+(?:\.\d+)?\b", " "),
     (r"\b(glasses|readers|lenses)\s+(?:plus|\+)\s*(\d)", r"\1 +\2"),
+    # K-19 and H-24: "a paint by numbers kit", "a doctor dress up kit", "a standing desk mat" (an anti-fatigue mat)
+    (r"paint[- ]by[- ]numbers?", "paint-by-numbers"), (r"dress(?:ing)?[- ]up", "dress-up"),
+    (r"varifocal\s+lens(?:es)?", "varifocal glasses"),
 )
 # "dressing" of a dressing gown, a dressing table or a salad is no wound's dressing (_OPEN_MEDICAL).
 _NOT_MEDICAL = re.compile(r"\bdressing\s+(?:gowns?|tables?)\b|\b(?:salad|window)\s+dressings?\b"
@@ -8374,7 +8412,7 @@ def _owners_kind(lowered: str, name: str, department: str | None) -> ProductType
     if len(animals) == 1 and (kind := _ours(f"{animals[0]} {name}", lowered)) is not None:
         return kind  # "a toy my dog can't choke on" is a dog toy
     owners = {None: ("dog", "cat", "pet", "baby"), "pets": ("dog", "cat", "pet"), "baby": ("baby",),
-              "car": ("car",)}.get(department, ())
+              "car": ("car",)}.get(department, ()) if name != "soap" else ()  # a bare soap is a person's (M1d, S-23)
     kinds = {word: kind for word in owners if (kind := _ours(f"{word} {name}", lowered)) is not None}
     if not kinds:
         return None
