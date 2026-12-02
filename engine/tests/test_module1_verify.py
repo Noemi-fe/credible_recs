@@ -788,14 +788,14 @@ def test_beside_the_plain_products_the_rest_stays(text, expected):
 # Judged, by decided rules: a protective mask is D8's (never a made kind), a product for a skin condition is the health
 # rules' (the coordinator's call (10) under D8), a plaster or a bandage for a wound or a sprain is first aid (decided
 # (21)), a diagnostic device, a livestock medicine (or a whisky), a syringe and a dog's treat for its pills stay asked
-# about, and so do two kinds named at once
+# about
 @pytest.mark.parametrize("text, expected", [
     ("a mask for my allergies", "question"), ("dust mask for asthma", "question"),
     ("a soap for my eczema", "question"), ("coconut oil for my eczema", "question"),
     ("essential oil for headaches", "question"), ("a plaster for my blister", "question"),
     ("elastic bandage for my sprained ankle", "question"), ("a stethoscope for nursing student", "question"),
     ("sheep dip", "question"), ("a cattle drench", "question"), ("syringe for feeding my kitten", "question"),
-    ("pill pockets for my dog", "question"), ("washing machine cleaning tablets", "question"),
+    ("pill pockets for my dog", "question"),
 ])
 def test_judged_health_adjacent_rows_stay_asked_about(text, expected):
     assert outcome(text) == expected
@@ -1036,4 +1036,29 @@ def test_drinks_get_the_food_no_and_a_weed_plant_the_health_no(text, expected):
     ("weed", "harmful"), ("a weed grinder", "harmful"), ("weed seeds", "harmful"), ("weed killer", "ok:weed killer"),
 ])
 def test_beside_the_drinks_the_holders_and_cannabis_stay(text, expected):
+    assert outcome(text) == expected
+
+
+# 6f. What cleans a machine is no machine (verify-1202's H-18): "cleaning" after a kind's name names a thing made for it,
+# as "cleaner" and "descaler" always did, so "washing machine cleaning tablets" are their own product, not the question
+# between a washing machine and a tablet computer. (Until this commit section 6a's judged row asked about it.)
+@pytest.mark.parametrize("text, expected", [
+    ("washing machine cleaning tablets", "ok:washing machine cleaning tablet"),
+    ("toilet cleaning tablets", "ok:toilet cleaning tablet"),
+    ("coffee machine cleaning tablets", "ok:coffee machine cleaning tablet"),
+    # Claude's own
+    ("dishwasher cleaning tablets", "ok:dishwasher cleaning tablet"), ("a laptop cleaning kit", "ok:laptop cleaning kit"),
+    ("a hob cleaning kit", "ok:hob cleaning kit"), ("a cpap cleaning wipes for my husband", "question"),
+])
+def test_what_cleans_a_machine_is_its_own_product(text, expected):
+    assert outcome(text) == expected
+
+
+# The other side: the machine itself, its decided cleaner, and dishwasher tablets
+@pytest.mark.parametrize("text, expected", [
+    ("dishwasher tablets", "ok:dishwasher tablets"), ("my washing machine needs cleaning", "ok:washing machine"),
+    ("an oven cleaning kit", "ok:oven cleaner"), ("a washing machine", "ok:washing machine"),
+    ("cpap cleaner", "question"),
+])
+def test_beside_the_cleaners_the_machines_stay(text, expected):
     assert outcome(text) == expected

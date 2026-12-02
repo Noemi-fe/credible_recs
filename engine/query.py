@@ -5244,6 +5244,8 @@ ACCESSORY_WORDS = (
     "head", "heads", "spares", "repair", "scrubber", "scrubbers", "stool", "stools", "paddle", "paddles",
     # 18 Oct 2026 (the ws-names builder): a gauge or an inflator for tyres ("digital tyre gauge" had been car tyres)
     "gauge", "gauges", "inflator", "inflators",
+    # M1d (2 Dec 2026, verify-1202's H-18): what cleans one ("washing machine cleaning tablets" name no washing machine)
+    "cleaning",
 )
 _MODEL_WORD = r"(?:[a-z]*\d[a-z0-9-]*|pro|max|mini|plus|ultra|air|lite|se|xl|oled|slim|fe|gen)"
 _ACCESSORY_AFTER = re.compile(rf"(?:\s+{_MODEL_WORD}){{0,3}}\s+(?:{'|'.join(map(re.escape, ACCESSORY_WORDS))})\b"
