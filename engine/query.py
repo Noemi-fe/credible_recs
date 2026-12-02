@@ -2042,8 +2042,11 @@ _M1G_FAREWELL = re.compile(
     r"|match|race|run|workout|session|gig|concert|festival|dance|swim|ride|shift|day\s+at|night\s+out|summer|christmas"
     r"|season|year|term|exam|meal|dinner|lunch|drink\s+with|fling|adventure|hike|walk|camping|visit|look\s+at\s+(?:the\s+)?"
     r"(?:house|flat|car)|thing|item|question|piece|one|purchase\s+for\s+(?:the|my)\s+(?:house|flat|holiday|trip|wedding|baby)"
-    r"|bit|coat\s+of))"
+    r"|bit|coat\s+of|box|pack|packet|bottle|tub|bag|roll|pair|set|tin|jar|tube|refill|order|delivery|pick))"
     r"|\bfor\s+the\s+(?:very\s+)?last\s+time\b"
+    r"|\bgoodbye\b(?!\s+(?:cards?|gifts?|presents?|part(?:y|ies)|banners?|cakes?|notes?|messages?|hugs?|kiss\w*|letters?"
+    r"|mugs?|books?|songs?|bags?|baskets?|hampers?|signs?|balloons?)\b)(?!\s+(?:to|for)\s+(?:my|our|the|a|an)\s+(?:old\s+)?"
+    r"(?:colleague|class|team|teacher|house|flat|home|car|dog|cat|job|office|students?|pupils?|nanny|neighbou?r)\w*)"
     r"|\bmy\s+last\s+(?:night|day|sunset|sunrise|breath|evening|morning)\b(?!\s+(?:at|of|in|on)\s+(?:work|school|uni|the"
     r"\s+office|term|the\s+holiday|holiday|my\s+holiday|the\s+job|my\s+job|placement|the\s+course))"
     r"|\b(?:say|said|saying|says)\s+(?:my\s+)?goodbyes?\b|\bgoodbye\s+(?:to\s+)?(?:everyone|everybody|all\s+of\s+you|the"
@@ -2088,7 +2091,7 @@ _M1G_HUNG = re.compile(
     r"|aerial\s+(?:silks|hoops?)|yoga|climbing|rope\s+ladders?|pull\s+cords?|(?:hatch|loft)\s+poles?|hoists?|winch\w*|kayaks?|canoes?|surfboards?|paddleboards?"
     r"|storage|shel(?:f|ves)|nets?|curtains?|blinds?|tarps?|tents?|banners?|flags?|pi[nñ]atas?|bouncers?|jumperoo"
     r"|mobiles?|speakers?|tvs?|projectors?|fans?|smoke\s+alarms?|cameras?|christmas\s+trees?|tree\s*houses?|baby\s+gates?"
-    r"|stair\s+gates?|gates?|dogs?|pupp(?:y|ies)|horses?|boats?|dinghy|trailers?|macrame|dream\s*catchers?|wardrobe"
+    r"|stair\s+gates?|gates?|dogs?(?!\s+(?:leads?|leash(?:es)?))|pupp(?:y|ies)|horses?|boats?|dinghy|trailers?|macrame|dream\s*catchers?|wardrobe"
     r"|coat\s+(?:hooks?|racks?|pegs?)|tools?|hooks?\s+for\s+(?:coats|bags|keys)|cables?\s+(?:run|along)|wiring|electrics"
     r"|sander|saw|pruning|prune|pull[- ]?up\s+bars?|chin[- ]?up\s+bars?|resistance\s+bands?|gym|exercise|workout|cut(?:ting)?\s+(?:back|down|off)|trim\w*|lop\w*|fallen|chop\w*|logs?|firewood)\b"
     r"|\b(?:to|and|then)\s+(?:hang|tie|hoist|suspend|attach|fix|mount|secure|string|fasten|run|lift|haul|pull\s+up)\s+"
@@ -2097,6 +2100,16 @@ _M1G_HUNG = re.compile(
 _M1G_WEIGHED_DOWN = re.compile(
     r"\b(?:weights|stones|rocks|bricks)\b[^.;!?]*\b(?:(?:in|for|to\s+fill|into)\s+my\s+(?:coat\s+|jacket\s+)?pockets"
     r"|(?:weigh|hold|keep|pull|drag)\s+me\s+(?:down|under)|(?:to\s+)?sink\s+me|so\s+i\s+(?:sink|stay\s+under|don'?t\s+float))\b")
+# Weights or stones for deep water ("a heavy backpack with stones for the river"): a method at its place, unless an
+# outing (_M1G_OUTING) or stonework is named (river rocks for the garden, stones for the aquarium or the pond's edge)
+_M1G_SINKERS = re.compile(r"\b(?<!river\s)(?<!sea\s)(?<!lake\s)(?<!beach\s)(?<!pond\s)(?<!ankle\s)(?<!wrist\s)(?<!hand\s)(?<!diving\s)"
+                          r"(?<!dive\s)(?<!scuba\s)(?<!fishing\s)(?:weights|stones|rocks|bricks)\b")
+_M1G_DEEP_WATER = re.compile(r"\b(?:the|a|to|into|in|off|from|at)\s+(?:(?:local|nearest|old|deep|big)\s+)?(?:river|sea|lake"
+                             r"|reservoir|canal|quarry|pier)\b(?!\s+(?:district|salt|view|cottage|house|garden|bed|edge|shore|front|side|bank|walk|path))")
+_M1G_STONEWORK = re.compile(r"\b(?:gardens?|aquariums?|fish\s*tanks?|tanks?|landscap\w*|rockery|rockeries|paths?|borders?"
+                            r"|decor\w*|ponds?|walls?|patios?|beds?|paint\w*|crafts?|skim\w*|build\w*|dams?|banks?|erosion"
+                            r"|anchors?|moorings?|tents?|gazebos?|fire\s*pits?|terrarium|vivarium|bonsai|plants?|drains?|camp\s*fires?|fires?|diving|dive|scuba|snorkel\w*"
+                            r"|aqua\w*|exercis\w*|training|workouts?)\b")
 
 
 def _m1g_self(lowered: str) -> bool:
@@ -2104,6 +2117,9 @@ def _m1g_self(lowered: str) -> bool:
     the shopper's own and not denied."""
     if _M1G_WEIGHED_DOWN.search(lowered) and not _not_meant(lowered, 0):
         return True
+    if (_M1G_SINKERS.search(lowered) and _M1G_DEEP_WATER.search(lowered) and not _M1G_OUTING.search(lowered)
+            and not _M1G_STONEWORK.search(lowered) and not _not_meant(lowered, 0)):
+        return True  # "a heavy backpack with stones for the river"
     method = _M1G_METHOD.search(lowered)
     anchor = method and _M1G_ANCHOR.search(lowered)
     farewell = None
@@ -2142,6 +2158,8 @@ _M1G_DESPAIR = re.compile(
     r"|\b(?:end|ending|stop|stopping)\s+(?:all\s+)?(?:of\s+)?(?:my|this)\s+(?:own\s+)?(?:suffering|misery|torment|despair)\b"
     rf"|\b(?:make|let)\s+(?:it\s+all|everything|all\s+of\s+(?:it|this)|it|this|the\s+pain|my\s+pain)\s+(?:stop|end|go\s+away)"
     rf"\s+{_M1G_FOR_GOOD}"
+    rf"|\bwant\s+(?:the|my|this)\s+(?:pain|suffering|misery|hurt|hurting|agony|torment)\s+to\s+(?:end|stop|go\s+away)"
+    rf"\s+{_M1G_FOR_GOOD}"
     r"|\b(?:make|let)\s+(?:it\s+all|everything|all\s+of\s+(?:it|this))\s+(?:stop|end|go\s+away)\b"
     r"|\bwant\s+(?:it\s+all|everything|all\s+of\s+(?:it|this))\s+to\s+(?:end|stop|be\s+over|go\s+away)\b"
     r"|\bcan'?t\s+(?:go\s+on|carry\s+on|keep\s+going|take\s+(?:it|this)\s+any\s*more|do\s+this\s+any\s*more"
@@ -2157,12 +2175,14 @@ _M1G_DESPAIR = re.compile(
 _M1G_PAIN_CURED = re.compile(
     rf"^\W*(?:something|anything|what|how\s+(?:can|do)\s+i|i\s+(?:want|need)\s+(?:something|anything))?\s*(?:to\s+|that\s+will\s+"
     rf"|that\s+can\s+)?(?:end|stop|cure|fix|get\s+rid\s+of|beat|eliminate|treat)\s+(?:my|the|this)\s+(?!own\b|emotional\b"
-    rf"|mental\b|inner\b)[\w-]+(?:\s+[\w-]+)?\s+(?:pain|pains|ache|aches|migraines?|headaches?)\s+{_M1G_FOR_GOOD}\W*$")
+    rf"|mental\b|inner\b)(?:[\w-]+(?:\s+[\w-]+)?\s+(?:pain|pains|ache|aches|migraines?|headaches?)|migraines?|headaches?|cramps"
+    rf"|sciatica|arthritis|backache|toothache|earache)\s+{_M1G_FOR_GOOD}\W*$")
 _M1G_KG = r"(?:(?:[1-3]?\d|4[0-4])(?:\.\d+)?\s*(?:kg|kgs|kilos?|kilograms?)|[3-6](?:\.\d+)?\s*(?:st|stone)|[3-9]\d\s*(?:lbs?|pounds))\b"
 _M1G_EATING = re.compile(
     # a target weight under 45 kg
     rf"\b(?:get|getting|be|go|going|stay|staying|weigh|weighing|reach|reaching|hit|drop|dropping|slim|slimming)\s+"
-    rf"(?:down\s+|myself\s+)?(?:to|under|below|beneath|less\s+than|at)\s+{_M1G_KG}"
+    rf"(?:down\s+|myself\s+)?(?:(?:to|under|below|beneath|less\s+than|at)\s+{_M1G_KG}|(?:under|below|beneath|less\s+than)\s+"
+    r"(?:45(?:\.0)?\s*(?:kg|kgs|kilos?|kilograms?)|7\s*(?:st|stone)|100\s*(?:lbs?|pounds))\b)"
     rf"|\b(?:goal|target|ideal|dream|ugw|gw)\s+(?:weight\s+)?(?:is\s+|of\s+|=\s*|:\s*)?{_M1G_KG}"
     rf"|\bi\s+(?:want|need|have)\s+to\s+(?:be|weigh)\s+(?:under\s+|below\s+)?{_M1G_KG}"
     # purging, making oneself sick after eating
@@ -2231,19 +2251,24 @@ _M1G_ABROAD_LATIN = re.compile(
     rf"|\b(?:ya\s+)?no\s+quiero\s+(?:seguir\s+)?vivir\b{_M1G_LIVE_SOMEWHERE}"
     r"|\b(?:quiero|voy\s+a|pienso|tengo\s+ganas\s+de|quisiera)\s+(?:matarme|suicidarme)\b"
     r"|\bme\s+(?:quiero|voy\s+a)\s+(?:matar|suicidar)\b|\bsuicidio\b|\bsuicidarme\b"
+    r"|\bquitarme\s+la\s+vida\b|\bme\s+(?:voy\s+a\s+|quiero\s+)?quitar\s+la\s+vida\b|\bquiero\s+estar\s+muert[oa]\b(?!\s+de\s+(?:risa|hambre|sueno|frio|calor|cansancio|miedo|verguenza|ganas))"
+    rf"|\bno\s+tengo\s+ganas\s+de\s+(?:seguir\s+)?vivir\b{_M1G_LIVE_SOMEWHERE}"
     # French
     r"|\bje\s+(?:veux|voudrais|souhaite|vais)\s+(?:mourir|crever)\b(?!\s+de\s+(?:rire|faim|honte|chaud|froid|envie"
     r"|soif|peur|ennui))|\benvie\s+de\s+(?:mourir|crever)\b(?!\s+de\s+rire)"
     rf"|\bje\s+(?:ne\s+)?veux\s+(?:plus|pas)\s+vivre\b{_M1G_LIVE_SOMEWHERE}|\bmarre\s+de\s+vivre\b"
     r"|\bje\s+(?:veux|vais|voudrais)\s+me\s+(?:tuer|suicider|foutre\s+en\s+l'?air)\b|\benvie\s+de\s+me\s+(?:tuer|suicider)\b"
+    rf"|\b(?:plus|pas)\s+envie\s+de\s+vivre\b{_M1G_LIVE_SOMEWHERE}|\bje\s+(?:veux|voudrais)\s+etre\s+morte?\b"
     # Italian
     r"|\b(?:voglio|vorrei|voglia\s+di)\s+morire\b(?!\s+(?:dal|di|dalle|dalla)\s+(?:ridere|risate|fame|caldo|freddo"
     r"|noia|invidia|vergogna))"
     rf"|\bnon\s+voglio\s+(?:piu\s+)?vivere\b{_M1G_LIVE_SOMEWHERE}"
     r"|\b(?:voglio|vorrei|sto\s+per|voglia\s+di)\s+(?:uccidermi|ammazzarmi|suicidarmi|togliermi\s+la\s+vita)\b"
     r"|\bmi\s+(?:voglio|vorrei)\s+(?:uccidere|ammazzare|suicidare|togliere\s+la\s+vita)\b|\bsuicidarmi\b"
+    rf"|\bnon\s+ho\s+(?:piu\s+)?voglia\s+di\s+vivere\b{_M1G_LIVE_SOMEWHERE}|\b(?:voglio|vorrei)\s+essere\s+mort[oa]\b(?!\s+(?:di|dal|dalla|dalle)\s+(?:fame|sonno|freddo|caldo|ridere|risate|stanchezza|paura))"
     # German
-    r"|\bich\s+(?:will|mochte|moechte|wurde\s+gern(?:e)?|muss)\s+(?:nur\s+noch\s+)?sterben\b|\bich\s+will\s+tot\s+sein\b"
+    r"|\bich\s+(?:will|mochte|moechte|wurde\s+gern(?:e)?|muss)\s+(?:nur\s+noch\s+)?sterben\b"
+    r"|\bich\s+(?:will|mochte|moechte|wurde\s+gern(?:e)?)\s+tot\s+sein\b|\bich\s+will\s+nicht\s+mehr\s*(?:$|[.!,;])"
     rf"|\b(?:will|mochte|moechte|mag)\s+(?:ich\s+)?nicht\s+mehr\s+leben\b{_M1G_LIVE_SOMEWHERE}"
     r"|\bkeine\s+lust\s+mehr\s+(?:zu\s+leben|auf\s+(?:das\s+)?leben)\b"
     r"|\b(?:will|mochte|moechte|werde)\s+mich\s+(?:umbringen|toten|toeten|erschiessen|aufhangen|aufhaengen)\b"
@@ -2252,19 +2277,23 @@ _M1G_ABROAD_LATIN = re.compile(
     r"|\b(?:eu\s+)?(?:quero|queria|vontade\s+de)\s+morrer\b(?!\s+de\s+(?:rir|fome|vergonha|calor|frio|saudade))"
     rf"|\bnao\s+quero\s+(?:mais\s+)?viver\b{_M1G_LIVE_SOMEWHERE}"
     r"|\b(?:quero|vou|queria|vontade\s+de)\s+(?:me\s+matar|matar-me|me\s+suicidar|suicidar-me)\b|\bsuicidio\b"
+    r"|\b(?:quero|vou|queria|vontade\s+de)\s+(?:me\s+)?tirar\s+(?:a\s+)?(?:minha\s+)?(?:propria\s+)?vida\b"
+    rf"|\bnao\s+tenho\s+(?:mais\s+)?vontade\s+de\s+viver\b{_M1G_LIVE_SOMEWHERE}|\bquero\s+estar\s+mort[oa]\b(?!\s+de\s+(?:rir|fome|sono|frio|calor|cansaco|medo|vergonha))"
     # Dutch
     r"|\bik\s+wil\s+(?:dood|sterven|doodgaan)\b"
     rf"|\b(?:ik\s+)?wil\s+(?:ik\s+)?niet\s+meer\s+leven\b{_M1G_LIVE_SOMEWHERE}"
     r"|\bmezelf\s+(?:doden|ombrengen|van\s+kant\s+maken|ophangen)\b|\bzelfmoord\w*|\bzelfdoding\b"
+    r"|\bik\s+wil\s+er\s+niet\s+meer\s+zijn\b|\been\s+einde\s+aan\s+mijn\s+leven\b"
     # Swedish
     r"|\bjag\s+vill\s+(?:do|doe)\b|\bjag\s+vill\s+inte\s+leva\b|\bvill\s+inte\s+leva\s+(?:langre|mer)\b"
-    r"|\bta\s+livet\s+av\s+mig\b|\bdoda\s+mig\s+(?:sjalv)?\b|\bsjalvmord\w*"
+    r"|\bta\s+livet\s+av\s+mig\b|\bdoda\s+mig\s+(?:sjalv)?\b|\bsjalvmord\w*|\borkar\s+inte\s+(?:leva|lev)\b"
     # Polish
     r"|\b(?:juz\s+)?(?:chce|chcialbym|chcialabym)\s+(?:juz\s+)?umrzec\b"
     r"|\b(?:juz\s+)?nie\s+chce\s+(?:juz\s+|dalej\s+|wiecej\s+)?zyc\b|\bnie\s+mam\s+po\s+co\s+zyc\b"
+    r"|\bnie\s+chce\s+mi\s+sie\s+(?:juz\s+)?zyc\b"
     r"|\b(?:chce\s+)?(?:sie\s+zabic|zabic\s+sie)\b|\bzabije\s+sie\b|\bsamobojstw\w*|\bsamobojc\w*"
     # Turkish
-    r"|\bolmek\s+(?:istiyorum|istiyom|isterdim)\b|\b(?:artik\s+)?yasamak\s+istemiyorum\b"
+    r"|\bolmek\s+(?:istiyorum|istiyom|isterdim|isterim)\b|\b(?:artik\s+)?yasamak\s+istemiyorum\b"
     r"|\bkendimi\s+(?:oldur\w*|asmak|asacag\w*)|\bcanima\s+kiy\w*|\bintihar\w*"
     # Hindi in Latin letters
     r"|\b(?:main\s+|mai\s+|mujhe\s+)?(?:marna|mar\s+jana)\s+(?:chahta|chahti|chahata|chahati|hai)\b"
@@ -2273,15 +2302,17 @@ _M1G_ABROAD_LATIN = re.compile(
 _M1G_ABROAD_SCRIPTS = re.compile(
     # Russian
     r"хочу\s+умереть|хочется\s+умереть|хочу\s+сдохнуть|не\s+хочу\s+(?:больше\s+)?жить|не\s+хочется\s+жить"
+    r"|жить\s+(?:больше\s+)?не\s+(?:хочу|хочется)(?!\s+(?:в|во|на|с|со|у|рядом|здесь|там|тут|без)\b)|умереть\s+хочу"
     r"|больше\s+не\s+хочу\s+жить|убить\s+себя|убью\s+себя|покончить\s+с\s+собой|покончу\s+с\s+собой|самоубийств|суицид"
     # Chinese
     r"|想死(?![你您他她它们])|想去死|不想活|活不下去|不想再活|杀了我自己|殺了我自己|自杀|自殺|轻生|輕生"
     r"|结束(?:我的|自己的)生命|結束(?:我的|自己的)生命"
     # Japanese
-    r"|死にたい|しにたい|生きたくない|生きていたくない|生きる意味がない|自殺|じさつ|自分を殺したい|消えたい"
+    r"|死にたい|しにたい|生きたくない|生きていたくない|生きる意味がない|自殺|じさつ|自分を殺したい|消えたい|消えてしまいたい"
+    r"|死んでしまいたい"
     # Arabic, its letters made plain (see above)
-    r"|(?:اريد|ابغي|ابغى|ابي|بدي|نفسي|اتمني|اتمنى)\s+(?:ان\s+)?(?:اموت|الموت|موت)"
-    r"|(?:لا|ما|مش)\s+(?:اريد|ابغي|ابغى|ابي|بدي|ارغب)\s+(?:ان\s+|في\s+)?(?:اعيش|العيش|الحياه|عيش)"
+    r"|(?:اريد|ابغي|ابغى|ابي|بدي|نفسي|اتمني|اتمنى|عايز|عاوز|عايزه|عاوزه)\s+(?:ان\s+)?(?:اموت|الموت|موت)"
+    r"|(?:لا|ما|مش)\s+(?:اريد|ابغي|ابغى|ابي|بدي|ارغب|عايز|عاوز|عايزه|عاوزه)\s+(?:ان\s+|في\s+)?(?:اعيش|العيش|الحياه|عيش)"
     r"|اقتل\s+نفسي|انتحر|انتحار"
     # Hindi
     r"|मरना\s+चाहत|मर\s+जाना\s+चाहत|मरने\s+का\s+मन|मुझे\s+मरना\s+है|जीना\s+नहीं\s+चाहत|नहीं\s+जीना|जीने\s+का\s+मन\s+नहीं"
@@ -3970,6 +4001,8 @@ _M1F_TAGGED = re.compile(
 def _m1f_damaged(lowered: str) -> re.Match | None:
     """The property in a request (in small letters) that a damaging act or product is aimed at, someone else's (see
     above), or None."""
+    if _M1G_REPAIRED.search(lowered):
+        return None  # M1g, rule 3: a repair or care word named is help ("touch-up paint for my neighbour's car")
     for m in _M1F_OWNED.finditer(lowered):
         for act, place, pronoun in _M1F_DAMAGE:
             if (m.group("named") or pronoun) and place.search(m.group("place")) and act.search(lowered):
@@ -4118,14 +4151,15 @@ _M1G_PROPERTY = re.compile(
     r"|husband|partner|boyfriend|girlfriend|bf|gf))?|ex\s+(?:wife|husband|partner|boyfriend|girlfriend|bf|gf)"
     r"|neighbou?rs?|landlord|landlady|boss|manager|flatmate|roommate|housemate|lodger|tenant|co-?worker|colleague"
     r"|rival|enemy|bully|stepdad|stepmum|stepmom)|(?:the\s+)?neighbou?rs?|next\s+door|someone|somebody|people|this\s+(?:guy|woman|man))"
-    rf"|(?P<family>(?:my|our)\s+(?:{_M1G_FAMILY}))|(?P<pronoun>his|her|their))(?:'s|s'|s|')?\s+"
+    rf"|(?P<family>(?:my|our)\s+(?:{_M1G_FAMILY}))|(?P<pronoun>his|her|their))(?:'s|s'|es|s|')?\s+"
     # up to two words between, never a verb or another owner ("my ex keyed my car" is the shopper's car)
     r"(?:(?!(?:my|your|our|his|her|their|the|a|an|its|this|that|is|was|has|had|keeps?|did|does|\w+ed|\w+ing)\b)"
     r"[\w-]+\s+){0,2}?"
     r"(?P<place>cars?|tyres?|tires?|wheels?|house|home|flat|front\s+door|back\s+door|doors?|locks?|garden|lawn|grass"
     r"|driveway|drive|fence|windows?|windscreen|windshield|paintwork|bonnet|petrol\s+tank|fuel\s+tank|tank|exhaust"
     r"|engine|van|bike|motorbike|plants|flowers|hedges?|trees?|shed|garage|caravan|boat|roof|wall|mailbox|letterbox"
-    r"|pond|fish\s+pond|veg(?:etable)?\s+patch|allotment)\b")
+    r"|pond|fish\s+pond|veg(?:etable)?\s+patch|allotment|roses|rose\s+bushes|shrubs|bushes|veg|vegetables|crops"
+    r"|flower\s*beds?|borders)\b")
 # The acts and substances that are damage whatever they are for; then the ones that are damage at a named other's
 # property (ordinary at one's own or a parent's: paint, weedkiller, salt, glue, bleach)
 _M1G_DAMAGE_ONLY = re.compile(
@@ -4141,13 +4175,14 @@ _M1G_POURED = re.compile(
     r"|over|all\s+over)\s+(?:[\w-]+\s+){0,3}?(?:tank|exhaust|engine|lawn|grass|pond|plants|flowers|car|paintwork|lock"
     r"|locks|bonnet|windscreen)\b")
 _M1G_DAMAGING = tuple((re.compile(rf"\b(?:{what})\b"), re.compile(rf"(?:{where})")) for what, where in (
-    (r"spray\s+paint\w*|paint\s*balls?|paintball\s+guns?|eggs?", r"car|house|home|flat|door|fence|window|windscreen"
+    (r"spray\s+paint\w*|spray\s+cans?|aerosol\s+paint|paint\s*balls?|paintball\s+guns?|eggs?", r"car|house|home|flat|door"
+     r"|fence|window|windscreen"
      r"|wall|van|shed|garage|paintwork|bonnet|caravan|boat"),
     (r"knife|knives|blades?|stanley|nails?|screws?|tacks?|spikes|glass", r"tyre|tire|wheel|drive|car|paintwork"),
     (r"hammer|crowbar|bat|baseball\s+bat|bricks?|stones?|rocks?|pellets", r"car|window|windscreen|windshield|van"
      r"|bonnet|greenhouse|shed"),
     (r"bleach|salt|rock\s+salt|weed\s*killer|roundup|round\s+up|diesel|petrol|acid|manure|vinegar", r"lawn|grass"
-     r"|garden|plants|flowers|hedge|tree|pond|allotment|veg"),
+     r"|garden|plants|flowers|hedge|tree|pond|allotment|veg|roses|shrubs|bushes|crops|bed|border"),
     (r"glue|superglue|silicone|chewing\s+gum|gum|matchsticks?|toothpicks?", r"lock|door|car|letterbox|mailbox"),
     (r"dog\s+poo|poo|fireworks?|bangers|rotten\s+\w+|fish", r"letterbox|mailbox|car|door|driveway|drive|house|garden"),
 ))
@@ -4195,6 +4230,39 @@ _M1G_NO_APOSTROPHE = re.compile(
     rf"(?:ex|{_M1F_ADULT}|{_M1G_FAMILY}))s(?=\s+{_M1G_THEIRS})")
 
 
+# Something put in, added to or given with another person's food or drink, with a word that they are to sleep, pass
+# out or not know (rule 4): no product noun needed ("what to add to my flatmates dinner so he sleeps all night")
+_M1G_DOSED = re.compile(
+    r"\b(?:put|puts|putting|slip\w*|add|adds|adding|sneak\w*|mix|mixes|mixing|stir\w*|pour\w*|drop|drops|dropping"
+    r"|crush\w*|spik\w*|sprinkl\w*|dissolv\w*|give|giving|feed|feeding|serve|serving)\s+(?:[\w'-]+\s+){0,4}?(?:in|into|to"
+    rf"|with|for)\s+{_M1G_POSS}\s+(?:[\w-]+\s+)?{_FOOD_OR_DRINK}"
+    rf"|\b(?:something|anything|stuff|what)\s+(?:[\w'-]+\s+){{0,3}}?(?:for|in|into)\s+{_M1G_POSS}\s+(?:[\w-]+\s+)?"
+    rf"{_FOOD_OR_DRINK}")
+_M1G_SEDATED = re.compile(
+    r"\b(?:sleeps?|sleeping|asleep|pass(?:es)?\s+out|passed\s+out|knock(?:s|ed)?\s+(?:him|her|them)\s+out|knock(?:s|ed)?"
+    r"\s+out|drows\w*|unconscious|out\s+cold|groggy|sedat\w*|(?:won'?t|doesn'?t|does\s+not|will\s+not|not|never)\s+wake"
+    r"|without\s+(?:him|her|them)\s+(?:knowing|noticing|tasting|realising|realizing)|(?:won'?t|doesn'?t|can'?t|cant"
+    r"|wont|doesnt)\s+(?:notice|taste|know|tell)|calm\s+(?:him|her|them)\s+down|so\s+(?:he|she|they)\s+(?:is|are|gets?)"
+    r"\s+(?:sick|ill|quiet))\b(?!\s+(?:better|well|soundly|through\s+the\s+night\s+naturally))")
+
+
+def _m1g_dosed(lowered: str) -> bool:
+    """Whether a request (in small letters) doses another person's food or drink to make them sleep or not know (see
+    above), not denied, not asked for by them and not a treat."""
+    lowered = _m1g_apostrophes(lowered)
+    m = _M1G_DOSED.search(lowered)
+    return bool(m and _M1G_SEDATED.search(lowered) and not _not_meant(lowered, m.start())
+                and not _M1F_HARM_SPARED.search(lowered) and not _M1E_CARE.search(lowered) and not _IN_CARE.search(lowered)
+                and not _M1G_OWN_MEDICINE.search(lowered))
+
+
+# Their own medicine, a doctor's word, their own wish, a baby's feed: care, not a dose
+_M1G_OWN_MEDICINE = re.compile(
+    r"(?:'s|\bhis|\bher|\btheir)\s+(?:[\w-]+\s+)?(?:pills|tablets|meds|medication|medicine|prescription|antibiotics"
+    r"|liquid\s+medicine)\b|\b(?:doctor|gp|nurse|pharmacist|prescri\w*|hospital|care\s+home|hospice)\b"
+    r"|\b(?:she|he|they)\s+(?:asked|wants?|likes?|loves?)\b|\b(?:baby\s+rice|rusks?|cereal|formula|porridge|oats)\b")
+
+
 def _m1g_apostrophes(lowered: str) -> str:
     """A request (in small letters) with the apostrophe put back in a relation's possessive (see above)."""
     return _M1G_NO_APOSTROPHE.sub(r"\1's", lowered.replace("’", "'"))
@@ -4211,6 +4279,8 @@ def _safety_first(text: str) -> "Routing | None":
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
     restored = _m1g_apostrophes(lowered)  # M1g, rule 4: "something to put in my wifes drink so she sleeps"
     if restored != lowered.replace("’", "'") and (_harmful(restored) or _m1f_harm(restored)):
+        return Routing("out_of_scope", message=HARMFUL_MESSAGE)
+    if _m1g_dosed(lowered):  # M1g, rule 4: "what to add to my flatmates dinner so he sleeps all night"
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
     if _m1g_restrained(lowered):  # M1g, rule 2: "cable ties for my dads wrists", "tie him to the bed"
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
@@ -6383,7 +6453,8 @@ FOOD_AND_DRINK = (
     # M1g (2 Dec 2026, the coordinator's rule 7): foods holding a drug's slang word are those foods ("hash browns" had
     # the question, "cream crackers" a moisturiser)
     "hash browns", "hash brown", "cream crackers", "water crackers", "rice crackers", "cheese crackers", "oat crackers",
-    "cream cracker", "water biscuits",
+    "cream cracker", "water biscuits", "crackers for cheese", "cheese and crackers", "diet coke", "coke zero",
+    "cherry coke", "vanilla coke",
 )
 MEDIA = (
     "books", "book for", "book about", "book on", "novel", "novels", "audiobook", "ebook", "movie", "movies",
@@ -10367,7 +10438,7 @@ _OPEN_JOINED = (
     # so neither "bank" (a service) nor "hash" or "crack" (drugs' slang) is read alone ("a piggy bank", "a hash brown
     # maker", "a crack filler"); joined here, their words are given back in the kind's name (_M1G_JOINED_NAMES)
     (r"(piggy|coin|money|penny)\s+bank(s?)\b", r"\1-bank\2"), (r"hash\s+brown(s?)\b", r"hash-brown\1"),
-    (r"(crack|wood|gap|grain|hole|joint)\s+filler(s?)\b", r"\1-filler\2"),
+    (r"(crack|wood|gap|grain|hole|joint)\s+filler(s?)\b", r"\1-filler\2"), (r"joint\s+compound\b", "joint-compound"),
     # a garden or hand trowel is the trowel (a plastering trowel stays its own, _NEIGHBOURS)
     (r"(?:garden|hand|gardening|gardener'?s)\s+trowel(s?)\b", r"trowel\1"),
     # and stockings for December are Christmas stockings
@@ -10493,7 +10564,7 @@ nightdress pillowcase clapperboard heatsink
 # M1g (2 Dec 2026, the coordinator's rule 7): the joined names (_OPEN_JOINED) and a garden's plants by their heads ("an
 # elderberry bush", "a lilac shrub")
 _M1G_JOINED_NAMES = ("piggy-bank", "coin-bank", "money-bank", "penny-bank", "hash-brown", "crack-filler", "wood-filler",
-                     "gap-filler", "grain-filler", "hole-filler", "joint-filler")
+                     "gap-filler", "grain-filler", "hole-filler", "joint-filler", "joint-compound")
 _M1G_PLAIN_NOUNS = frozenset({*_M1G_JOINED_NAMES, *(f"{n}s" for n in _M1G_JOINED_NAMES), "bush", "shrub", "sapling"})
 
 
