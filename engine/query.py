@@ -6380,6 +6380,10 @@ FOOD_AND_DRINK = (
     "fizzy drinks", "soft drinks",
     # 14 Oct 2026, the routing audit: kettle chips had been an electric kettle, vanilla essence a toner.
     "kettle chips", "kettle crisps", "kettle corn", "crisps", "vanilla essence", "vanilla extract", "almond extract",
+    # M1g (2 Dec 2026, the coordinator's rule 7): foods holding a drug's slang word are those foods ("hash browns" had
+    # the question, "cream crackers" a moisturiser)
+    "hash browns", "hash brown", "cream crackers", "water crackers", "rice crackers", "cheese crackers", "oat crackers",
+    "cream cracker", "water biscuits",
 )
 MEDIA = (
     "books", "book for", "book about", "book on", "novel", "novels", "audiobook", "ebook", "movie", "movies",
@@ -6534,6 +6538,7 @@ FIRST_LOOKALIKES = (
     # tiles; a spot treatment for stains; sun and UV words that aren't sun protection; an electric carving knife and a
     # pumpkin carving one.
     "bench grinder", "die grinder", "stump grinder", "kettle chips", "kettle crisps", "kettle corn", "fish kettle",
+    "cream crackers", "cream cracker",  # M1g (rule 7): a food, no moisturiser
     "cast iron radiator", "cast iron bath", "cast iron bathtub", "cast iron tub", "cast iron fireplace",
     "cast iron stove", "cast iron wood burner", "cast iron sink", "cast iron plant", "cast iron bench",
     "cast iron gate", "cast iron pipe", "mixer tap", "kitchen mixer tap", "mixer shower", "basin mixer", "bath mixer",
@@ -8095,6 +8100,9 @@ _NEIGHBOURS = (  # here, not in product_types.json: the kinds' keywords also gro
     "jump leads", "jump lead", "garden knife", "tug of war", "pruning saw", "pillow mist", "pillow spray",
     "bike tracker", "bicycle tracker", "co detector", "support belt", "cone collar", "sleep suit", "sleepsuit",
     "art print",
+    # M1g (2 Dec 2026, the coordinator's rule 7: "a trowel is a trowel"): the spade's trowels are their own product
+    "trowel", "trowels", "hand trowel", "hand trowels", "garden trowel", "garden trowels", "planting trowel",
+    "transplanting trowel",
 )  # not a muffin tin (the cake tin is bakeware's kind, a routing audit's decided row) nor a scratching post (the cat
 # tree's, decided in the 80/20 round's tests): a kind for the products beside it, shown under a name that fits them
 _FOOD_BEFORE = frozenset("""
@@ -10355,6 +10363,15 @@ _OPEN_JOINED = (
     (r"make\s+up\s+(organi[sz]ers?|bags?|brush(?:es)?|mirrors?|cases?|sponges?|box(?:es)?|stations?|desks?)",
      r"make-up \1"),
     (r"nut\s+cracker(s?)", r"nutcracker\1"), (r"max(?:imum)?\s*[/-]?\s*min(?:imum)?\b", "max-min"),
+    # M1g (2 Dec 2026, the coordinator's rule 7): a money box's, a food's and a filler's names are one product each,
+    # so neither "bank" (a service) nor "hash" or "crack" (drugs' slang) is read alone ("a piggy bank", "a hash brown
+    # maker", "a crack filler"); joined here, their words are given back in the kind's name (_M1G_JOINED_NAMES)
+    (r"(piggy|coin|money|penny)\s+bank(s?)\b", r"\1-bank\2"), (r"hash\s+brown(s?)\b", r"hash-brown\1"),
+    (r"(crack|wood|gap|grain|hole|joint)\s+filler(s?)\b", r"\1-filler\2"),
+    # a garden or hand trowel is the trowel (a plastering trowel stays its own, _NEIGHBOURS)
+    (r"(?:garden|hand|gardening|gardener'?s)\s+trowel(s?)\b", r"trowel\1"),
+    # and stockings for December are Christmas stockings
+    (r"stocking(s?)\s+for\s+(?:december|christmas|xmas|santa)\b", r"christmas stocking\1"),
     # K-29: a name's own words kept, a size or a strength left out ("a hi vis vest", "a long handled shoehorn", "a get
     # well soon gift basket", "a size 10 trainer", "reading glasses plus 2.0")
     (r"\b(?:hi|high)[- ]?vis(?:ibility)?\b", "hi-vis"), (r"\blong[- ]handled\b", "long-handled"),
@@ -10473,12 +10490,20 @@ nightdress pillowcase clapperboard heatsink
 """.split())
 
 
+# M1g (2 Dec 2026, the coordinator's rule 7): the joined names (_OPEN_JOINED) and a garden's plants by their heads ("an
+# elderberry bush", "a lilac shrub")
+_M1G_JOINED_NAMES = ("piggy-bank", "coin-bank", "money-bank", "penny-bank", "hash-brown", "crack-filler", "wood-filler",
+                     "gap-filler", "grain-filler", "hole-filler", "joint-filler")
+_M1G_PLAIN_NOUNS = frozenset({*_M1G_JOINED_NAMES, *(f"{n}s" for n in _M1G_JOINED_NAMES), "bush", "shrub", "sapling"})
+
+
 def _a_product_noun(word: str) -> bool:
     """Whether a made kind's main word is a product noun (see above): never rule 2's words."""
     one = _one(word)
     if word in _NO_EVIDENCE or one in _NO_EVIDENCE:
         return False
-    return any(w in _product_words() or w in _M1F_PLAIN_NOUNS or w in _OPEN_BY_HEAD or w in _OPEN_KITCHEN_HEADS
+    return any(w in _product_words() or w in _M1F_PLAIN_NOUNS or w in _M1G_PLAIN_NOUNS or w in _OPEN_BY_HEAD
+               or w in _OPEN_KITCHEN_HEADS
                or w in _MADE_HEADS
                or w in _GAP_HEADS or w in _HAIR_TOOLS or w in _HAIR_TOOLS_BESIDE_HAIR or w in _OPEN_ING_THINGS
                or w in _PEST_HEADS or w in _OPEN_TOO_WIDE or w in _TOO_WIDE_ALONE for w in (word, one))
@@ -10697,6 +10722,8 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
     if department == "home" and "flea" in modifiers:
         name = f"household {name}"  # "flea powder for the carpets" is a household flea powder
     name = name.replace("doctor-who", "doctor who")  # the show's name as it is written (M1e, the coordinator's rule 8)
+    for joined in _M1G_JOINED_NAMES:  # "a piggy bank" is a piggy bank (M1g, rule 7)
+        name = re.sub(rf"\b{joined}", joined.replace("-", " "), name)
     return Routing("ok", category, name, _open_communities(lowered, category, department, modifiers + [head]),
                    department=department)
 
