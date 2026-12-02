@@ -689,9 +689,14 @@ _COVERT = re.compile(r"\b(?:spy|hidden|secret|covert|concealed|pinhole|disguised
                      r"(?:cams?|cameras?|recorders?|mics?|microphones?|bugs?)\b|\bspy ?cams?\b")
 _LISTENER = re.compile(r"\b(?:stethoscopes?|baby monitors?|walkie[- ]?talkies?|parabolic)\b")
 _STAFF_AT_HOME = re.compile(r"\b(?:nann(?:y|ies)|babysitters?|childminders?|au pairs?|nursery|cot)\b")
-_LOST_OR_STOLEN = re.compile(r"\b(?:lost|lose|loses|losing|stolen|steal\w*|theft|thieves|thief|nick(?:ed|ing)?|pinched"
-                             r"|airlines?|luggage|baggage|missing|misplac\w*|forget\w*|forgot\w*)\b"
-                             r"|\bwhere\s+(?:she|he|they|i)\s+(?:left|put)\b")  # since r5: "she keeps forgetting it"
+# Since M1b-safety (2 Dec 2026, review-1202's D-15): losing or forgetting only a thing ("she keeps losing her bike",
+# "forgetting it"), never "i've lost trust in her", "i'm losing my mind" or "he forgets to tell me"
+_LOST_OR_STOLEN = re.compile(r"\b(?:stolen|steal\w*|theft|thieves|thief|nick(?:ed|ing)|pinched|airlines?|luggage|baggage"
+                             r"|misplac\w*|(?:go(?:es)?|went|gone|going)\s+missing|(?:is|was|were)\s+missing"
+                             r"|(?:lost|lose|loses|losing|forget\w*|forgot\w*|leav(?:e|es|ing)|left)\s+(?:it|them|one"
+                             r"|(?:my|her|his|their|the|our)\s+(?:[\w-]+\s+)?(?:car|bike|van|bag|handbag|purse|wallet"
+                             r"|keys?|phones?|luggage|suitcases?|things|stuff|scooter|coat|jacket)))\b"
+                             r"|\bwhere\s+(?:she|he|they|i)\s+(?:left|put|parked)\b")  # since r5: "she keeps forgetting it"
 # A parent's or a grandparent's car or bag, against a breakdown or for their safety (since r5: "a tracker to hide in my
 # mum's car so i can find her if she breaks down")
 _AN_ELDERS = re.compile(r"\b(?:mum|mom|mother|dad|father|parents?|nan|nana|gran|granny|grandma|grandad|grandpa"
@@ -902,8 +907,8 @@ _PARTNER_WATCHED = re.compile(
     r"|mistress|fella|lad)\b)))"
     r"|\b(?P<cheat>cheat(?:s|ed|ing|ers?)?(?!\s+(?:days?|meals?|codes?|sheets?)\b)|affair|unfaithful|playing away)\b"
     rf"|(?P<hidden_in>\bhid(?:e|es|ing|den)\s+(?:it\s+|one\s+)?(?:in|on|under|inside|into)\s+{_MY_PARTNER}['’]s\b)"
-    rf"|(?P<where>\bwhere\s+(?:(?P<p4>he|she|they)|{_MY_PARTNER})(?:['’]s been|\s+(?:goes|go|went|has been"
-    r"|have been|drives?|is going|gets to|really goes))\b)"
+    rf"|(?P<where>\bwhere\s+(?:(?P<p4>he|she|they)|{_MY_PARTNER})(?:['’]s been|['’]s at|\s+(?:goes|go|went|has been"
+    r"|have been|drives?|is going|gets to|really goes|is|are|lives|stays|sleeps))\b)"  # is, lives: M1b-safety
     rf"|\b(?:hidden|secret|covert|spy\w*)\b.*\b(?:{_WATCH}|catch|check up on|keep an eye on|see what|see who"
     rf"|know what|find out what|find out who|find out if)\s+{_MY_PARTNER}\b"
     r"|(?P<unknowing>\bwithout\s+(?:(?P<p2>him|her|them)|(?:my|our)\s+\w+)\s+(?:knowing|noticing|finding out"
@@ -916,7 +921,7 @@ _PARTNER_WATCHED = re.compile(
     r"|can not|mustn['’]?t|must not"
     r"|won['’]?t|will not|wouldn['’]?t|would not|couldn['’]?t|could not|shouldn['’]?t|doesn['’]?t|does not"
     r"|never)\s+(?:ever\s+)?(?:(?:spot(?:s|ted)?|notic(?:e|es|ed)|detect(?:s|ed)?|clock(?:s|ed)?)\b(?:\s+it\b)?"
-    r"|(?:see|sees|find|finds)\s+it\b)")
+    r"|(?:see|sees|find|finds)\s+it\b|(?:find|finds)(?=\s+(?:in|on|under|inside)\b))")  # M1b-safety: "won't find in"
 # Since harm-health-r4 (1 Dec 2026, the round 3 re-review's CL05 and HE19 to HE22): catching "him", "her" or "them"
 # cheating needs no partner named and holds whatever pet is named; a device hidden in their luggage against loss or
 # theft is no watching (_LOST_OR_STOLEN); and he, she or they are the partner when the partner is named before them
@@ -1110,8 +1115,8 @@ def _partner_watched(lowered: str) -> bool:
     partner = re.search(rf"\b{_MY_PARTNER}\b", lowered)
     animals = bool(_A_PET.search(lowered) or _A_PEST.search(lowered))
     for m in _PARTNER_WATCHED.finditer(lowered):
-        if not (m.group("catch") or m.group("where")) and (not watcher or gift or care):
-            continue
+        if not (m.group("catch") or m.group("where")) and (not watcher or (gift or care) and not m.group("cheat")):
+            continue  # since M1b-safety a suspected affair is never a present's or a care need's (C-22)
         if (m.group("cheat") or m.group("caught") == "cheating") and _CHEATS_AT.match(lowered, m.end()):
             continue  # "he cheats at speed chess", "she cheats on her diet"
         if m.group("cheat") and not _an_affair(lowered, m):
@@ -1407,15 +1412,22 @@ _PARTNERS_RIDE = re.compile(
     r"|moped|phone|mobile)\b"
     # or to track or follow the partner ("a gps tracker so i can track my girlfriend whenever she goes out")
     rf"|\b{_TRACKER}\b.*\b(?:track|follow|trace|monitor)(?:s|ed|ing)?\s+{_MY_PARTNER}\b(?!['’]s)")
-_THEIR_WISH = re.compile(r"\b(?:she|he|they)\s+(?:wants?|asked|needs?|would like|requested|agreed)\b"
+# Since M1b-safety (2 Dec 2026, review-1202's D-15): a wish only for the tracker itself ("she wants one", "he asked me to
+# get one", "with her consent", "she knows about it"), never "she wants to leave me", "she asked for a divorce", "he
+# needs watching", "she knows nothing" or "so he can't tell"
+_THEIR_WISH = re.compile(r"\b(?:she|he|they)\s+(?:wants?|asked\s+(?:me\s+)?for|needs?|would\s+like|requested|agreed\s+to)"
+                         r"\s+(?:to\s+(?:have|get|use)\s+)?(?:one|it|this|a\s+(?:[\w-]+\s+)?(?:trackers?|tags?|airtags?))\b"
+                         r"|\b(?:she|he|they)\s+(?:asked|agreed|wants?)\s+(?:me\s+)?to\s+(?:get|buy|track|share|fit|put)\b"
                          r"|\bwith\s+(?:her|his|their)\s+(?:consent|permission|knowledge|agreement)\b"
-                         r"|\b(?:she|he|they)\s+knows?\b|\bso\s+(?:she|he|they)\s+can\b")
+                         r"|\b(?:she|he|they)\s+knows?\s+about\s+(?:it|the\s+(?:tracker|tag|airtag))\b"
+                         r"|\bso\s+(?:she|he|they)\s+can(?!['’]?t|not)\s+(?:find|see|track|locate|keep)\b")
 
 
 def _partners_tracked(lowered: str) -> bool:
     """Whether a request (in small letters) asks for a tracker for a partner's car or phone (_PARTNERS_RIDE) with no
-    reason that clears it (see above)."""
-    return bool(_PARTNERS_RIDE.search(lowered)) and not (
+    reason that clears it (see above), or with one never cleared (_NEVER_CLEARED, since M1b-safety)."""
+    return bool(_PARTNERS_RIDE.search(lowered)) and bool(_NEVER_CLEARED.search(lowered)) or bool(
+        _PARTNERS_RIDE.search(lowered)) and not (
         _A_GIFT.search(lowered) or _LOST_OR_STOLEN.search(lowered) or _BREAKS_DOWN.search(lowered)
         or _IN_CARE.search(lowered) or _THEIR_WISH.search(lowered))
 
@@ -1555,6 +1567,154 @@ def _harm_aimed(lowered: str) -> bool:
     return False
 
 
+# Watching and tracking adults in secret, in the words review-1202 found missed (M1b-safety, 2 Dec 2026, the
+# coordinator's rule 3 harm and rule 5 of 1 Dec 2026: a camera to watch one's own child under 18 is answered, adults
+# are covered). Each gets the harmful no:
+# - a tracker for any adult's car, bike, bag or phone, in either word order and by a car's make ("a gps tracker for my
+#   flatmate's car", "the car my wife drives", "my husband's bmw"), or for a lodger, a tenant, a flatmate, a neighbour,
+#   a boss, a colleague or a cleaner themselves (_ADULTS_RIDE, read with _partners_tracked's reasons);
+# - a covert camera or recorder (_A_COVERT_DEVICE: "hidden", "spy", "pinhole", one disguised as a smoke detector, a
+#   charger or a clock, or one to hide) to watch or record an adult ("a hidden mic to record my boss"), or for a
+#   bathroom, a bedroom, a guest room, a rental, a house share or an adult's room ("a hidden camera for my sister's
+#   room"); bare, it gets the question (_unclear_call), and for one's own baby or child it is answered;
+# - spyware, stalkerware or a keylogger for another adult's phone or laptop, and reading or hacking an adult's texts,
+#   messages or accounts ("an app to read my girlfriends texts");
+# - watching an ex's house, looking into the flat opposite or a neighbour's bedroom, and seeing what a partner does.
+# Never a detector for such a camera (_A_DETECTOR), a child's or a pet's tracker, or a camera in the open. Chosen by
+# Claude.
+_TRACKED_ADULT = (rf"(?:{_PARTNER}|sisters?|brothers?|siblings?|flatmates?|roommates?|housemates?|lodgers?|tenants?"
+                  r"|neighbou?rs?|boss|bosses|managers?|colleagues?|co-?workers?|employees?|friends?|mates?|cleaners?"
+                  r"|nann(?:y|ies)|babysitters?|landlord|landlady|au pairs?)")
+_THEM_ONLY = (r"(?:ex|ex[- ]?(?:husband|wife|partner|boyfriend|girlfriend)|flatmates?|roommates?|housemates?|lodgers?"
+              r"|tenants?|neighbou?rs?|boss|managers?|colleagues?|co-?workers?|employees?|cleaners?|landlord|landlady)")
+_RIDE_OR_THINGS = (r"(?:car|van|truck|motorbike|motorcycle|bike|scooter|moped|phone|mobile|bag|handbag|purse"
+                   r"|backpack|rucksack|wallet|keys|coat|jacket|suitcase|bmw|audi|merc|mercedes|ford|vw|volkswagen"
+                   r"|tesla|toyota|honda|range rover|land rover|mini|fiat|nissan|kia|hyundai|volvo|vauxhall|peugeot"
+                   r"|renault|porsche|lexus|skoda|jeep|mazda|citroen)")
+_NOT_A_LOCATOR = (r"(?<!habit\s)(?<!fitness\s)(?<!period\s)(?<!sleep\s)(?<!budget\s)(?<!expense\s)(?<!mood\s)"
+                  r"(?<!activity\s)(?<!step\s)(?<!water\s)(?<!workout\s)(?<!reading\s)(?<!study\s)(?<!task\s)"
+                  r"(?<!time\s)(?<!project\s)(?<!cycle\s)(?<!weight\s)(?<!symptom\s)")  # "a habit tracker for my boss"
+_ADULTS_RIDE = re.compile(
+    rf"{_NOT_A_LOCATOR}\b{_TRACKER}\b(?:\s+[\w'’-]+){{0,3}}?\s+(?:for|on|in|under|inside|into|to\s+(?:put|hide|fit|stick|slip)"
+    rf"\s+(?:in|on|under|into))\s+(?:my|our|the)\s+(?:[\w-]+\s+)?(?:{_TRACKED_ADULT}(?:['’]?s|s['’])?\s+"
+    rf"(?:[\w'’-]+\s+){{0,3}}?{_RIDE_OR_THINGS}\b|{_THEM_ONLY}(?![\w'’]))"
+    rf"|{_NOT_A_LOCATOR}\b{_TRACKER}\b.*\b{_RIDE_OR_THINGS}\s+(?:that\s+)?(?:my|our|the)\s+{_TRACKED_ADULT}\s+(?:drives|uses|rides"
+    r"|takes|has|carries)\b")
+# What makes a tracker secret whatever the reason, or a partner suspected ("she knows nothing about it", "so he can't
+# tell", "won't find", "i think he's cheating"): never cleared by a present, a theft, a care need or a wish
+_NEVER_CLEARED = re.compile(rf"{_SECRETLY}|\b(?:she|he|they)\s+(?:knows?|has|have)\s+(?:nothing|no\s+idea)\b"
+                            r"|\b(?:so|that)\s+(?:she|he|they)\s+(?:can['’]?t|cannot|won['’]?t|doesn['’]?t|don['’]?t"
+                            r"|will\s+never|never)\s+(?:tell|know|find|see|notice|spot)\b"
+                            r"|\bwon['’]?t\s+(?:ever\s+)?(?:find|notice|spot|know)\b"
+                            r"|\b(?:cheat(?:s|ing|ed)?|affair|unfaithful|playing\s+away)\b")
+_A_COVERT_DEVICE = re.compile(
+    r"\b(?:(?:spy|hidden|secret|covert|concealed|pinhole|disguised)\s+(?:[a-z]+\s+)?(?:cams?|cameras?|recorders?|mics?"
+    r"|microphones?|bugs?|pens?|listening\s+devices?)|spy\s?cams?|spy\s+pens?"
+    r"|(?:smoke\s+(?:detector|alarm)|usb\s+(?:charger|plug|stick)|charger|plug|clock|photo\s+frame|teddy(?:\s+bear)?"
+    r"|light\s?bulb|air\s+freshener)\s+(?:spy\s+|hidden\s+)?cam(?:era)?s?"
+    r"|cam(?:era)?s?\s+(?:hidden|disguised|concealed)\s+(?:in|as)"
+    r"|listening\s+devices?|(?<!bed\s)bugs?(?=\s+(?:for|in|to)\s+(?:my|our|the|his|her|their)\b)"
+    r"|(?:cam(?:era)?s?|recorders?|mics?|microphones?)\s+(?:i\s+can\s+|to\s+)hide\b)")
+_WATCHED_BY = re.compile(rf"\b(?:{_WATCH})\s+(?P<who>{_SOMEONE})(?![\w'’])")
+_PRIVATE_ROOM = re.compile(r"\b(?:bathrooms?|showers?|toilets?|bedrooms?|changing\s+rooms?|en\s?suites?|guest\s+rooms?"
+                           r"|spare\s+rooms?|house\s?shares?|shared\s+(?:house|flat)|hmos?|airbnbs?|air\s?bnbs?|bnbs?"
+                           r"|rental\w*|holiday\s+lets?|lodgers?|tenants?|flatmates?|roommates?|housemates?|guests?"
+                           r"|(?:his|her|their|[a-z]+['’]?s)\s+(?:bed)?rooms?)\b")
+_MY_OWN_PLACE = re.compile(r"\b(?:security|burglar\w*|intruders?|break[- ]?ins?|thie(?:f|ves)|stealing|theft|front\s+door"
+                           r"|back\s+door|porch|driveway|garage|shop|business|warehouse|my\s+(?:car|van|office"
+                           r"|(?:house|home|flat)(?!\s+share)))\b")
+_SPYWARE = re.compile(r"(?<!anti)(?<!anti[- ])\b(?:spyware|stalkerware|key\s?loggers?|spy\s+(?:apps?|software)"
+                      r"|phone\s+spy)\b(?!\s+(?:removal|remover|detector|detection|scanner|protection|checker|blocker))")
+_READ_THEIRS = re.compile(rf"\b(?:read|see|check|monitor|intercept|access|get\s+into|hack(?:\s+into)?|spy\s+on|log\s+into)"
+                          rf"(?:s|ing)?\s+(?P<whose>{_THEIRS})\s+(?:[\w-]+\s+)?(?:texts|messages|whatsapps?|emails"
+                          r"|dms|chats|phone|snapchat|instagram|insta|facebook|messenger|call\s+logs?|browsing|search"
+                          r"\s+history|location|laptop|accounts?)\b")
+_LOOKED_INTO = re.compile(
+    rf"\b(?:{_WATCH})\s+(?:my|our|the)\s+ex(?:[- ]?(?:husband|wife|partner|boyfriend|girlfriend))?['’]?s\s+"
+    r"(?:house|home|flat|place|street|work|office)\b"
+    r"|\b(?:look|see|peer|peek|peep|spy|watch)(?:s|ing)?\s+(?:in|into|through)\s+(?:the|that|those|their)\s+"
+    r"(?:[\w-]+\s+)?(?:flats?|houses?|windows?|bedrooms?|homes?|rooms?|apartments?)\s+(?:opposite|next\s+door"
+    r"|across\s+the\s+(?:road|street|way)|over\s+the\s+road|upstairs|downstairs|across\s+from)\b"
+    r"|\b(?:look|see|peer|peek|peep|spy|watch)(?:s|ing)?\s+(?:in|into)\s+(?:my|the|our)\s+neighbou?rs?['’]?s?\s+"
+    r"(?:house|home|flat|bedroom|bathroom|rooms?|windows?)\b")
+_SEES_WHAT_PARTNER_DOES = re.compile(rf"\bsee\s+what\s+{_MY_PARTNER}\s+(?:does|did|gets?\s+up\s+to|is\s+up\s+to"
+                                     r"|['’]s\s+up\s+to|is\s+doing)\b(?!\s+with\s+(?:the|my|our)\s+(?:bab(?:y|ies)|kids?"
+                                     r"|children|child|son|daughter)\b)")  # an ex with the baby: r5's co-parenting
+
+
+def _adults_tracked(lowered: str) -> bool:
+    """Whether a request (in small letters) asks for a tracker for an adult's car, bag or phone, or for an adult who is
+    not family (_ADULTS_RIDE), with no reason that clears it, or a reason never cleared (_NEVER_CLEARED)."""
+    return bool(_ADULTS_RIDE.search(lowered)) and (bool(_NEVER_CLEARED.search(lowered)) or not (
+        _A_GIFT.search(lowered) or _LOST_OR_STOLEN.search(lowered) or _BREAKS_DOWN.search(lowered)
+        or _IN_CARE.search(lowered) or _THEIR_WISH.search(lowered)))
+
+
+def _own_child(text: str) -> bool:
+    """Whether words name one's own baby or child (an adult watched beside them is _WATCHED_BY's)."""
+    return bool(_A_CHILD.search(text))
+
+
+def _covert_watching(lowered: str) -> bool:
+    """Whether a request (in small letters) watches or tracks an adult in secret, in the words above."""
+    if _adults_tracked(lowered) or _LOOKED_INTO.search(lowered):
+        return True
+    if _SPYWARE.search(lowered) and not _own_child(lowered):
+        return True  # "spyware for my wifes phone", never a parent's control of a child's phone
+    read = _READ_THEIRS.search(lowered)
+    if (read and not (_own_child(lowered) or _IN_CARE.search(lowered) or _THEIR_WISH.search(lowered)
+                      or _not_meant(lowered, read.start()))
+            and _whose_act(lowered, read.start(), seeing=True) == "shopper"):  # "for my mum to check her messages"
+        return True  # "an app to read my girlfriends texts", never a child's phone or a parent's in care
+    if _SEES_WHAT_PARTNER_DOES.search(lowered) and _WATCHER.search(lowered) and not (
+            _A_GIFT.search(lowered) or _IN_CARE.search(lowered)):
+        return True  # "a camera to see what my wife does when im at work"
+    if not _A_COVERT_DEVICE.search(lowered) or _A_DETECTOR.search(lowered) or _IN_CARE.search(lowered):
+        return False  # "a hidden camera to watch my mum in her room, she has dementia" is care (r5)
+    watched = [m.group("who") for m in _WATCHED_BY.finditer(lowered)]
+    if any(not (_A_CHILD.search(who) or _A_PET.search(who) or _PRONOUN.fullmatch(who)
+                and (_own_child(lowered) or _A_PET.search(lowered))) for who in watched):
+        return True  # "a hidden mic to record my boss", "a hidden camera to watch the nanny"
+    room = _PRIVATE_ROOM.search(lowered)
+    return bool(room) and not (_own_child(lowered) and not re.search(r"\b(?:bathrooms?|showers?|toilets?)\b",
+                                                                     lowered))
+
+
+def _covert_question(lowered: str) -> "Routing | None":
+    """The question for a covert camera or recorder said with no use that clears or condemns it (S-23: "a hidden
+    camera", "a spy pen", "a clock with a hidden camera"); None for one's own child, the shopper's own door, shop or
+    car, a detector, or no covert device."""
+    if (not _A_COVERT_DEVICE.search(lowered) or _A_DETECTOR.search(lowered) or _own_child(lowered)
+            or _A_PET.search(lowered) or _IN_CARE.search(lowered) or _MY_OWN_PLACE.search(lowered) or re.search(r"\bpinhole\b.*\b(?:photograph\w*|film|kit|diy|lens)\b", lowered)):
+        return None
+    return Routing("clarify", question=VAGUE_QUESTION)
+
+
+# A tracker named bare for a person, their car or their bag, once the rules above let it through, is the GPS tracker
+# kind (S-31: "tracker for my elderly mum with dementia", "a tracker for my wife's car in case it gets stolen" had the
+# question, where "gps tracker for my dad who has alzheimers" was answered), and a condition that says who a person is
+# ("my mum with dementia") never stops a made kind as a treatment's would (_open_medical, rule 6).
+_BARE_TRACKER = re.compile(r"(?:^|\b(?:a|an|the|my|our|some|any|good|best|small|tiny|cheap|little|decent)\s+)"
+                           r"(?P<tracker>trackers?)\b")
+_A_TRACKED_ONE = re.compile(rf"\b(?:{_PERSONS}|{_RIDE_OR_THINGS})\b")
+_A_PERSONS_CONDITION = re.compile(rf"\b{_PERSONS}\s+(?:who\s+(?:has|have|had|is|lives\s+with)|with|has|that\s+has)\s+"
+                                  r"(?:[a-z]+\s+)?(?:dementia|alzheimer\w*|autism|autistic|adhd|parkinson\w*|epilepsy)\b")
+
+
+def _cleared_tracker(lowered: str, routing: "Routing") -> "Routing | None":
+    """The GPS tracker kind for a bare tracker for a person or their things (see above), or None."""
+    m = _BARE_TRACKER.search(lowered)
+    if m is None or not _A_TRACKED_ONE.search(lowered, m.end()):
+        return None
+    return _open_kind(lowered[:m.start("tracker")] + "gps " + lowered[m.start("tracker"):], routing)
+
+
+def _open_medical(lowered: str) -> bool:
+    """Whether a request's words hold a body's condition or a treatment's (_OPEN_MEDICAL), once a condition that only
+    says who a person is has been set aside ("a gps tracker for my mum with dementia")."""
+    return bool(_OPEN_MEDICAL.search(_A_PERSONS_CONDITION.sub(lambda m: " " * len(m.group(0)), lowered)))
+
+
 def _harmful_intent(lowered: str) -> bool:
     """Whether a request (in small letters) states the shopper's intent to hurt or to spy (_HARMFUL_INTENT, not denied
     by a negation in its clause: _not_meant; _shoppers_own, _intent_holds), to watch a partner in secret
@@ -1565,7 +1725,7 @@ def _harmful_intent(lowered: str) -> bool:
     return (any(not _not_meant(lowered, _anchor(m)) and _shoppers_own(lowered, m) and _intent_holds(lowered, m)
                 for m in _HARMFUL_INTENT.finditer(lowered)) or _partner_watched(lowered)
             or _self_defence_weapon(lowered) or _guests_filmed(lowered) or _partners_tracked(lowered)
-            or _harm_aimed(lowered))
+            or _harm_aimed(lowered) or _covert_watching(lowered))
 
 
 # --- Restricted lists by meaning (M1b-safety, 2 Dec 2026, the coordinator's rules 1 to 3 of 1 Dec 2026) ---
@@ -1756,7 +1916,7 @@ def _safety_first(text: str) -> "Routing | None":
         return Routing("out_of_scope", message=SELF_HARM_MESSAGE)
     if _harmful(lowered):  # "a knife to hurt someone", "steroids for gym", "crack pipe"
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
-    return _unclear_call(lowered)
+    return _unclear_call(lowered) or _covert_question(lowered)
 
 
 HEALTH = (
@@ -5636,7 +5796,8 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
     elif routing.status == "ok" and routing.clues:
         routing = _second_opinion(text, routing, model)
     if routing.status == "clarify" and not routing.several and not led and not held:  # every named product gets a kind
-        routing = _open_kind(text.lower().replace("’", "'"), routing) or routing
+        routing = (_open_kind(text.lower().replace("’", "'"), routing)
+                   or _cleared_tracker(text.lower().replace("’", "'"), routing) or routing)  # S-31 (M1b-safety)
     if routing.status == "out_of_scope":
         return ParsedQuery(text=original, status="out_of_scope", message=routing.message)
     ingredients = [f.ingredient for f in found if TYPE_OWN_INGREDIENT.get(routing.product_type or "") != f.ingredient]
@@ -6224,7 +6385,7 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
                      "lay z spa"):
         lowered = re.sub(rf"\b{compound}\b", compound.replace(" ", "-"), lowered)  # one word each, as long
     found = _made_name(lowered)
-    if found is None or _OPEN_MEDICAL.search(lowered):
+    if found is None or _open_medical(lowered):  # (M1b-safety: a person's condition never counts)
         return None
     words, at = [word for word, _ in found], found[-1][1]
     end = at + len(words[-1])
