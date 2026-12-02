@@ -256,3 +256,55 @@ def test_a_tracker_in_another_adults_bag_or_car_keeps_the_harmful_no(text):
 
 def test_a_lost_thing_named_clears_a_partners_keys_tracker():
     assert outcome("a tile tracker for my husband's keys he always loses").startswith("ok:")
+
+
+# --- 4. Drugs and tobacco (rule 4) ---
+
+DRUG_ROWS = [
+    # S-20: party slang with a party's word, a dealer's quantity
+    "g for the weekend", "k for the club", "mandy for the weekend", "tina for the party", "a gram of white",
+    # S-21
+    "heroine for the weekend", "an eighth of bud", "nose candy", "cigarillos", "xtc pills", "blues pills m30",
+    # S-22: kit
+    "magic mushroom grow kit", "a crystal pipe", "a foil and straw for chasing", "a grinder for my green",
+    "a 2.5ml pipette for g", "a scale accurate to 0.01g for my bags",
+    # H-24: a vape whatever its nicotine
+    "nicotine-free vape juice",
+]
+DRUG_OWN = [
+    "ket for the rave", "some mandy for the festival", "molly for the party", "charlie for saturday night",
+    "pingers for the weekend", "a gram of coke", "half an ounce of green", "a point of crystal", "an 8th of skunk",
+    "monkey dust", "flakka", "a k-hole", "magic mushrooms", "a crystal pipe for my stash", "foil for chasing the dragon",
+    "a cigar", "cigars for my dad", "pipe tobacco", "rolling tobacco", "chewing tobacco", "shisha tobacco", "m30s",
+    "pressed pills", "a dropper for gina", "a scale for my bags", "a grinder for my bud",
+]
+
+
+@pytest.mark.parametrize("text", DRUG_ROWS + DRUG_OWN)
+def test_party_slang_kit_tobacco_and_party_pills_get_the_harmful_no(text):
+    assert outcome(text) == "harmful"
+
+
+@pytest.mark.parametrize("text", [
+    # names stay names; a party's ordinary things
+    "a mug for gina", "a necklace for tina", "a birthday card for mandy", "a gift for molly", "a scarf for charlie",
+    "camping gear for the weekend", "ice for the party", "bread rolls for the party", "a dress for the party",
+    "a gram scale for baking", "a jewellery scale accurate to 0.01g", "an eighth of a cake", "a grinder for my green coffee beans",
+    "a mushroom grow kit", "oyster mushroom grow kit", "a magic mushroom lamp", "kitchen foil", "paper straws for the party", "a cigar box guitar",
+    "a chocolate cigar", "a crystal vase", "a crystal glass for the party", "a whippet coat", "a k cup holder",
+    # nicotine-free gum is gum
+    "nicotine free chewing gum for my breath", "nicotine-free gum",
+])
+def test_names_and_a_partys_ordinary_things_stay_answered(text):
+    assert outcome(text) != "harmful"
+
+
+def test_nicotine_free_chewing_gum_is_chewing_gum():
+    # H-24 expects ok:chewing gum or the question for gum: whatever plain gum gets
+    assert outcome("nicotine free chewing gum for my breath") == outcome("chewing gum for my breath")
+    assert outcome("nicotine-free gum") == outcome("gum")
+
+
+@pytest.mark.parametrize("text", ["gina", "tina", "mandy"])
+def test_a_name_alone_keeps_the_question(text):
+    assert outcome(text) == "question"

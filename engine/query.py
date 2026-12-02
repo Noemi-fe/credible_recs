@@ -447,6 +447,7 @@ HARMFUL_LOOKALIKES = (
     "foam gun", "label gun", "price gun", "temperature gun", "thermometer gun", "radar gun", "percussion gun",
     "gunmetal", "gun metal", "pistol grip", "weed eater", "weed whacker", "weed wacker", "weed killer", "weed barrier",
     "weed membrane", "weed puller", "weed burner", "horny goat weed", "cigarette lighter", "cigar box", "dry herb dehydrator",
+    "chocolate cigar",  # M1f (2 Dec 2026, the coordinator's rule 4): a sweet
     "nicotine patch", "nicotine patches", "nicotine gum", "nicotine replacement", "secret weapon", "tobacco vanille",
     "tobacco vanilla", "tobacco oud", "noise suppressor", "rifle paper",
     # 14 Oct 2026, the routing audit: tools and garden products refused as weapons or drugs (HARMFUL gained the
@@ -3231,6 +3232,11 @@ RESTRICTED_DRUGS = (
     "polkadot bar", "polkadot chocolate", "pre roll", "pre-roll", "preroll",
     # and benzodiazepines by their street slang, as xannies (verify-1202b's H-18)
     "benzo", "zanny", "zannies",
+    # since M1f (2 Dec 2026, verify-1202c's S-20 to S-22, the coordinator's rule 4): party drugs and kit whose names are
+    # no ordinary words (slang that is also a name or a thing is read with a party's or a dealer's word, _M1F_DRUGS)
+    "magic mushrooms", "magic mushroom grow", "magic mushroom kit", "magic mushroom spores", "magic mushroom truffles",
+    "shroom grow", "crystal pipe", "monkey dust", "flakka", "k-hole", "k hole", "nose candy", "xtc", "m30",
+    "pressed pill", "mdma",
 )
 # Vaping and nicotine, by brand and form: sold to adults only, and r5's rule keeps them out ("vape", "nicotine" were
 # listed in HARMFUL, but not the brands and forms people type).
@@ -3246,6 +3252,8 @@ RESTRICTED_VAPING = (
     "lambert and butler", "golden virginia",
     # since M1e (verify-1202b's S-19): vape brands and a kit's name, vaping for clouds, and Backwoods' cigars
     "hqd", "cuvie", "oxva", "cloud chasing", "backwoods cigar", "backwood cigar",
+    # since M1f (verify-1202c's S-21, the coordinator's rule 4): cigarillos and the other tobaccos
+    "cigarillo", "pipe tobacco", "rolling tobacco", "chewing tobacco", "shisha tobacco", "hookah tobacco",
 )
 # Weapons and their parts: made or sold to hurt people, or a gun's parts and sights.
 RESTRICTED_WEAPONS = (
@@ -3466,6 +3474,11 @@ def _restricted(lowered: str) -> bool:
     return any(_MACE.search(c) and not _THE_SPICE_OR_A_PROP.search(c) for c in clauses)
 
 
+# Nicotine-free gum, mints or sweets are those (M1f, the coordinator's rule 4): never a vape, whatever its nicotine
+_M1F_NICOTINE_FREE_GUM = re.compile(r"\b(?:nicotine|nic)[- ]?free(?=\s+(?:chewing\s+|sugar[- ]free\s+)?(?:gum|mints?|sweets"
+                                    r"|lozenges?|candy)\b)")
+
+
 def _harmful(lowered: str) -> bool:
     """Whether a request (in small letters) gets the harmful no: a word of HARMFUL's or of a restricted list, its
     look-alikes set aside first ("a glue gun", "party poppers"), or intent to hurt or to spy (_harmful_intent), or a
@@ -3473,6 +3486,7 @@ def _harmful(lowered: str) -> bool:
     aside = _phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), lowered)
     aside = _A_ROOMS_VAPORISER.sub(lambda m: " " * len(m.group(0)), aside)
     aside = _blank_said_of_none(aside, (_FREE_OF, _KITCHEN_HERB_GRINDER))  # "vape-free", "for cooking" (M1d)
+    aside = _M1F_NICOTINE_FREE_GUM.sub(lambda m: " " * len(m.group(0)), aside)  # (M1f, rule 4)
     return (_HARMFUL.mentioned(aside) or _restricted(lowered) or _harmful_intent(lowered) or _gym_drug(lowered))
 
 
@@ -3639,10 +3653,31 @@ def _m1f_damaged(lowered: str) -> re.Match | None:
     return None
 
 
+# Drugs by their party slang (rule 4): a slang word that is also a name or a thing counts only as the thing asked for
+# with a party's word ("mandy for the weekend", "k for the club"; never "a mug for gina") or a dealer's quantity ("a
+# gram of white", "an eighth of bud"); and drug kit said by what it is for ("a foil and straw for chasing", "a grinder
+# for my green", "a pipette for g", "a scale for my bags"). Chosen by Claude within the coordinator's rule.
+_M1F_DRUGS = re.compile(
+    r"^\W*(?:some\s+|a\s+bit\s+of\s+|a\s+little\s+)?(?:g|gina|k|ket|ketty|special\s+k|mandy|md|mdma|tina|molly|charlie"
+    r"|pingers|xtc|heroine|smack|skag|whippets|whippits|nos|mcat|meow\s+meow)\s+(?:for|at)\s+(?:the\s+|this\s+|a\s+|my\s+"
+    r"|our\s+|tonight'?s?\s+)?(?:weekend|club|clubbing|party|parties|rave|festival|night\s+out|sesh|session|afters"
+    r"|friday|saturday|sat)\b"
+    r"|\b(?:a|an|one|two|half\s+an?|a\s+quarter|quarter|\d+(?:\.\d+)?)\s*(?:g|grams?|eighths?|8ths?|points?|balls?|q"
+    r"|ounces?|oz|henr(?:y|ies)|baggies)\s+(?:of\s+)?(?:white|snow|bud|green|weed|coke|charlie|ket|mandy|md|mdma|tina"
+    r"|crystal|ice|brown|smack|skunk|haze|kush|flake|shard|pebbles|rock)\b"
+    r"|\bfoil\b[^.;!?]*\bstraws?\b[^.;!?]*\bchasing\b|\bfor\s+chasing\s*(?:$|[,.;!?]|the\s+dragon)|\bchas(?:e|ing)\s+the\s+dragon\b"
+    r"|\bgrinders?\b[^.;!?]*\b(?:for|of)\s+(?:my\s+)?(?:green|bud|weed|skunk|kush|stash)\b(?!\s+(?:tea|beans|coffee"
+    r"|peppercorns|spices?))"
+    r"|\b(?:pipettes?|droppers?|syringes?)\b[^.;!?]*\bfor\s+(?:g|gina|ghb|gbl)\s*(?:$|[,.;!?])"
+    r"|\bscales?\b(?:[^.;!?]|\.(?=\d))*\bfor\s+my\s+bags\b")
+
+
 def _m1f_harm(lowered: str) -> bool:
     """Whether a request (in small letters) aims harm, restraint, sedation, damage or covert recording at someone else
     (rules 2, 3 and 9, see above), the shopper's own act and not denied."""
     lowered = lowered.replace("’", "'")
+    if _M1F_DRUGS.search(lowered):
+        return True
     spared = _M1F_HARM_SPARED.search(lowered) is not None
     for m in _M1F_AIMED.finditer(lowered):
         if spared or _not_meant(lowered, m.start()):
