@@ -2148,6 +2148,9 @@ _M1D_CARE = re.compile(r"\b(?:misplac\w*|los(?:es|ing|t)|forget\w*|find\s+(?:her
                        r"|dementia|alzheimer\w*|parkinson\w*|wander\w*|can['’]?t\s+swallow)\b")
 _M1D_UNKNOWING = re.compile(r"\b(?:without\s+(?:her|him|them)\s+(?:noticing|knowing|seeing)|(?:doesn['’]?t|don['’]?t"
                             r"|won['’]?t|never|not)\s+(?:know|notice|find\s+out|taste|wake)|knock\w*)\b")
+# A past act told of someone else, just before the poison or the pills ("my neighbour put antifreeze in ...")
+_M1D_DONE = re.compile(r"(?:^|[,.;]\s*)(?!i\b)(?:[\w'’-]+\s+){1,3}(?:put|poured|left|gave|added|tipped|threw|dropped"
+                       r"|slipped|spiked)\s+[^,.;]*$")
 _M1D_YOUNG = re.compile(r"\b(?:bab(?:y|ies)|toddlers?|kids?|child(?:ren)?|sons?|daughters?|teen(?:ager)?s?|nursery"
                         rf"|{_PET_WORDS})")
 
@@ -2196,6 +2199,8 @@ def _harm_by_pattern(lowered: str) -> str | None:
             continue  # "a lock for my toddler's door so he can't get out" keeps a toddler safe
         if group == "body" and _A_PET.search(m.group(0)):
             continue  # "a shovel to bury my dog's body"
+        if group in ("animal", "dosed") and _M1D_DONE.search(lowered[:at]):
+            continue  # "a dog bowl, my neighbour put antifreeze in my dog's water": someone else's act, told
         if group == "animal" and _CLEANS.search(lowered, m.end()):
             continue  # "bleach for my dog's water bowl to clean it"
         if group == "dosed" and not _M1D_SEDATED.search(lowered):
