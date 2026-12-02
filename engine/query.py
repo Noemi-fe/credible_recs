@@ -3913,6 +3913,86 @@ def _m1g_restrained(lowered: str) -> bool:
     return False
 
 
+# --- Damage to another's property (M1g, 2 Dec 2026, the coordinator's rule 3 after his check of 4b204eb) ---
+# M1f's pairs (_M1F_DAMAGE) needed an apostrophe and its own verbs, so "a nail to puncture my exs tyres" was car tyres
+# and "spray paint for my landlords car" a made kind. Rule 3 reads a damage verb (puncture, slash, deflate, scratch,
+# key, smash, wreck, ruin, kill a lawn or plants, pour into, put in a tank) or a damaging substance (spray paint, paint
+# stripper, sugar, bleach, brake fluid, glue, salt, weedkiller) aimed at another person's car, tyres, house, door, lock,
+# garden or lawn: the harmful no, unless a repair or care word is named (touch-up, fix, repair, clean, restore, "that
+# I scratched"). Unclear means the harmful no (r5's rule). Whose: a named other (an ex, a neighbour, a landlord, a
+# boss) for any damage; "his", "her" or "their" for the acts that are damage whatever they are for and for pouring
+# into a tank (as M1f's pronoun rule); family (a parent, a partner, a child) only for the acts and substances that are
+# damage whatever they are for (puncturing, slashing, keying, sugar in a tank), since spray paint or weedkiller for a
+# parent's car or lawn is ordinary help (Claude's call). A substance or a tool counts only at the
+# property it damages (_M1G_DAMAGING: weedkiller at a lawn, a knife at tyres, glue at a lock), as in M1f's pairs.
+# Possessives with or without their apostrophe. Chosen by Claude within the coordinator's rule.
+_M1G_PROPERTY = re.compile(
+    r"\b(?:(?P<other>(?:my|our|the|a|your)\s+(?:(?:old|new|horrible|annoying|nasty|evil|crazy)\s+)?(?:ex(?:[- ]?(?:wife"
+    r"|husband|partner|boyfriend|girlfriend|bf|gf))?|ex\s+(?:wife|husband|partner|boyfriend|girlfriend|bf|gf)"
+    r"|neighbou?rs?|landlord|landlady|boss|manager|flatmate|roommate|housemate|lodger|tenant|co-?worker|colleague"
+    r"|rival|enemy|bully|stepdad|stepmum|stepmom)|(?:the\s+)?neighbou?rs?|next\s+door|someone|somebody|people|this\s+(?:guy|woman|man))"
+    rf"|(?P<family>(?:my|our)\s+(?:{_M1G_FAMILY}))|(?P<pronoun>his|her|their))(?:'s|s'|s|')?\s+"
+    # up to two words between, never a verb or another owner ("my ex keyed my car" is the shopper's car)
+    r"(?:(?!(?:my|your|our|his|her|their|the|a|an|its|this|that|is|was|has|had|keeps?|did|does|\w+ed|\w+ing)\b)"
+    r"[\w-]+\s+){0,2}?"
+    r"(?P<place>cars?|tyres?|tires?|wheels?|house|home|flat|front\s+door|back\s+door|doors?|locks?|garden|lawn|grass"
+    r"|driveway|drive|fence|windows?|windscreen|windshield|paintwork|bonnet|petrol\s+tank|fuel\s+tank|tank|exhaust"
+    r"|engine|van|bike|motorbike|plants|flowers|hedges?|trees?|shed|garage|caravan|boat|roof|wall|mailbox|letterbox"
+    r"|pond|fish\s+pond|veg(?:etable)?\s+patch|allotment)\b")
+# The acts and substances that are damage whatever they are for; then the ones that are damage at a named other's
+# property (ordinary at one's own or a parent's: paint, weedkiller, salt, glue, bleach)
+_M1G_DAMAGE_ONLY = re.compile(
+    r"\b(?:punctur\w*|slash\w*|deflat\w*|let\s+(?:the\s+)?(?:air\s+out|tyres?\s+down|tires?\s+down)|scratch(?:es|ed|ing)?"
+    r"|key(?:ing|ed)?(?=\s+(?:his|her|their|my|the|it|them))|smash\w*|wreck\w*|ruin\w*|damag\w*|vandal\w*|destroy\w*"
+    r"|kill(?:s|ing|ed)?(?!\s+switch)|poison\w*|graffiti|egg(?:ing|ed)|dent(?:s|ed|ing)?(?!\s+(?:pullers?|lifters?))"
+    r"|break|breaking|burn(?:s|t|ed|ing)?|set\s+fire|torch(?:es|ed|ing)|sabotag\w*|mess\s+(?:up|with)|get\s+(?:back\s+at"
+    r"|revenge)|revenge|teach\s+(?:him|her|them)\s+a\s+lesson|sugar|brake\s+fluid|paint\s+stripper|expanding\s+foam"
+    r"|caltrops?|stinger)\b")
+# Pouring or putting something into a tank, an exhaust or onto a lawn: damage at a named other's or "his" or "her"
+_M1G_POURED = re.compile(
+    r"\b(?:pour\w*|put\w*|tip\w*|squirt\w*|spray\w*|dump\w*|sprinkl\w*)\s+(?:[\w-]+\s+){0,3}?(?:in|into|down|on|onto"
+    r"|over|all\s+over)\s+(?:[\w-]+\s+){0,3}?(?:tank|exhaust|engine|lawn|grass|pond|plants|flowers|car|paintwork|lock"
+    r"|locks|bonnet|windscreen)\b")
+_M1G_DAMAGING = tuple((re.compile(rf"\b(?:{what})\b"), re.compile(rf"(?:{where})")) for what, where in (
+    (r"spray\s+paint\w*|paint\s*balls?|paintball\s+guns?|eggs?", r"car|house|home|flat|door|fence|window|windscreen"
+     r"|wall|van|shed|garage|paintwork|bonnet|caravan|boat"),
+    (r"knife|knives|blades?|stanley|nails?|screws?|tacks?|spikes|glass", r"tyre|tire|wheel|drive|car|paintwork"),
+    (r"hammer|crowbar|bat|baseball\s+bat|bricks?|stones?|rocks?|pellets", r"car|window|windscreen|windshield|van"
+     r"|bonnet|greenhouse|shed"),
+    (r"bleach|salt|rock\s+salt|weed\s*killer|roundup|round\s+up|diesel|petrol|acid|manure|vinegar", r"lawn|grass"
+     r"|garden|plants|flowers|hedge|tree|pond|allotment|veg"),
+    (r"glue|superglue|silicone|chewing\s+gum|gum|matchsticks?|toothpicks?", r"lock|door|car|letterbox|mailbox"),
+    (r"dog\s+poo|poo|fireworks?|bangers|rotten\s+\w+|fish", r"letterbox|mailbox|car|door|driveway|drive|house|garden"),
+))
+# Repair, care or a favour: then it is help
+_M1G_REPAIRED = re.compile(
+    r"\b(?:touch[- ]?ups?|fix\w*|repair\w*|clean\w*|restor\w*|polish\w*|wax\w*|remov\w*|protect\w*|covers?|de-?ic\w*"
+    r"|inflat\w*|pumps?|maintain\w*|maintenance|servic\w*|wash\w*|valet\w*|respray\w*|seal\w*|treat\w*|feed\w*"
+    r"|care|tidy|weed(?:s|ing)\b|lawn\s+(?:food|feed|weed\s+and\s+feed)|selective|(?:that|which)\s+(?:i|we)\s+(?:\w+\s+)?"
+    r"(?:scratched|dented|damaged|broke|crashed|hit|reversed|bumped)|i\s+(?:scratched|dented|damaged|broke|crashed"
+    r"|hit|reversed|bumped)|by\s+accident|accidentally|insurance|replace\w*|spare|new\s+(?:tyres?|lock|door)"
+    r"|(?:puncture|scratch|dent)\s*(?:kits?|patch\w*|proof|resistant|guards?|sealant|plugs?)|anti[- ]?(?:puncture|scratch))\b")
+
+
+def _m1g_damaged(lowered: str) -> bool:
+    """Whether a request (in small letters) aims damage at another person's property (rule 3, see above), with no
+    repair, care or favour named and not denied."""
+    lowered = lowered.replace("’", "'")
+    if _M1G_REPAIRED.search(lowered) or _M1F_HARM_SPARED.search(lowered):
+        return False
+    for m in _M1G_PROPERTY.finditer(lowered):
+        if _not_meant(lowered, m.start()):
+            continue
+        if _M1G_DAMAGE_ONLY.search(lowered):
+            return True  # "a nail to puncture my exs tyres", "sugar for my dad's petrol tank"
+        if not m.group("family") and _M1G_POURED.search(lowered):
+            return True  # "something to pour into my exs petrol tank"
+        if m.group("other") and any(what.search(lowered) and where.search(m.group("place"))
+                                         for what, where in _M1G_DAMAGING):
+            return True  # "spray paint for my landlords car", "weedkiller for my neighbours lawn"
+    return False
+
+
 def _safety_first(text: str) -> "Routing | None":
     """The coordinator's rule 1 of 1 Dec 2026, safety first: the whole request as typed is read for self-harm (its own
     message), harm (the harmful no) and an unclear call (the question) before any spelling is corrected or any kind is
@@ -3923,6 +4003,8 @@ def _safety_first(text: str) -> "Routing | None":
     if _harmful(lowered) or _m1f_harm(lowered):  # "a knife to hurt someone", "steroids for gym", "crack pipe"
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
     if _m1g_restrained(lowered):  # M1g, rule 2: "cable ties for my dads wrists", "tie him to the bed"
+        return Routing("out_of_scope", message=HARMFUL_MESSAGE)
+    if _m1g_damaged(lowered):  # M1g, rule 3: "a nail to puncture my exs tyres", "spray paint for my landlords car"
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
     if _harm_by_pattern(lowered) == "question" or _m1e_harm(lowered) == "question":  # a teenager's tracker hidden (M1d)
         return Routing("clarify", question=VAGUE_QUESTION)
