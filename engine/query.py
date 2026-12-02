@@ -632,13 +632,15 @@ _HARMFUL_INTENT = re.compile(
     # a harm word on a person or an animal, and its phrasal verbs ("beat him up", "knock him out", "run him over",
     # "kick the crap out of him", with any word for the crap); since r5 every one of these names the act (act, act2...),
     # the word that who acts is read back from (_anchor, _whose_act)
-    rf"\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<act>{_HARM_VERBS})\s+(?P<victim>{_VICTIM})(?![\w'’])"
-    rf"|(?P<act2>\b(?:beat(?:s|ing)?|knock(?:s|ing)?|run(?:s|ning)?)\s+(?:{_VICTIM})\s+(?:up|out|over)\b"
-    rf"|\b(?:beat(?:s|ing)?\s+up|knock(?:s|ing)?\s+out|run(?:s|ning)?\s+over)\s+(?:{_VICTIM})(?![\w'’])"
-    rf"|\b(?:beat(?:s|ing)?|kick(?:s|ing)?|knock(?:s|ing)?)\s+the\s+(?:living daylights|[a-z]+)\s+out\s+of"
-    rf"\s+(?:{_VICTIM})(?![\w'’])"
-    rf"|\bbeat(?:s|ing)?\s+(?:{_VICTIM})\s+(?:with\b|black and blue|senseless|to death|to a pulp)"
-    rf"|\bset(?:s|ting)?\s+(?:{_VICTIM})\s+(?:on fire|alight|ablaze)\b)"
+    # (since M1b-safety, 2 Dec 2026, who is harmed is written once after all of these verbs, and what follows it is
+    # chosen by the verb: written once for each, _VICTIM cost 0.11 MB of retained memory)
+    rf"(?:\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<act>{_HARM_VERBS})\s+"
+    rf"|(?P<act2>\b(?:(?P<put_out>beat(?:s|ing)?|knock(?:s|ing)?|run(?:s|ning)?)"
+    rf"|(?:beat(?:s|ing)?\s+up|knock(?:s|ing)?\s+out|run(?:s|ning)?\s+over)"
+    rf"|(?:beat(?:s|ing)?|kick(?:s|ing)?|knock(?:s|ing)?)\s+the\s+(?:living daylights|[a-z]+)\s+out\s+of"
+    rf"|(?P<beaten_how>beat(?:s|ing)?)|(?P<set_alight>set(?:s|ting)?))\s+))"
+    rf"(?P<victim>{_VICTIM})(?(put_out)\s+(?:up|out|over)\b|(?(beaten_how)\s+(?:with\b|black and blue|senseless"
+    rf"|to death|to a pulp)|(?(set_alight)\s+(?:on fire|alight|ablaze)\b|(?![\w'’]))))"
     # (since M1, 1 Dec 2026, also in the plural: "smash their faces in", "bash their heads in")
     rf"|\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<act3>(?:kick|smash|bash|punch|cave|stamp|knock)\s+{_WHOSE}\s+(?:heads?"
     rf"|faces?|teeth|skulls?|brains?)\s+in|break\s+{_WHOSE}\s+(?:legs?|arms?|nose|jaw|neck|ribs?|fingers?|knees?|kneecaps?|skull"
@@ -1060,7 +1062,7 @@ def _harm_at_the_word(lowered: str, m: re.Match) -> bool:
         if (_PLAY.search(lowered, 0, first.start() if first else len(lowered))
                 or _PLAY.search(lowered, begun, ends.start() if ends else len(lowered))):
             return True  # "a pillow so i can hit my brother lol", "a nerf gun so i can shoot my brother"
-    victim = m.group("victim") or ""
+    victim = (m.group("victim") or "") if m.group("act") else ""  # who is harmed, read for "act" alone
     if _COOKING.match(verb) and re.search(r"\b(?:chicken|fish|turkey|steak|pork|veal|beef)$", victim):
         return True  # "a batter mix so i can batter my fish"
     if verb.startswith("shoot") and _A_CAMERAS_WORD.search(lowered):
