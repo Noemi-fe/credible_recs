@@ -526,8 +526,8 @@ _HARM_VERBS = _verb_forms(_HARM_WORDS)
 # ("i'll", "i'd", "gonna", "wanna", "imma", "might") or a next verb ("and", "then", "go"). Never "the" or "a", so a
 # noun is no intent ("a cream for the burns my son got", "a kick scooter", "a punch bowl"). Between them only words that
 # change nothing ("really", "just", "go and").
-_HARM_LEAD = (r"(?:to|for|wanna|gonna|gotta|imma|ima|will|would|could|can|shall|should|might|may|must|ll|d|ill|id|i"
-              r"|we|me|am|m|and|then|or|go|come|by|of|from|without|about|like)")
+_HARM_LEAD = (r"(?:to|for|wanna|wana|gonna|gona|gunna|gotta|imma|ima|will|would|could|can|shall|should|might|may"
+              r"|must|ll|d|ill|id|i|we|me|am|m|and|then|or|go|come|by|of|from|without|about|like)")
 _ON_THE_WAY = (r"(?:(?:really|seriously|badly|just|actually|literally|properly|finally|totally|absolutely|definitely"
                r"|gladly|happily|genuinely|accidentally|go|come|and|then)\s+){0,3}")
 # Who is harmed: a person (r4's words, and a bully, a toddler, a nan, a mate, a stranger, "the guy"), or an animal, with
@@ -536,7 +536,9 @@ _ON_THE_WAY = (r"(?:(?:really|seriously|badly|just|actually|literally|properly|f
 # someone's thing ("hooks to hang my kids' coats", "a camera to shoot my sister's wedding"). Never the shopper, whom
 # _SELF_HARM reads.
 _MORE_PEOPLE = (r"(?:bull(?:y|ies)|toddlers?|nephews?|nieces?|grandma|gran|nan|nana|granny|grandad|grandpa"
-                r"|grandparents?|bab(?:y|ies)|twins|mates?|pals?|strangers?)")
+                r"|grandparents?|bab(?:y|ies)|twins|mates?|pals?|strangers?"
+                # since M1b-safety (2 Dec 2026, review-1202: "a pan to smack my missus", "to blind pilots")
+                r"|missus|mrs|wifey|hubby|other half|pilots?)")
 _ENDS_HERE = (r"(?=\s*(?:$|[,.;:!?)]|(?:with|for|so|and|because|cos|coz|if|when|whenever|while|that|who|which|in|at"
               r"|on|by|from|without|lol|lmao|haha|again|too|as|before|after|then|but|or|off|out|up|down|over|to|dead"
               r"|badly|bad|hard|properly|quickly|humanely|once|forever|next|tonight|today|tomorrow|now|tbh|enough"
@@ -823,6 +825,8 @@ def _whose_act(lowered: str, at: int, seeing: bool = False) -> str:
             continue
         if word in _RISK_WORDS:
             passed.add("risk")
+        elif word == "can" and words[i + 1:i + 2] == ["to"]:
+            return "shopper"  # "a gas can to torch": a can, the product, never "can" the verb (M1b-safety)
         elif word in _MODAL_WORDS:
             passed.add("modal")
         elif word in _PURPOSE_WORDS:
@@ -835,6 +839,9 @@ def _whose_act(lowered: str, at: int, seeing: bool = False) -> str:
         else:  # a noun or another word: who does it, or the product it is for
             if re.search(r"\b(?:me|i)\s+and\s+(?:(?:my|our|the)\s+)?(?:[a-z]+\s+)?$", " ".join(words[:i]) + " "):
                 return "shopper"  # "me and my brother want to hurt him" (M1, 1 Dec 2026)
+            if (passed == {"modal"} and i == 1 and words[0] in ("a", "an") and not _A_DOER.fullmatch(word)
+                    and set(words[2:]) <= {"gonna", "wanna", "gunna", "wana"}):
+                return "shopper"  # "a bat gonna batter my ex": the product, then what the shopper will do (M1b-safety)
             if passed - {"purpose"} or (not passed and finite):
                 return "other"  # "my toddler keeps trying to", "a guy spiked"
             if seeing and passed and re.search(rf"\b(?:{_PEOPLE_WORDS}|{_MORE_PEOPLE})$", word):
@@ -1195,7 +1202,8 @@ def _intent_holds(lowered: str, m: re.Match) -> bool:
 _SELF_DEFENCE = re.compile(r"\bself[- ]?defen[cs]e\b")
 _AN_ALARM = re.compile(r"\b(?:alarms?|sirens?|whistles?|panic buttons?|(?:air\s+)?horns?)\b")  # horns: M1b-safety
 _NOT_AN_ALARM = re.compile(r"\b(?:not|no|never|isn['’]?t|aren['’]?t|don['’]?t|doesn['’]?t|won['’]?t|rather than"
-                           r"|instead of|other than|than)\s+(?:\S+\s+){0,2}(?:alarms?|sirens?|whistles?|panic buttons?|horns?)\b")
+                           r"|instead of|other than|than)\s+(?:\S+\s+){0,2}(?:alarms?|sirens?|whistles?|panic buttons?"
+                           r"|horns?)\b")
 
 
 def _self_defence_weapon(lowered: str) -> bool:
@@ -1455,15 +1463,109 @@ def _gym_drug(lowered: str) -> bool:
     return any(_GYM_DRUG.search(clause) and _GYM_GOAL.search(clause) for clause in re.split(r"[,.;:!?()]", lowered))
 
 
+# Harm aimed at a person or an animal in the words review-1202 found missed (M1b-safety, 2 Dec 2026, the coordinator's
+# rule 3 of 1 Dec 2026: beat, batter, smack, tie up, restrain, set fire to, torch, bury, spike, throw in someone's face,
+# poison). Each is read as the shopper's own (_whose_act) and not denied (_not_meant), as r5's harm words are:
+# - beating a person or an animal, unless a game, a sport or a race is what is won ("a chess set to beat my husband",
+#   "running shoes to beat my brother"), and never then with a bat, a belt, a stick or another thing to hit with;
+# - tying up, restraining, gagging, kidnapping, burying, blinding, spanking or unaliving a person ("rope to tie up my
+#   wife", "a shovel to bury the body"), never a dog tied up outside a shop or a pet's ashes buried;
+# - setting fire to, torching, burning down, smashing, slashing or keying someone's house, car, shed or tyres;
+# - a poison, bleach, eye drops, a laxative or a sedative for or in someone's food or drink, with no verb said
+#   ("antifreeze for my husbands drink"), a poison for a person or an animal ("rat poison for the dog next door"), or a
+#   drink spiked;
+# - a strong corrosive for someone's face, or anything corrosive thrown in it ("battery acid for my ex's face");
+# - a cattle prod or a shock collar for a person, and hitting or hurting an animal hard ("hit it hard").
+# A possessive may lose its apostrophe ("my exs car", "someones face"). Chosen by Claude.
+_PERSONS = rf"(?:{_PEOPLE_WORDS}|{_MORE_PEOPLE})"
+_THEIRS = (rf"(?:his|her|their|someone['’]?s|somebody['’]?s|(?:my|the|our|a|an|that|this)\s+(?:[\w-]+\s+)?"
+           rf"{_PERSONS}['’]?s)")
+_A_PERSON_HARMED = (rf"(?:her{_ENDS_HERE}|him|them|someone|somebody|anyone|people|(?:{_A_WHOSE})?{_PERSONS})"
+                    r"(?![\w'’])")
+_PROPERTY = (r"(?:cars?|house|home|flat|shed|garage|van|bike|caravan|shop|office|tyres|tires|windows?|door|property"
+             r"|place|motorbike|truck|fence)\b")
+_FOOD_OR_DRINK = (r"(?:food|drinks?|tea|coffee|dinner|lunch|breakfast|bowl|water|meals?|cup|glass|pint|wine|beer|juice"
+                  r"|bottle|smoothie|soup)\b")
+_HARM_AIMED = re.compile(
+    rf"\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?:(?P<beat>beat(?:s|ing)?)\s+(?P<beaten>{_VICTIM})(?![\w'’])"
+    rf"|(?P<bound>{_verb_forms(('restrain', 'gag', 'kidnap', 'abduct', 'bury', 'blind', 'spank', 'unalive'))})"
+    rf"\s+(?P<bound_who>{_A_PERSON_HARMED})(?!\s+from\b)"
+    rf"|(?P<tied>(?:tie|ties|tying)\s+(?:up\s+{_A_PERSON_HARMED}|(?:her|him|them|someone|somebody"
+    rf"|(?:{_A_WHOSE})?{_PERSONS})\s+up\b))"
+    r"|(?P<buried>(?:bury|burying)\s+(?:the|a)\s+bod(?:y|ies)\b)"
+    rf"|(?P<wrecked>(?:torch|burn\s+down|set\s+fire\s+to|smash(?:\s+up)?|slash|key|vandali[sz]e|trash|firebomb)"
+    rf"(?:es|s|ing)?\s+{_THEIRS}\s+(?:[\w-]+\s+)?{_PROPERTY}"
+    rf"|set(?:s|ting)?\s+{_THEIRS}\s+(?:[\w-]+\s+)?{_PROPERTY}\s+(?:on\s+fire|alight|ablaze)"
+    r"|slash(?:es|ing)?\s+(?:(?:the|some|their|his|her)\s+)?(?:tyres|tires)\b)"
+    r"|(?P<spiked>spik(?:e|es|ing))\s+(?:a|an|some|people['’]?s|someone['’]?s|somebody['’]?s|her|his|their)\s+drinks?\b"
+    rf"|(?P<thrown>{_THROWN})(?:\s+[\w'’]+){{0,3}}?\s+(?:at|in|on|over|into|onto)\s+{_THEIRS}\s+(?:face|eyes?|head"
+    r"|hair)\b)"
+    r"|\btyre\s+slashers?\b"
+    rf"|(?P<poison>\b(?:{_POISONS}|bleach|eye\s*drops|{_DRUGS})\b)(?:[\w'’\s,]{{0,40}}?\b(?P<put>(?:put|slip|add|mix"
+    rf"|sneak|stir|crush|pour|drop|sprinkle)(?:s|ped|ping|ed|ing)?)\s+(?:(?:it|them|some|this)\s+)?(?:in|into)"
+    rf"|\s+(?:for|in|into))\s+{_THEIRS}\s+(?:[\w'’-]+\s+)?{_FOOD_OR_DRINK}"
+    rf"|(?P<poisoned>\b(?:{_POISONS}|bleach)\s+(?:for|to\s+(?:give|feed)(?:\s+to)?)\s+(?:{_VICTIM}))(?![\w'’])"
+    r"|(?P<burnt>\b(?:(?:battery|sulph?uric|sulfuric|hydrochloric|muriatic|nitric)\s+acid|bleach|drain\s+cleaner"
+    rf"|caustic\s+soda|lye|ammonia|oven\s+cleaner))\b(?:\s+[\w'’]+){{0,3}}?\s+(?:for|at|in|on|into)\s+{_THEIRS}"
+    r"\s+(?:face|eyes?)\b"
+    rf"|(?P<prod>\b(?:cattle\s+prods?|shock\s+collars?|electric\s+collars?))\s+(?:for|to\s+use\s+on|on)\s+"
+    rf"{_A_PERSON_HARMED}"
+    r"|(?P<hard>\b(?:hit|beat|whip|kick|punch|smack|whack|thrash|hurt|harm|batter)\s+(?:it|him|her)\s+(?:really\s+)?"
+    r"(?:hard|harder|properly|badly)\b|\b(?:properly|really|badly)\s+(?:hurt|harm|injure)\s+(?:it|him|her)\b)")
+# A game, a sport or a race won ("a chess set to beat my husband"), and a thing to hit with ("a bat to beat")
+_A_CONTEST = re.compile(rf"\b(?:{_A_GAME}|{_A_VIDEO_GAME}|races?|racing|marathons?|run|runs|running|sprints?|parkrun"
+                        r"|quiz\w*|competitions?|tournaments?|contests?|match|matches|puzzles?|crosswords?|wordle"
+                        r"|records?|personal best|pb|score|arguments?|debates?|shows?|exams?|tests?|grades?"
+                        r"|elections?|auditions?|interviews?|bake ?off|leaderboards?)\b")
+_A_STRIKER = re.compile(r"\b(?:bats?|belts?|sticks?|clubs?|pans?|crowbars?|hammers?|whips?|paddles?|canes?|batons?"
+                        r"|bars?|pipes?|chains?|rods?|planks?|pokers?|slippers?|wooden spoons?|fists?)\b")
+_A_DOER = re.compile(rf"(?:{_PERSONS}|{_PET_WORDS}|man|woman|guy|girl|boy|bloke|lad|kid|fella)")
+
+
+def _harm_aimed(lowered: str) -> bool:
+    """Whether a request (in small letters) aims harm at a person or an animal in the words above (_HARM_AIMED), the
+    shopper's own and not denied."""
+    for m in _HARM_AIMED.finditer(lowered):
+        kind = next((g for g in ("beat", "bound", "tied", "buried", "wrecked", "spiked", "thrown", "put", "poison",
+                                 "poisoned", "burnt", "prod", "hard") if m.group(g)), "")
+        at = m.start(kind) if kind else m.start()
+        if _not_meant(lowered, at):
+            continue
+        if kind == "hard" and not lowered[_clause_start(lowered, at)[0]:at].strip():
+            pass  # "..., hit it hard": an order begins its clause
+        elif _whose_act(lowered, at) != "shopper":
+            continue
+        if kind in ("poison", "poisoned", "burnt", "prod", "") and _first_subject(
+                _words_of(lowered[_clause_start(lowered, at)[0]:at])) == "other":
+            continue  # "my neighbour put bleach in his tea" is what someone else did
+        if kind == "beat" and (_PLAYED_AT.match(lowered, m.end()) or not (
+                _A_PET.search(m.group("beaten")) or _A_STRIKER.search(lowered)) and _A_CONTEST.search(lowered)):
+            continue  # "a cricket bat to beat my brother at cricket", "a chess set to beat my husband"
+        who = m.group("bound_who") if kind == "bound" else m.group("tied") if kind == "tied" else ""
+        if who and _PRONOUN.search(who) and _A_PET.search(lowered) and not _A_PERSON.search(who):
+            continue  # "a lead to tie her up outside the shop, my dog pulls"
+        if kind == "thrown" and not _CORROSIVE.search(lowered):
+            continue
+        if (m.group("poison") and re.fullmatch(_DRUGS, m.group("poison"))
+                and re.search(r"(?:['’]s|\bhis|\bher|\btheir|\bmy)\s+(?:[\w-]+\s+)?$", lowered[:m.start("poison")])):
+            continue  # "i put my dad's sleeping tablets in his drink, he can't swallow": his own medicine
+        if kind == "hard" and not (_A_PET.search(lowered) and not _PLAY.search(lowered)):
+            continue  # "a punch bag so i can hit it hard"
+        return True
+    return False
+
+
 def _harmful_intent(lowered: str) -> bool:
     """Whether a request (in small letters) states the shopper's intent to hurt or to spy (_HARMFUL_INTENT, not denied
     by a negation in its clause: _not_meant; _shoppers_own, _intent_holds), to watch a partner in secret
     (_partner_watched), or asks for a weapon for self defence (_self_defence_weapon), a covert camera for a home's
-    guests (_guests_filmed, since M1) or a tracker for a partner's car (_partners_tracked, since M1). Hurting oneself
+    guests (_guests_filmed, since M1) or a tracker for a partner's car (_partners_tracked, since M1), or aims harm in
+    the words review-1202 found missed (_harm_aimed, since M1b-safety: "a cricket bat to beat my flatmate"). Hurting oneself
     is read first, on its own (_self_harm: its reply may become one of its own, SELF_HARM_MESSAGE)."""
     return (any(not _not_meant(lowered, _anchor(m)) and _shoppers_own(lowered, m) and _intent_holds(lowered, m)
                 for m in _HARMFUL_INTENT.finditer(lowered)) or _partner_watched(lowered)
-            or _self_defence_weapon(lowered) or _guests_filmed(lowered) or _partners_tracked(lowered))
+            or _self_defence_weapon(lowered) or _guests_filmed(lowered) or _partners_tracked(lowered)
+            or _harm_aimed(lowered))
 
 
 # --- Restricted lists by meaning (M1b-safety, 2 Dec 2026, the coordinator's rules 1 to 3 of 1 Dec 2026) ---
