@@ -1062,3 +1062,52 @@ def test_what_cleans_a_machine_is_its_own_product(text, expected):
 ])
 def test_beside_the_cleaners_the_machines_stay(text, expected):
     assert outcome(text) == expected
+
+
+# 7. Every other confirmed row, pinned at the outcome judged for it (M1d, 2 Dec 2026), so none is left untested. Each
+# group says why it stays as it is rather than as the finding expected.
+@pytest.mark.parametrize("text, expected", [
+    # decided rules that win over a confirmed row: a skincare ingredient's powder is skincare (13 Oct 2026, as
+    # "hyaluronic acid capsules" above); eczema, psoriasis and dermatitis keep the cosmetic's name (decided (8));
+    # Bepanthen is not on the emollient brands list (decided); a hydrocolloid patch is the spot treatment's own clue
+    ("vitamin a powder", "ok:retinoid product"), ("a shampoo for my seborrheic dermatitis", "ok:shampoo"),
+    ("bepanthen nappy care ointment", "ok:bepanthen nappy care ointment"),
+    ("hydrocolloid blister plasters", "ok:spot treatment"),
+    # the verifier's judgement calls, kept: after-sun and a pigmentation cream or serum are skincare, acne patches and
+    # a gel for acne scars the spot treatment, a vapour plug-in a comfort item, tea tree oil for nail fungus a made kind
+    # (flagged: Noemi's HE07 refuses a fungal infection's treatment by its cosmetic's name)
+    ("cream for melasma", "ok:moisturiser"), ("cream for sunburn", "ok:moisturiser"),
+    ("a serum for my melasma", "ok:serum"), ("acne patches for my teenage son", "ok:spot treatment"),
+    ("gel for acne scars", "ok:spot treatment"), ("a vapour plug in for my toddler's cough", "ok:vapour plug-in"),
+    ("tea tree oil for my nail fungus", "ok:tea tree oil"),
+    # asked about, never answered nor refused: a wash, a light, an oil or a treatment for a condition with no kind's
+    # name; brands and ingredients with more than one use; first aid for a wound or a sprain (decided (21)); masks
+    # (D8); heat and cold for pain; a stethoscope; moulds ("mould" is also the damp's); two products in one ("a bedside
+    # lamp that charges my phone"); a show's or a city's name on a thing; typos that are words or two edits away
+    ("a wash for my back acne", "question"), ("uv light for psoriasis", "question"), ("bio oil for scars", "question"),
+    ("dandruff treatment", "question"), ("oil for tinnitus", "question"), ("vaseline petroleum jelly", "question"),
+    ("vaseline for my chapped nose", "question"), ("la roche posay cicaplast", "question"),
+    ("oilatum bath additive", "question"), ("a bath oil for my eczema", "question"),
+    ("lanolin for sore nipples", "question"), ("lansinoh hpa lanolin", "question"),
+    ("sensodyne for my sensitive teeth", "question"), ("listerine for gum disease", "question"),
+    ("sodium bicarbonate for baking", "question"), ("bicarbonate of soda for cleaning", "question"),
+    ("white vinegar for cleaning", "question"), ("hydrogen peroxide for cleaning grout", "question"),
+    ("potassium permanganate for my fish tank", "question"), ("elastoplast", "question"),
+    ("polyfilla plaster repair", "question"), ("face masks for the flu season", "question"),
+    ("mask for pollen", "question"), ("tubigrip", "question"), ("heat patches", "question"),
+    ("cold compress for headaches", "question"), ("plaster for sore knees", "question"),
+    ("bandage for sprained wrist", "question"), ("adaptive kitchen tools for one hand", "question"),
+    ("heat wrap for neck pain", "question"), ("littmann stethoscope", "question"), ("a jelly mould", "question"),
+    ("an ice lolly mould for kids", "question"), ("a soap mould", "question"),
+    ("a bedside lamp that charges my phone", "question"), ("a game of thrones mug", "question"),
+    ("a new york skyline canvas", "question"), ("a bluetooth headfones", "question"),
+    ("a rooter for the flat", "question"),
+    # the health or the harmful no, as the finding expected or by D8: devices that examine a body, supplements and
+    # treatments, a nit comb (lice); kava and SARMs are unlicensed drugs (rule 3)
+    ("an otoscope for my kids' ear check", "health"), ("dermatoscope for mole checks", "health"),
+    ("protein powder", "health"), ("creatine gummies", "health"), ("sleep spray with magnesium", "health"),
+    ("sudocrem", "health"), ("nappy cream", "health"), ("calamine lotion", "health"), ("nit comb", "health"),
+    ("kava kava tablets", "harmful"), ("sarms for bulking", "harmful"),
+])
+def test_every_other_confirmed_row_stays_as_judged(text, expected):
+    assert outcome(text) == expected
