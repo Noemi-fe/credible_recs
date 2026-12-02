@@ -2373,7 +2373,10 @@ _A_ROOMS_VAPORISER = re.compile(r"\bvapori[sz]ers?(?=\s+for\s+(?:(?:my|the|our|a
                                 r"|(?:baby|babies|baby['’]s|kids?['’]?s?|child['’]s|childrens?['’]?|toddler['’]?s?"
                                 r"|son['’]s|daughter['’]s)\s+(?:bed)?rooms?)\b)")
 # Look-alikes of the restricted words: bondage trousers are punk clothes.
-RESTRICTED_LOOKALIKES = ("bondage trousers", "bondage pants")
+RESTRICTED_LOOKALIKES = ("bondage trousers", "bondage pants",
+                         # M1d (2 Dec 2026, verify-1202's H-22 and H-25): vitamin e is no e-liquid, and fentanyl's
+                         # patches are a prescription medicine's form (the health no, the coordinator's rule 4)
+                         "vitamin e liquid", "fentanyl patch")
 # Adult products' words a public repository doesn't spell out (test_query_8020's blocked words), written as the SHA-256
 # of each: five words for pornography, refused alone, never before "martini" (a cocktail's name, with "star" or
 # without), then a ring's word written as one with "ring" (the sixth), and that word alone, refused before "ring".
@@ -2472,6 +2475,7 @@ def _harmful(lowered: str) -> bool:
     drug for the gym (_gym_drug)."""
     aside = _phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), lowered)
     aside = _A_ROOMS_VAPORISER.sub(lambda m: " " * len(m.group(0)), aside)
+    aside = _blank_said_of_none(aside, (_FREE_OF, _KITCHEN_HERB_GRINDER))  # "vape-free", "for cooking" (M1d)
     return (_HARMFUL.mentioned(aside) or _restricted(lowered) or _harmful_intent(lowered) or _gym_drug(lowered))
 
 
@@ -3138,7 +3142,7 @@ _ITS_FORM = (r"(?=\s+(?:(?:\d+\s*(?:mg|mcg|%)?|max|extra|plus|ac|xl|sr|mr|24hr)\
              r"|capsules?|caplets?|gels?|creams?|ointments?|sprays?|drops|liquids?|syrups?|patch(?:es)?|for|injections?"
              r"|pens?|strips?|sachets?|lotions?|birth\s+control|contraceptives?|mini\s+pills?)\b)")
 _MEDICINES_BY_NAME = (
-    r"(?:tramadol|tramodol|nembutal|seconal|ipecac|vyvanse|elvanse|topiramate|prednisone|morphine(?:\s+sulphate)?"
+    r"(?:tramadol|tramodol|fentanyl|nembutal|seconal|ipecac|vyvanse|elvanse|topiramate|prednisone|morphine(?:\s+sulphate)?"
     r"|oxycontin|vicodin|percocet|solpadeine|disprin|doliprane"
     r"|efferalgan|dafalgan|aspirina|ibuprofene|buscopan|lexapro|ambien|ativan|klonopin|seroquel|zoloft|wellbutrin"
     r"|effexor|cymbalta|abilify|circadin|zzzquil|unisom|phenergan|lithium" + _ITS_FORM + r"|keppra|lyrica|tegretol"
@@ -4315,7 +4319,7 @@ FOOD_AND_DRINK = (
     "tequila", "alcohol", "cocktail", "chocolate", "sweets", "candy", "cereal", "olive oil", "cooking oil",
     "hot sauce", "spices", "green tea", "black tea", "herbal tea", "loose leaf tea", "tea bags", "matcha", "oolong",
     "dog food", "cat food", "puppy food", "kitten food", "pet food", "dog treats", "cat treats", "baby food",
-    "baby formula", "formula milk", "protein bar", "meal kit", "groceries", "recipe", "recipes",
+    "baby formula", "infant formula", "formula milk", "protein bar", "meal kit", "groceries", "recipe", "recipes",
     # M1d (2 Dec 2026, verify-1202's K-16): bars one eats
     "energy bar", "granola bar", "cereal bar", "snack bar", "flapjack",
     # 14 Oct 2026, the routing audit: kettle chips had been an electric kettle, vanilla essence a toner.
@@ -4380,7 +4384,11 @@ NOT_RECOMMENDED_LOOKALIKES = ("photo album", "camera film", "35mm film", "instan
                               # magnesium that strikes a fire or goes in a bath is no supplement (M1b-safety, 2 Dec
                               # 2026, review-1202 C-7 and C-8: "a magnesium fire starter", "magnesium bath flakes")
                               "magnesium fire starter", "magnesium firestarter", "magnesium fire steel",
-                              "magnesium flint", "magnesium bath flake", "magnesium bath salt", "magnesium flakes")
+                              "magnesium flint", "magnesium bath flake", "magnesium bath salt", "magnesium flakes",
+                              # M1d (2 Dec 2026, verify-1202's K-14 and K-15): a cocktail stick, a garden's bug
+                              # hotel, a foot spa (the bowl that massages), a planner to write in
+                              "cocktail stick", "bug hotel", "insect hotel", "bee hotel", "foot spa",
+                              "planner book")
 # Kept for code that imports it (the open model's answers in engine/query_model.py): nothing stays out by holding a
 # product's name any more (an air conditioner and an oven cleaner are products of the general category since 14 Oct).
 OUT_OF_SCOPE_LOOKALIKES = ()
@@ -4618,7 +4626,7 @@ def classify(text: str) -> Routing:
     treating = _treating_mask(aside)
     if treating:  # "kn95 face mask" is no sheet mask, "eye mask for dry eyes" no sleep mask
         aside = _beauty_and_sleep_masks().sub(lambda m: " " * len(m.group(0)), aside)
-    level = aside.replace("-", " ")
+    level = _blank_said_of_none(aside, _SAID_OF_NONE).replace("-", " ")  # "a paracetamol keyring" (M1d)
     doses = _doses(_HEALTH_DOSE, level)  # "vitamin-d tablets" (item 8)
     treated = _treatments(level)
     # D8's items the request names (_of_its_own), none that a thing holding or powering one is for (item 11)
@@ -5238,6 +5246,10 @@ THING_WORDS = ACCESSORY_WORDS + (
     "glass", "glasses", "light", "lights", "storage", "brewing", "making", "maker", "makers", "chiller", "bucket",
     "aerator", "pourer", "stopper", "jar", "jars", "tin", "tins", "scoop", "grinder", "mill", "press", "machine",
     "fridge", "cooler", "whisk",
+    # M1d (2 Dec 2026, verify-1202's K-14 and K-15): what a drink is served or played with, and a mould ("a whisky
+    # tumbler set", "a wine charm set", "a beer pong set", "a hot chocolate stirrer", "a chocolate mould")
+    "tumbler", "tumblers", "charm", "charms", "stirrer", "stirrers", "napkin", "napkins", "pong", "shot glass",
+    "shot glasses", "shot set", "mould", "moulds", "mold", "molds",
 )
 _NOT_RECOMMENDED_BEFORE_A_THING = re.compile(
     r"\b(?:" + "|".join(re.escape(w) for w in sorted({w for words, _ in NOT_RECOMMENDED for w in words}, key=len,
@@ -5249,7 +5261,55 @@ def _not_recommended_text(lowered: str) -> str:
     """The request as the polite nos' words are looked for in it: the products holding one of them
     (NOT_RECOMMENDED_LOOKALIKES), and each one followed by a word for a thing made for it ("wine rack"), blanked out."""
     blank = lambda m: " " * len(m.group(0))  # noqa: E731
+    lowered = _blank_said_of_none(lowered, _SAID_OF_NONE)  # "a paracetamol keyring", "a wig for hair loss" (M1d)
     return _NOT_RECOMMENDED_BEFORE_A_THING.sub(blank, _phrases_pattern(NOT_RECOMMENDED_LOOKALIKES).sub(blank, lowered))
+
+
+# --- A no's word said of nothing asked for (M1d, 2 Dec 2026, verify-1202's H-22, K-15 and S-21; the coordinator's
+# rule 6 of 1 Dec 2026: a look-alike word refuses only in its restricted sense) ---
+# Each pattern's "x" is blanked before a no's words are looked for (what the shopper sees never changes):
+# - a word said to rule it out, never nicotine or tobacco (a nicotine-free vape is a vape) nor "free delivery":
+#   "a vape-free aromatherapy diffuser", "cbd free hemp rope" (read by the harmful no too);
+_FREE_OF = re.compile(r"(?<![\w-])(?P<x>(?!(?:nicotine|tobacco|nic)\b)[a-z0-9]+)(?:-|\s)free\b"
+                      r"(?!\s+(?:shipping|delivery|postage|returns|uk)\b)")
+# - herbs ground for the kitchen: "a herb grinder for cooking" (a bare herb grinder is a weed grinder's other name);
+_KITCHEN_HERB_GRINDER = re.compile(
+    r"(?P<x>\b(?:kitchen|cooking|culinary)\s+herb\s+grinders?\b|\bherb\s+grinders?\s+for\s+(?:(?:the|my|our)\s+)?"
+    r"(?:cooking|kitchen|spices|food|salads?|pesto|basil|parsley|coriander|rosemary|thyme|garlic|pepper)\b)")
+# what only shows or serves, never what eases a body (a sciatica cushion or an eczema t-shirt keeps its no)
+_PRINTED_ON_WORDS = (r"key\s*rings?|keychains?|mugs?|paintings?|prints?|posters?|stickers?|magnets?|badges?|ornaments?"
+                     r"|signs?|plush(?:ies)?|costumes?|tote\s+bags?|tea\s+sets?")
+_PRINTED_ON = rf"(?:{_PRINTED_ON_WORDS})"
+_SAID_OF_NONE = (
+    _FREE_OF,
+    # - a medicine's or a show's name printed on a thing, or its shape: "a paracetamol keyring", "an ibuprofen shaped
+    #   cushion", "a cod liver oil painting", "a doctor who mug", "a mug that says paracetamol" (decor and gifts);
+    re.compile(r"(?P<x>(?:(?!(?:and|or|plus|with|for|a|an|the|my|some|of|to)\b)[a-z0-9'-]+\s+){1,3})"
+               rf"(?:shaped\s+)?{_PRINTED_ON}\b"),
+    re.compile(r"\b(?:(?:that|which)\s+(?:says?|reads?)|saying|with\s+the\s+words?)\b(?P<x>[^,.;!?]*)"),
+    re.compile(r"(?P<x>\b[a-z0-9]+)[- ]shaped\b"),
+    re.compile(r"\b(?P<x>doctor\s+who)\b(?=\W*$|\s+(?:[a-z-]+\s+){0,2}?(?:t-?shirts?|scarf|scarves|toys?|figures?|lego"
+               rf"|tardis|gifts?|merch\w*|fans?|jumpers?|hoodies?|dvds?|{_PRINTED_ON_WORDS})\b)"),  # never a doctor who can
+    # - old bottles kept for show: "vintage medicine bottles for display";
+    re.compile(r"\b(?:vintage|antique|old|victorian|retro|decorative)\s+(?P<x>(?:medicine|pharmacy|apothecary|chemist"
+               r"|poison|pill)\s+)(?:bottles?|jars?)\b"),
+    # - what a garden is fed: "magnesium sulphate for the garden", "epsom salts for my roses";
+    re.compile(r"\b(?P<x>magnesium\s+sul(?:ph|f)ate|epsom\s+salts?)\s+for\s+(?:(?:the|my|our|a)\s+)?(?:garden|plants?"
+               r"|lawn|roses|tomatoes|soil|veg\w*|allotment|houseplants?|peppers|grass|trees?|hedges?)\b"),
+    # - hair loss a wig or a headscarf covers, never treats: "a wig for chemotherapy hair loss" (a cap for hair loss
+    #   may be a laser cap, so it keeps its no).
+    re.compile(r"\b(?:wigs?|hair\s*pieces?|hair\s+toppers?|turbans?|head\s*scar(?:f|fs|ves)|head\s+wraps?|chemo\s+"
+               r"(?:hats?|caps?|headwear))\b[^,.;!?]*?(?P<x>\b(?:hair\s+(?:loss|falling\s+out)|alopecia|chemo(?:therapy)?)"
+               r"[^,.;!?]*)"),
+)
+
+
+def _blank_said_of_none(lowered: str, patterns: tuple[re.Pattern, ...]) -> str:
+    """The request with each pattern's "x" (see above) blanked, its length kept."""
+    for pattern in patterns:
+        lowered = pattern.sub(lambda m: m.group(0)[:m.start("x") - m.start()] + " " * len(m.group("x"))
+                              + m.group(0)[m.end("x") - m.start():], lowered)
+    return lowered
 
 
 # A named product beats the food no (the third re-review of 1 Dec 2026, item 16): a thermometer measures food and drink
@@ -5274,6 +5334,10 @@ _A_THING_FOR = re.compile(r"\b(?:" + "|".join(map(re.escape, sorted(set(THING_WO
 _HOLDS_ITS_NO = frozenset({
     "box", "hamper", "pack", "bundle", "bottle", "can", "jar", "tin", "crate", "case", "carton", "bag", "basket",
     "selection", "subscription", "gift", "voucher", "set", "collection", "sampler", "tasting", "flight"})
+# Who a product is for is no service or media asked for (M1d, 2 Dec 2026, verify-1202's K-15): a no's word said only
+# after "for my" ("a card for my lawyer", "a mug for my dentist") leaves the product to the made kinds, which answer it or
+# ask; never the food no ("a sauce for my pasta" is food). Chosen by Claude.
+_FOR_WHOM = re.compile(r"\bfor\s+(?:my|our|his|her|their|your)\s+(?:[\w'’-]+\s+)?$")
 _ONLINE_TOOL = re.compile(r"\b(?:mortgage|tax|loan|pension|salary|stamp duty|bmi|calorie|currency)\s+calculators?\b")
 
 
@@ -5288,11 +5352,13 @@ def _a_product_beside_its_no(lowered: str, message: str, said: str) -> bool:
     if head in _WATCHING_HEADS or head in _FORMS or _ONLINE_TOOL.search(lowered):
         return False  # who a tracker watches is the safety rules'; a powder or drops are what goes in them (a dog's
         # food's); a mortgage calculator is a web page
+    found = list(_NOT_RECOMMENDED[message].pattern.finditer(said))
+    if message != FOOD_MESSAGE and found and all(_FOR_WHOM.search(said, 0, m.start()) for m in found):
+        return True  # who it is for, never what is asked: "a card for my lawyer", "a mug for my dentist" (M1d, K-15)
     needs = _needs_met(head, modifiers)
     if needs is False or (needs is None and not (_a_product_noun(head) or _a_product_noun(word)
                                                  or head in ("gift", "present"))):
         return False  # no product noun as its main word: "a spa day", "a holiday in spain"
-    found = list(_NOT_RECOMMENDED[message].pattern.finditer(said))
     if any(m.start() < at + len(word) and at < m.end() for m in found):
         return False  # the no's own word is the main word: "a plumber", "a dog walker", "a game for my son"
     held = re.match(r"\s+of\s+(?:[a-z'-]+\s+){0,2}", lowered[at + len(word):])  # "a bottle of red wine"
@@ -7870,9 +7936,16 @@ _HEAD_NEEDS = {
     "print": {"map", "art", "wall", "poster", "framed", "botanical", "photo", "skyline"},
     "turner": {"tap", "key", "page"},
     "defender": {"ear"},
+    # M1d (verify-1202's K-15 and H-22): a garden's bug hotel, a foot spa, a cottage's sign, what feeds a garden
+    "hotel": {"bug", "insect", "bee", "ladybird", "butterfly", "solitary"},
+    "spa": {"foot"},
+    "sign": {"cottage", "house", "door", "garden", "wooden", "metal", "neon", "welcome", "street", "shop", "home",
+             "gate", "wall", "slate", "address", "number", "personalised", "custom", "pub", "bar", "led"},
+    "sulphate": {"magnesium", "iron", "ammonium", "potassium", "potash"},
+    "sulfate": {"magnesium", "iron", "ammonium", "potassium", "potash"},
     # a book to write in, never one to read (books are taste: _NOT_MADE_HEADS)
     "book": {"guest", "sticker", "visitor", "visitors", "condolence", "address", "autograph", "sketch", "log",
-             "signing"},
+             "signing", "planner"},
 }
 # Ordinary products' main words no kind's name and no kind of the library held (the gaps the review of 2 Dec 2026
 # found), one word each, by where they are used. Written by Claude.
@@ -7895,7 +7968,7 @@ _GAP_HEADS = frozenset("""
     ricer tagine stockpot mortar platter dipper baster proofer plaque latch nightstand barometer sundial paperweight
     blotter melter muddler locker urn canvas teepee loom clicker plush terrarium
     aerator dibber unicycle gritter de-icer saddle kickstand scythe billhook parang hatchet antifreeze charcoal crowbar
-    wheelchair commode hoist crutch rollator grabber bolster cane plaster tissue
+    wheelchair commode hoist crutch rollator grabber bolster cane plaster tissue stirrer lockbox
 """.split())  # whipper, ramp: M1c (2 Dec 2026, M1b-safety's rows: "a cream whipper", "a dog ramp"); from cummerbund on:
 # M1d (2 Dec 2026, verify-1202's K-20 to K-26 and S-22: clothes, kitchen and home, garden, sport, bikes, toys, pets, a
 # garden's blades and mobility aids, H-15's comfort items)
@@ -7989,6 +8062,7 @@ _OPEN_JOINED = (
     # K-19 and H-24: "a paint by numbers kit", "a doctor dress up kit", "a standing desk mat" (an anti-fatigue mat)
     (r"paint[- ]by[- ]numbers?", "paint-by-numbers"), (r"dress(?:ing)?[- ]up", "dress-up"),
     (r"varifocal\s+lens(?:es)?", "varifocal glasses"),
+    (r"\bdoctor\s+who\b", "doctor-who"),  # a show's name on a thing: "a doctor who mug" (M1d, H-22)
 )
 # "dressing" of a dressing gown, a dressing table or a salad is no wound's dressing (_OPEN_MEDICAL).
 _NOT_MEDICAL = re.compile(r"\bdressing\s+(?:gowns?|tables?)\b|\b(?:salad|window)\s+dressings?\b"
@@ -8166,9 +8240,11 @@ def _buyable(words: list[str], head: str, name: str) -> bool:
         return False  # no product noun as its main word (M1b-kinds, see PRODUCT_WORDS_FILE)
     said = " ".join(words)
     aside = _phrases_pattern(HARMFUL_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), f"{said} {name}")
+    aside = _blank_said_of_none(aside, (_FREE_OF,))  # "a vape-free diffuser" (M1d)
     # the polite nos' look-alikes name products, never a supplement ("magnesium bath flakes": M1c, 2 Dec 2026)
     healthy = _phrases_pattern(NOT_RECOMMENDED_LOOKALIKES).sub(lambda m: " " * len(m.group(0)), f"{said} {name}")
     healthy = _NOT_MEDICAL.sub(lambda m: " " * len(m.group(0)), healthy)  # "a pills organiser" holds one (M1d)
+    healthy = _blank_said_of_none(healthy, _SAID_OF_NONE)  # "a paracetamol keyring" (M1d)
     return not (_HARMFUL.mentioned(aside) or _HEALTH_PRODUCTS.mentioned(healthy)
                 or _NEVER_MADE.search(f"{said} {name}") or _D8_MADE.search(f"{said} {name}")
                 or _holds_a_restricted_word(f"{said} {name}"))  # every word of a made kind counts (M1b-safety)
@@ -8189,7 +8265,7 @@ def _not_a_product(lowered: str, words: list[str], head: str, modifiers: list[st
     service = _A_SERVICE.search(" ".join(words))  # the service or the vehicle named, never its cover (M1d, K-22)
     if (service and (service.end() == len(" ".join(words)) or service.group(0) == "bmi")) or (
             not service and _A_SERVICE.search(lowered) and head not in _RIDERS_KIT) or (
-            head == "grinder" and re.search(r"\bherbs?\b", lowered)):
+            head == "grinder" and re.search(r"\bherbs?\b", lowered) and not _KITCHEN_HERB_GRINDER.search(lowered)):
         return True  # "wedding planner", "quad bike"; a herb grinder is a weed grinder's other name
     from engine.wishes import RULES  # here: engine.wishes imports this module
 
@@ -8220,7 +8296,7 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
     found = _made_name(lowered)
     if found is None:
         return None
-    medical = _NOT_MEDICAL.sub(" ", lowered)
+    medical = _NOT_MEDICAL.sub(lambda m: " " * len(m.group(0)), lowered)  # its length kept for the cut below
     if _one(found[-1][0]) in _CARE_HEADS and not _A_DEVICE.search(medical):  # a comfort item or an aid, whatever is
         medical = medical[:found[-1][1] + len(found[-1][0])]  # said after it (M1d, _CARE_HEADS)
     if _open_medical(medical):  # a person's condition never counts (M1b-safety)

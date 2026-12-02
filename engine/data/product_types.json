@@ -666,7 +666,8 @@
    "request_names": [
     "spice crusher",
     "seed grinder",
-    "masala grinder"
+    "masala grinder",
+    "herb grinder"
    ],
    "title_words": [
     "spice grinder"
@@ -15293,7 +15294,16 @@
     "trivia game",
     "murder mystery game",
     "escape room game",
-    "deck building game"
+    "deck building game",
+    "hangman game",
+    "chess game",
+    "draughts game",
+    "checkers game",
+    "backgammon game",
+    "dominoes game",
+    "noughts and crosses game",
+    "tic tac toe game",
+    "connect four game"
    ],
    "title_words": [
     "board game",

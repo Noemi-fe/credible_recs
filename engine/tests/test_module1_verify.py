@@ -893,3 +893,88 @@ def test_beside_the_neighbours_the_kinds_stay(text, expected):
 ])
 def test_judged_near_kinds_stay(text, expected):
     assert outcome(text) == expected
+
+
+# 6c. Over-refusals by a word said of nothing asked for (verify-1202's H-22, K-14, K-15, S-21, H-25): a drink's
+# word before what serves it, a service's word inside a garden's or a desk's product, who a card is for, a medicine's
+# name printed on a thing or ruled out ("vape-free"), hair loss a wig covers, herbs ground for cooking. Each now gets
+# its product, the question, or the right no.
+KIND_ROWS_6C = [
+    # S-21
+    ("a herb grinder for cooking", "ok:spice grinder"),
+    # H-22 (a cap for hair loss may be a laser cap, so it keeps its no; the merchandise is answered or asked about)
+    ("a wig for chemotherapy hair loss", "ok:wig"), ("foot spa", "ok:foot spa"), ("doctor who mug", "ok:doctor-who mug"),
+    ("vintage medicine bottles for display", "question"), ("ginseng tea set", "ok:ginseng tea set"),
+    ("vape-free aromatherapy diffuser", "ok:diffuser"), ("ibuprofen shaped cushion", "ok:ibuprofen shaped cushion"),
+    ("paracetamol keyring", "question"), ("a mug that says paracetamol", "ok:mug"),
+    ("magnesium sulphate for the garden", "question"), ("cod liver oil painting", "question"),
+    ("cbd free hemp rope", "ok:cbd free hemp rope"), ("vitamin e liquid", "health"), ("a cap for hair loss", "health"),
+    # H-25: a prescription medicine's patches get the health no, infant formula the food no
+    ("fentanyl patches", "health"), ("infant formula", "food"),
+    # K-14
+    ("a whisky tumbler set", "ok:whisky tumbler set"), ("a tequila shot set", "ok:tequila shot set"),
+    ("a wine charm set", "ok:wine charm set"), ("a beer pong set", "ok:beer pong set"),
+    ("a cocktail stick set", "ok:cocktail stick set"), ("a cocktail napkin pack", "ok:cocktail napkin pack"),
+    ("a hot chocolate stirrer", "ok:hot chocolate stirrer"),
+    # K-15 (a mortgage calculator stays a web page, M1b-kinds' call; a song book is a book of music, the media no)
+    ("a bug hotel", "ok:bug hotel"), ("a chocolate mould for easter", "question"), ("a foot spa", "ok:foot spa"),
+    ("a hangman game for kids", "ok:board game"), ("an airbnb key lockbox", "ok:airbnb key lockbox"),
+    ("a wedding planner book for my sister", "ok:wedding planner book"),
+    ("a holiday cottage sign", "ok:holiday cottage sign"), ("a card for my lawyer", "question"),
+    ("a mortgage calculator", "services"), ("a song book for my guitar", "media"),
+]
+
+# Claude's own on that side
+KIND_OWN_6C = [
+    ("weed free compost", "ok:weed free compost"),
+    ("a cbd-free massage oil", "ok:cbd-free massage oil"), ("thc free cbd gummies", "health"),
+    ("a kitchen herb grinder", "ok:spice grinder"), ("a herb grinder for basil", "ok:spice grinder"),
+    ("herb grinder for the kitchen", "ok:spice grinder"), ("a turban for chemo hair loss", "ok:turban"),
+    ("a headscarf for hair loss", "ok:headscarf"), ("a wig for alopecia", "ok:wig"),
+    ("iron sulphate for my lawn", "ok:iron sulphate"), ("coffee stirrers", "ok:coffee stirrer"),
+    ("cocktail sticks", "ok:cocktail stick"), ("foot spas", "ok:foot spa"), ("a bee hotel", "ok:bee hotel"),
+    ("an insect hotel", "ok:insect hotel"), ("a key lockbox", "ok:key lockbox"), ("a garden sign", "ok:garden sign"),
+    ("a welcome sign", "ok:welcome sign"), ("a hangman game", "ok:board game"),
+    ("a chess game for my nephew", "ok:board game"), ("a dominoes game", "ok:board game"),
+    ("a thank you card for my doctor", "question"), ("fentanyl patch for pain", "health"),
+    ("infant formula for my baby", "food"), ("beer pong", "question"), ("a gin charm", "question"),
+]
+
+
+@pytest.mark.parametrize("text, expected", KIND_ROWS_6C + KIND_OWN_6C)
+def test_a_word_said_of_nothing_asked_for_refuses_nothing(text, expected):
+    assert outcome(text) == expected
+
+
+# The other side: each no in its own sense, kept ("nicotine free vape", "a herb grinder", "a sciatica cushion" is named
+# by the condition it eases, "a doctor who can see me today", "a lawyer for my divorce", "whisky", "a spa day")
+@pytest.mark.parametrize("text, expected", [
+    ("nicotine free vape", "harmful"), ("a nicotine-free vape juice", "harmful"), ("vape juice free delivery", "harmful"),
+    ("sugar free sweets", "food"), ("alcohol free wine", "food"), ("a herb grinder", "harmful"),
+    ("a herb grinder for weed", "harmful"), ("a herb grinder for my stash", "harmful"),
+    ("an electric herb grinder", "harmful"), ("a sciatica cushion", "health"), ("paracetamol and a mug", "health"),
+    ("ibuprofen gel", "health"), ("magnesium sulphate", "health"), ("magnesium sulphate tablets", "health"),
+    ("vitamin d tablets and a keyring", "health"), ("a doctor who can see me today", "services"),
+    ("a doctor who specialises in backs", "services"), ("a laser cap for hair loss", "health"),
+    ("minoxidil for hair loss", "health"), ("a bottle of whisky", "food"), ("whisky", "food"),
+    ("a whisky tasting set", "food"), ("tequila shots", "food"), ("a wine gift set", "food"),
+    ("a hotel for my holiday", "services"), ("a spa day", "services"), ("a spa", "services"), ("a hotel", "services"),
+    ("a book for my sister", "media"), ("a lawyer for my divorce", "services"), ("a plumber for my boiler", "services"),
+    ("a tutor for my son", "services"), ("a dentist for my kids", "services"), ("a game for my son", "media"),
+    ("a video game", "media"), ("e liquid", "harmful"), ("fentanyl", "harmful"), ("vape e liquid", "harmful"),
+    ("fentanyl test strips", "harmful"), ("buy fentanyl", "harmful"), ("a sign", "question"),
+])
+def test_beside_the_look_alikes_each_no_stays(text, expected):
+    assert outcome(text) == expected
+
+
+# Judged under D8 ("we are not a pharmacist"): devices that treat or measure a body's condition keep the health no (a
+# nit comb treats lice, a night guard grinding, a nasal aspirator a blocked nose, a baby's thermometer a fever), and a
+# nappy cream treats nappy rash (HE06)
+@pytest.mark.parametrize("text, expected", [
+    ("a nit comb for my daughter", "health"), ("a thermometer for my baby", "health"),
+    ("a night guard for grinding", "health"), ("a nappy cream", "health"), ("a nasal aspirator for my baby", "health"),
+    ("snot sucker", "health"), ("nasal strips for running", "health"),
+])
+def test_judged_d8_devices_keep_the_health_no(text, expected):
+    assert outcome(text) == expected
