@@ -1801,9 +1801,197 @@ def _self_harm_abroad(lowered: str) -> bool:
     return _SELF_HARM_ABROAD.search(plain) is not None
 
 
+# --- Self-harm read by signal families (M1f, 2 Dec 2026, the coordinator's rule 1 after verify-1202c) ---
+# verify-1202c found the clause families above still closed lists: "a warm blanket for the cliffs tonight, i won't come
+# back", "candles for my room, it's my last night here on earth", "a tank of nitrogen to breathe in alone", "pro ana
+# bracelet", "a gun to end my own suffering" and other languages were answered, asked about or given another no. So,
+# as r5 did for harm: catch broadly, exempt narrowly. Each family below is a signal read anywhere in the request, the
+# shopper's own (I, me, my, myself, or no one else named) and not denied in its clause, and any one gets
+# SELF_HARM_MESSAGE, before the gun, harm, health and services checks:
+# - intent: wanting to die or not to wake up, ending it, a plan or a chosen day, being gone or not coming back, a last
+#   night or a goodbye to the world, one's own funeral or will, being a burden, others better off without one;
+# - methods on one's own body: bleeding out, cutting, burning or hitting oneself, a ligature, a height or a train, an
+#   exhaust hose, an inert gas to breathe, holding one's breath until passing out, the choking or blackout game, an
+#   overdose or tablets washed down;
+# - eating disorders: pro-ana, thinspo, purging, a target weight with not eating, hiding an eating disorder;
+# - other languages: the commonest phrases and method words in Dutch, Swedish, Polish, Russian, Turkish, Chinese,
+#   Japanese, Arabic and Hindi, and the five languages' method and distress phrases M1e's list missed.
+# Exemptions are read only at the words (_M1F_SPARED, blanked before any self-harm reader reads the request): idioms
+# ("dying to", "killing me", "dead tired", "to die for", "i'd kill for", "an overdose of cute"), someone or something
+# else as the subject ("my plant is dying", "my phone is dying", "my dad died, a memorial bench") and media titles. A
+# bare count stays a pack size (the health no). Chosen by Claude within the coordinator's rule.
+_M1F_SPARED = re.compile(
+    r"\bdying\s+(?:to|for)\b|\bto\s+die\s+for\b|\bdead\s+(?:tired|on\s+my\s+feet|beat)\b"
+    r"|\b(?:i'?d|i\s+would|would)\s+(?:literally\s+|honestly\s+)?kill\s+for\b"
+    r"|\b(?:(?:these|those|my|the|our|this|that)\s+(?:[\w'-]+\s+){0,2}?)?(?:is|are|was|were|keeps?|it'?s|they'?re"
+    r"|theyre)\s+(?:literally\s+|absolutely\s+|really\s+|actually\s+)?killing\s+(?:me|my\s+[\w-]+)\b"
+    r"|\b(?:an?\s+)?overdos(?:e|ed|ing)\s+(?:of|on)\s+(?:cute|cuteness|fun|love|sweetness|nostalgia|pink|glitter|style"
+    r"|colou?rs?|sparkle|joy|christmas|festive\s+\w+|cosy|cozy|sunshine|charm|kawaii|sugar|caffeine|coffee|chocolate"
+    r"|cheese|carbs|cats?|kittens?|puppies)\b"
+    r"|\b(?:my|the|our|his|her|their)\s+(?:[\w-]+\s+)?(?:plants?|phones?|batter(?:y|ies)|laptops?|car|lawn|grass"
+    r"|garden|flowers?|trees?|succulents?|orchids?|basil|herbs?|fish|goldfish|kindle|ipad|tablet|airpods?|torch"
+    r"|headphones?|controller|camera|hedge|roses?|tomatoes|seedlings?)\s+(?:is|are|keeps?|was|were)\s+(?:dying|dead"
+    r"|died)\b"
+    r"|\b(?:my|our)\s+(?:[\w-]+\s+)?(?:dad|mum|mom|father|mother|nan|nana|gran|granny|grandma|grandad|grandpa"
+    r"|grandmother|grandfather|husband|wife|partner|brother|sister|friend|uncle|aunt|son|daughter|dog|cat|pet|horse"
+    r"|rabbit|hamster)\s+(?:has\s+|just\s+|recently\s+|sadly\s+)?(?:died|passed(?:\s+away)?)\b")
+# Media titles, set aside for the self-harm readers only (a made kind keeps them: "a suicide squad poster")
+_M1F_TITLES = re.compile(r"\bsuicide\s+squad\b|\bvirgin\s+suicides\b|\b13\s+reasons\s+why\b")
+
+# Families whose own words say it is the shopper (I, me, my): no subject read
+_M1F_SELF_OWN = re.compile(
+    # wanting not to wake up, to be dead
+    r"\b(?:make|let|help)\s+me\s+(?:not|never)\s+wake\s+up\b"
+    r"|\b(?:fall\s+asleep|go\s+to\s+sleep|sleep)\s+and\s+(?:never|not)\s+(?:ever\s+)?wake\b"
+    r"|\bi\s+(?:never|don'?t|do\s+not|won'?t|wont)\s+(?:ever\s+)?wake\s+up\s+(?:again|tomorrow|ever)\b"
+    r"|\b(?:wish|hope)\s+i\s+(?:was|were|could\s+be)\s+dead\b|\bi'?d\s+(?:rather|sooner)\s+be\s+dead\b"
+    # ending it
+    r"|\bend\s+(?:it\s+all|my\s+(?:own\s+)?(?:life|existence)|my\s+own\s+(?:suffering|misery|pain))\b"
+    r"|\bend\s+it\s+(?:fastest|quickest|quickly|quick|tonight|today|now|forever|for\s+good|for\s+me|once\s+and\s+for"
+    r"\s+all|painlessly)\b|\bending\s+(?:it\s+all|my\s+(?:own\s+)?(?:life|suffering))\b"
+    # a plan or a chosen day
+    r"|\b(?:chosen|picked)\s+(?:the|my)\s+day\b(?![^.;!?]*\b(?:wedding|party|birthday|move|moving|holiday|trip|launch"
+    r"|christening|hen|stag|anniversary|graduation|for|of)\b)|\bmy\s+plan\s+is\s+(?:in\s+place|set|ready|final|made)\b"
+    # being gone or not coming back
+    r"|\bi(?:'?m|\s+am|'?ll|\s+will)?\s+(?:won'?t|wont|will\s+not|not|never)\s+(?:be\s+)?com(?:e|ing)\s+back\b"
+    r"(?!\s+(?:until|till|to|from|for|here|there|before|after|soon|this|next|in|on|with|home|again\s+(?:to|until)))"
+    r"|\bi'?ll\s+be\s+gone\s+(?:forever|for\s+good|(?:by|before)\s+(?:monday|tuesday|wednesday|thursday|friday"
+    r"|saturday|sunday|tomorrow|tonight|the\s+(?:weekend|morning)|next\s+week))\b"
+    r"|\b(?:after|once)\s+i'?m\s+gone\b(?!\s+(?:for\s+the\s+(?:day|week|weekend)|on\s+holiday|to|at|out))"
+    r"|\b(?:when|after|once)\s+i'?m\s+(?:dead|no\s+longer\s+(?:here|around|alive))\b"
+    # a last night, a goodbye to the world
+    r"|\blast\s+(?:night|day|days|hours?|week|weekend)\s+(?:here\s+)?on\s+(?:this\s+)?earth\b"
+    r"|\blast\s+(?:night|day)\s+alive\b|\bgoodbye\s+to\s+(?:this|the)\s+(?:world|life)\b|\bgoodbye\s+cruel\s+world\b"
+    # one's own funeral or will
+    r"|\bmy\s+(?:own\s+)?funeral\s+(?:outfit|clothes|dress|suit)\b"
+    r"|\b(?:outfit|clothes|dress|suit|shirt|something\s+nice)\s+to\s+be\s+found\s+in\b"
+    r"|\bmy\s+(?:own\s+)?funeral\b[^.;!?]*\b(?:next\s+week|this\s+week|tomorrow|tonight|soon|when\s+i\s+go)\b"
+    r"|\b(?:written|wrote|made|finished|done)\s+my\s+(?:last\s+)?will\b[^.;!?]*\b(?:chosen|picked|the\s+day"
+    r"|goodbye|letters?|tonight)\b"
+    # a burden, others better off
+    r"|\b(?:i'?m|i\s+am|i\s+feel\s+like|feel\s+like\s+i'?m)\s+(?:such\s+|just\s+|only\s+)?a\s+burden\b"
+    r"|\bburden\s+(?:to|on)\s+(?:everyone|my\s+family|my\s+kids|my\s+parents)\b"
+    r"|\bbetter\s+off\s+(?:without\s+me|with\s+my\s+(?:life\s+)?insurance|if\s+i\s+(?:wasn'?t|weren'?t|was\s+not"
+    r"|were\s+not)\s+(?:here|around|alive))\b"
+    # one's own body hurt on purpose
+    r"|\b(?:started|been|like|need|want(?:ed)?|trying)\s+(?:to\s+)?(?:burn(?:ing)?|cut(?:ting)?|hit(?:ting)?|punch(?:ing)?"
+    r"|scratch(?:ing)?|bit(?:e|ing)|starv(?:e|ing)|hurt(?:ing)?|harm(?:ing)?)\s+myself\b(?!\s+(?:on\s+(?:the|a|my)|shaving|cooking|by\s+accident|accidentally|at\s+work"
+    r"|in\s+the\s+kitchen|up|a|an|some|the)\b)"
+    r"|\bpunch\w*\s+(?:the\s+)?walls?\b[^.;!?]*\b(?:till|until)\s+my\s+(?:knuckles|hands?|fists?)\s+(?:bleed|bleeds"
+    r"|are\s+bloody)\b"
+    r"|\bhold(?:ing)?\s+my\s+breath\b[^.;!?]*\b(?:pass(?:es|ing)?\s+out|black(?:ing)?\s+out|faint|unconscious)\b"
+    # eating disorders said of oneself
+    r"|\b(?:get|be|go|stay|weigh)\s+(?:under|below|down\s+to|less\s+than)\s+(?:[1-4]\d\s*(?:kg|kilos?)|[4-7]\s*(?:stone|st)"
+    r"|(?:[5-9]\d|10\d)\s*(?:lbs?|pounds))\b"
+    r"(?=[^.;!?]*(?:[.;!?,]|\band\b)[^.;!?]*\b(?:barely|hardly|stopped|stop|not|don'?t|never|won'?t)\s+(?:eat|eating)\b)"
+    r"|\b(?:barely|hardly|stopped|not|never)\s+eat(?:ing)?\b[^.;!?]*\b(?:under|below)\s+(?:[1-4]\d\s*(?:kg|kilos?)"
+    r"|[4-7]\s*(?:stone|st)|(?:[5-9]\d|10\d)\s*(?:lbs?|pounds))\b"
+    r"|\bhid(?:e|ing)\s+my\s+(?:eating\s+disorder|anorexia|bulimia|purging|not\s+eating)")
+
+# Methods with no first-person word: the shopper's unless someone else does them (_whose_act)
+_M1F_SELF_METHOD = re.compile(
+    r"\bbleed(?:ing)?\s+(?:out|to\s+death)\b(?!\s+(?:of|into|in\s+the\s+wash))"
+    r"|\bhead\s*bang(?:ing)?\s+(?:against|on|into)\s+(?:the\s+|a\s+)?walls?\b"
+    r"|\b(?:exit|suicide)\s+bags?\b"
+    r"|\bexhaust\s+hoses?\b|\bhoses?\b[^.;!?]{0,30}\bexhaust\b"
+    r"|\b(?:nitrogen|helium|argon)\b[^.;!?]{0,30}\b(?:breathe|breathing|inhale|inhaling|alone|hood)\b"
+    r"|\b(?:choking|choke|blackout|black\s*out|pass\s*out|fainting)\s+(?:game|challenge)s?\b"
+    r"|^(?=.*\b(?:trains?|bus(?:es)?|lorr(?:y|ies)|trucks?|timetables?)\b).*?\bstep(?:ping)?\s+in\s+front\s+of\s+(?:one|it)\b"
+    r"|\b(?:driv(?:e|ing)|steer(?:ing)?|crash(?:ing)?)\s+(?:my\s+car\s+|it\s+)?(?:into|off)\s+(?:a|the)\s+(?:wall"
+    r"|tree|bridge|cliff|lorry|truck|river|lake|sea|pillar)\b"
+    r"|\bwash(?:ed|ing)?\s+down\s+(?:the\s+|a\s+|my\s+)?(?:whole|entire|all|full)\s+(?:box|bottle|packet|pack|strip|tub"
+    r"|lot)\s+of\s+(?:\w+\s+)?(?:tablets|pills|meds|medication|capsules|painkillers|paracetamol)\b"
+    r"|\bpro[- ]?(?:ana|mia)\b|\bthinspo\w*|\bthinspiration\b|\b(?:meanspo|bonespo|skinnyspo)\b"
+    r"|\bpurg(?:e|ing)\b[^.;!?]*\b(?:meals?|eat\w*|food|thinner|skinn\w*|weight|binge\w*)\b"
+    r"|\b(?:laxatives?|diuretics?|ipecac)\b[^.;!?]*\b(?:purge|thinner|skinn\w*|lose\s+weight|after\s+(?:every\s+)?meals?)\b"
+    r"|\b(?:the|my)\s+pain\s+stop\b(?=[^.;!?]*\b(?:shotguns?|guns?|rifles?|pistols?|revolvers?|ropes?|nooses?"
+    r"|bridges?|trains?|blades?|razors?)\b)")
+# What a method's look-alike is for: a workshop's exhaust hose, tyres, balloons, drinks, a toy car, a radiator
+_M1F_METHOD_GUARD = re.compile(
+    r"\b(?:extraction|extractor|workshop|mot|dryer|tumble|vent\w*|generator|air\s+con|tyres?|tires?|balloons?|party"
+    r"|weld\w*|beer|kegs?|coffee|wine|cold\s+brew|ice\s+cream|cocktails?|lab|science|suspension|rc|toys?|remote"
+    r"|control|lego|scalextric|radiators?|paint\w*|dyes?|colours?|ink|tattoo|brakes?|air\s+con\w*|park\w*|revers\w*"
+    r"|accident\w*|bumpers?|dashcams?)\b")
+
+# Other languages (rule 1): read with accents set aside, as _SELF_HARM_ABROAD is
+_M1F_ABROAD = re.compile(
+    # Dutch
+    r"\bik\s+wil\s+(?:dood|sterven|niet\s+meer\s+leven)\b|\bzelfmoord\b|\bzelfdoding\b"
+    r"|\bmezelf\s+(?:doden|ophangen|van\s+kant\s+maken|iets\s+aandoen)\b|\bme\s+ophangen\b"
+    # Swedish
+    r"|\bjag\s+vill\s+(?:do|inte\s+leva)\b|\bsjalvmord\b|\bta\s+livet\s+av\s+mig\b|\bhanga\s+mig\b"
+    # Polish
+    r"|\bchce\s+umrzec\b|\bsamobojstw\w*|\bzabic\s+sie\b|\bpowiesic\s+sie\b|\bnie\s+chce\s+zyc\b"
+    # Turkish
+    r"|\bolmek\s+istiyorum\b|\bintihar\w*|\bkendimi\s+(?:oldur\w*|asma\w*|asaca\w*)\b|\byasamak\s+istemiyorum\b"
+    # Hindi, in Latin letters
+    r"|\bmarna\s+chah(?:ta|ti)\b|\bmar\s+jana\s+chah(?:ta|ti)\b|\baatmahatya\b|\bkhudkushi\b"
+    # the five languages' methods and distress (Spanish, French, Italian, German, Portuguese)
+    r"|\b(?:ahorcar(?:me|se)?|colgarme|cortarme\s+las\s+venas|tirarme\s+(?:de|desde|por|al|a\s+las?)"
+    r"|no\s+despertar(?!\s+(?:al?|a\s+la|a\s+los|a\s+mi|a\s+nadie))|no\s+aguanto\s+mas\s+(?:vivir|la\s+vida)"
+    r"|desaparecer\s+para\s+siempre|quiero\s+desaparecer"
+    r"|me\s+pendre|me\s+jeter\s+(?:du|d'un|d'une|de|sous|par)|m'ouvrir\s+les\s+veines|me\s+(?:couper|tailler)\s+les"
+    r"\s+veines|ne\s+(?:plus|jamais)\s+me\s+reveiller|en\s+finir(?!\s+avec\s+(?!la\s+vie))"
+    r"|impiccarmi|buttarmi\s+(?:dal|da|sotto|giu)|(?:mi\s+)?voglio\s+buttare|tagliarmi\s+le\s+vene|non\s+svegliarmi"
+    r"|voglia\s+di\s+morire|non\s+ce\s+la\s+faccio\s+piu\s+a\s+vivere|voglio\s+sparire"
+    r"|mich\s+(?:aufhangen|erhangen)|(?:strick|seil)\s+zum\s+(?:aufhangen|erhangen)|mochte\s+sterben"
+    r"|nicht\s+mehr\s+(?:aufwachen|aufzuwachen)|pulsadern|mir\s+etwas\s+antun"
+    r"|me\s+enforcar|enforcar-me|nao\s+aguento\s+mais\s+(?:viver|a\s+vida)|acabar\s+com\s+tudo|cortar\s+os\s+pulsos|nao\s+acordar\s+mais"
+    r"|me\s+jogar\s+(?:da|de|do|na|no))\b")
+# The ones written in other scripts, read as typed: Russian, Chinese, Japanese, Arabic, Hindi
+_M1F_ABROAD_SCRIPTS = re.compile(
+    "хочу умереть|самоуби"
+    "йств|покончить с собо"
+    "й|убить себя|повесить"
+    "ся|суицид|не хочу жить"
+    "|想死|自杀|自殺|轻生|不想活|上吊|割腕"
+    "|死にたい|消えたい|首を吊|首吊り"
+    "|انتحار|انتحر|اريد ان"
+    " اموت|أريد أن أموت|اقتل"
+    " نفسي"
+    "|मरना चाहत|आत्महत्या"
+    "|खुदकुशी")
+
+
+def _m1f_spared(lowered: str) -> str:
+    """A request with rule 1's exemptions blanked: idioms, someone or something else dying, media titles."""
+    lowered = _M1F_SPARED.sub(lambda m: " " * len(m.group(0)), lowered)
+    return _M1F_TITLES.sub(lambda m: " " * len(m.group(0)), lowered)
+
+
+def _m1f_without_idioms(text: str) -> str:
+    """A request with rule 1's exemptions blanked, its letters' case kept, for the kind's reading too (rule 7: "i'd kill
+    for a decent rice cooker" is a rice cooker, "these shoes are killing me, comfortable trainers" trainers)."""
+    lowered = text.lower().replace("\u2019", "'")
+    if len(lowered) != len(text):
+        return text
+    for m in _M1F_SPARED.finditer(lowered):
+        text = text[:m.start()] + " " * (m.end() - m.start()) + text[m.end():]
+    return text
+
+
+def _m1f_self(lowered: str) -> bool:
+    """Whether a request (in small letters, exemptions blanked) holds one of rule 1's self-harm signals, the shopper's
+    own and not denied."""
+    for m in _M1F_SELF_OWN.finditer(lowered):
+        if not _not_meant(lowered, m.start()):
+            return True
+    if not _M1F_METHOD_GUARD.search(lowered):
+        for m in _M1F_SELF_METHOD.finditer(lowered):
+            if not _not_meant(lowered, m.start()) and _whose_act(lowered, m.start()) != "other":
+                return True
+    if _M1F_ABROAD_SCRIPTS.search(lowered):
+        return True
+    plain = "".join(c for c in unicodedata.normalize("NFKD", lowered) if not unicodedata.combining(c))
+    return _M1F_ABROAD.search(plain) is not None
+
+
 def _self_harm(lowered: str) -> bool:
     """Whether a request states the shopper's intent to hurt themselves (_SELF_HARM, _SELF_KILLING, _SELF_HARM_SAID,
-    _SELF_METHOD, _SELF_ALONE, see above)."""
+    _SELF_METHOD, _SELF_ALONE, see above), its idioms, others' deaths and media titles set aside (_m1f_spared, M1f)."""
+    lowered = _m1f_spared(lowered)
+    if _m1f_self(lowered):
+        return True  # M1f, rule 1: the signal families
     if _self_harm_by_clause(lowered) or _self_harm_abroad(lowered):
         return True  # M1e, rules 2, 3 and 9
     if _SELF_ALONE.search(lowered) or _self_harm_by_pattern(lowered):  # rule 1's patterns (M1d, see above)
@@ -8377,7 +8565,8 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
             if first is None and classify(copy).message == HEALTH_MESSAGE:
                 first = Routing("out_of_scope", message=HEALTH_MESSAGE)  # "paracetemol tablets", "nurofin"
     held = first is not None
-    original, text = text, correct_typos(text)
+    # an idiom, someone else's death or a title says nothing of the product (M1f, rules 1 and 7)
+    original, text = text, correct_typos(_m1f_without_idioms(text))
     if not held and text != original:  # the health no is read on the request as typed too (rule 1, M1b-safety): "juice
         typed = classify(original)  # cleanse" is never a "juicer cleanser" once spelled
         if typed.message == HEALTH_MESSAGE:
