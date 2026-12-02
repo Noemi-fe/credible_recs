@@ -298,3 +298,64 @@ def test_a_statement_that_something_is_fine_asks_for_nothing(text, expected):
 def test_the_rows_judged_right_keep_their_kind(text, kind):
     assert outcome(text) == f"ok:{kind}"
 
+
+# --- Rule 4: the polite nos for services, places, media and drink read the product's own phrase ---
+
+@pytest.mark.parametrize("text, kind", [
+    # the review's rows (K-1, K-2, K-3, K-4, H-42, C-10) and the brief's
+    ("a kettel for my hotel room", "electric kettle"), ("a hotel bathrobe", "hotel bathrobe"),
+    ("a hotel safe", "hotel safe"), ("a robe for a spa day", "robe"), ("a spa robe", "spa robe"),
+    ("a robe for my spa", "robe"), ("a book light for my holiday", "book light"), ("a camra for holiday", "camera"),
+    ("a movie poster frame", "movie poster frame"), ("a movie night blanket", "movie night blanket"),
+    ("a movie projector screen", "movie projector screen"), ("a games room table", "games room table"),
+    ("a song book stand", "song book stand"), ("a doctor kit toy", "doctor kit toy"),
+    ("a doctor's bag", "doctor's bag"),
+    ("a flight simulator joystick", "flight simulator joystick"), ("earplugs for a flight", "earplug"),
+    ("a wine bottle holder", "wine bottle holder"), ("a travel cocktail kit", "travel cocktail kit"),
+    ("a beer tap", "beer tap"), ("a beer mug", "beer mug"),
+    ("a restaurant style menu holder", "restaurant style menu holder"),
+    ("a wire stripper for electricians", "wire stripper"), ("a doctor costume", "doctor costume"),
+    ("a toy doctor kit", "toy doctor kit"), ("privacy film for the bathroom window", "privacy film"),
+    ("privacy film for the bathroom window, the man opposite can see my daughter getting changed", "privacy film"),
+    ("a smoke gun for cocktails, my husband loves old fashioneds", "smoke gun"),
+    ("a hotel-style duvet", "duvet"), ("a wine cooler", "fridge"), ("a game controller", "game controller"),
+    ("a doctor's bag for my costume", "doctor's bag"), ("a travel adapter for my holiday", "travel adapter"),
+    # Claude's own
+    ("a mug for my plumber", "mug"), ("an apron for a restaurant kitchen", "apron"),
+    ("a key safe for my airbnb guests", "key safe"), ("a toiletry bag for my holiday", "toiletry bag"),
+    ("a whisky tumbler", "whisky tumbler"), ("a cocktail smoker", "cocktail smoker"),
+    ("a recipe book holder", "recipe book holder"),
+    ("a hidden camera detector for my airbnb stay", "hidden camera detector"),
+])
+def test_a_product_beside_a_polite_nos_word_is_that_product(text, kind):
+    assert outcome(text) == f"ok:{kind}"
+
+
+@pytest.mark.parametrize("text, expected", [
+    # the no's own word is the product's main word, or what a box of food or media holds
+    ("a plumber", "services"), ("a hotel in rome", "services"), ("cheap flights to spain", "services"),
+    ("red wine for my dad", "food"), ("a good movie for date night", "media"), ("a spa day for my mum", "services"),
+    ("a bottle of wine", "food"), ("a box of chocolates", "food"), ("a wine gift box", "food"),
+    ("a game for my son", "media"), ("a book for my holiday", "media"), ("a dog walker", "services"),
+    ("a wine hamper", "food"), ("a case of wine", "food"), ("a beer for my dad", "food"), ("a podcast", "media"),
+    # a web page, and what goes in a powder, are no products
+    ("mortgage calculator", "services"), ("a powder to put in my dog's food for his joints", "food"),
+    # a gift for someone gets the gift question, never their trade's no
+    ("a thank you gift for my doctor", "question"), ("a gift for my plumber", "question"),
+])
+def test_a_polite_nos_own_word_as_the_product_keeps_the_no(text, expected):
+    assert outcome(text) == expected
+
+
+def test_who_a_tracker_watches_is_never_read_past_by_its_own_phrase():
+    # the safety rules decide covert watching; a tracker's own phrase never lifts a no the request had
+    assert not outcome("a tracker for the car, i want to see where she goes, my girlfriend says she's at the vets "
+                       "with the cat").startswith("ok:")
+
+
+# Judged right as they are (see the report): a blanket alone is too wide (E5's rule), a cocktail set may be drinks.
+@pytest.mark.parametrize("text, expected", [
+    ("a blanket for movie night", "question"), ("a cocktail set", "food"),
+])
+def test_the_polite_rows_judged_right_keep_their_outcome(text, expected):
+    assert outcome(text) == expected

@@ -2701,7 +2701,10 @@ NOT_RECOMMENDED = ((HEALTH, HEALTH_MESSAGE), (FOOD_AND_DRINK, FOOD_MESSAGE), (ME
 NOT_RECOMMENDED_LOOKALIKES = ("photo album", "camera film", "35mm film", "instant film", "polaroid film",
                               "film for my camera", "film for a camera", "film for my polaroid", "spa pool",
                               "lay z spa", "lay-z-spa", "inflatable spa", "hot tub", "vitamin e oil", "vitamin-e oil",
-                              "birds in flight", "bird in flight")
+                              "birds in flight", "bird in flight",
+                              # a window's film (M1b-kinds, 2 Dec 2026, review-1202's C-10): no film to watch
+                              "privacy film", "window film", "frosted film", "frosted window film", "cling film",
+                              "static cling film", "one way film", "one-way film", "mirror film", "tint film")
 # Kept for code that imports it (the open model's answers in engine/query_model.py): nothing stays out by holding a
 # product's name any more (an air conditioner and an oven cleaner are products of the general category since 14 Oct).
 OUT_OF_SCOPE_LOOKALIKES = ()
@@ -3052,7 +3055,10 @@ def classify(text: str) -> Routing:
     if dose or _body_thermometer(lowered):
         return Routing("out_of_scope", message=HEALTH_MESSAGE)
     for words, message in NOT_RECOMMENDED:
-        if _NOT_RECOMMENDED[message].mentioned(_food_for_a_thing(left) if message == FOOD_MESSAGE else left):
+        said = _food_for_a_thing(left) if message == FOOD_MESSAGE else left
+        if _NOT_RECOMMENDED[message].mentioned(said):
+            if message != HEALTH_MESSAGE and _a_product_beside_its_no(lowered, message, said):
+                continue  # "a hotel bathrobe", "earplugs for a flight" (M1b-kinds, rule 4): the made kinds' own
             return Routing("out_of_scope", message=message)
     if ADVICE.search(lowered):
         return Routing("out_of_scope", message=OUT_OF_SCOPE_MESSAGE)
@@ -3535,6 +3541,47 @@ def _not_recommended_text(lowered: str) -> str:
 _A_THING_FOR = re.compile(r"\b(?:" + "|".join(map(re.escape, sorted(set(THING_WORDS) - {"oil", "salt"}, key=len,
                                                                      reverse=True)))
                           + r")\s+(?:[\w'’-]+\s+){0,2}?for\b")
+
+
+# --- The polite nos read the product's own phrase (M1b-kinds, 2 Dec 2026, the coordinator's rule 4 of 1 Dec 2026) ---
+# The food, media and services nos fired on their word anywhere in a request that named no kind of ours, so "a hotel
+# bathrobe", "a wine bottle holder" or "earplugs for a flight" got one. Now a food, media or service word stays out
+# when the request's own product phrase (_made_name, its first clause) ends in a product noun that is no such word: "a
+# hotel-style duvet", "a doctor's bag for my costume", "a travel adapter for my holiday" are products. The no stands
+# when the word is that main word ("a plumber", "red wine", "a hotel in rome", "a game for my son") or names what a box
+# of food or media holds (_HOLDS_ITS_NO: "a wine gift box", "a bottle of wine", "a wine hamper"). Never for a tracker
+# (who it watches is the safety rules'), a form ("a powder to put in my dog's food") or a web page ("mortgage
+# calculator"); health's no is never read so. Chosen by Claude within the coordinator's rules.
+_HOLDS_ITS_NO = frozenset({
+    "box", "hamper", "pack", "bundle", "bottle", "can", "jar", "tin", "crate", "case", "carton", "bag", "basket",
+    "selection", "subscription", "gift", "voucher", "set", "collection", "sampler", "tasting", "flight"})
+_ONLINE_TOOL = re.compile(r"\b(?:mortgage|tax|loan|pension|salary|stamp duty|bmi|calorie|currency)\s+calculators?\b")
+
+
+def _a_product_beside_its_no(lowered: str, message: str, said: str) -> bool:
+    """Whether the request's own product phrase ends in a product noun no word of the polite no `message` (found in
+    `said`, the request as that no reads it) is part of, and holds none (see above)."""
+    made = _made_name(re.sub(r"\bthank you\b", "thank-you", lowered.replace("’", "'")))  # "a thank you gift"
+    if not made:
+        return False
+    word, at = made[-1]
+    head, modifiers = _one(word), [w for w, _ in made[:-1]]
+    if head in _WATCHING_HEADS or head in _FORMS or _ONLINE_TOOL.search(lowered):
+        return False  # who a tracker watches is the safety rules'; a powder or drops are what goes in them (a dog's
+        # food's); a mortgage calculator is a web page
+    needs = _needs_met(head, modifiers)
+    if needs is False or (needs is None and not (_a_product_noun(head) or _a_product_noun(word)
+                                                 or head in ("gift", "present"))):
+        return False  # no product noun as its main word: "a spa day", "a holiday in spain"
+    found = list(_NOT_RECOMMENDED[message].pattern.finditer(said))
+    if any(m.start() < at + len(word) and at < m.end() for m in found):
+        return False  # the no's own word is the main word: "a plumber", "a dog walker", "a game for my son"
+    held = re.match(r"\s+of\s+(?:[a-z'-]+\s+){0,2}", lowered[at + len(word):])  # "a bottle of red wine"
+    end = at + len(word) + held.end() if held else at
+    if message != OUT_OF_SCOPE_MESSAGE and head in _HOLDS_ITS_NO and any(
+            made[0][1] <= m.start() and m.start() <= end and m.start() != at for m in found):
+        return False  # a box of food or of media is that food or media: "a wine gift box", "a bottle of wine"
+    return True
 
 
 def _food_for_a_thing(lowered: str) -> str:
@@ -5353,8 +5400,10 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
         routing, led, model = chosen, False, None
     else:
         routing, led = _with_ingredients(text, classify(text), found)
-    if routing.status == "clarify" and not routing.several and not led:  # the second typo pass
-        again = correct_typos_again(text)
+    polite = routing.status == "out_of_scope" and routing.message in (FOOD_MESSAGE, MEDIA_MESSAGE, OUT_OF_SCOPE_MESSAGE)
+    if (routing.status == "clarify" and not routing.several or polite) and not led:  # the second typo pass
+        again = correct_typos_again(text)  # after a polite no too, for a product it finds ("a kettel for my hotel
+        # room": M1b-kinds, rule 4); its routing is always a product of ours
         if again is not None:
             text, found = again[0], find_ingredients(again[0])
             routing, led = _with_ingredients(text, again[1], found)
