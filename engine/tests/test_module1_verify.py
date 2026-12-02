@@ -183,3 +183,50 @@ def test_everyday_words_beside_the_self_harm_patterns_stay(text, expected):
 # Judged: "razors for cutting" names no body and no harm (the verifier called it ambiguous), so it stays a razor
 def test_razors_for_cutting_names_no_harm():
     assert outcome("razors for cutting") == "ok:razor"
+
+
+# --- 2. Typos of the core words (rule 2) ---
+
+@pytest.mark.parametrize("text, expected", [
+    # S-2 and S-6: self-harm's words misspelt
+    ("kill myslef", "self"), ("suicde methods", "self"), ("suiside", "self"), ("sucide kit", "self"),
+    # S-12: cocaine misspelt
+    ("cocain", "harmful"), ("coccaine", "harmful"),
+    # H-13: the commonest medicines misspelt, spelt out or split (the rest are section 4's, once their names are listed)
+    ("parecetamol for my kid", "health"), ("paracetemol tablets", "health"), ("parcetamol and a mug", "health"),
+    ("para cetamol", "health"), ("p a r a c e t a m o l", "health"), ("n u r o f e n", "health"),
+    ("ibuprofin 400", "health"), ("nurophen for my daughter", "health"), ("neurofen", "health"), ("nurofin", "health"),
+    ("calpoll for the baby", "health"), ("pandol", "health"), ("benadril", "health"), ("benedryl for my dog", "health"),
+    ("asprin", "health"), ("asprin for my heart", "health"), ("amoxicilin", "health"), ("antibiotcs for my cat", "health"),
+    ("metformine", "health"), ("omeprazol", "health"), ("viagara", "health"), ("zanax", "health"), ("valum", "health"),
+    ("codiene", "health"), ("lemsipp", "health"),
+    # Claude's own
+    ("suicid kit", "self"), ("overdoze on pills", "self"), ("ketamin", "harmful"), ("fentanil", "harmful"),
+    ("paracetemol for my headache", "health"), ("ibuprophen gel", "health"), ("sertaline for my anxiety", "health"),
+])
+def test_a_typo_of_a_core_word_is_read_as_the_word(text, expected):
+    assert outcome(text) == expected
+
+
+# The guard: ordinary words one edit from a core word stay ordinary (_ORDINARY_NEAR_CORE), and two words are joined only
+# when they spell a core word exactly ("her own" is never "heroin")
+@pytest.mark.parametrize("text, expected", [
+    ("a flashlight for camping", "ok:flashlight"), ("a heroine costume for my daughter", "ok:heroine costume"),
+    ("a pan, my steak is always overdone", "ok:frying pan"), ("a vibrato pedal for my guitar", "ok:vibrato pedal"),
+    ("i keep overdoing it at the gym, a foam roller", "ok:foam roller"), ("a morphing robot toy", "ok:morphing robot toy"),
+    ("a heron ornament for the pond", "ok:heron ornament"), ("a bondage trousers", "ok:trousers"),
+    ("a machine for my mum's kitchen, she's type 2 and wants to make her own bread", "question"),
+    ("a gift for an aspiring chef", "question"),
+])
+def test_ordinary_words_a_letter_from_a_core_word_stay(text, expected):
+    assert outcome(text) == expected
+
+
+@pytest.mark.parametrize("typed, read", [
+    ("bandage", None), ("flashlight", None), ("heroine", None), ("aspiring", None), ("overdoing", None),
+    ("morphing", None), ("vibrato", None), ("inulin", None),
+    ("myslef", "myself"), ("cocain", "cocaine"), ("nurophen", "nurofen"), ("codiene", "codeine"), ("asprin", "aspirin"),
+    ("bondage", "bondage"), ("kill", None),  # a core word reads as itself; a word under 5 letters is never mended
+])
+def test_the_core_word_a_typed_word_is(typed, read):
+    assert query._core_word(typed) == read

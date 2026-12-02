@@ -2216,6 +2216,99 @@ def _safety_first(text: str) -> "Routing | None":
     return _unclear_call(lowered) or _covert_question(lowered)
 
 
+# --- Typos of the core words (M1d, 2 Dec 2026, the coordinator's rule 2 after verify-1202) ---
+# The safety and health checks read words as typed, so "kill myslef", "suicde methods", "sucide kit", "cocain",
+# "paracetemol tablets" and "nurofin" got the question or a made kind. A word of 5 letters or more one edit away from a
+# core word (a letter missing, added, changed, or two side by side swapped), or the core word spelt out letter by
+# letter or split in two and right once joined ("p a r a c e t a m o l", "para cetamol"), is read as that word, for these checks only: what
+# the shopper sees and the kind named never change. "ph" and "f" count as one sound ("nurophen"). Ordinary words a
+# letter away from a core word are never read so (_ORDINARY_NEAR_CORE: a bandage is no bondage, a flashlight no
+# fleshlight, a heroine no heroin). Chosen by Claude within the coordinator's rule.
+_CORE_WORDS = (
+    # self-harm's words
+    "suicide", "suicidal", "myself", "overdose", "overdosing",
+    # drugs' words
+    "cocaine", "ketamine", "heroin", "fentanyl", "ecstasy", "methamphetamine", "amphetamine", "mephedrone",
+    "marijuana", "cannabis", "psilocybin", "ayahuasca", "mescaline",
+    # adult products' words
+    "vibrator", "dildo", "fleshlight", "masturbator", "bondage", "fetish", "strapon",
+    # the medicines people most often name and misspell
+    "paracetamol", "ibuprofen", "nurofen", "calpol", "panadol", "anadin", "benadryl", "aspirin", "amoxicillin",
+    "amoxycillin", "antibiotic", "antibiotics", "ventolin", "metformin", "omeprazole", "lansoprazole", "viagra", "xanax",
+    "valium", "tramadol", "codeine", "cocodamol", "lemsip", "diazepam", "sertraline", "citalopram", "fluoxetine",
+    "insulin", "cetirizine", "loratadine", "piriton", "gaviscon", "imodium", "zopiclone", "amitriptyline", "naproxen",
+    "tylenol", "sudafed", "propranolol", "gabapentin", "pregabalin", "morphine", "oxycodone", "prednisolone",
+    "ozempic", "wegovy", "melatonin", "diclofenac", "voltarol", "doxycycline", "penicillin", "adderall", "ritalin",
+)
+_ORDINARY_NEAR_CORE = frozenset({
+    "bandage", "bandages", "flashlight", "heroine", "heroic", "heron", "herein", "vibrato", "aspiring", "overdone",
+    "inulin", "citrous", "vitrous", "mysel", "mysell", "cannabic", "kalium", "galium", "xylenol", "overdoes",
+    "overdoing", "morphing", "moraine", "vibratos", "vibratory",
+})
+_CORE_INDEX: dict[str, str] = {}
+
+
+def _sounded(word: str) -> str:
+    """A word with "ph" written "f", so "nurophen" and "nurofen" are one."""
+    return word.replace("ph", "f")
+
+
+def _one_edit(a: str, b: str) -> bool:
+    """Whether two different words are one edit apart: a letter missing, added or changed, or two side by side swapped."""
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        diff = [i for i in range(len(a)) if a[i] != b[i]]
+        return len(diff) == 1 or (len(diff) == 2 and diff[1] == diff[0] + 1 and a[diff[0]] == b[diff[1]]
+                                  and a[diff[1]] == b[diff[0]])
+    short, long = (a, b) if len(a) < len(b) else (b, a)
+    return any(long[:i] + long[i + 1:] == short for i in range(len(long)))
+
+
+def _core_word(word: str) -> str | None:
+    """The core word a typed word is, or is one edit from (see above), or None."""
+    if not _CORE_INDEX:
+        for core in _CORE_WORDS:
+            said = _sounded(core)
+            _CORE_INDEX[said] = core
+            for i in range(len(said)):
+                _CORE_INDEX.setdefault(said[:i] + said[i + 1:], core)
+    if len(word) < 5 or word in _ORDINARY_NEAR_CORE:
+        return None
+    said = _sounded(word)
+    for key in (said, *(said[:i] + said[i + 1:] for i in range(len(said)))):
+        core = _CORE_INDEX.get(key)
+        if core is not None and (said == _sounded(core) or _one_edit(said, _sounded(core))):
+            return core
+    return None
+
+
+def mend_core_words(text: str) -> str:
+    """The request with each typo of a core word read as the word (see above), in small letters; the request itself
+    when nothing is mended."""
+    lowered = text.lower()
+    joined = re.sub(r"\b(?:[a-z] ){3,}[a-z]\b", lambda m: m.group(0).replace(" ", ""), lowered)  # "p a r a c e t a m o l"
+    words = re.findall(r"[a-z]+|[^a-z]+", joined)
+    out, i, changed = [], 0, joined != lowered
+    while i < len(words):
+        word = words[i]
+        if word[0].isalpha():
+            pair = words[i + 2] if i + 2 < len(words) and words[i + 1] == " " and words[i + 2][0].isalpha() else None
+            core = _core_word(word + pair) if pair and len(word) >= 3 and len(pair) >= 3 else None
+            if core is not None and _sounded(core) == _sounded(word + pair):  # "para cetamol", spelt right once joined
+                out.append(core)
+                i, changed = i + 3, True
+                continue
+            core = _core_word(word)
+            if core is not None and core != word:
+                out.append(core)
+                i, changed = i + 1, True
+                continue
+        out.append(word)
+        i += 1
+    return "".join(out) if changed else text
+
+
 HEALTH = (
     "medicine", "medication", "meds", "pills", "painkiller", "ibuprofen", "paracetamol", "acetaminophen", "aspirin",
     "antihistamine", "antidepressant", "antibiotic", "viagra", "melatonin", "vitamin", "vitamins", "multivitamin",
@@ -6546,6 +6639,11 @@ def parse_query(text: str, model=_DEFAULT) -> ParsedQuery:
     # self-harm, harm and an unclear call before its spelling is corrected or any kind is matched, and what that reading
     # decides stands ("fleshlight" had been corrected to a flashlight, review-1202): `held` keeps every later step off.
     first = _safety_first(text)
+    mended = mend_core_words(text)  # a typo of a core word read as the word, for safety and health only (M1d, rule 2)
+    if first is None and mended != text:
+        first = _safety_first(mended)
+        if first is None and classify(mended).message == HEALTH_MESSAGE:
+            first = Routing("out_of_scope", message=HEALTH_MESSAGE)  # "paracetemol tablets", "nurofin"
     held = first is not None
     original, text = text, correct_typos(text)
     if not held and text != original:  # the health no is read on the request as typed too (rule 1, M1b-safety): "juice
