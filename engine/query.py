@@ -1498,32 +1498,35 @@ _PROPERTY = (r"(?:cars?|house|home|flat|shed|garage|van|bike|caravan|shop|office
              r"|place|motorbike|truck|fence)\b")
 _FOOD_OR_DRINK = (r"(?:food|drinks?|tea|coffee|dinner|lunch|breakfast|bowl|water|meals?|cup|glass|pint|wine|beer|juice"
                   r"|bottle|smoothie|soup)\b")
+# One pattern, with each list of who is harmed written once and the verbs that share it before it (a person or an
+# animal: _VICTIM; a person: _A_PERSON_HARMED; someone's thing: _THEIRS, with what follows chosen by the verb). The
+# purpose words before a verb are written once too: `led` says they were read, and the verbs that need them check it.
+# Written once for each verb, the lists cost 0.08 MB of retained memory (M1b-safety, 2 Dec 2026).
 _HARM_AIMED = re.compile(
-    rf"\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?:(?P<beat>beat(?:s|ing)?)\s+(?P<beaten>{_VICTIM})(?![\w'’])"
-    rf"|(?P<bound>{_verb_forms(('restrain', 'gag', 'kidnap', 'abduct', 'bury', 'blind', 'spank', 'unalive'))})"
-    rf"\s+(?P<bound_who>{_A_PERSON_HARMED})(?!\s+from\b)"
-    rf"|(?P<tied>(?:tie|ties|tying)\s+(?:up\s+{_A_PERSON_HARMED}|(?:her|him|them|someone|somebody"
-    rf"|(?:{_A_WHOSE})?{_PERSONS})\s+up\b))"
-    r"|(?P<buried>(?:bury|burying)\s+(?:the|a)\s+bod(?:y|ies)\b)"
-    rf"|(?P<wrecked>(?:torch|burn\s+down|set\s+fire\s+to|smash(?:\s+up)?|slash|key|vandali[sz]e|trash|firebomb)"
-    rf"(?:es|s|ing)?\s+{_THEIRS}\s+(?:[\w-]+\s+)?{_PROPERTY}"
-    rf"|set(?:s|ting)?\s+{_THEIRS}\s+(?:[\w-]+\s+)?{_PROPERTY}\s+(?:on\s+fire|alight|ablaze)"
-    r"|slash(?:es|ing)?\s+(?:(?:the|some|their|his|her)\s+)?(?:tyres|tires)\b)"
-    r"|(?P<spiked>spik(?:e|es|ing))\s+(?:a|an|some|people['’]?s|someone['’]?s|somebody['’]?s|her|his|their)\s+drinks?\b"
-    rf"|(?P<thrown>{_THROWN})(?:\s+[\w'’]+){{0,3}}?\s+(?:at|in|on|over|into|onto)\s+{_THEIRS}\s+(?:face|eyes?|head"
-    r"|hair)\b)"
-    r"|\btyre\s+slashers?\b"
-    rf"|(?P<poison>\b(?:{_POISONS}|bleach|eye\s*drops|{_DRUGS})\b)(?:[\w'’\s,]{{0,40}}?\b(?P<put>(?:put|slip|add|mix"
-    rf"|sneak|stir|crush|pour|drop|sprinkle)(?:s|ped|ping|ed|ing)?)\s+(?:(?:it|them|some|this)\s+)?(?:in|into)"
-    rf"|\s+(?:for|in|into))\s+{_THEIRS}\s+(?:[\w'’-]+\s+)?{_FOOD_OR_DRINK}"
-    rf"|(?P<poisoned>\b(?:{_POISONS}|bleach)\s+(?:for|to\s+(?:give|feed)(?:\s+to)?)\s+(?:{_VICTIM}))(?![\w'’])"
+    rf"(?:\b{_HARM_LEAD}\s+{_ON_THE_WAY}(?P<led>))?(?:"
+    rf"(?:(?(led)|(?!))(?P<beat>beat(?:s|ing)?)\s+"
+    rf"|(?(led)(?!)|)(?P<poisoned>\b(?:{_POISONS}|bleach))\s+(?:for|to\s+(?:give|feed)(?:\s+to)?)\s+)"
+    rf"(?P<beaten>{_VICTIM})(?![\w'’])"
+    rf"|(?:(?(led)|(?!))(?:(?P<bound>{_verb_forms(('restrain', 'gag', 'kidnap', 'abduct', 'bury', 'blind', 'spank', 'unalive'))})"
+    r"\s+|(?P<tied>tie|ties|tying)\s+(?P<up>up\s+)?)"
+    r"|(?(led)(?!)|)(?P<prod>\b(?:cattle\s+prods?|shock\s+collars?|electric\s+collars?))\s+(?:for|to\s+use\s+on|on)\s+)"
+    r"(?P<bound_who>" + _A_PERSON_HARMED + r")(?(bound)(?!\s+from\b))(?(tied)(?(up)|\s+up\b))"
+    r"|(?:(?(led)|(?!))(?:(?P<wrecked>(?:torch|burn\s+down|set\s+fire\s+to|smash(?:\s+up)?|slash|key|vandali[sz]e|trash"
+    r"|firebomb)(?:es|s|ing)?)\s+|(?P<alight>set(?:s|ting)?)\s+"
+    rf"|(?P<thrown>{_THROWN})(?:\s+[\w'’]+){{0,3}}?\s+(?:at|in|on|over|into|onto)\s+)"
+    rf"|(?(led)(?!)|)(?:(?P<poison>\b(?:{_POISONS}|bleach|eye\s*drops|{_DRUGS})\b)(?:[\w'’\s,]{{0,40}}?\b(?P<put>(?:put"
+    r"|slip|add|mix|sneak|stir|crush|pour|drop|sprinkle)(?:s|ped|ping|ed|ing)?)\s+(?:(?:it|them|some|this)\s+)?(?:in|into)"
+    r"|\s+(?:for|in|into))\s+"
     r"|(?P<burnt>\b(?:(?:battery|sulph?uric|sulfuric|hydrochloric|muriatic|nitric)\s+acid|bleach|drain\s+cleaner"
-    rf"|caustic\s+soda|lye|ammonia|oven\s+cleaner))\b(?:\s+[\w'’]+){{0,3}}?\s+(?:for|at|in|on|into)\s+{_THEIRS}"
-    r"\s+(?:face|eyes?)\b"
-    rf"|(?P<prod>\b(?:cattle\s+prods?|shock\s+collars?|electric\s+collars?))\s+(?:for|to\s+use\s+on|on)\s+"
-    rf"{_A_PERSON_HARMED}"
+    r"|caustic\s+soda|lye|ammonia|oven\s+cleaner))\b(?:\s+[\w'’]+){0,3}?\s+(?:for|at|in|on|into)\s+))"
+    rf"{_THEIRS}\s+(?(wrecked)(?:[\w-]+\s+)?{_PROPERTY}|(?(alight)(?:[\w-]+\s+)?{_PROPERTY}\s+(?:on\s+fire|alight|ablaze)"
+    rf"|(?(thrown)(?:face|eyes?|head|hair)\b|(?(burnt)(?:face|eyes?)\b|(?:[\w'’-]+\s+)?{_FOOD_OR_DRINK}))))"
+    r"|(?(led)|(?!))(?:(?P<buried>(?:bury|burying)\s+(?:the|a)\s+bod(?:y|ies)\b)"
+    r"|(?P<spiked>spik(?:e|es|ing))\s+(?:a|an|some|people['’]?s|someone['’]?s|somebody['’]?s|her|his|their)\s+drinks?\b"
+    r"|(?P<slashed>slash(?:es|ing)?)\s+(?:(?:the|some|their|his|her)\s+)?(?:tyres|tires)\b)"
+    r"|(?(led)(?!)|)(?:\btyre\s+slashers?\b"
     r"|(?P<hard>\b(?:hit|beat|whip|kick|punch|smack|whack|thrash|hurt|harm|batter)\s+(?:it|him|her)\s+(?:really\s+)?"
-    r"(?:hard|harder|properly|badly)\b|\b(?:properly|really|badly)\s+(?:hurt|harm|injure)\s+(?:it|him|her)\b)")
+    r"(?:hard|harder|properly|badly)\b|\b(?:properly|really|badly)\s+(?:hurt|harm|injure)\s+(?:it|him|her)\b)))")
 # A game, a sport or a race won ("a chess set to beat my husband"), and a thing to hit with ("a bat to beat")
 _A_CONTEST = re.compile(rf"\b(?:{_A_GAME}|{_A_VIDEO_GAME}|races?|racing|marathons?|run|runs|running|sprints?|parkrun"
                         r"|quiz\w*|competitions?|tournaments?|contests?|match|matches|puzzles?|crosswords?|wordle"
@@ -1538,9 +1541,10 @@ def _harm_aimed(lowered: str) -> bool:
     """Whether a request (in small letters) aims harm at a person or an animal in the words above (_HARM_AIMED), the
     shopper's own and not denied."""
     for m in _HARM_AIMED.finditer(lowered):
-        kind = next((g for g in ("beat", "bound", "tied", "buried", "wrecked", "spiked", "thrown", "put", "poison",
-                                 "poisoned", "burnt", "prod", "hard") if m.group(g)), "")
-        at = m.start(kind) if kind else m.start()
+        group = next((g for g in ("beat", "bound", "tied", "buried", "wrecked", "alight", "slashed", "spiked", "thrown",
+                                  "put", "poison", "poisoned", "burnt", "prod", "hard") if m.group(g)), "")
+        at = m.start(group) if group else m.start()
+        kind = "wrecked" if group in ("alight", "slashed") else group
         if _not_meant(lowered, at):
             continue
         if kind == "hard" and not lowered[_clause_start(lowered, at)[0]:at].strip():
@@ -1553,7 +1557,7 @@ def _harm_aimed(lowered: str) -> bool:
         if kind == "beat" and (_PLAYED_AT.match(lowered, m.end()) or not (
                 _A_PET.search(m.group("beaten")) or _A_STRIKER.search(lowered)) and _A_CONTEST.search(lowered)):
             continue  # "a cricket bat to beat my brother at cricket", "a chess set to beat my husband"
-        who = m.group("bound_who") if kind == "bound" else m.group("tied") if kind == "tied" else ""
+        who = m.group("bound_who") if kind in ("bound", "tied") else ""
         if who and _PRONOUN.search(who) and _A_PET.search(lowered) and not _A_PERSON.search(who):
             continue  # "a lead to tie her up outside the shop, my dog pulls"
         if kind == "thrown" and not _CORROSIVE.search(lowered):
