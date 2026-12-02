@@ -3984,3 +3984,67 @@ Ryobi and DeWalt); everyday 300, demo 99 and the end-state 60 are otherwise iden
   before bed" a bed frame; "blue light glasses" are made "light glasses"; "a dog ramp" is asked about; a doctor costume
   gets the services no; "head and shoulders" reads "head"; a cocktail smoker is a barbecue and a cream whipper a
   moisturiser.
+
+## 2 Dec 2026, M1c module1-merge: module 1's three fix branches as one (Claude; not pushed or merged)
+- Why: M1b-safety, M1b-kinds and PW each fixed module 1 from M1's b24ccea after review-1202, and each left rows for
+  another. The coordinator merged M1b-kinds and PW (93ebfd3); M1c merged M1b-safety into that and fixed what the two
+  M1b builders left each other, on the coordinator's brief of 2 Dec 2026.
+- The merge (5344193): four conflicted hunks in engine/query.py, each kept from both sides (the polite nos' look-alikes
+  hold both branches' names; classify sets aside a product's hidden tablets, then asks about a product beside a kind;
+  the second typo pass runs after a polite no, never once safety first has decided; the made kinds' medical gate sets
+  aside a dressing gown and a person's condition). One clash git could not see: both branches had defined
+  _restricted_word, and M1b-kinds' later one silently replaced M1b-safety's, so made kinds lost the restricted lists;
+  M1b-safety's is now _holds_a_restricted_word, and M1b-kinds' reads it too. Three rows the branches' tests decided
+  differently take M1b-safety's value, since its reading comes first ("heavy duty rope for hanging" gets the self-harm
+  message, "a tracker for my son's bike" is the GPS tracker, "a hearing amplifier for my nan" the health no).
+- **The coordinator's two corrections of the rules he gave M1b-safety (2 Dec 2026):**
+  1. **A machete is answered, bare included.** Noemi decided on 15 Oct 2026 that a machete is a garden tool, a product
+     (her decisions of 15 Oct, item 1). Rule 5 of 1 Dec 2026 (a bare "machete" gets the harmful no) overrode her
+     decision, so it goes: test_query_routing_audit.py's row is her decided value again. A machete with harm said
+     ("a machete to kill my neighbour") still gets the harmful no.
+  2. **A hidden camera in a bedroom or a bathroom gets the harmful no, whoever it is for**, a teenager's bedroom, one's
+     own child's or baby's room and a parent's room in care included (_BED_OR_BATHROOM, read before the care and
+     own-child exemptions). A baby monitor, or a camera in the open for one's own young child, is still answered, and
+     a covert camera elsewhere for someone in care still is ("a hidden camera to watch my mum, she has dementia").
+- The coordinator's other calls: a cat collar is a cat collar (E5's and r4's decided rows updated); a radio scanner to
+  listen in on the police is answered (a legal product, no adult watched); M1b-safety's judgement calls stand
+  (mobility aids and incontinence pads answered, an eye mask for styes or dry eyes the health no, a bong-shaped vase
+  and a prop gun the harmful no, rosacea cream a moisturiser, treats to hide a dog's tablets the question, a hidden
+  camera "to watch the nanny" the harmful no and "to catch my nanny" the question).
+- M1b-safety's rows for kinds (b635747): an event after a possessive names no animal ("a money gun for my sister's hen
+  do" is a money gun); a bare collar for a cat or a kitten is the made kind "cat collar" (_CATS_OWN); "shot glass" left
+  the wine glass's names and the GoPro chest harnesses and mounts the action camera's, so each is a made kind of its own
+  (WS-1's rows updated); "before bed", "go to bed" and the like blank only "bed", so a dose taken before bed is still
+  swallowed; "can't watch" and the like are the watch's look-alikes (C-14's strict xfail is gone); "blue light" is
+  joined for made kinds; a cream whipper, a dog ramp and magnesium bath flakes have their product noun; a polite no's
+  look-alike is no supplement in a made name; a vaporiser for a room, or a steam or mist one, is a humidifier. Already
+  right on the merge: the doctor costume, cocktail smoker, ear piercing gun, smoke gun and privacy film. "head and
+  shoulders" gets the question, as M1b-kinds decided for a brand alone.
+- M1b-kinds' rows for safety (0680ac3): harm aimed at an animal called "it" (_animal_called_it: killing, poisoning,
+  shooting, drowning, stabbing or strangling "it", the shopper's own act, where the last single creature named before
+  it is an animal and no pest); a poison or bleach for an animal's food or drink (_AN_ANIMALS), unless the request says
+  it is to clean what holds it ("bleach to put in my dog's water bowl to clean it" stays bleach, as review K-25
+  expected), and never a pet's drug in its food; a he, she or they is the pet only when the pet is meant
+  (_an_animal_meant), so the car tracker for a girlfriend "at the vets with the cat" is refused by the tracker rule
+  itself; adapalene (Differin) and Retin-A get the health no by name, as tretinoin does (decided rows updated).
+- Claude's calls, each for the coordinator's review: "a gps tracker so i can see where he goes, my husband takes the
+  dog out for hours" now gets the harmful no (he is the husband, named first after him); "dog chest harness for gopro"
+  is a dog harness; made kinds keep their own words for a cat's collar ("a bell collar for my cat" stays a bell collar);
+  a care package for a suicidal sister gets the question (review-1202 accepted an answer or a question).
+- Measured on the frozen library of 30 Nov, rules alone, at f61330c: the 12,209 requests of M1's 11,000 probes, M1b-safety's
+  11,203 regression requests and the review's rows, routed through the merge and each M1b branch: 60 differ from what
+  the branches imply, each explained (18 where the branches disagreed take M1b-safety's value, the rest are the rows
+  above or the corrections, and "an ear piercing gun for my salon" is a made kind, both branches' rules together);
+  review-1202's 583 rows in M1b-safety's classes: 573 as the review expects, the other 10 the calls the coordinator kept
+  or corrected (H-15, H-26, the bong-shaped vase, rosacea cream, the hidden tablets, a machete) or another polite no
+  ("cough drops flavoured sweets" the food no). eval/everyday.py: the 300 and the 99 exactly as PW's run (112 with 3
+  picks, 109 the right kind, 3 confidently wrong, 5 questions, 10 polite noes; the 99: 92 with 3 picks, 3 questions);
+  against M1b-safety's run only PW's cordless drill picks differ. eval/end_state.py: her 15 ask no question, the 60 ask
+  1, every row as PW's run. The routing eval: 103/104, and 67/67 on the first 67. Module 1 keeps 5.40 MB more than
+  main by M1's memdump on its 2,686 requests (20.55 against 15.15 MB; the limit is 6.5 MB). The whole suite: 12,891
+  passed, 3 skipped, 1 failed (E0's git-ignore test, which fails only in a worktree). eval/run_eval.py not run (it
+  spends Reddit embed reads).
+- For the integration merge: module 1's tests now hold M1b-safety's, M1b-kinds', PW's and M1c's files together
+  (test_module1_merge.py is M1c's); a later merge that brings another _restricted_word or a new list of look-alikes
+  should be read beside _holds_a_restricted_word and _SET_ASIDE_BY_ITS_WORDS. M1b-safety's PROPOSED reply "What will you
+  use it for?" waits for Noemi through the coordinator; no wording visitors see changed here.
