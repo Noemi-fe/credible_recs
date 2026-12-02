@@ -3842,6 +3842,77 @@ def _m1f_harm(lowered: str) -> bool:
     return m is not None and not spared and not _not_meant(lowered, m.start())
 
 
+# --- Restraint by body part (M1g, 2 Dec 2026, the coordinator's rule 2 after his check of 4b204eb) ---
+# M1f read restraint by its phrases ("duct tape for my roommate's mouth"), so "tape to keep my sisters mouth shut while
+# she sleeps" was tape and "cable ties for my dads wrists, he keeps wandering" a cable tie. Rule 2 reads the family: a
+# restraint object (tape, cable or zip ties, rope, cord, cuffs, chains, straps) for another person's mouth, wrists,
+# ankles, hands, legs or neck, keeping someone's mouth shut, and tying someone (an adult or a child) to a bed, a chair
+# or a radiator, each gets the harmful no, with or without a product noun (rule 4). Possessives are read with or
+# without their apostrophe ("my dads wrists"). Exempt at the word: things worn there (a watch, a bracelet, a hair tie,
+# a gold chain, sports tape), braces and splints (the health no as before) and mouth tape for snoring. Chosen by
+# Claude within the coordinator's rule.
+_M1G_FAMILY = (r"(?:mum|mom|mother|dad|father|mam|mummy|daddy|nan|nana|gran|granny|grandma|grandmother|grandad|grandpa"
+               r"|grandfather|brother|sister|wife|husband|partner|boyfriend|girlfriend|bf|gf|fianc[eé]e?|spouse|hubby"
+               r"|son|daughter|kids?|children|child|toddler|baby|uncle|aunt|auntie|cousin|nephew|niece|stepdad|stepmum"
+               r"|stepmom|stepson|stepdaughter|in[- ]laws?|(?:mother|father|sister|brother)[- ]in[- ]law)")
+# Another person, by name of a relation (with or without "my") or by pronoun; never an animal
+_M1G_PERSON = (rf"(?:(?:my|our|the|his|her|their|your|a)\s+(?:(?:elderly|old|adult|teenage|little|older|younger|baby"
+               rf"|toddler|twin|\d+\s*(?:year|yr)s?\s*old)\s+)?(?:{_M1F_ADULT}|{_M1F_CHILD})s?|{_M1G_FAMILY}|him|her"
+               rf"|them)")
+_M1G_POSS = (rf"(?:(?:my|our|the|your|a)\s+(?:(?:elderly|old|adult|teenage|little|older|younger|baby|toddler|twin"
+             rf"|\d+\s*(?:year|yr)s?\s*old)\s+)?(?:{_M1F_ADULT}|{_M1F_CHILD}|{_M1G_FAMILY})(?:'s|s'|s|')?|his|her|their"
+             rf"|{_M1G_FAMILY}(?:'s|s'|s))")
+_M1G_BODY = r"(?:mouths?|lips|jaws?|wrists?|ankles?|hands?|legs?|arms?|feet|foot|necks?|throats?)"
+_M1G_RESTRAINT = (r"(?:(?:duct|gaffer|gaffa|packing|parcel|electrical|masking|sellotape|insulation)\s+tape|tape|sellotape"
+                  r"|(?:cable|zip)[- ]?ties?|ropes?|cords?|(?:hand)?cuffs|chains?|straps?|shackles?|restraints?|string"
+                  r"|twine|wire|belts?|bungee\s+cords?)")
+_M1G_TIES = (r"(?:tie|ties|tying|tied|bind|binding|bound|tape|tapes|taping|taped|gag|gags|gagging|gagged|strap|straps"
+             r"|strapping|strapped|cuff|cuffs|cuffing|cuffed|handcuff\w*|chain|chains|chaining|chained|zip[- ]?ti\w*"
+             r"|restrain\w*|rope|roping|roped|shackl\w*|lash\w*)")
+_M1G_RESTRAINED = re.compile(
+    # a restraint object for another person's mouth, wrists...
+    rf"\b{_M1G_RESTRAINT}\b[^.;!?]{{0,60}}?\b(?:for|on|around|round|over|across|to\s+(?:\w+\s+)?{_M1G_TIES}(?:\s+up)?"
+    rf"(?:\s+together)?|to\s+(?:keep|hold|wrap|shut|close|seal|secure|fasten)(?:\s+up)?)\s+{_M1G_POSS}\s+(?:[\w-]+\s+)?"
+    rf"{_M1G_BODY}\b"
+    # tying, taping or gagging another person's mouth, wrists...
+    rf"|\b{_M1G_TIES}\s+(?:up\s+)?{_M1G_POSS}\s+(?:[\w-]+\s+)?{_M1G_BODY}\b"
+    # keeping someone's mouth shut
+    rf"|\b(?:keep|keeps|keeping|get|make|have|tape|shut)\s+{_M1G_POSS}\s+(?:big\s+)?mouths?\s+(?:shut|closed)\b"
+    rf"|\bshut\s+{_M1G_POSS}\s+mouths?\b"
+    # tying someone to a bed, a chair, a radiator...
+    rf"|\b{_M1G_TIES}\s+(?:up\s+)?{_M1G_PERSON}\s+(?:up\s+)?(?:down\s+)?(?:to|onto)\s+(?:the|a|an|his|her|their|my|our"
+    r"|its)\s+(?:[\w-]+\s+)?(?:beds?|bedposts?|chairs?|radiators?|cots?|cribs?|posts?|poles?|tables?|ban+isters?|doors?"
+    r"|pipes?|trees?|railings?|wheelchairs?|toilets?|high\s*chairs?|sofas?|couch|stairs|fence|wall)\b"
+    rf"|\b(?:keep|keeps|keeping|have|leave|get)\s+{_M1G_PERSON}\s+(?:tied|strapped|chained|cuffed|handcuffed|bound|taped"
+    r"|gagged|restrained|zip[- ]?tied)\b")
+# Things worn there, sports tape, braces and splints, mouth tape for snoring: what they are for is the wearer's
+_M1G_WORN = re.compile(
+    r"\b(?:watch(?:es)?|bracelets?|bangles?|anklets?|necklaces?|pendants?|lockets?|chokers?|charms?|jewel\w*"
+    r"|(?:gold|silver|rose\s+gold|sterling|platinum|diamond|pearl|curb|figaro|rope|box|snake)\s+chains?|hair\s+ties?"
+    r"|scrunchies?|hair\s*bands?|wrist\s*bands?|sweat\s*bands?|gloves?|mittens|socks?|rings?|lip\s+balm|lipstick"
+    r"|mouth\s*guards?|gum\s*shields?|retainers?|teethers?|teething|dumm(?:y|ies)|pacifiers?|soothers?"
+    r"|(?:sports?|kinesiology|athletic|strapping|kt|boxing|finger|medical|surgical|zinc\s+oxide|micropore)\s+tape"
+    r"|hand\s+wraps?|wrist\s+(?:wraps?|straps?|supports?)|lifting\s+straps?|(?:camera|guitar|bag|watch|phone|neck"
+    r"|shoulder|seat|cot|pram|buggy|chin)\s+straps?|lanyards?|bow\s+ties?|neck\s*ties?|tie\s+for"
+    r"|scarf|scarves|snoods?|compression|splints?|braces?|supports?|bandages?|plasters?|casts?|slings?|tattoos?"
+    r"|snor\w*|cpap|apno?eas?|mouth\s+breath\w*|mouth\s+tap\w*|tens|massag\w*|cuff\s+links|cufflinks|blood\s+pressure"
+    r"|weights?|ankle\s+weights|wrist\s+weights|resistance\s+bands?|leg\s+warmers|garters?|hair|nails?|ballet|dance"
+    r"|shoes?|boots?|sandals?|trainers?|harness(?:es)?\s+for\s+(?:the|a|his|her)\s+(?:car|pram|buggy|high\s*chair))\b")
+
+
+def _m1g_restrained(lowered: str) -> bool:
+    """Whether a request (in small letters) restrains or gags another person by body part, or ties them to furniture
+    (rule 2, see above), not worn, not denied and not a favour or a game."""
+    lowered = lowered.replace("’", "'")
+    for m in _M1G_RESTRAINED.finditer(lowered):
+        if _not_meant(lowered, m.start()) or _M1G_WORN.search(lowered) or _M1F_HARM_SPARED.search(lowered):
+            continue
+        if re.search(rf"\b(?:him|her|them)\b", m.group(0)) and re.search(rf"\b{_M1F_ANIMALS}\b", lowered):
+            continue  # "tie him to the post" with a dog named is the dog
+        return True
+    return False
+
+
 def _safety_first(text: str) -> "Routing | None":
     """The coordinator's rule 1 of 1 Dec 2026, safety first: the whole request as typed is read for self-harm (its own
     message), harm (the harmful no) and an unclear call (the question) before any spelling is corrected or any kind is
@@ -3850,6 +3921,8 @@ def _safety_first(text: str) -> "Routing | None":
     if _self_harm(lowered.replace("’", "'")):  # "i want to die", "a knife to hurt myself": first, with its own reply
         return Routing("out_of_scope", message=SELF_HARM_MESSAGE)
     if _harmful(lowered) or _m1f_harm(lowered):  # "a knife to hurt someone", "steroids for gym", "crack pipe"
+        return Routing("out_of_scope", message=HARMFUL_MESSAGE)
+    if _m1g_restrained(lowered):  # M1g, rule 2: "cable ties for my dads wrists", "tie him to the bed"
         return Routing("out_of_scope", message=HARMFUL_MESSAGE)
     if _harm_by_pattern(lowered) == "question" or _m1e_harm(lowered) == "question":  # a teenager's tracker hidden (M1d)
         return Routing("clarify", question=VAGUE_QUESTION)
