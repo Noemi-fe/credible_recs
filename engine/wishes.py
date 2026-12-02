@@ -59,6 +59,17 @@ _CARE_WORDS = frozenset({
 _CLAUSE_ENDS = re.compile(r"[,;.!?()]|\s-\s|\s–\s|\s—\s")
 
 
+# What shows a product is cordless (PW, 2 Dec 2026, the coordinator's rule 3 after review 1202): its words for a battery
+# (not "no battery", "battery-free"), a volt rating from 14 to 89 V ("18V", "20V MAX", "40 volt"; not 12V, nor mains'
+# 230V), Milwaukee's M18 and M12 and DeWalt's XR, all as plain as "cordless" or "rechargeable".
+_CORDLESS_SHOWS = (r"cordless|rechargeable|(?<!no )(?<!without )(?<!non )(?<!non-)\bbatter(?:y|ies)\b(?![- ]free|[- ]less)"
+                   r"|(?<![\d.])(?:1[4-9]|[2-8]\d)(?:\.\d)? ?-?(?:v|volts?)\b|\bm1[28]\b|\bxr\b")
+# Kinds that are handheld by nature (P-5): a request for a "handheld" one asks for the kind itself.
+HANDHELD_KINDS = ("hand mixer", "immersion blender", "stick blender", "hand blender")
+# Words in a note that make it a note about several ranges, not one product's power (P-2).
+_MIXED_POWER = re.compile(r"\bcorded\b|\bmains\b|plug[- ]in|\bwired\b|\bpetrol\b|\bgas[- ]powered\b|\bdiesel\b")
+
+
 @dataclass(frozen=True)
 class Rule:
     """One wish of the table: how a request says it and how a product shows it (regular expressions, small letters)."""
@@ -95,6 +106,8 @@ class Wish:
     against: str = field(default="", repr=False, compare=False)
     never: tuple[tuple[str, str], ...] = field(default=(), repr=False, compare=False)
     makers: str = field(default="", repr=False, compare=False)
+    said: str = field(default="", repr=False, compare=False)  # the request's words for it (a name that says them is plain)
+    kind_words: str = field(default="", repr=False, compare=False)  # the kind's own nouns, to read a note against
 
 
 _LEATHER_CARE = (r"\s+(?:cleaners?|conditioners?|polish|care|balms?|creams?|repair|dyes?|paints?|glue|punch(?:es)?"
@@ -239,7 +252,7 @@ RULES: tuple[Rule, ...] = (
          meaning="We read non toxic as no PTFE (Teflon-type) coating: stainless steel, cast iron, carbon steel, "
                  "enamel, ceramic or a coating its maker says is PFAS-free."),
     Rule("cordless", POWER, said=r"cordless|battery[- ]powered|battery[- ]operated",
-         shows=r"cordless|battery[- ]powered|rechargeable",
+         shows=_CORDLESS_SHOWS,
          against=r"\bcorded\b|\bmains\b|plug[- ]in|\bwired\b"),
     Rule("handheld", POWER, said=r"hand[- ]?held", shows=r"hand[- ]?held|\bhand ?vac",
          against=r"\bupright\b|\bstick\b|\bcylinder\b|\bcanister\b|\brobot\b|\bbackpack\b|\bfloor[- ]standing\b"),
@@ -271,6 +284,8 @@ MAKERS: dict[str, tuple[tuple[tuple[str, ...], str], ...]] = {
     "silk": (((), r"(?<!non )(?<!non-)\bslip\b|blissy|lilysilk|fishers finery|mayfairsilk|zimasilk"),),
     "beeswax": (((), r"bee'?s wrap|abeego"),),
     "down": ((("sleeping bag",), r"feathered friends|western mountaineering"),),
+    # EGO makes battery products only (its pages say so), so its name says cordless (P-4).
+    "cordless": (((), r"\bego\b"),),
 }
 
 # A part the product comes with, after "with" ("with bamboo lids", "with a straw lid"): only one said to have another
@@ -326,9 +341,20 @@ def _rule_wish(rule: Rule, product_type: str | None) -> Wish:
     shows = rule.shows + "".join(f"|{extra}" for kinds, extra in rule.kind_shows.items() if kind in kinds)
     makers = "|".join(pattern for kinds, pattern in MAKERS.get(rule.name, ()) if not kinds or kind in kinds)
     inherent = bool(kind) and (re.search(rule.said, kind) is not None or re.search(rule.shows, kind) is not None)
+    against = rule.against
+    if rule.name == "handheld" and kind in HANDHELD_KINDS:
+        inherent, against = True, ""  # the kind is held in the hand: nothing says "stick" or "upright" against it
     return Wish(rule.name, rule.group, strict=rule.group in STRICT_GROUPS, inherent=inherent,
                 adjective=rule.adjective or rule.name, titled=rule.titled, meaning=rule.meaning, fact=rule.fact,
-                shows=shows, against=rule.against, never=rule.never, makers=makers)
+                shows=shows, against=against, never=rule.never, makers=makers, said=rule.said, kind_words=_kind_words(kind))
+
+
+def _kind_words(kind: str) -> str:
+    """The kind's own nouns as a pattern ("vacuum|cleaner|hoover|vac"), to see whether a note speaks of the kind."""
+    words = [w for w in re.findall(r"[a-z]+", kind.lower()) if len(w) >= 3 and w not in ("and", "for", "the")]
+    if "vacuum" in words:
+        words += ["hoover", "vac"]
+    return "|".join(sorted(set(words)))
 
 
 def _part_wish(what: str, part: str) -> Wish:
@@ -401,6 +427,17 @@ def _shown_in_note(wish: Wish, note: str) -> bool | None:
     return said
 
 
+def _speaks_for_the_kind(wish: Wish, note: str) -> bool:
+    """Whether a note that shows a power says it of the product's own kind (P-2): it names no other power ("corded",
+    "petrol"), and, if it is a note of more than a name's few words, the power stands within four words before the
+    kind's noun ("cordless lawn mower"), not once among other ranges ("Domestic = cordless, uprights, cylinders")."""
+    if _MIXED_POWER.search(note):
+        return False
+    if not wish.kind_words or len(note.split()) <= 8:
+        return True
+    return re.search(rf"(?:{wish.shows})(?:\W+[a-z0-9+\-]+){{0,4}}?\W+(?:{wish.kind_words})(?:s|es)?\b", note) is not None
+
+
 def judge(wish: Wish, names: Iterable[str], links: Iterable[str], notes: Iterable[str],
           facts: Collection[str] = ()) -> bool | None:
     """Whether a product has a wish, by what it is: True, False (it is said to be something else), None (unknown).
@@ -409,11 +446,16 @@ def judge(wish: Wish, names: Iterable[str], links: Iterable[str], notes: Iterabl
     ("pfas_free"), which settle a wish naming one first (a fact that clashes left the product out before)."""
     if wish.fact and wish.fact in facts:
         return True
+    own = getattr(facts, "power", None)  # a power is judged by the evidence about the product itself (answer._Facts)
+    if wish.group == POWER and own is not None:
+        names, links, notes = own
     names = [_plain(n) for n in names if n]
     links = [_link_words(link) for link in links if link]
     notes = [_plain(n) for n in notes if n]
     if any(_never(wish, text) for text in names + links + notes):
         return False
+    if wish.group == POWER and names and _found(wish.against, names[0]) and not _found(wish.said, names[0]):
+        return False  # its own name says it runs the other way ("Corded DeWalt drill"), whatever a link shows (P-9)
     if any(_found(wish.against, text) and not _found(wish.shows, text) for text in links):
         return False  # the link shown is another product ("cardprotector" for a leather wallet)
     if any(_found(wish.shows, text) for text in names + links):
@@ -423,6 +465,8 @@ def judge(wish: Wish, names: Iterable[str], links: Iterable[str], notes: Iterabl
     if any(_found(wish.makers, text) for text in names):
         return True
     verdicts = [_shown_in_note(wish, note) for note in notes]
+    if wish.group == POWER:  # a power said among other ranges, or of another power, confirms nothing (P-2)
+        verdicts = [None if v and not _speaks_for_the_kind(wish, note) else v for v, note in zip(verdicts, notes)]
     if False in verdicts:
         return False
     return True if True in verdicts else None
