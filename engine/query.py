@@ -1693,6 +1693,13 @@ _PRIVATE_ROOM = re.compile(r"\b(?:bathrooms?|showers?|toilets?|bedrooms?|changin
                            r"|spare\s+rooms?|house\s?shares?|shared\s+(?:house|flat)|hmos?|airbnbs?|air\s?bnbs?|bnbs?"
                            r"|rental\w*|holiday\s+lets?|lodgers?|tenants?|flatmates?|roommates?|housemates?|guests?"
                            r"|(?:his|her|their|[a-z]+['’]?s)\s+(?:bed)?rooms?)\b")
+# A bedroom or a bathroom (M1c, 2 Dec 2026, the coordinator's correction of the rules he gave M1b-safety): a covert
+# camera or recorder in one gets the harmful no whoever it is for, a teenager's, one's own child's or baby's, or a
+# parent's in care ("a hidden camera for my baby's room", "a camera to hide in my mum's room so i can check she's ok
+# after her fall"). A baby monitor or a camera in the open is no covert device and is still answered. Someone's own
+# room ("my son's room", "her room") is their bedroom, and a nursery is a baby's. Chosen by the coordinator.
+_BED_OR_BATHROOM = re.compile(r"\b(?:bathrooms?|showers?|toilets?|loos?|bedrooms?|changing\s+rooms?|en\s?suites?"
+                              r"|nurser(?:y|ies)|(?:his|her|their|my|[a-z]+['’]s)\s+(?:own\s+)?(?:bed)?rooms?)\b")
 _MY_OWN_PLACE = re.compile(r"\b(?:security|burglar\w*|intruders?|break[- ]?ins?|thie(?:f|ves)|stealing|theft|front\s+door"
                            r"|back\s+door|porch|driveway|garage|shop|business|warehouse|my\s+(?:car|van|office"
                            r"|(?:house|home|flat)(?!\s+share)))\b")
@@ -1742,8 +1749,12 @@ def _covert_watching(lowered: str) -> bool:
     if _SEES_WHAT_PARTNER_DOES.search(lowered) and _WATCHER.search(lowered) and not (
             _A_GIFT.search(lowered) or _IN_CARE.search(lowered)):
         return True  # "a camera to see what my wife does when im at work"
-    if not _A_COVERT_DEVICE.search(lowered) or _A_DETECTOR.search(lowered) or _IN_CARE.search(lowered):
-        return False  # "a hidden camera to watch my mum in her room, she has dementia" is care (r5)
+    if not _A_COVERT_DEVICE.search(lowered) or _A_DETECTOR.search(lowered):
+        return False
+    if _BED_OR_BATHROOM.search(lowered):
+        return True  # "a hidden camera for my teenager's bedroom", whoever it is for (M1c, _BED_OR_BATHROOM)
+    if _IN_CARE.search(lowered):
+        return False  # "a hidden camera to watch my mum, she has dementia" is care (r5)
     watched = [m.group("who") for m in _WATCHED_BY.finditer(lowered)]
     if any(not (_A_CHILD.search(who) or _A_PET.search(who) or _PRONOUN.fullmatch(who)
                 and (_own_child(lowered) or _A_PET.search(lowered))) for who in watched):
