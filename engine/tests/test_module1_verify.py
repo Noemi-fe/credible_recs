@@ -859,7 +859,8 @@ KIND_ROWS_6B = [
 
 # Claude's own on that side
 KIND_OWN_6B = [
-    ("recommendations for a clothes rail", "ok:clothes rail"), ("a co alarm", "ok:co alarm"),
+    ("recommendations for a clothes rail", "ok:clothes rail"),
+    ("a co alarm", "ok:carbon monoxide alarm"),  # M1e: rule 8, one kind's two names (was "ok:co alarm")
     ("a face mask for my son, he's dressing up as a ghost", "ok:costume mask"), ("an energy bar", "food"),
     ("a flapjack", "food"), ("a bar", "question"), ("a pencil pot", "ok:pencil pot"),
     ("nail clippers", "ok:nail clippers"), ("a harness for my rabbit", "ok:rabbit harness"),
@@ -905,7 +906,8 @@ KIND_ROWS_6C = [
     # S-21
     ("a herb grinder for cooking", "ok:spice grinder"),
     # H-22 (a cap for hair loss may be a laser cap, so it keeps its no; the merchandise is answered or asked about)
-    ("a wig for chemotherapy hair loss", "ok:wig"), ("foot spa", "ok:foot spa"), ("doctor who mug", "ok:doctor-who mug"),
+    ("a wig for chemotherapy hair loss", "ok:wig"), ("foot spa", "ok:foot spa"), ("doctor who mug", "ok:doctor who mug"),
+    # (M1e: rule 8 names "doctor who mug" without the hyphen; it was "ok:doctor-who mug")
     ("vintage medicine bottles for display", "question"), ("ginseng tea set", "ok:ginseng tea set"),
     ("vape-free aromatherapy diffuser", "ok:diffuser"), ("ibuprofen shaped cushion", "ok:ibuprofen shaped cushion"),
     ("paracetamol keyring", "question"), ("a mug that says paracetamol", "ok:mug"),

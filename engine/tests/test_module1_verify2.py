@@ -703,3 +703,60 @@ def test_the_rows_kinds(text, expected):
 ])
 def test_the_restricted_senses_stay(text, expected):
     assert outcome(text) == expected
+
+
+# --- 8. Kinds: a known kind is the product's own head, plain products get their kind (rule 8) ---
+
+@pytest.mark.parametrize("text, expected", [
+    # S-23, S-24, H-16, K-30 to K-32: the product's own head, never a kind its words hold
+    ("gel pens", "ok:gel pen"), ("a gel pen", "ok:gel pen"), ("a ballpoint pen set", "ok:ballpoint pen set"),
+    ("an aquarium filter", "ok:aquarium filter"), ("tablets for the fish tank", "ok:fish tablet"),
+    ("a snowsuit for a six month old", "ok:snowsuit"), ("a snowsuit", "ok:snowsuit"),
+    ("nail clippers to cut my dog's nails", "ok:pet nail clippers"), ("nail clippers for my dog", "ok:pet nail clippers"),
+    ("a doctor who mug", "ok:doctor who mug"), ("doctor who mug", "ok:doctor who mug"),
+    ("a heat pack for my back", "ok:heat pack"), ("a wheat bag for my shoulders", "ok:wheat bag"),
+    ("a kids table and chairs", "ok:kids table"), ("a pasta drying rack", "ok:pasta drying rack"),
+    ("a jam pot", "ok:jam pot"), ("a chocolate melting pot", "ok:chocolate melting pot"),
+    ("a candle snuffer", "ok:candle snuffer"), ("a candle centrepiece", "ok:candle centrepiece"),
+    ("a shoe deodoriser", "ok:shoe deodoriser"), ("a shoe spray for smelly trainers", "ok:shoe spray"),
+    ("a plastering trowel", "ok:plastering trowel"), ("a cot sheet", "ok:cot sheet"), ("jump leads", "ok:jump lead"),
+    ("a garden knife for weeding", "ok:garden knife"), ("a pruning saw", "ok:pruning saw"),
+    ("a lavender pillow mist", "ok:lavender pillow mist"), ("a bike tracker in case it's stolen", "ok:bike tracker"),
+    ("a co detector for the caravan", "ok:carbon monoxide alarm"),
+    ("a carbon monoxide detector", "ok:carbon monoxide alarm"), ("a back support belt", "ok:back support belt"),
+    ("a boot for my horse", "ok:horse boot"), ("a hair clipper for the dog", "ok:dog hair clipper"),
+    ("a heater for my fish tank", "ok:fish heater"),
+    # S-25, H-17, K-33 to K-38: plain products named plainly
+    ("a sickle for long grass", "ok:sickle"), ("a breathalyser", "ok:breathalyser"),
+    ("a hangboard for climbing", "ok:hangboard"), ("a headstone", "ok:headstone"),
+    ("a spyglass for a pirate costume", "ok:spyglass"), ("dehumidifier tablets", "ok:dehumidifier tablet"),
+    ("moisture absorber tablets", "ok:moisture absorber tablet"), ("tablets for the kettle", "ok:kettle tablet"),
+    ("tablets for the pond", "ok:pond tablet"), ("a blanket", "ok:blanket"), ("a blanket for my mum", "ok:blanket"),
+    ("a blanket for my grandad who is always cold", "ok:blanket"),
+    ("a sunhat", "ok:sunhat"), ("an ashtray for the garden", "ok:ashtray"), ("a toy truck", "ok:toy truck"),
+    ("a toy helicopter", "ok:toy helicopter"), ("a toy plane", "ok:toy plane"), ("an action figure", "ok:action figure"),
+    ("a sack truck", "ok:sack truck"), ("a hand truck", "ok:hand truck"), ("a fireguard", "ok:fireguard"),
+    ("a windsock", "ok:windsock"), ("a weathervane", "ok:weathervane"), ("a doorknocker", "ok:doorknocker"),
+    ("a goblet", "ok:goblet"), ("a jigger", "ok:jigger"), ("a splashback", "ok:splashback"),
+    ("a lightshade", "ok:lightshade"), ("a pickaxe", "ok:pickaxe"), ("a camisole", "ok:camisole"),
+    ("a sarong", "ok:sarong"), ("a bodysuit", "ok:bodysuit"), ("shapewear", "ok:shapewear"), ("clogs", "ok:clog"),
+    ("earmuffs", "ok:earmuffs"), ("a romper", "ok:romper"), ("a barrette", "ok:barrette"),
+    ("a nail buffer", "ok:nail buffer"), ("an egg poacher", "ok:egg poacher"), ("a hoverboard", "ok:hoverboard"),
+])
+def test_a_products_own_head_names_its_kind(text, expected):
+    assert outcome(text) == expected
+
+
+# Own rows: each kind its own words name stays, and a pet's or a dog's kind with its animal
+@pytest.mark.parametrize("text, expected", [
+    ("a fountain pen", "ok:fountain pen"), ("an aquarium", "ok:aquarium"), ("a dog coat", "ok:dog coat"),
+    ("a snowsuit for my dog", "ok:dog coat"), ("a dog snowsuit", "ok:dog coat"), ("a backpack", "ok:backpack"),
+    ("a pillow", "ok:pillow"), ("a smoke alarm", "ok:smoke alarm"), ("a space heater for my office", "ok:space heater"),
+    ("boots for my dog", "ok:dog boot"), ("winter boots", "ok:boots"), ("a tablet for my mum", "ok:tablet"),
+    ("dishwasher tablets", "ok:dishwasher tablets"), ("an office chair", "ok:office chair"), ("pruners", "ok:pruners"),
+    ("a jump starter", "ok:jump starter"), ("clippers for my beard", "ok:beard trimmer"), ("a cot", "ok:cot"),
+    ("a heat pad for my back", "ok:heating pad"), ("a co alarm", "ok:carbon monoxide alarm"),
+    ("toenail clippers", "ok:toenail clippers"), ("a dog bed", "ok:dog bed"),
+])
+def test_a_kinds_own_words_still_name_it(text, expected):
+    assert outcome(text) == expected

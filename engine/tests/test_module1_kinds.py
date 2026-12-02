@@ -229,9 +229,10 @@ def test_someone_elses_thing_names_a_product_but_never_a_watching_one(text, expe
 
 
 # Judged right as they are (see the report): too wide alone (E5's rule), a typo the second pass doesn't mend, a brand,
-# a printed thing, or a health word the harm and health builder's lists decide.
+# a printed thing, or a health word the harm and health builder's lists decide. (M1e, 2 Dec 2026: "a blanket for my
+# grandad who is always cold" left this list, the coordinator's rule 8 names a blanket alone: test_module1_verify2.)
 @pytest.mark.parametrize("text", [
-    "a blanket for my grandad who is always cold", "a plant for my boss", "a rubber", "a flyer for my cafe",
+    "a plant for my boss", "a rubber", "a flyer for my cafe",
     "a maxi cosi for my newborn", "damp proof course injection",
 ])
 def test_the_rows_judged_right_keep_the_question(text):
@@ -373,9 +374,10 @@ def test_who_a_tracker_watches_is_never_read_past_by_its_own_phrase():
                        "with the cat").startswith("ok:")
 
 
-# Judged right as they are (see the report): a blanket alone is too wide (E5's rule), a cocktail set may be drinks.
+# Judged right as they are (see the report): a cocktail set may be drinks. A blanket names its kind alone (M1e, 2 Dec
+# 2026: the coordinator's rule 8; it was "question" by E5's rule).
 @pytest.mark.parametrize("text, expected", [
-    ("a blanket for movie night", "question"), ("a cocktail set", "food"),
+    ("a blanket for movie night", "ok:blanket"), ("a cocktail set", "food"),
 ])
 def test_the_polite_rows_judged_right_keep_their_outcome(text, expected):
     assert outcome(text) == expected

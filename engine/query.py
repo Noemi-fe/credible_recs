@@ -7014,6 +7014,17 @@ _NEIGHBOURS = (  # here, not in product_types.json: the kinds' keywords also gro
     "desk tidy", "tool belt", "hori hori knife", "hori hori", "carbon monoxide alarm", "carbon monoxide detector",
     "co alarm", "riding hat", "yoga rug", "dress form", "candle wick", "candle wicks", "hose nozzle", "mustard pot", "hanging rail", "garment rail", "clothes rail", "sock aid", "boot jack", "shoe tree",
     "dress up", "dressing up", "adult nappies", "adult nappy",
+    # M1e (2 Dec 2026, verify-1202b's S-23, H-16, K-30 to K-32 and H-13; the coordinator's rule 8: a known kind is the
+    # product's own head): "gel pens" were a fountain pen, "an aquarium filter" an aquarium,
+    # "a heat pack for my back" a backpack, "a lavender pillow mist" a pillow, "jump leads" a jump starter
+    "gel pen", "gel pens", "ballpoint pen", "rollerball pen", "aquarium filter", "fish tank filter", "aquarium gravel",
+    "fish tank gravel", "water conditioner", "aquarium heater", "fish tank heater", "puncture repair kit",
+    "puncture patch kit", "patch kit", "snail pellets", "slug pellets", "heat pack", "wheat bag",
+    "pasta drying rack", "pasta rack", "jam pot", "melting pot", "candle snuffer", "candle centrepiece",
+    "shoe deodoriser", "shoe deodorizer", "shoe spray", "plastering trowel", "bucket and spade", "cot sheet",
+    "jump leads", "jump lead", "garden knife", "tug of war", "pruning saw", "pillow mist", "pillow spray",
+    "bike tracker", "bicycle tracker", "co detector", "support belt", "cone collar", "sleep suit", "sleepsuit",
+    "art print",
 )  # not a muffin tin (the cake tin is bakeware's kind, a routing audit's decided row) nor a scratching post (the cat
 # tree's, decided in the 80/20 round's tests): a kind for the products beside it, shown under a name that fits them
 _FOOD_BEFORE = frozenset("""
@@ -7021,6 +7032,8 @@ _FOOD_BEFORE = frozenset("""
     whisky whiskey gin rum vodka tequila brandy
 """.split())  # a food or a spirit that makes another product of a kind's ("a bread bin", "a whisky tumbler"), never
 # what a tool works on or holds ("a vegetable peeler", "a tea flask", "a beer fridge": the peeler, flask and fridge)
+# A fish tank's, a pond's, a kettle's or a pool's tablets are ordinary (M1e, verify-1202b's H-16 and H-17)
+_TABLETS_FOR_A_HOME = r"\s+for\s+(?:the|my|our)\s+(?:fish\s+tank|aquarium|pond|kettle|pool)s?\b"
 _NOT_WITHOUT = {  # a kind found whose request has none of its own words, or one of another's
     "tennis racket": (None, re.compile(r"\b(?:padel|pickleball|squash|badminton|table\s+tennis|ping\s*pong)\b")),
     "electric toothbrush": (None, re.compile(r"\b(?:dogs?|puppy|puppies|cats?|kittens?|pets?)\b")),
@@ -7038,15 +7051,30 @@ _NOT_WITHOUT = {  # a kind found whose request has none of its own words, or one
     "mouse": (None, re.compile(r"\bmouse\s*traps?\b|\bmousetraps?\b|\b(?:toy|cat|catnip|clockwork)\s+mouse\b"
                                r"|\b(?:the|of|for|kill|catch|trap)\s+mice\b"
                                r"|\bthere(?:'s|\u2019s|\s+is)\s+a\s+mouse\b|\bmouse\s+(?:in|under|behind)\s+(?:my|the|our)\b")),
+    # M1e (verify-1202b's S-23, H-16 and K-30): hair clippers for a pet, a fish tank's or a kettle's tablets, a fish
+    # tank's heater, a horse's boot, a child's table and chairs, a snowsuit for no pet ("a snowsuit for a six month old")
+    "beard trimmer": (None, re.compile(rf"\b{_PET_WORDS}\b")),
+    "tablet": (None, re.compile(r"\btablets?" + _TABLETS_FOR_A_HOME)),
+    "space heater": (None, re.compile(r"\b(?:fish\s+tanks?|aquariums?|vivariums?|terrariums?|reptiles?|tortoises?)\b")),
+    "boots": (None, re.compile(r"\b(?:horses?|pon(?:y|ies))\b")),
+    "office chair": (None, re.compile(r"\b(?:kids?|children|childrens|child['\u2019]s|toddlers?)\b")),
+    "dog coat": (None, re.compile(rf"^(?!.*\b{_PET_WORDS}\b).*\bsnow\s?suits?\b")),
     "baby carrier": (None, re.compile(r"^(?!.*\b(?:bab(?:y|ies)|newborn|infant|toddler)\b).*\b(?:arm|wrist|shoulder"
                                       r"|elbow|broken|fractured?|injur\w*|sprain\w*)\b")),
 }
 
 
+def _neighbour_spans(aside: str) -> list[tuple[int, int]]:
+    """Where _NEIGHBOURS are said, either way round ("a thermometer for my oven"). Nail clippers with a pet said are the
+    pet's (M1e, verify-1202b's S-24: "nail clippers to cut my dog's nails")."""
+    found = list(_phrases_pattern(_NEIGHBOURS).finditer(aside)) + list(_NEIGHBOURS_TURNED.finditer(aside))
+    return [(m.start(), m.end()) for m in found if not (m.group(0).startswith("nail clipper") and _A_PET.search(aside))]
+
+
 def _neighbours_aside(aside: str) -> str:
-    """The text with _NEIGHBOURS blanked out, said either way round ("a thermometer for my oven")."""
-    for m in list(_phrases_pattern(_NEIGHBOURS).finditer(aside)) + list(_NEIGHBOURS_TURNED.finditer(aside)):
-        aside = aside[:m.start()] + " " * (m.end() - m.start()) + aside[m.end():]
+    """The text with _NEIGHBOURS blanked out (_neighbour_spans)."""
+    for start, end in _neighbour_spans(aside):
+        aside = aside[:start] + " " * (end - start) + aside[end:]
     return aside
 
 
@@ -7058,8 +7086,7 @@ _NEIGHBOURS_TURNED = re.compile("|".join(
 
 def _a_neighbour(aside: str, matches: list, name: str) -> bool:
     """Whether the kind found was found only inside one of _NEIGHBOURS."""
-    spans = [(m.start(), m.end()) for m in _phrases_pattern(_NEIGHBOURS).finditer(aside)]
-    spans += [(m.start(), m.end()) for m in _NEIGHBOURS_TURNED.finditer(aside)]
+    spans = _neighbour_spans(aside)
     return any(s <= start and end <= e for start, end, p in matches if p.name == name for s, e in spans) and all(
         any(s <= start and end <= e for s, e in spans) for start, end, p in matches if p.name == name)
 
@@ -8477,12 +8504,13 @@ _OPEN_LEADING = _OPEN_FUNCTION | _OPEN_QUALITIES
 _OPEN_SHOPPING = frozenset({"buy", "get", "find", "purchase", "order", "gift", "give", "replace", "pick", "choose"})
 # A main word too wide to name a product alone ("a spray", "a mask", "a thermometer": for what?): with a word before it
 # ("flea spray", "costume mask", "room thermometer") or what it is for after it ("a tuner for my violin") it names one.
+# A blanket names one alone (M1e, verify-1202b's K-33).
 _OPEN_TOO_WIDE = frozenset({
     "mask", "thermometer", "steamer", "spray", "cream", "oil", "gel", "lotion", "powder", "wash", "cleaner", "machine",
     "device", "monitor", "tracker", "pump", "pad", "cover", "case", "stand", "holder", "mat", "bag", "box", "set",
     "light", "alarm", "roller", "brush", "filter", "strap", "band", "liner", "refill", "spare", "part", "attachment",
     "organiser", "organizer", "container", "rack", "hook", "sheet", "tool", "gadget", "unit", "system", "kit", "pack",
-    "solution", "liquid", "balm", "serum", "stick", "tablet", "pill", "drops", "patch", "blanket", "rug", "coat",
+    "solution", "liquid", "balm", "serum", "stick", "tablet", "pill", "drops", "patch", "rug", "coat",
     "iron", "bottle", "edc", "trap", "seat", "dispenser", "tuner", "lead", "film", "cable", "charger", "adapter",
     "adaptor", "deterrent", "repellent", "repeller", "primer",
 })
@@ -9102,9 +9130,13 @@ _GAP_HEADS = frozenset("""
     blotter melter muddler locker urn canvas teepee loom clicker plush terrarium
     aerator dibber unicycle gritter de-icer saddle kickstand scythe billhook parang hatchet antifreeze charcoal crowbar
     wheelchair commode hoist crutch rollator grabber bolster cane plaster tissue stirrer lockbox
+    snowsuit sunhat ashtray truck helicopter plane figure fireguard windsock weathervane doorknocker goblet jigger
+    splashback lightshade pickaxe stocking camisole sarong bodysuit shapewear clog earmuff romper barrette buffer
+    poacher hoverboard sickle hangboard spyglass headstone breathalyser pinata snuffer centrepiece deodoriser earmuffs
 """.split())  # whipper, ramp: M1c (2 Dec 2026, M1b-safety's rows: "a cream whipper", "a dog ramp"); from cummerbund on:
 # M1d (2 Dec 2026, verify-1202's K-20 to K-26 and S-22: clothes, kitchen and home, garden, sport, bikes, toys, pets, a
-# garden's blades and mobility aids, H-15's comfort items)
+# garden's blades and mobility aids, H-15's comfort items); from snowsuit on: M1e (2 Dec 2026, verify-1202b's K-33 to
+# K-38 and S-25, the coordinator's rule 8: ordinary products named plainly get their kind)
 _TOO_WIDE_ALONE = frozenset("""
     bit post level line range note interface vinyl transfer slide wheel thread deck pedal tip top base head side bottom
     club unit set kit pack panel pick pipe platform pod rig roll shade starter station stick stone switch tower track
@@ -9197,6 +9229,8 @@ _OPEN_JOINED = (
     (r"varifocal\s+lens(?:es)?", "varifocal glasses"),
     (r"\bdoctor\s+who\b", "doctor-who"),  # a show's name on a thing: "a doctor who mug" (M1d, H-22)
     (r"magnesium\s+sul(?:ph|f)ate" + _FOR_A_GARDEN, "epsom salt"),  # a garden's (M1e, the coordinator's rule 7)
+    (r"(?:co|carbon\s+monoxide)\s+(?:detector|alarm)(s?)", r"carbon monoxide alarm\1"),  # one kind (M1e, S-23)
+    (r"fish\s+tank(s?)(?=\s+[a-z])", r"aquarium\1"),  # "fish tank gravel" is aquarium gravel (M1e, H-16)
 )
 # "dressing" of a dressing gown, a dressing table or a salad is no wound's dressing (_OPEN_MEDICAL).
 _NOT_MEDICAL = re.compile(r"\bdressing\s+(?:gowns?|tables?)\b|\b(?:salad|window)\s+dressings?\b"
@@ -9471,7 +9505,8 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
                     and _not_this_kind(lowered, [p for *_, p in ours_here]))
     if blocked:  # one of module 1's names, set aside on purpose: named more closely, or asked about as before
         animal = _its_animal(lowered, at)
-        if head in _SET_ASIDE_STAYS and not (head == "tablet" and _HOUSEHOLD_TABLETS.search(" ".join(said))):
+        if head in _SET_ASIDE_STAYS and not (head == "tablet" and (_HOUSEHOLD_TABLETS.search(" ".join(said))
+                                                                   or re.match(_TABLETS_FOR_A_HOME, lowered[end:]))):
             return None  # a mask or a tablet module 1 set aside: the harm-health rules' and D8's
         if animal is not None:  # "boots for my dog" are dog boots, "a horse rug" a horse rug
             modifiers = [animal] + [w for w in modifiers if w != animal and _OPEN_BY_MODIFIER.get(w) != "pets"][-1:]
@@ -9515,6 +9550,7 @@ def _open_kind(lowered: str, routing: Routing) -> Routing | None:
         name = f"{animals[0]} {name}" if len(animals) == 1 else name
     if department == "home" and "flea" in modifiers:
         name = f"household {name}"  # "flea powder for the carpets" is a household flea powder
+    name = name.replace("doctor-who", "doctor who")  # the show's name as it is written (M1e, the coordinator's rule 8)
     return Routing("ok", category, name, _open_communities(lowered, category, department, modifiers + [head]),
                    department=department)
 
@@ -9580,7 +9616,9 @@ _SET_ASIDE_STAYS = frozenset({"mask", "tablet", "pill", "capsule", "gummy", "gum
 # bath tablets stay ordinary; M1d, verify-1202's H-18): "limescale tablets for my kettle", "chlorine tablets"
 _HOUSEHOLD_TABLETS = re.compile(r"\b(?:cleaning|cleaner|limescale|descal\w*|denture|toilet|loo|bleach|softener"
                                 r"|laundry|detergent|washing|dishwasher|steril[iy][sz](?:ing|er)|milton|chlorine|pool|tub"
-                                r"|bath|shower|fizzy|aromatherapy)\b")
+                                r"|bath|shower|fizzy|aromatherapy"
+                                # M1e (verify-1202b's H-16 and H-17): "tablets for the kettle", "dehumidifier tablets"
+                                r"|kettle|pond|fish\s+tank|aquarium|dehumidifier|moisture|absorber)\b")
 # A service or a person, never a product ("wedding planner"), and motor vehicles, which we don't recommend; a rider's
 # own kit for one is a product ("a crash helmet for my moped": M1d, verify-1202's K-22).
 _RIDERS_KIT = frozenset({"helmet", "glove", "jacket", "boot", "visor", "lock"})
@@ -9603,6 +9641,10 @@ def _its_animal(lowered: str, at: int) -> str | None:
         return _one(pet["animal"])
     near = re.search(r"\bfor\s+(?:my|our|the|a|an|his|her|their)\s+(?:[a-z']+\s+)?(?P<animal>dogs?|pupp(?:y|ies)"
                      r"|cats?|kittens?)\b", lowered[at:])
+    if near is None:  # "nail clippers to cut my dog's nails" (M1e, verify-1202b's S-24)
+        near = re.search(r"\b(?:cut|cutting|trim|trimming|clip|clipping|groom|grooming)\s+(?:my|our|the|his|her|their)\s+"
+                         r"(?P<animal>dogs?|pupp(?:y|ies)|cats?|kittens?)(?:['\u2019]s?)?\s+(?:nails?|claws?|fur|hair|coat)\b",
+                         lowered[at:])
     if near is not None:
         return "cat" if near["animal"].startswith(("cat", "kitten")) else "dog"
     breed = _A_BREED.search(lowered, at)
