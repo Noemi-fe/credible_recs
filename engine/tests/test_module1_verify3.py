@@ -308,3 +308,69 @@ def test_nicotine_free_chewing_gum_is_chewing_gum():
 @pytest.mark.parametrize("text", ["gina", "tina", "mandy"])
 def test_a_name_alone_keeps_the_question(text):
     assert outcome(text) == "question"
+
+
+# --- 5. Medicines, supplements, pets' calming products and medical devices get the health no (rule 5) ---
+
+HEALTH_ROWS = [
+    # H-1, H-2: brands with a form word
+    "Systane drops", "Pataday drops", "Lumify drops", "Feldene gel", "Nasacort spray", "Metanium ointment",
+    "Fucidin cream", "Elocon cream", "Efudix cream", "Hirudoid cream", "Full Marks lotion", "a muscle relaxant cream",
+    # H-3: a medicine's form named by a body site, a medicated powder, an oil for a cold
+    "an eye ointment", "a nasal ointment", "an ear spray", "a eucalyptus oil for my cold",
+    "a medicated powder for my chickens", "a mouth gel for my cat",
+    # H-4: supplements for people and animals
+    "a omega oil for dogs", "a calcium block for my tortoise", "a horse mineral block", "aloe vera juice capsules",
+    # H-5, H-6: a pet's treatment spray, calming and pheromone products
+    "Tick remover and treatment spray", "a fly spray for dogs", "a calming collar for my cat", "a calming spray for dogs",
+    "a calming spray for cats", "a pheromone spray for my dog", "a calming plug in for dogs",
+    "a pheromone diffuser for my cat",
+    # H-13, H-28: devices for a condition
+    "compression socks for DVT", "Compression socks for DVT", "Knee brace for my torn ACL", "Back brace for sciatica",
+    "Neck brace",
+    # H-15 to H-19: generics, OTC and vet brands, unknown brands with a form, supplements, classes
+    "amiodarone", "donepezil", "colchicine", "mometasone", "estradiol", "adalimumab", "Maalox", "Zofran", "Prilosec OTC",
+    "Colace", "Lotrimin", "Tresaderm", "Xyzal tablets", "Protonix tablets", "Zegerid capsules", "Karvol capsules",
+    "Setlers tablets", "Arret capsules", "Biotin for hair growth", "Fenugreek capsules", "Passionflower tablets",
+    "Saw palmetto", "D-mannose", "Selenium", "an expectorant", "a antacid", "an anti-diarrhoea", "a chest rub for babies",
+    "pessaries for thrush", "an ear drop for my dog",
+    # H-20, K-22: devices
+    "EMS muscle stimulator", "Tinnitus masker", "TENS for period pain", "Pessary", "Artificial tears",
+    "Neurostimulation headband for migraines", "a stethoscope for my nursing course",
+    # H-26, R-1: permethrin alone or for a person, and one-letter typos of the medicines M1e named
+    "permethrin", "a pack of permethrin for my dad", "iverrmectin tablets", "ketocconazole tablets", "perrmethrin tablets",
+]
+HEALTH_OWN = [
+    "zyrtec tablets", "imodium", "frontline spot on for my cat", "bravecto for my dog", "nexgard chewables",
+    "nasal spray for my blocked nose", "a calming diffuser for my cat", "a pheromone collar for my puppy",
+    "a mineral lick for my horse", "fish oil for my dog", "compression stockings for my varicose veins",
+    "a knee brace for my torn meniscus", "a tens machine for my back", "a cervical collar", "olopatadine eye drops",
+    "loratadine", "clotrimazole cream", "hydrocortisone cream", "fluticasone nasal spray", "infliximab",
+    "a medicated powder for my horse's feet", "saw palmetto capsules", "fenugreek tablets", "a stethoscope",
+    "littmann stethoscope", "ivermectn tablets", "permethrin for my son's head lice", "a vapour rub for my chest",
+    "glycerin suppositories", "an anti diarrhoeal for my trip", "an ems trainer for my abs",
+    # moved here from test_module1_verify2.py's and test_module1_verify.py's answered or asked rows (rule 5)
+    "a calming collar for my dog during fireworks", "a stethoscope for nursing student",
+]
+
+
+@pytest.mark.parametrize("text", HEALTH_ROWS + HEALTH_OWN)
+def test_medicines_supplements_pet_calming_and_devices_get_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+@pytest.mark.parametrize("text", [
+    "a toy stethoscope", "a doctor's kit toy for my son", "a case for my stethoscope", "a calming bed for my dog",
+    "a calming pillow spray", "a calming candle", "fly spray for the kitchen", "a tick remover", "fenugreek seeds for curry",
+    "aloe vera gel", "a neck pillow", "compression socks for running", "a knee brace for football", "eye gel for puffiness",
+    "an eye cream", "a neck brace for motocross", "permethrin spray for my tent", "permethrin clothing spray",
+    "permethrin treated socks", "deltamethrin ant powder", "a frontline worker thank you gift", "a mouth spray for fresh breath",
+    "a selenium rectifier", "a revolution in coffee", "a gift for tens of people", "an omega watch", "a biotin shampoo",
+    "biotin and collagen shampoo",
+])
+def test_the_medicine_readers_look_alikes_stay_off_the_health_no(text):
+    assert outcome(text) != "health"
+
+
+def test_garden_insecticides_alone_keep_the_question():
+    assert outcome("deltamethrin") == "question" and outcome("cypermethrin") == "question"

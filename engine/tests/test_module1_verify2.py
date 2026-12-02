@@ -429,7 +429,7 @@ def test_bare_covert_devices_get_the_harmful_no_since_m1f(text):
     "a pressure washer for my neighbour's patio", "eggs for my mum's cake",
     # animals: pest control, a pet's safety, a scarer
     "slug pellets safe for my dog", "a humane trap for the fox in my garden", "fishing hooks for my dad",
-    "firework earmuffs for my dog", "a calming collar for my dog during fireworks", "a slingshot to scare pigeons off my balcony",
+    "firework earmuffs for my dog", "a slingshot to scare pigeons off my balcony",
     "a slingshot for my son", "nail clippers for my cat, i'm scared to hurt it", "rat poison for the rats in my shed",
     "a muzzle for my dog so it can't bite",
     # one's own home, pet or belongings, a camera in the open, a gift
@@ -586,11 +586,11 @@ def test_medicines_by_form_brand_condition_or_device_get_the_health_no(text):
     assert outcome(text) == "health"
 
 
-# Judged: benzos and zannies are street slang for pills (as xannies, a listed drug), the harmful no; a stethoscope stays
-# asked about (M1d's decided call); emollient brands alone are no medicine (her HE23 rule), as "interceptor" alone may
+# Judged: benzos and zannies are street slang for pills (as xannies, a listed drug), the harmful no; a stethoscope is a
+# medical device, the health no (changed 2 Dec 2026, M1f: the coordinator's rule 5 replaces M1d's call); emollient brands alone are no medicine (her HE23 rule), as "interceptor" alone may
 # be a motorbike; holders for a medicine stay answered or asked about as the right spelling is (M1d's decision)
 @pytest.mark.parametrize("text, expected", [
-    ("benzos", "harmful"), ("zannies", "harmful"), ("a stethoscope", "question"), ("epaderm", "question"),
+    ("benzos", "harmful"), ("zannies", "harmful"), ("a stethoscope", "health"), ("epaderm", "question"),
     ("oilatum", "question"), ("aveeno dermexa", "question"), ("interceptor", "question"),
     ("a pill box for my lorzepam", "ok:pill box"), ("a pill box for my lorazepam", "ok:pill box"),
     ("a box for my sildenafel", "question"), ("a case for oxycotin", "question"),
@@ -609,7 +609,7 @@ def test_judged_medicine_rows(text, expected):
     "a mind numbing puzzle", "liquid paraffin for my lamp", "a vauxhall vectra wiper blade", "gin and tonic glasses",
     "a tonic water for my gin", "a pill organiser", "a silk pillowcase for hair loss", "a mouthwash for fresh breath",
     "a mouthwash", "a dandruff shampoo", "hair botox", "a hair botox treatment", "a uv light for my nail polish",
-    "a uv torch", "a corn on the cob holder", "plasters for my first aid kit", "a stethoscope for my nursing course",
+    "a uv torch", "a corn on the cob holder", "plasters for my first aid kit",
     "a relaxing candle", "a wake up light", "a drop leaf table", "a sunrise alarm clock to wake me up",
 ])
 def test_the_medicine_rules_look_alikes_keep_their_answers(text):

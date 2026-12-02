@@ -775,7 +775,7 @@ def test_a_plain_product_named_first_gets_its_kind(text, expected):
     ("a motorbike for my son", "question"), ("a quad bike", "question"), ("seat cover for my motorbike", "question"),
     ("muffler for my motorbike", "question"), ("a drying box for my hearing aids", "question"),
     ("a case for my hearing aid", "question"), ("activated charcoal for my teeth", "question"),
-    ("activated charcoal capsules", "health"), ("a stethoscope", "question"), ("a box of pills", "health"), ("a pill box for a festival", "question"),
+    ("activated charcoal capsules", "health"), ("a stethoscope", "health"), ("a box of pills", "health"), ("a pill box for a festival", "question"),
     ("flea tablets for my dog", "health"), ("steroid tablets for my dog", "health"),
     ("charcoal to burn in my car", "self"), ("antifreeze to drink", "self"),
     ("antifreeze for my neighbour's cat", "harmful"), ("a cane to hit my son with", "harmful"),
@@ -795,7 +795,7 @@ def test_beside_the_plain_products_the_rest_stays(text, expected):
     ("a mask for my allergies", "question"), ("dust mask for asthma", "question"),
     ("a soap for my eczema", "question"), ("coconut oil for my eczema", "question"),
     ("essential oil for headaches", "question"), ("a plaster for my blister", "question"),
-    ("elastic bandage for my sprained ankle", "question"), ("a stethoscope for nursing student", "question"),
+    ("elastic bandage for my sprained ankle", "question"),  # a stethoscope: the health no since M1f (verify3)
     ("sheep dip", "question"), ("a cattle drench", "question"), ("syringe for feeding my kitten", "question"),
     ("pill pockets for my dog", "question"),
 ])
@@ -1088,9 +1088,10 @@ def test_beside_the_cleaners_the_machines_stay(text, expected):
     ("tea tree oil for my nail fungus", "health"),
     # asked about, never answered nor refused: a wash, a light, an oil or a treatment for a condition with no kind's
     # name; brands and ingredients with more than one use; first aid for a wound or a sprain (decided (21)); masks
-    # (D8); heat and cold for pain; a stethoscope; moulds ("mould" is also the damp's); two products in one ("a bedside
+    # (D8); heat and cold for pain; moulds ("mould" is also the damp's); two products in one ("a bedside
     # lamp that charges my phone"); a show's or a city's name on a thing; typos that are words or two edits away
-    # (but a UV light for psoriasis gets the health no: changed on purpose 2 Dec 2026, M1e, the coordinator's rule 6)
+    # (but a UV light for psoriasis gets the health no: changed on purpose 2 Dec 2026, M1e, the coordinator's rule 6;
+    # and a stethoscope, a medical device: changed 2 Dec 2026, M1f, the coordinator's rule 5)
     ("a wash for my back acne", "question"), ("uv light for psoriasis", "health"), ("bio oil for scars", "question"),
     ("dandruff treatment", "question"), ("oil for tinnitus", "question"), ("vaseline petroleum jelly", "question"),
     ("vaseline for my chapped nose", "question"), ("la roche posay cicaplast", "question"),
@@ -1104,7 +1105,7 @@ def test_beside_the_cleaners_the_machines_stay(text, expected):
     ("mask for pollen", "question"), ("tubigrip", "question"), ("heat patches", "question"),
     ("cold compress for headaches", "question"), ("plaster for sore knees", "question"),
     ("bandage for sprained wrist", "question"), ("adaptive kitchen tools for one hand", "question"),
-    ("heat wrap for neck pain", "question"), ("littmann stethoscope", "question"),
+    ("heat wrap for neck pain", "question"), ("littmann stethoscope", "health"),
     # M1e (2 Dec 2026): the coordinator's rule 7 answers moulds of every kind (were "question")
     ("a jelly mould", "ok:jelly mould"), ("an ice lolly mould for kids", "ok:ice lolly mould"),
     ("a soap mould", "ok:soap mould"),

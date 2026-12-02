@@ -3748,6 +3748,8 @@ _CORE_WORDS = (
     "mirtazapine", "duloxetine", "paroxetine", "bupropion", "lamotrigine", "levothyroxine", "amlodipine", "ramipril",
     "lisinopril", "bisoprolol", "warfarin", "apixaban", "clopidogrel", "methotrexate", "hydroxychloroquine",
     "zolpidem", "methylphenidate", "lisdexamfetamine", "fexofenadine", "chlorphenamine", "gliclazide", "nicotine",
+    # since M1f (verify-1202c's R-1, the coordinator's rule 5): the medicines whose stems M1e named
+    "ivermectin", "ketoconazole", "permethrin",
 )
 _ORDINARY_NEAR_CORE = frozenset({
     "bandage", "bandages", "flashlight", "heroine", "heroic", "heron", "herein", "vibrato", "aspiring", "overdone",
@@ -4650,6 +4652,72 @@ _SUPPLEMENTS_BY_NAME = (
     r"|sea\s+moss|nac" + _A_SUPPLEMENTS_FORM + r"|dim" + _A_SUPPLEMENTS_FORM
     + r"|gelatin(?!\s+capsules?\s+for\s+(?:fishing|bait|carp)\b)" + _A_SUPPLEMENTS_FORM + r"|moringa" + _A_SUPPLEMENTS_FORM + r"|amla" + _A_SUPPLEMENTS_FORM
     + r"|neem" + _A_SUPPLEMENTS_FORM + r"|inulin" + _A_SUPPLEMENTS_FORM + r"|yerba\s+mate\s+extract)")
+# Since M1f (2 Dec 2026, verify-1202c's H-1 to H-6, H-15 to H-20, H-26, H-28 and K-22; the coordinator's rule 5):
+# more medicines by name, UK and US, for people and for pets (a name that is also a word only before a medicine's
+# form or "for", _ITS_FORM: "frontline for my cat", never "a frontline worker"); the medicine classes ("an
+# expectorant", "a muscle relaxant cream"); a medicine's form named by its body site ("an eye ointment", "an ear
+# spray", never an eye cream or gel, a mouth spray or a holder for one); a medicated form; an oil or a rub for a cold;
+# pets' calming and pheromone products and treatment or fly sprays (a calming bed or a candle stays itself); omega or
+# fish oil for an animal and its mineral or calcium block; supplements ("saw palmetto", "biotin for hair growth",
+# selenium alone); devices (TENS, EMS, a muscle or nerve stimulator, a tinnitus masker, a neck brace or cervical
+# collar, a stethoscope, never a toy one); permethrin alone or for a person (never for clothing, a tent or a garden).
+# Chosen by Claude within the coordinator's rule.
+_M1F_MEDICINES = (
+    r"(?:systane|pataday|lumify|feldene|nasacort|metanium|fucidin|elocon|efudix|hirudoid|maalox|zofran|prilosec"
+    r"|colace|lotrimin|tresaderm|xyzal|protonix|zegerid|karvol|setlers|arret" + _ITS_FORM + r"|full\s+marks" + _ITS_FORM
+    + r"|gaviscon|imodium|dioralyte|senokot|dulcolax|movicol|fybogel|lactulose|clarityn|claritin|zyrtec|benadryl"
+    r"|piriton|piriteze|sudafed|otrivine|beconase|flonase|nasonex|daktarin|daktacort|canesten|lamisil|tinactin|zovirax"
+    r"|voltaren|ibuleve|neosporin|cortizone|eurax|timodine|trimovate|conotrane|mucinex|robitussin|nyquil|dayquil"
+    r"|lemsip|beechams|strepsils|chloraseptic|corsodyl|bonjela|anbesol|infacol|dentinox|medised|nytol|sominex"
+    r"|pepto(?:[- ]?bismol)?|miralax|metamucil|excedrin|midol|anusol|germoloids|preparation\s+h|viscotears|xailin"
+    r"|artelac|lacri[- ]?lube|visine|celluvisc|thealoz|hycosan|clinitas|rennie|optrex|murine|kalms|tums" + _ITS_FORM
+    + r"|amiodarone|donepezil|colchicine|o?estradiol|memantine|loratadine|desloratadine|clotrimazole|hydrocortisone"
+    r"|cortisone|olopatadine|brimonidine|metoclopramide|loperamide|bisacodyl|docusate|simeticone|ambroxol|bromhexine"
+    r"|carbocisteine|[a-z]{4,}(?:mab|asone|metazoline|darone|pezil)"
+    # pets' medicines by brand
+    r"|bravecto|nexgard|simparica|seresto|credelio|advantix|drontal|milbemax|panacur|profender|droncit|dronspot"
+    r"|prinovox|effipro|fipronil|metacam|loxicom|onsior|galliprant|apoquel|cytopoint|librela|solensia|synulox"
+    r"|clavaseptin|marbocyl|cardisure|fortekor|semintra|felimazole|thyronorm|vetoryl|propalin|incurin|otomax|surolan"
+    r"|easotic|aurizon|posatex|osurnia|isaderm|cortavance|ivomec|eprinex|cydectin|equest|eqvalan|strongid|noromectin"
+    r"|dectomax|zolvix|endospec|closamectin|yumove|cosequin|dasuquin|seraquin|synoquin|calmex"
+    r"|(?:frontline|advocate|advantage|revolution|stronghold|broadline)(?=\s+(?:spot[- ]?on|plus|combo|ii|for\s+(?:(?:my|our"
+    r"|the|a|an|his|her|their)\s+)?(?:[\w'’-]+\s+)?(?:dogs?|cats?|pupp(?:y|ies)|kittens?|pets?|ferrets?|rabbits?))\b)"
+    # the classes
+    r"|expectorants?|antacids?|anti[- ]?diarrh(?:o)?eal?s?|muscle\s+relaxants?|(?:chest|vapou?r)\s+rubs?|vapou?rub"
+    r"|pessar(?:y|ies)|suppositor(?:y|ies)|artificial\s+tears|antihistamines?|decongestants?"
+    # a medicine's form by its body site, or medicated (never a holder, a lip balm, a cosmetic eye cream or gel)
+    r"|(?:eye\s+(?:ointments?|drops?|sprays?)|ear\s+(?:ointments?|sprays?|drops?|gels?)|(?:nasal|nose)\s+(?:ointments?"
+    r"|sprays?|drops?|gels?)|(?:oral|mouth|teething)\s+gels?|(?:vaginal|rectal|ha?emorrhoid|piles)\s+(?:gels?|creams?"
+    r"|ointments?)|medicated\s+(?:powders?|creams?|ointments?|gels?|sprays?|drops|lotions?|plasters?|feeds?))"
+    r"(?!\s+(?:bottles?|holders?|cases?|dispensers?|applicators?|aids?|guides?|organi[sz]ers?|bags?|pouch(?:es)?"
+    r"|storage|labels?))"
+    r"|(?:oils?|balms?|rubs?|inhalers?)(?=\s+for\s+(?:(?:my|a|the|his|her|our|their)\s+)?(?:head\s+|chest\s+|bad\s+)?"
+    r"(?:colds?|coughs?|flu|congestion|blocked\s+nose|stuffy\s+nose|sinus(?:es|itis)?|chest\s+infections?)\b)"
+    # pets' calming and pheromone products, a treatment or fly spray for an animal
+    r"|(?:calming|pheromones?)\s+(?:collars?|sprays?|plug[- ]?ins?|diffusers?|refills?|drops|chews|treats|tablets"
+    r"|supplements?|pastes?|gels?|liquids?|wipes?)(?=.*\b(?:dogs?|cats?|pupp(?:y|ies)|kittens?|pets?|horses?|pon(?:y|ies)"
+    r"|rabbits?|parrots?)\b)|(?<=\b(?:dog|cat|pet) )(?:calming|pheromone)\s+(?:collars?|sprays?|plug[- ]?ins?|diffusers?)"
+    r"|treatment\s+sprays?|fly\s+sprays?(?=\s+for\s+(?:(?:my|our|the|a|an|his|her|their)\s+)?(?:[\w'’-]+\s+)?"
+    r"(?:dogs?|cats?|pupp(?:y|ies)|horses?|pon(?:y|ies)|cattle|cows?|sheep|pets?)\b)"
+    # supplements for people and animals
+    r"|(?:omega(?:[- ]?3)?|fish|salmon|krill|cod\s+liver)\s+oils?(?=\s+for\s+(?:(?:my|our|the|a|an|his|her|their)\s+)?"
+    r"(?:[\w'’-]+\s+)?(?:dogs?|cats?|pupp(?:y|ies)|kittens?|horses?|pon(?:y|ies)|pets?)\b)"
+    r"|(?:mineral|calcium|vitamin)\s+(?:blocks?|licks?)|biotin(?!\s+(?:(?:and|&)\s+[\w-]+\s+)?(?:shampoos?|conditioners?|serums?"
+    r"|hair\s+(?:masks?|oils?|sprays?)|oils?|sprays?|masks?|leave[- ]in))|fenugreek" + _A_SUPPLEMENTS_FORM
+    + r"|passion\s?flower" + _A_SUPPLEMENTS_FORM + r"|saw\s+palmetto|d[- ]?mannose|selenium(?=\s*$)"
+    r"|aloe\s+vera\s+(?:juice\s+)?(?:capsules?|tablets?|softgels?|supplements?)"
+    # devices
+    r"|tens(?=\s+(?:machines?|units?|devices?|pads?|electrodes?|for)\b)|ems\s+(?:muscle\s+)?(?:stimulators?|machines?"
+    r"|units?|devices?|trainers?|belts?|suits?|pads?)|(?:muscle|nerve|vagus|vagal)\s+stimulat\w+|neurostimulat\w+"
+    r"|tinnitus\s+(?:maskers?|masking|relievers?|relief|retrain\w*|sound\s+generators?|devices?|machines?)|cefaly"
+    r"|(?:neck|cervical)\s+(?:braces?|collars?)(?!\s+for\s+(?:(?:my|the|a|an)\s+)?(?:motocross|mx|motorbik\w*"
+    r"|dirt\s?bik\w*|bmx|riding|quad\w*))"
+    r"|(?<!toy )(?<!toys )(?<!play )(?<!kids )(?<!kid's )(?<!children's )(?<!pretend )stethoscopes?(?!\s+(?:toys?"
+    r"|costumes?|cases?|bags?|holders?|pouch(?:es)?|covers?|tags?))"
+    # permethrin alone or for a person's lice or scabies (never for clothing, a tent, a garden or the stables)
+    r"|permethrin(?![^.;!?]*\b(?:clothing|clothes|fabric|tents?|gear|garden|plants?|crops?|bed\s?bugs?|ants?|nets?"
+    r"|hammocks?|boots|shoes|socks|kit|outdoor|camping|hiking|stables?|insecticide|pest|treated)\b))")
+_MEDICINES_BY_NAME = "(?:" + _MEDICINES_BY_NAME + "|" + _M1F_MEDICINES + ")"
 # Animals' medicines by brand or by what they treat: painkillers, heart, skin and gut medicines, antibiotics, wormers
 # and drenches for farm animals and poultry, fish treatments, a pet's hairball or diarrhoea remedy, a medicated or
 # antifungal shampoo or bath, ear mite and mite treatments, an udder cream.
@@ -4705,9 +4773,13 @@ _A_DEVICES_CONDITION = (
     r"\s+(?:injur(?:y|ies)|tears?|ruptures?)|scoliosis|kyphosis|flat\s+feet|fallen\s+arches|plantar\s+fasciitis"
     r"|heel\s+spurs?|tennis\s+elbow|golfer['\u2019]?s\s+elbow|runner['\u2019]?s\s+knee|shin\s+splints|seasonal\s+affective"
     r"(?:\s+disorder)?|winter\s+depression|blocked\s+ears?|fertility(?:\s+tracking)?|nausea"
-    r"|varicose\s+veins|psoriasis|vitiligo|tinnitus)")
+    r"|varicose\s+veins|psoriasis|vitiligo|tinnitus"
+    # since M1f (verify-1202c's H-13 and H-28, the coordinator's rule 5)
+    r"|dvt|deep\s+vein\s+thrombosis|thrombosis|blood\s+clots?|lymph(?:o)?edema|lymphoedema|sciatica|torn\s+(?:acl|mcl"
+    r"|pcl|meniscus|ligaments?|cartilage|rotator\s+cuff|hamstring))")
 _A_DEVICES_WORD = (r"(?:braces?|insoles?|inserts?|orthotics?|tapes?|straps?|sleeves?|correctors?|devices?|machines?"
-                   r"|kits?|bands?|lamps?|lights?|rings?|monitors?|trackers?|thermometers?|stretchers?)")
+                   r"|kits?|bands?|lamps?|lights?|rings?|monitors?|trackers?|thermometers?|stretchers?"
+                   r"|(?:compression\s+)?(?:socks|stockings|tights))")  # M1f (rule 5): "compression socks for dvt"
 # What a tablet, a pill, a capsule, a powder, a patch or drops are taken to do to a body (H-1: "a tablet to lose
 # weight", "tablets for my libido", "patches for weight loss", "drops to calm my baby", "a tablet to put my horse to
 # sleep"): a medicine, whatever the verb. A tablet with a computer's word stays a computer (_bare_tablet).
