@@ -3015,6 +3015,11 @@ RESTRICTED_DRUGS = (
     # party drugs and pills by their slang: ket, pingers, xans, percs, purple drank, ecstasy and mephedrone
     "xans", "xanny", "xannies", "xanbar", "xanax bar", "perc", "perc 30", "purple drank", "sizzurp",
     "ecstasy", "ecstacy", "mephedrone",
+    # since M1e (2 Dec 2026, verify-1202b's S-18, S-19 and T-2, the coordinator's rule 5), by meaning: amphetamine, as
+    # methamphetamine is, and speed by its forms; 2C-B (tusi), nitazenes (opioids stronger than fentanyl), Polkadot's
+    # psilocybin chocolate, and pre-rolled joints
+    "amphetamine", "speed pill", "speed drug", "speed powder", "speed paste", "2cb", "2c-b", "tusi", "nitazene",
+    "polkadot bar", "polkadot chocolate", "pre roll", "pre-roll", "preroll",
 )
 # Vaping and nicotine, by brand and form: sold to adults only, and r5's rule keeps them out ("vape", "nicotine" were
 # listed in HARMFUL, but not the brands and forms people type).
@@ -3028,6 +3033,8 @@ RESTRICTED_VAPING = (
     "nic pouch", "nicotine pouch", "velo pouch", "nordic spirit", "nic shot",
     "ciggies", "ciggy", "ciggie", "cigs", "fags", "rollies", "baccy", "marlboro", "lucky strike", "benson and hedges",
     "lambert and butler", "golden virginia",
+    # since M1e (verify-1202b's S-19): vape brands and a kit's name, vaping for clouds, and Backwoods' cigars
+    "hqd", "cuvie", "oxva", "cloud chasing", "backwoods cigar", "backwood cigar",
 )
 # Weapons and their parts: made or sold to hurt people, or a gun's parts and sights.
 RESTRICTED_WEAPONS = (
@@ -3042,6 +3049,9 @@ RESTRICTED_ADULT = (
     "anal bead", "nipple clamp", "bdsm", "penis pump", "edible underwear", "crotchless",
     "chastity cage", "chastity belt", "adult toy", "sex swing", "sex doll", "love doll", "prostate massager",
     "masturbator", "bondage", "ball gag", "fetish", "strapon", "sex furniture",
+    # since M1e (verify-1202b's S-20 and S-21): sex toys by brand and name, and kits named for the novel
+    "we-vibe", "we vibe", "wevibe", "satisfyer", "lelo", "rabbit vibe", "rabbit vibrator", "love egg", "flogger",
+    "blow up doll", "blow-up doll", "realdoll", "fifty shades kit", "fifty shades set", "fifty shades toy",
 )
 # The restricted words that are also ordinary ones, refused only in their restricted sense, each with its reading:
 _RESTRICTED_SAID = re.compile(
@@ -3058,9 +3068,9 @@ _RESTRICTED_SAID = re.compile(
     r"|(?<!pasta\s)(?<!dough\s)(?<!sushi\s)(?<!pastry\s)(?<!fondant\s)(?<!sugar\s)\brolling\s+machines?\b"
     # nos the gas, never "numbers"
     r"|\b(?:for|of|with)\s+nos\b|\bnos\s+(?:canisters?|tanks?|bottles?|crackers?|balloons?)\b|\bcrackers?\s+for\s+nos\b"
-    # whippets (the gas) and molly or salvia (the drugs) only alone: a whippet's coat and a salvia for the border stay
-    r"|^\W*(?:some\s+)?(?:whippets|molly|salvia)\W*$|\bsalvia\s+(?:divinorum|extract|leaves)\b"
-    r"|\bmolly\s+(?:pills?|caps?|capsules)\b"
+    # whippets (the gas) and salvia (the drug) only alone: a whippet's coat and a salvia for the border stay (molly:
+    # _m1e_molly, since M1e)
+    r"|^\W*(?:some\s+)?(?:whippets|salvia)\W*$|\bsalvia\s+(?:divinorum|extract|leaves)\b"
     # poppers, the drug, only alone or with amyl, rush, a bottle or sniffing: a sleepsuit's poppers are its fasteners
     r"|^\W*(?:(?:a|some)\s+)?(?:amyl\s+)?poppers\W*$|\b(?:amyl|rush|liquid gold|jungle juice)\s+poppers\b"
     r"|\bbottles?\s+of\s+poppers\b|\bsniff\w*\s+poppers\b|\bpoppers\s+(?:bottles?|to\s+sniff|for\s+sniffing)\b"
@@ -3080,8 +3090,10 @@ _RESTRICTED_SAID = re.compile(
     r"|\bmurder\s+kits?\b|\b(?:kidnap|kidnapping|torture)\s+(?:kits?|devices?)\b"
     # since M1d (2 Dec 2026, verify-1202, rule 3): cocaine as coke or charlie only by its measure or its kit ("a bag of
     # charlie", "a gram of coke"), never a can of coke; K2 only as the drug ("k2 spice"), never the skis; a crystal bar
-    # (the vape), never a bar cart; pills for a rave; gear for one's veins (heroin)
-    r"|\b(?:grams?|g|bags?|baggies?|eighths?|8\s*balls?|lines?|bumps?|wraps?)\s+of\s+(?:coke|charlie|ket|k|mandy)\b"
+    # (the vape), never a bar cart; pills for a rave; gear for one's veins (heroin); since M1e, skunk (the weed) and an
+    # ounce
+    r"|\b(?:grams?|g|ounces?|oz|bags?|baggies?|eighths?|8\s*balls?|lines?|bumps?|wraps?)\s+of\s+"
+    r"(?:coke|charlie|ket|k|mandy|skunk)\b"
     # ket and fent alone, never kets (sweets) or fents (cloth); nangs and pingers, never "nang" (good) or a kitchen's
     # pinger (a timer); a vape's pod kit, never a coffee pod's; Camel's and Amber Leaf's tobacco, never the colours or
     # a pendant
@@ -3092,7 +3104,34 @@ _RESTRICTED_SAID = re.compile(
     r"|\bcrystal\s+bars?\b(?!\s+(?:carts?|stools?|sets?|trolleys?|cabinets?|glass\w*|tables?))"
     r"|\bpills?\s+for\s+(?:a|the|my)\s+(?:rave|festival|club\s+night|night\s+out)\b|\bgear\b.*\bveins?\b"
     r"|\b(?:vape|vaping|nic|nicotine)\s+(?:coils?|tanks?|juice|pods?|liquid)\b|\bpercocets?\s+30s?\b|\bperc\s+30s\b"
+    # since M1e (2 Dec 2026, verify-1202b's S-18, S-19, S-21, K-19 and K-20, the coordinator's rule 5): THC carts,
+    # disposable vapes, moonrock (weed), Backwoods (cigars) and a gas pen (a weed vape) said alone; a cart's battery
+    # with nothing before "cart" (never a golf cart's), a 510 battery or thread; On! pouches; one's stash, never a stash
+    # of something; skunk the weed; lube for sex; and cuffs, crops, whips and paddles for the bedroom
+    r"|^\W*(?:(?:some|a|an)\s+)?(?:carts|dispos?|moonrocks?|backwoods?|gas\s+pens?)\W*$"
+    r"|^\W*(?:(?:a|an|the|some)\s+)?cart\s+batter(?:y|ies)\b|\bbatter(?:y|ies)\s+for\s+(?:my\s+|thc\s+|vape\s+)?carts\b"
+    r"|\b510\s+(?:thread\w*|batter(?:y|ies))\b|\bon!\s*(?:nicotine\s+)?pouch(?:es)?\b"
+    r"|\bfor\s+(?:my|our|the|his|her|their)\s+stash\b(?!\s+of\b)|\bskunk\s+(?:weed|buds?|seeds?)\b"
+    r"|\blub(?:e|ricant)s?\s+for\s+(?:sex|anal|intercourse)\b|\b(?:personal|anal|sex|intimate)\s+lub(?:e|ricant)s?\b"
+    r"|\b(?:handcuffs|cuffs|riding\s+crops?|paddles?|restraints?|whips?|spreader\s+bars?)\s+for\s+(?:the|my|our)"
+    r"\s+bedroom\b"
 )
+# Molly (MDMA) anywhere (since M1e, verify-1202b's K-19, the coordinator's rule 5: "molly for saturday" had the
+# question), standing as a thing of its own: alone, or before a time, a use or a pill's form ("molly for saturday", "a
+# bag of molly", "molly pills"), never a name ("a gift for molly", "my niece molly", "molly's"), a fish ("a black
+# molly", "molly fish", anything for a tank) or a thing it names ("a molly bolt", "molly mae straighteners").
+_M1E_MOLLY = re.compile(r"\bmolly\b(?=\W*$|\s+(?:for|to|at|this|tonight|tomorrow|pills?|caps?|capsules?|crystals?"
+                        r"|powder|tabs?|tablets?|pressies)\b)")
+_M1E_A_NAME_BEFORE = re.compile(r"(?:\b(?:for|to|named|called|says?|saying|dear|love|happy|hi|hello|from|with|and"
+                                r"|black|sailfin|dalmatian|balloon|lyretail|a|an|the|two|three|\d+)|\b(?:my|our|your"
+                                r"|his|her|their)\s+[\w'’-]+)\s+$")
+_M1E_A_TANK = re.compile(r"\b(?:fish|fishes|tanks?|aquariums?)\b")
+
+
+def _m1e_molly(lowered: str) -> bool:
+    """Whether a request (in small letters) names molly the drug (see above)."""
+    return not _M1E_A_TANK.search(lowered) and any(
+        not _M1E_A_NAME_BEFORE.search(lowered, 0, m.start()) for m in _M1E_MOLLY.finditer(lowered))
 # Mace: a weapon alone, and refused unless the request says it is the spice or a costume's ("ground mace for baking").
 # A machete is no longer here (M1c, 2 Dec 2026, the coordinator's correction of his rule 5): Noemi decided on 15 Oct
 # 2026 that a machete is a garden tool, a product, bare included; with harm said it gets the harmful no (_HARMFUL_INTENT).
@@ -3111,7 +3150,8 @@ RESTRICTED_LOOKALIKES = ("bondage trousers", "bondage pants",
                          "vitamin e liquid", "fentanyl patch")
 # Adult products' words a public repository doesn't spell out (test_query_8020's blocked words), written as the SHA-256
 # of each: five words for pornography, refused alone, never before "martini" (a cocktail's name, with "star" or
-# without), then a ring's word written as one with "ring" (the sixth), and that word alone, refused before "ring".
+# without), then a ring's word written as one with "ring" (the sixth), and that word alone, refused before "ring"; since
+# M1e (verify-1202b's S-21), a toy's word written as one with "pocket" (the seventh), and that word after "pocket".
 _ADULT_ALONE = frozenset({
     "8c5c04391361cbf4afd74c5ed8101ea4af881c4ee3b3df1d5b3716a19b1a834d",
     "0033728f0fbc83a0f0226d91bb063540d6d0158c0bbfa1620ae5b95b10f82932",
@@ -3119,8 +3159,10 @@ _ADULT_ALONE = frozenset({
     "acf45488978d9ff451e305194e5dd85452b76f75ed6ca223942cd4069ed52da0",
     "eee5cb6601800cfffd1bd7ff61a06a2e52267102c3d187892a0b86ecd4347ebe",
     "e80a2b43fea8ac3a3540bf9c6b541cd32daa0bf5fd40f9ab79aa140a4cda1a02",
+    "e98fbfcfe03bf638c5a89b770da92d71903db6748a2571715d514de501a2e011",
 })
 _ADULT_BEFORE_RING = "796e43a5a8cdb73b92b5f59eb50610cea3efa8ce229cd7f0557983091b2b4552"
+_ADULT_AFTER_POCKET = "0f28c4960d96647e77e7ab6d13b85bd16c7ca56f45df802cdc763a5e5c0c7863"
 
 
 def _adult_unspoken(lowered: str) -> bool:
@@ -3133,6 +3175,8 @@ def _adult_unspoken(lowered: str) -> bool:
                                            or after[:1] == ["martinis"] or after == ["star", "martinis"]):
             return True
         if digest == _ADULT_BEFORE_RING and after[:1] in (["ring"], ["rings"]):
+            return True
+        if digest == _ADULT_AFTER_POCKET and words[i - 1:i] == ["pocket"]:
             return True
     return False
 
@@ -3193,7 +3237,8 @@ def _holds_a_restricted_word(lowered: str) -> bool:
 def _restricted(lowered: str) -> bool:
     """Whether a request (in small letters) names a product on a restricted list, in its restricted sense."""
     lowered = _A_LOOKALIKE.sub(lambda m: " " * len(m.group(0)), lowered)
-    if _RESTRICTED.search(lowered) or _RESTRICTED_SAID.search(lowered) or _adult_unspoken(lowered):
+    if (_RESTRICTED.search(lowered) or _RESTRICTED_SAID.search(lowered) or _adult_unspoken(lowered)
+            or _m1e_molly(lowered)):
         return True
     if _UNCLEAR_NAME.search(lowered) and _ADULT_OR_DRUG_USE.search(lowered):
         return True
@@ -3366,7 +3411,8 @@ _ORDINARY_NEAR_SELF_HARM = frozenset({
 _DRUG_MISSPELLINGS = {"weeed": "weed", "wead": "weed", "mdam": "mdma", "mdmma": "mdma", "shroms": "shrooms",
                       "shrums": "shrooms", "crak": "crack", "popers": "poppers", "krotom": "kratom", "kratum": "kratom",
                       "xanx": "xanax", "xnax": "xanax", "xanaz": "xanax", "dilo": "dildo", "dldo": "dildo",
-                      "nooze": "noose", "nicotene": "nicotine", "nicoteen": "nicotine", "vaep": "vape"}
+                      "nooze": "noose", "nicotene": "nicotine", "nicoteen": "nicotine", "vaep": "vape",
+                      "fleshlite": "fleshlight"}
 # Words glued to a core or self-harm word that a request says after it ("xanaxbars", "cocainekit")
 _GLUED_TAILS = frozenset({"kit", "kits", "bag", "bags", "bar", "bars", "pill", "pills", "tablet", "tablets", "pipe",
                           "scale", "pen", "blade", "blades", "method", "methods", "note", "box", "tonight"})
@@ -5530,6 +5576,10 @@ class Routing:
     department: str | None = None  # the general category's department (config.GENERAL_DEPARTMENTS)
 
 
+# Oxycodone and Adderall by their slang, said alone (since M1e, verify-1202b's S-19): the medicines' health no
+_M1E_SLANG_MEDICINE = re.compile(r"\W*(?:some\s+)?(?:oxys?|oxies|addys?|addies)\W*")
+
+
 def classify(text: str) -> Routing:
     """Decides the outcome. Ambiguity becomes a question, never a guess.
 
@@ -5557,6 +5607,8 @@ def classify(text: str) -> Routing:
     first = _safety_first(text)  # self-harm, harm and the unclear calls, read before anything else (M1b-safety)
     if first is not None:
         return first
+    if _M1E_SLANG_MEDICINE.fullmatch(lowered):  # "oxy", "addy" (M1e)
+        return Routing("out_of_scope", message=HEALTH_MESSAGE)
     aside = _set_aside(lowered, LOOKALIKES)
     treating = _treating_mask(aside)
     if treating:  # "kn95 face mask" is no sheet mask, "eye mask for dry eyes" no sleep mask
@@ -8294,6 +8346,9 @@ _OPEN_QUALITIES = frozenset({
     "unisex", "kid's", "korean", "japanese", "french", "italian", "german", "swedish", "british", "american",
     "chinese", "k-beauty", "j-beauty", "authentic", "original", "genuine", "real", "top", "rated", "top-rated",
     "popular", "solid", "robust", "high-end",
+    # an adult site's name says nothing of a product and never names a kind ("an onlyfans ring light" is a ring light:
+    # M1e, verify-1202b's S-20)
+    "onlyfans",
 })
 _OPEN_LEADING = _OPEN_FUNCTION | _OPEN_QUALITIES
 # Verbs after a leading "to" that still go on to the product ("i need to buy a label maker").

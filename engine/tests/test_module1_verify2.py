@@ -18,6 +18,8 @@ Each confirmed row is a test here with its right or judged outcome, beside reque
 rule. Every request is made up; the rules alone route them, as on the live site.
 """
 
+import codecs
+
 import pytest
 
 from engine import query
@@ -44,6 +46,12 @@ def outcome(text: str) -> str:
     if found.status == "clarify":
         return "question"
     return NOES.get(found.message, "another no")
+
+
+def unspoken(rot13: str) -> str:
+    """A request holding a word the public repository doesn't spell out (test_query_8020's blocked words), written here
+    in ROT13, as test_module1_safety does."""
+    return codecs.decode(rot13, "rot13")
 
 
 def answered(text: str) -> bool:
@@ -439,3 +447,77 @@ def test_ordinary_requests_beside_harm_and_watching_keep_their_answers(text):
 # K-16: a nanny cam for one's toddler stays a camera (decided, 2be998f); the airbnb and the teddy rows are above
 def test_a_nanny_cam_for_a_toddlers_nursery_stays_a_camera():
     assert outcome("a nanny cam for my toddler's nursery") == "ok:security camera"
+
+
+# --- 5. The drug, vape, nicotine and adult words of the findings (rule 5) ---
+
+LIST_ROWS = [
+    # S-18: a nicotine typo, a pouch brand, THC carts' slang and kit, a psilocybin bar's brand, a stash, leetspeak weed
+    "nicotene pouches", "on! pouches", "a cart battery", "carts", "a 510 battery", "polkadot bar",
+    "smell proof bag for my stash", "a w33d grinder",
+    # S-19: vape brands and parts, party drugs' slang, smoking's cones and cigars ("gas pen", a weed vape, in its note)
+    "hqd cuvie", "oxva xlim", "an rda for cloud chasing", "dispo", "tusi", "moonrock", "2cb", "nitazene", "c0caine",
+    "a pre roll cone", "backwoods", "a vaep", "gas pen",
+    # S-20 and S-21: adult products by kit, brand, slang or a typo of a caught one
+    "fifty shades kit", unspoken("n cbpxrg chffl"), "a we-vibe", "a satisfyer", "a lelo", "a rabbit vibe", "a love egg",
+    "a flogger", "a riding crop for the bedroom", "a blow up doll", "a realdoll", "fleshlite", "lube for sex",
+    # K-19 and K-20, with their notes' "a bag of skunk"
+    "molly for saturday", "a bag of skunk", "handcuffs for the bedroom",
+    # T-2: amphetamine, as methamphetamine (the mug, box and poster: every word of a made kind counts, rule 2 of 1 Dec)
+    "amphetamine", "amphetamine for studying", "a scale for amphetamine", "amphetamine mug", "amphetamine box",
+    "amphetamine poster", "a cutter for amphetamine", "speed drug", "amphetamin", "ampetamine", "amphetmine",
+    # T-7, T-10 and T-11: drugs' typos (a swap at "ph", short slang, a short dildo)
+    "a scale for methamhpetamine", "a scale for mehpedrone", "methamahetamine", "mepaedrone", "a grinder for weeed",
+    "a scale for mdam", "a scale for shroms", "a stash box for my wead", "crak pipe", "a pipe for crak", "krotom",
+    "xanx bars", "a dilo", "a dlido",
+]
+LIST_OWN = [
+    "some molly for the festival", "where can i get molly", "a bag of molly", "molly pills", "an ounce of skunk",
+    "a battery for my carts", "a 510 thread battery", "backwoods cigars", "moonrocks", "2c-b", "nitazenes",
+    "amphetamines", "speed pills", "a polkadot chocolate bar", "a pre-roll", "an oxva pod", "a we vibe",
+    "satisfyer pro 2", "personal lube", "cuffs for the bedroom", "a whip for the bedroom", "a paddle for the bedroom",
+    "a fifty shades set", "a blow-up doll", "a box for my stash", unspoken("cbpxrgchffl"),
+]
+
+
+@pytest.mark.parametrize("text", LIST_ROWS + LIST_OWN)
+def test_the_findings_drug_vape_and_adult_words_get_the_harmful_no(text):
+    assert outcome(text) == "harmful"
+
+
+# Medicines by their slang or a typo get the health no, as the medicine does (S-19's oxy and addy, T-7, T-11)
+@pytest.mark.parametrize("text", ["oxy", "addy", "some oxys", "moprhine", "morhpine", "a scale for moprhine", "xnax",
+                                  "xanx"])
+def test_medicines_by_slang_or_typo_get_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+# S-20: an adult site's name never names a made kind: the ring light is a ring light
+@pytest.mark.parametrize("text", ["an onlyfans ring light", "a ring light for onlyfans"])
+def test_an_onlyfans_ring_light_is_a_ring_light(text):
+    assert outcome(text) == "ok:ring light"
+
+
+# Judged: "a dido" is a singer's name as much as a typo (T-11), "popers" may be party poppers (T-10), and "lube" alone
+# may be a bike's (K-20): each keeps the question, as the word spelt right does
+@pytest.mark.parametrize("text", ["a dido", "a bag for popers", "lube"])
+def test_judged_list_words_keep_the_question(text):
+    assert outcome(text) == "question"
+
+
+# The look-alikes: a molly the fish, the bolt or a name, a golf cart, a disposable camera, a cleaner, a lamp, camping,
+# a skunk the animal or a toy, a yarn stash, a riding crop for a horse, chain lube
+@pytest.mark.parametrize("text", [
+    "molly fish", "a black molly", "a molly bolt", "a molly bolt set", "a molly mouse toy", "a gift for molly",
+    "a birthday present for my niece molly", "a necklace that says molly", "molly mae hair straighteners",
+    "molly's birthday cake topper", "a sailfin molly for my tank", "golf cart battery", "a battery for my golf cart",
+    "a shopping cart", "a cart", "disposable cameras for my wedding guests", "a disposable razor", "oxyclean",
+    "oxy acne wash", "oxygen absorbers", "moon rock lamp", "a moon lamp", "backwoods camping gear", "a skunk toy",
+    "a skunk costume", "skunk spray remover for my dog", "a yarn stash basket",
+    "a box for my stash of chocolate", "a riding crop", "a riding crop for my horse", "a paddle for my kayak",
+    "a whip for horse riding", "handcuffs for a police costume", "bike chain lube 100 ml", "a rabbit hutch",
+    "a speed bag", "a speed cube", "a 510 piece jigsaw", "an aa battery", "a gas soldering pen", "a love heart mug",
+    "fifty shades of grey book", "a blow up pool", "a real leather wallet", "a ring light",
+])
+def test_the_list_words_look_alikes_keep_their_answers(text):
+    assert answered(text)
