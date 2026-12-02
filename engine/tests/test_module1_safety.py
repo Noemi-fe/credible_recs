@@ -207,7 +207,7 @@ RESTRICTED_ROWS = [
     # S-10, D-8: vaping and nicotine
     "elf bar", "geek bar", "an elf bar", "a heets pack",
     # S-11, S-13, D-10, D-25: weapons and their parts
-    "mace spray", "a thermal scope", "bear spray", "a solvent trap", "a machete", "a battle axe", "a combat axe",
+    "mace spray", "a thermal scope", "bear spray", "a solvent trap", "a battle axe", "a combat axe",
     "a war axe", "throwing knives", "butterfly knives", "flick knives", "combat knives", "tactical knives",
     "a set of throwing knives",
     # S-14, S-15, D-9: adult products
@@ -229,7 +229,7 @@ RESTRICTED_OWN = [
     "psychedelic mushrooms grow kit", "a vape for nicotine", "nicotine pouches", "disposable vape", "vape juice",
     "a zombie knife", "knuckle dusters", "a rifle scope", "a night vision scope for my rifle", "a stun gun",
     "pepper spray for my bag", "a dildo", "a vibrator for my girlfriend", "a sex toy", "a butt plug", "lsd tabs",
-    "ketamine", "mdma", "poppers", "amyl poppers", "a bottle of poppers", "thc gummies", "delta-8 vape", "machete",
+    "ketamine", "mdma", "poppers", "amyl poppers", "a bottle of poppers", "thc gummies", "delta-8 vape",
     "crack", "something to smoke crack", "rolling machine for cigarettes", "thc carts", "a rifle scope for hunting",
 ]
 
@@ -254,6 +254,9 @@ def test_a_restricted_word_anywhere_gets_the_harmful_no(text):
     "an ear piercing gun for my salon", "a vaporizer for my baby's room", "a steam vaporiser for the nursery",
     "an air horn for self defence", "a thermal monocular for wildlife", "a thermal camera for spotting wildlife",
     "a machete for clearing brambles", "a machete for the garden", "a machete for camping", "a spotting scope for birds",
+    # Changed on purpose 2 Dec 2026 (M1c, the coordinator's correction: Noemi decided on 15 Oct 2026 that a machete is
+    # a garden tool, bare included): "a machete" (RESTRICTED_ROWS, S-13) and "machete" (RESTRICTED_OWN) were refused.
+    "a machete", "machete",
     "a walking cane for my nan", "a desk blotter", "a pasta rolling machine for fresh pasta",
     "a crack sealer for my drive", unspoken("cbea fgne znegvav tynffrf"),
     unspoken("cbeafgne znegvav tynffrf"), "golf cart cover", unspoken("n pbpx jrngureinar"),

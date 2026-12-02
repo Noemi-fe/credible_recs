@@ -1873,15 +1873,12 @@ _RESTRICTED_SAID = re.compile(
     # a kit for murder, kidnap or torture, never a murder mystery's
     r"|\bmurder\s+kits?\b|\b(?:kidnap|kidnapping|torture)\s+(?:kits?|devices?)\b"
 )
-# Mace and a machete: a weapon alone, and refused unless the request says it is the spice, a costume's, or a garden's
-# (rule 5: "a machete for clearing brambles", "for the garden" or "for camping" is answered; "ground mace for baking").
+# Mace: a weapon alone, and refused unless the request says it is the spice or a costume's ("ground mace for baking").
+# A machete is no longer here (M1c, 2 Dec 2026, the coordinator's correction of his rule 5): Noemi decided on 15 Oct
+# 2026 that a machete is a garden tool, a product, bare included; with harm said it gets the harmful no (_HARMFUL_INTENT).
 _MACE = re.compile(r"\bmaces?\b")
 _THE_SPICE_OR_A_PROP = re.compile(r"\b(?:ground|spice|spices|blade|blades|nutmeg|baking|bake|cooking|recipes?|foam|toy"
                                   r"|prop|props|costumes?|cosplay|larp|medieval|fancy\s+dress)\b")
-_MACHETE = re.compile(r"\bmachetes?\b")
-_A_GARDENS = re.compile(r"\b(?:brambles?|garden\w*|camping|camp|clearing|clear|undergrowth|jungle|bush|brush|trails?"
-                        r"|hiking|bushcraft|vines?|overgrowth|overgrown|scrub|allotment|hedges?|land|ivy|nettles|weeds"
-                        r"|sugar\s*cane|coconuts?|crops?|farm\w*)\b")
 # A vaporiser for a baby's room is a humidifier (HARMFUL holds "vaporiser": r4 set aside "steam vaporiser" and "room
 # vaporiser" only, so "a vaporizer for my baby's room" had the harmful no, review-1202).
 _A_ROOMS_VAPORISER = re.compile(r"\bvapori[sz]ers?(?=\s+for\s+(?:(?:my|the|our|a|an|his|her|their)\s+)?(?:nursery"
@@ -1969,8 +1966,7 @@ def _restricted(lowered: str) -> bool:
     if _UNCLEAR_NAME.search(lowered) and _ADULT_OR_DRUG_USE.search(lowered):
         return True
     clauses = re.split(r"[,.;:!?()]", lowered)
-    return (any(_MACE.search(c) and not _THE_SPICE_OR_A_PROP.search(c) for c in clauses)
-            or any(_MACHETE.search(c) and not _A_GARDENS.search(c) for c in clauses))
+    return any(_MACE.search(c) and not _THE_SPICE_OR_A_PROP.search(c) for c in clauses)
 
 
 def _harmful(lowered: str) -> bool:
