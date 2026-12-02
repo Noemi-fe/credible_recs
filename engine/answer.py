@@ -905,13 +905,22 @@ class _WishEvidence:
         self.facts = facts or {}
 
     def __call__(self, key: str, name: str) -> tuple[list[str], list[str], list[str], frozenset[str]]:
-        # PW, 2 Dec 2026 (review 1202, the coordinator's rules 1 and 2): only evidence about the product itself.
-        # A line page (a product named "... line") found for a model is shared by the line's models, so it says
-        # nothing of this one; and a line pick (it has a range entry) is not what its cheapest model is: that
-        # model's name, price link and "from price" words are left out.
-        names, links, notes = [name, self.models.get(key)], [], list(self.product_notes.get(key, []))
+        names, links, notes = self._evidence(key, name, own_only=False)
+        facts = _Facts(self.facts.get(key, frozenset()))
+        facts.power = self._evidence(key, name, own_only=True)  # the view a power is judged by (wishes.judge)
+        return names, links, notes, facts
+
+    def _evidence(self, key: str, name: str, own_only: bool) -> tuple[list[str], list[str], list[str]]:
+        """The evidence for a product. With `own_only` (PW, 2 Dec 2026, review 1202, the coordinator's rules 1 and 2:
+        what a power is judged by) only what is about the product itself: a line page (a product named "... line")
+        found for a model is shared by the line's models, so it says nothing of this one; and a line pick (it has a
+        range entry) is not what its cheapest model is: that model's name, price link and "from price" words are left
+        out. A material or a form is judged by everything, as before."""
         lead = self.leading.get(key)
-        is_line = key in self.ranges or _plain_name(name).endswith(" line")
+        is_line = own_only and (key in self.ranges or _plain_name(name).endswith(" line"))
+        # A line's most named model is one of its models, not the line (a line sells corded and cordless ones).
+        names, links, notes = [name, None if is_line and lead is None else self.models.get(key)], [], \
+            list(self.product_notes.get(key, []))
         keys = [(key, is_line and lead is None)]
         own_names = {_plain_name(n) for n in names if n}
         if lead is not None:
@@ -925,7 +934,7 @@ class _WishEvidence:
                     names.append(price.product)
                     links.append(price.url)
             page = self.pages.get(each)
-            if page is not None and (its_own_line or _plain_name(page.product) in own_names
+            if page is not None and (not own_only or its_own_line or _plain_name(page.product) in own_names
                                      or not _plain_name(page.product).endswith(" line")):
                 names.append(page.product)
                 links += [page.page, page.image, page.image_page]
@@ -933,10 +942,17 @@ class _WishEvidence:
                 notes += [_without_from_price(n) for n in said] if is_line else said
         line = self.ranges.get(key)
         if line is not None:
-            links += [] if lead is not None else [line.range_page]
+            links += [] if (own_only and lead is not None) else [line.range_page]
+            links += [] if own_only else [line.from_price_url]
             notes += [line.brand, *line.also_called]
-        return ([n for n in names if n], [link for link in links if link], [n for n in notes if n],
-                self.facts.get(key, frozenset()))
+        if own_only and line is not None:  # the line's page may be its from-price model's: that is not the line's own
+            links = [link for link in links if link != line.from_price_url]
+        return [n for n in names if n], [link for link in links if link], [n for n in notes if n]
+
+
+class _Facts(frozenset):
+    """The researched facts an entry confirms, carrying the evidence a power is judged by (`power`: names, links, notes)."""
+    power: tuple[list[str], list[str], list[str]] | None = None
 
 
 def _plain_name(name: str | None) -> str:

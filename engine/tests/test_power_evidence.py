@@ -154,6 +154,20 @@ def test_p3_the_waterpik_line_is_not_cordless_from_its_cheapest_model():
                      prices={"wp": model}, ranges={"wp": line("Waterpik", from_price_url="https://example.com/wp-cp")})
 
 
+def test_p3_a_lines_page_that_is_its_from_price_models_page_is_not_the_lines_own():
+    own = page("Ryobi drill line", "Ryobi sells drills in the UK", url="https://example.com/ryobi-cordless-drill-rdd18")
+    assert not shown(CORDLESS_DRILL, "ryobi", "Ryobi drill line", pages={"ryobi": own},
+                     ranges={"ryobi": line("Ryobi", from_price_url="https://example.com/ryobi-cordless-drill-rdd18")})
+    assert shown(CORDLESS_DRILL, "ryobi", "Ryobi drill line", pages={"ryobi": own},
+                 ranges={"ryobi": line("Ryobi", from_price_url="https://example.com/ryobi-other-model")})
+
+
+def test_p3_a_lines_most_named_model_does_not_confirm_the_line():
+    assert not shown(CORDLESS_DRILL, "makita", "Makita drill line", models={"makita": "Makita 18V LXT combi drill"},
+                     ranges={"makita": line("Makita")})
+    assert shown(CORDLESS_DRILL, "x", "Makita DHP482", models={"x": "Makita 18V LXT combi drill"})
+
+
 def test_p3_a_lines_own_range_page_that_says_cordless_confirms_it():
     assert shown(CORDLESS_BLENDER, "ninja", "Ninja blender line",
                  ranges={"ninja": line("Ninja", range_page="https://example.com/ninja-cordless-blenders")})
@@ -299,3 +313,33 @@ def test_7_the_reason_line_counts_only_confirmed_picks():
     assert confirmed == {"cordless": 0}
     assert wishes.wish_note(CORDLESS_VAC, "vacuum cleaners", 0, confirmed) == wishes.WISH_NONE.format(
         products="vacuum cleaners", wishes="cordless")
+
+
+# --- Only a power is read this way: a material or a form is judged by everything, as before (E5's sets stay as they were) ---
+
+LEATHER_WALLET = wishes.request_wishes("leather wallet", "wallet")
+
+
+def test_a_material_is_still_confirmed_by_a_shared_line_page():
+    shared = page("Acme wallet line", "Acme makes wallets in full grain leather", also_called=["Acme Slim"])
+    assert shown(LEATHER_WALLET, "slim", "Acme Slim", pages={"slim": shared})
+
+
+def test_a_material_is_still_confirmed_by_a_line_picks_from_price_link():
+    model = checked("Acme Slim Wallet", "https://example.com/acme-leather-wallet")
+    assert shown(LEATHER_WALLET, "acme", "Acme wallet line", prices={"acme": model},
+                 ranges={"acme": line("Acme", from_price_url="https://example.com/acme-leather-wallet")})
+
+
+def test_a_power_and_a_material_in_one_request_are_each_judged_their_own_way():
+    both = wishes.request_wishes("cordless leather drill holster", "drill holster") or ()
+    assert all(w.group in (wishes.POWER, wishes.MATERIAL) for w in both)
+    shared = page("Acme drill line", "Acme cordless leather drill holsters", also_called=["Acme X"])
+    assert not shown(CORDLESS_DRILL, "x", "Acme X", pages={"x": shared})
+    assert shown(wishes.request_wishes("leather drill holster", "drill holster"), "x", "Acme X", pages={"x": shared})
+
+
+def test_judge_with_plain_facts_is_the_old_judge():
+    wish = CORDLESS_DRILL[0]
+    assert wishes.judge(wish, ["Bosch cordless drill"], [], [], frozenset()) is True
+    assert wishes.judge(wish, ["Bosch drill"], [], [], frozenset()) is None

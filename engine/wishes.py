@@ -446,6 +446,9 @@ def judge(wish: Wish, names: Iterable[str], links: Iterable[str], notes: Iterabl
     ("pfas_free"), which settle a wish naming one first (a fact that clashes left the product out before)."""
     if wish.fact and wish.fact in facts:
         return True
+    own = getattr(facts, "power", None)  # a power is judged by the evidence about the product itself (answer._Facts)
+    if wish.group == POWER and own is not None:
+        names, links, notes = own
     names = [_plain(n) for n in names if n]
     links = [_link_words(link) for link in links if link]
     notes = [_plain(n) for n in notes if n]
