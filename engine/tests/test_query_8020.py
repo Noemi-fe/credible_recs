@@ -937,7 +937,9 @@ def test_supplements_and_devices_that_measure_or_treat_a_condition_get_the_polit
     ("meat thermometer", ("ok", "meat thermometer")),
     ("room thermometer for the nursery", ("ok", "room thermometer")),  # a thermometer for a room is no medical device
     # (changed on purpose 1 Dec 2026, E5: her rule of 1 Dec makes it a kind of its own; was ("clarify", None))
-    ("shampoo for hair loss", ("ok", "shampoo")),
+    # a shampoo for hair loss is a treatment (changed on purpose 2 Dec 2026, M1e: the coordinator's rule 6 after
+    # verify-1202b's K-21; was ("ok", "shampoo"))
+    ("shampoo for hair loss", ("out_of_scope", None)),
 ])
 def test_a_product_holding_such_a_word_is_still_itself(text, expected):
     query = parse_query(text, model=None)
@@ -1176,7 +1178,9 @@ def test_the_rest_alone_keeps_its_polite_no_once_the_buttons_are_on(buttons_on):
 
 @pytest.mark.parametrize("text, product_type", [
     ("headphones that work with my hearing aid", "headphones"), ("vitamin c serum", "serum"),
-    ("shampoo for hair loss", "shampoo"), ("earbuds that won't interfere with my hearing aids", "earbuds"),
+    # "shampoo for hair loss" left this list for the health no (changed on purpose 2 Dec 2026, M1e: the coordinator's
+    # rule 6 after verify-1202b's K-21; pinned in test_a_product_holding_such_a_word_is_still_itself)
+    ("earbuds that won't interfere with my hearing aids", "earbuds"),
     ("an air purifier, i have hay fever", "air purifier"),
     ("a water bottle to take my vitamin tablets with", "water bottle"),
     ("a phone for my nan, she wears hearing aids", "phone"), ("hearing aid friendly headphones", "headphones"),

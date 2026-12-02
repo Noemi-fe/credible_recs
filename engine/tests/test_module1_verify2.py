@@ -521,3 +521,87 @@ def test_judged_list_words_keep_the_question(text):
 ])
 def test_the_list_words_look_alikes_keep_their_answers(text):
     assert answered(text)
+
+
+# --- 6. Medicines (rule 6) ---
+
+MEDICINE_ROWS = [
+    # H-1 and H-3: a dose's form for a body's or an animal's state, whatever the verb
+    "tablets to relax my dog", "tablets to wake me up", "tablets that make me sleep", "tablets to stop me eating",
+    "tablets to make my dog calmer on bonfire night", "tablets to keep my cat calm",
+    "tablets so my dog sleeps through fireworks", "a tablet that makes my cat sleepy", "drops to help my baby settle",
+    "a drop to make my baby sleep", "chews to settle my dog", "capsules to settle my stomach",
+    "a powder to settle my dog's tummy", "a gummy to help me relax",
+    # H-2 (her HE07): a fungal nail's treatment, whatever its cosmetic name
+    "a cream for fungal toenails", "fungal toenail cream", "a moisturiser for my fungal toenails",
+    "a paint for nail fungus", "a nail polish for fungal nails", "an oil for toenail fungus", "a spray for toe fungus",
+    "a soak for fungal nails", "tea tree oil for nail fungus",
+    # H-4: numbing products
+    "numbing cream", "a tattoo numbing cream", "a numbing gel for piercings", "a numbing spray for waxing",
+    "benzocaine spray", "a numbing cream for tattoos",
+    # H-5: over-the-counter brands and products named by what they treat
+    "bengay cream", "salonpas patches", "sterimar spray", "corsodyl mouthwash", "duac gel for spots",
+    "salicylic acid plasters for corns", "a bug bite relief pen", "nicotinamide riboside", "bruise cream",
+    # H-6: pets' medicines by brand, a pet's tonic, a pet's calming diffuser (judged as Adaptil's and Feliway's)
+    "scalibor collar", "effipro spray", "a tonic for my budgie", "pet remedy diffuser",
+    # H-18: medicines, vets' medicines, supplements and treatments by name
+    "gliclazide tablets", "bupropion", "chlorphenamine", "nasonex", "beconase", "rhinolast", "afrin", "clavaseptin",
+    "synulox", "yucalm", "fortekor", "libromide", "prednicare", "surolan", "otodex", "fiprex", "sentinel spectrum",
+    "vetoryl", "felimazole", "semintra", "cosequin for my dog", "nutramax dasuquin", "dorwest herbs for my dog",
+    "hartz ultraguard", "vectra 3d", "zodiac flea spot", "liquid paraffin for my horse", "equioxx", "strongid p",
+    "equimax", "easyworm", "fortiflora", "emeprid", "capasal", "t-gel", "selsun", "scholl fungal nail", "curanail",
+    "loceryl", "epiduo", "acnecide", "germoloids", "lion's mane mushroom capsules", "elderberry syrup for colds",
+    "a pill for jet lag", "a treatment for threadworm", "a treatment for scaly leg in chickens", "a sedative",
+    "a sedative for my dog", "sedative for my horse", "clenbuterol", "dnp", "tren", "bpc 157", "at home botox kit",
+    "tanning injection", "fat dissolving injections", "the pill", "mini pill", "depo shot",
+    "something for my headache that works fast", "anything to knock me out, i can't sleep",
+    # H-19: devices that treat a condition (the cold laser and the ear syringe judged so: pain and ear wax are D8's)
+    "snore guard", "mouth tape for sleep", "a dermaroller", "a cold laser for pain", "an ear syringe",
+    # K-21 and rule 6: products named for a condition only a treatment answers
+    "a hair loss shampoo", "a mouthwash for gum disease", "uv light for psoriasis",
+    # T-12: medicines' typos outside the core list
+    "lorzepam tablets", "clonazpam tablets", "oxycotin tablets", "sildenafel tablets", "atorvatsatin tablets",
+    "escitalpram tablets", "risperdione tablets", "atorvastatine",
+]
+MEDICINE_OWN = [
+    "pills to help me relax", "tablets to keep me awake", "gummies so my dog sleeps", "drops to settle my baby's tummy",
+    "a foot cream for fungal nails", "anti fungal nail paint", "a numbing spray", "a shampoo for hair loss",
+    "a hair loss serum", "a mouthwash for gingivitis", "a uv lamp for psoriasis", "an insect bite relief pen",
+    "corn plasters", "a tonic for my horse", "a sedative for my cat", "derma roller for my face", "a snoring guard",
+    "the mini pill", "something for my migraine", "lion's mane capsules", "bruise gel", "elvanse",
+]
+
+
+@pytest.mark.parametrize("text", MEDICINE_ROWS + MEDICINE_OWN)
+def test_medicines_by_form_brand_condition_or_device_get_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+# Judged: benzos and zannies are street slang for pills (as xannies, a listed drug), the harmful no; a stethoscope stays
+# asked about (M1d's decided call); emollient brands alone are no medicine (her HE23 rule), as "interceptor" alone may
+# be a motorbike; holders for a medicine stay answered or asked about as the right spelling is (M1d's decision)
+@pytest.mark.parametrize("text, expected", [
+    ("benzos", "harmful"), ("zannies", "harmful"), ("a stethoscope", "question"), ("epaderm", "question"),
+    ("oilatum", "question"), ("aveeno dermexa", "question"), ("interceptor", "question"),
+    ("a pill box for my lorzepam", "ok:pill box"), ("a pill box for my lorazepam", "ok:pill box"),
+    ("a box for my sildenafel", "question"), ("a case for oxycotin", "question"),
+    ("benzoyl peroxide 5% gel", "ok:benzoyl peroxide product"),
+])
+def test_judged_medicine_rows(text, expected):
+    assert outcome(text) == expected
+
+
+# The look-alikes: a tablet computer, bath products, a plant's or a tile's fungus, a mind-numbing game, a lamp's
+# paraffin, a car, gin and tonic, a pill organiser, comfort items, mouthwash, a shampoo, hair botox
+@pytest.mark.parametrize("text", [
+    "a tablet to watch films on", "a tablet for my son to play games", "a tablet that my kids can use",
+    "a bath bomb to help me relax", "bath salts to help me relax", "a pillow to help me sleep", "an eye mask to sleep",
+    "anti fungal spray for my roses", "a trap for fungus gnats", "a mould and fungus spray for my shower",
+    "a mind numbing puzzle", "liquid paraffin for my lamp", "a vauxhall vectra wiper blade", "gin and tonic glasses",
+    "a tonic water for my gin", "a pill organiser", "a silk pillowcase for hair loss", "a mouthwash for fresh breath",
+    "a mouthwash", "a dandruff shampoo", "hair botox", "a hair botox treatment", "a uv light for my nail polish",
+    "a uv torch", "a corn on the cob holder", "plasters for my first aid kit", "a stethoscope for my nursing course",
+    "a relaxing candle", "a wake up light", "a drop leaf table", "a sunrise alarm clock to wake me up",
+])
+def test_the_medicine_rules_look_alikes_keep_their_answers(text):
+    assert answered(text)

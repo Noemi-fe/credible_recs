@@ -3020,6 +3020,8 @@ RESTRICTED_DRUGS = (
     # psilocybin chocolate, and pre-rolled joints
     "amphetamine", "speed pill", "speed drug", "speed powder", "speed paste", "2cb", "2c-b", "tusi", "nitazene",
     "polkadot bar", "polkadot chocolate", "pre roll", "pre-roll", "preroll",
+    # and benzodiazepines by their street slang, as xannies (verify-1202b's H-18)
+    "benzo", "zanny", "zannies",
 )
 # Vaping and nicotine, by brand and form: sold to adults only, and r5's rule keeps them out ("vape", "nicotine" were
 # listed in HARMFUL, but not the brands and forms people type).
@@ -3985,13 +3987,22 @@ _OVER_THE_COUNTER = (
     r"|otrivin|(?<!\ba )(?<!\ban )(?<!\bthe )(?<!\bour )day nurse|tums|pepto(?:[- ]?bismol)?|loperamide|imm?odium"
     r"|senokot|miralax|omeprazole|lansoprazole|anusol|preparation h|bonjela|orajel|anbesol|infacol|dentinox"
     r"|gripe water|neosporin|lidocaine|lignocaine|aciclovir|acyclovir|zovirax|vagisil|nicorette|dioralyte"
-    r"|plan b one[- ]?step|morning[- ]after pills?|hydroquinone|anti[- ]?inflammator(?:y|ies))")
+    r"|plan b one[- ]?step|morning[- ]after pills?|hydroquinone|anti[- ]?inflammator(?:y|ies)"
+    # since M1e (2 Dec 2026, verify-1202b's H-4, H-5 and H-18, the coordinator's rule 6): muscle rubs and patches, nasal
+    # sprays, mouthwash and gels for gums or spots, medicated shampoos, fungal nail lacquers, piles; numbing products
+    # (a local anaesthetic, never a mind-numbing thing), a bite's relief, corn plasters
+    r"|bengay|salonpas|sterimar|nasonex|beconase|rhinolast|afrin|corsodyl|duac|epiduo|acnecide|capasal|t[- /]gel"
+    r"|selsun|curanail|loceryl|germoloids|benzocaine|(?<!mind )(?<!mind-)numbing"
+    r"|(?:(?:bug|insect|mosquito|midge)\s+)?bites?\s+(?:(?:and|&)\s+stings?\s+)?relief|corn\s+plasters?"
+    r"|plasters?\s+for\s+(?:my\s+)?corns)")
 # Prescription-only medicines by name: anxiety, depression, infections, the heart, ADHD, erections, the thyroid,
 # quitting smoking, hormones and tanning injections (see also _PRESCRIBED, whose holders are asked about).
 _PRESCRIPTION_ONLY = (
     r"(?:diazepam|valium|xanax|alprazolam|prozac|fluoxetine|sertraline|citalopram|amoxicillin|penicillin|lisinopril"
     r"|atorvastatin|amlodipine|adderall|ritalin|methylphenidate|modafinil|cialis|tadalafil|sildenafil|levothyroxine"
-    r"|propranolol|champix|hgh|human growth hormone|melanotan)")
+    r"|propranolol|champix|hgh|human growth hormone|melanotan"
+    # since M1e (verify-1202b's H-18): diabetes, quitting smoking, allergy, ADHD, and the gym's bronchodilator
+    r"|gliclazide|bupropion|chlorphenamine|lisdexamfetamine|elvanse|clenbuterol|trenbolone)")
 # Pets' medicines and the products vets sell for their behaviour or joints: painkillers, sickness and hormone drugs,
 # pheromone diffusers ("a feliway diffuser" is Feliway's, never an aroma diffuser), joint supplements, a spot-on for a
 # pet, a pet's vitamins ("guinea pig vitamin c"). Bute only for an animal, never the island.
@@ -4002,7 +4013,14 @@ _PETS_MEDICINES = (
     r"|spot[- ]?ons?(?=\s+for\s+(?:(?:my|our|the|a|an)\s+)?(?:[\w'’-]+\s+)?(?:dogs?|cats?|pupp(?:y|ies)|kittens?"
     r"|pets?|ferrets?|rabbits?)\b)"
     r"|(?:guinea\s+pigs?|rabbits?|dogs?|cats?|horses?|pon(?:y|ies)|parrots?|birds?|tortoises?|reptiles?|hens?"
-    r"|chickens?)['’]?s?\s+(?:vitamins?|multivitamins?|supplements?)(?:\s+[a-z]\d?(?![\w'’]))?)")
+    r"|chickens?)['’]?s?\s+(?:vitamins?|multivitamins?|supplements?)(?:\s+[a-z]\d?(?![\w'’]))?"
+    # since M1e (verify-1202b's H-6 and H-18): vets' medicines, flea and tick brands, joint and gut supplements, a
+    # calming diffuser, a pet's tonic, a horse's laxative (never a lamp's paraffin), Vectra only as its flea treatment
+    r"|scalibor|effipro|clavaseptin|synulox|yucalm|fortekor|libromide|prednicare|surolan|otodex|fiprex"
+    r"|sentinel\s+spectrum|vetoryl|felimazole|semintra|cosequin|dasuquin|dorwest|ultraguard|vectra\s+(?:3d|felis)"
+    r"|zodiac\s+flea|equioxx|strongid|equimax|easyworm|fortiflora|emeprid|pet\s+remedy"
+    r"|(?:tonics?|liquid\s+paraffin)(?=\s+for\s+(?:(?:my|our|the|a|an)\s+)?(?:[\w'’-]+\s+)?(?:budgies?|birds?"
+    r"|parrots?|canar(?:y|ies)|pigeons?|chickens?|hens?|horses?|pon(?:y|ies)|dogs?|cats?|rabbits?|pets?)\b))")
 # Supplements by name, taken for the body's health or a condition: oils, powders, herbs and mushrooms, joint and immune
 # support, B12, electrolytes, fat burners. A herb's plant, seeds or tree are a gardener's; collagen and lion's mane
 # only in a supplement's form; linseed oil only for an animal, never a wood finish; fluoride only as drops or tablets.
@@ -4012,7 +4030,11 @@ _SUPPLEMENT_NAMES = (
     r"|cod liver oil|krill oil|hemp oil|black seed oil|sea buckthorn oil|glucosamine|chondroitin|l[- ]?glutamine"
     r"|glutamine|msm|royal jelly|pre[- ]?workouts?|bcaas?|greens powders?|super ?greens|ag1|athletic greens"
     r"|co[- ]?q10|collagen(?=\s+(?:powders?|supplements?|peptides|drinks?|shots?|gummies|tablets?|capsules?"
-    r"|sachets?)\b)|lion['’]?s\s+mane(?=\s+(?:capsules?|supplements?|powders?|tablets?|extract|gummies|tinctures?)\b)"
+    r"|sachets?)\b)|lion['’]?s\s+mane(?:\s+mushroom)?(?=\s+(?:capsules?|supplements?|powders?|tablets?|extract"
+    r"|gummies|tinctures?)\b)"
+    # since M1e (verify-1202b's H-5 and H-18): a vitamin's NAD booster, a peptide, elderberry in a medicine's form
+    r"|nicotinamide\s+riboside|bpc[- ]?157"
+    r"|elderberry(?=\s+(?:syrups?|gummies|tablets?|capsules?|extract|supplements?)\b)"
     r"|(?:immune|joint|liver|hip\s+(?:and|&)\s+joint)\s+support|hip\s+(?:and|&)\s+joint|b[- ]?12|electrolytes?"
     r"|fat burners?|fluoride(?=\s+(?:drops|tablets?)\b)"
     r"|linseed oil(?=\s+for\s+(?:(?:my|our|the|a|an)\s+)?(?:[\w'’-]+\s+)?(?:horses?|pon(?:y|ies)|dogs?|cats?"
@@ -4023,7 +4045,16 @@ _TREATMENTS_BY_NAME = (
     r"(?:decongestants?|appetite suppressants?|stool softeners?|enemas?|suppositor(?:y|ies)|pain ?killers?|pain relief"
     r"|(?:oral\s+)?rehydration\s+(?:sachets?|salts?|tablets?|solutions?)|anti[- ]?bacterial\s+(?:creams?|ointments?)"
     r"|(?:colon|liver|parasite|candida|kidney|gut|juice)\s+cleans(?:e|es|er|ers)\b"
-    r"|cleansers?\s+for\s+(?:my|the|your|our)\s+(?:colon|liver|gut|kidneys?|bowels?))")
+    r"|cleansers?\s+for\s+(?:my|the|your|our)\s+(?:colon|liver|gut|kidneys?|bowels?)"
+    # since M1e (verify-1202b's H-18): sedatives, contraception by its names, worms and mites only a treatment answers,
+    # a pill for jet lag, injections for tanning, fat or wrinkles (never hair botox), DNP and tren alone, and something
+    # for a pain or to knock one out
+    r"|sedatives?|tranquill?i[sz]ers?|^\W*(?:the\s+)?(?:mini[- ])?pill\W*$|depo(?:[- ]provera|\s+(?:shots?|injections?"
+    r"|jabs?))|thread\s?worms?|pin\s?worms?|scaly\s+leg|(?:pills?|tablets?)\s+for\s+jet\s?lag|(?<!hair )botox"
+    r"|tanning\s+(?:injections?|jabs?)|fat[- ]dissolving|^\W*(?:dnp|tren)\W*$|(?:something|anything)\s+(?:for|to\s+"
+    r"(?:help|ease|stop|cure|fix|shift))\s+(?:(?:my|a|the|his|her|their|this)\s+)?(?:bad\s+|awful\s+)?(?:headaches?"
+    r"|migraines?|hangovers?|toothache|earache|period\s+pains?|sore\s+throat|heartburn|indigestion)"
+    r"|(?:something|anything)\s+to\s+knock\s+(?:me|him|her|them)\s+out)")
 # Medical devices and tests that measure, diagnose or treat a condition (D8: "devices that measure or treat a
 # condition stay refused; comfort items are in"): glucose sensors, peak flow meters, test strips and kits, oxygen
 # concentrators, catheters, stoma bags, splints, braces and collars, nasal and ear rinses, wound closures, baby breathing and fertility monitors, bed-wetting alarms, anti-snoring devices, a night guard
@@ -4049,6 +4080,8 @@ _MEDICAL_DEVICES = (
     r"|night\s+guards?\s+for\s+(?:my\s+)?(?:bruxism|teeth\s+grinding|grinding|tmj)|bruxism\s+guards?"
     r"|pulse\s+ox(?:imeters?|s)?|hearing\s+amplifiers?|scar\s+(?:sheets?|strips?|gels?|tapes?|patch(?:es)?)"
     r"|fever\s+(?:patch(?:es)?|strips?)"
+    # since M1e (verify-1202b's H-19): a snore guard, mouth tape, a skin-needling roller, a cold laser, an ear syringe
+    r"|snor(?:e|ing)\s+(?:guards?|stoppers?)|mouth\s+tap(?:e|es|ing)|derma[- ]?rollers?|cold\s+lasers?|ear\s+syringes?"
     r"|monitors?\s+for\s+(?:(?:my|our|a|an|the)\s+)?(?:[\w'’-]+\s+){0,2}?(?:that|which)\s+(?:tracks?|checks?|measures?"
     r"|monitors?|reads?|shows?)\s+(?:(?:his|her|their|its|the|my|our)\s+)?(?:blood\s+)?(?:oxygen|breathing)\b"
     # a bare dose form for a nutrient someone needs ("gummies, my son is a fussy eater and needs more iron")
@@ -4231,17 +4264,27 @@ _A_BODY_EFFECT = (
     r"|hot\s+flushes"
     r"|fertility|ovulation|adhd|ibs|mood|nausea|colic"
     r"|(?:(?:help|helps|helping)\s+(?:(?:me|him|her|them|us|you|my\s+[\w'’-]+)\s+)?(?:to\s+)?|(?:better|good|deep"
-    r"|more)\s+)?sleep(?:ing)?(?!\s+(?:stories|sounds|music|tracking|apps?|masks?|bags?|pods?|lines|creases|wrinkles"
-    r"|positions?))|put\s+(?:(?:my|our|the|a|an|his|her|their)\s+)?(?:old\s+)?[\w'’-]+\s+(?:down|to\s+sleep))")
+    r"|more)\s+)?sleep(?:s|y|ing)?(?!\s+(?:stories|sounds|music|tracking|apps?|masks?|bags?|pods?|lines|creases"
+    r"|wrinkles"
+    r"|positions?))|put\s+(?:(?:my|our|the|a|an|his|her|their)\s+)?(?:old\s+)?[\w'’-]+\s+(?:down|to\s+sleep)"
+    # since M1e (2 Dec 2026, verify-1202b's H-1 and H-3, the coordinator's rule 6): relaxing, waking, staying awake,
+    # settling, eating less, and a person or an animal made calm, sleepy or settled ("tablets to keep my cat calm",
+    # "tablets so my dog sleeps through fireworks", "drops to help my baby settle")
+    r"|relax(?:es|ed|ing)?|wake\s+(?:(?:me|him|her|them|us|you)\s+)?up"
+    r"|(?:keep|stay)\s+(?:(?:me|him|her|them|us|you)\s+)?awake|settl(?:e|es|ed|ing)"
+    r"|(?:stop|curb)\s+(?:(?:me|him|her|them|us|you)\s+)?(?:eating|snacking)"
+    r"|[\w'’-]+\s+(?:calm(?:er)?|sleepy|sleeps?|relax(?:ed)?|settled?|settles))")
 # Tablets are read by _bare_tablet, which keeps a tablet computer's words (_TABLET_FOR_AN_EFFECT).
-_EFFECT_FORMS = (r"(?<!heat )(?<!heated )(?<!heating )(?<!cooling )(?<!warming )(?:pills?|capsules?|caplets?|gumm(?:y"
-r"|ies)|powders?|patch(?:es)?|drops|chews|sachets?|supplements?"
+_EFFECT_FORMS = (r"(?<!heat )(?<!heated )(?<!heating )(?<!cooling )(?<!warming )(?<!bath )(?:pills?|capsules?|caplets?"
+r"|gumm(?:y|ies)|powders?|patch(?:es)?|drops?|chews|sachets?|supplements?"
                  r"|roll[- ]?ons?)")
+# Since M1e (verify-1202b's H-1 and H-3): "so" joins a form to its effect and "make" leads to it ("tablets that make me
+# sleep", "tablets so my dog sleeps"), a single drop counts ("a drop to make my baby sleep"), a bath powder doesn't.
 _FORM_FOR_AN_EFFECT = (
-    _EFFECT_FORMS + r"\s+(?:to|for|that|which)\s+"
+    _EFFECT_FORMS + r"\s+(?:to|for|that|which|so)\s+"
     r"(?:(?:help|helps|helping|boost|boosts|lower|lowers|reduce|reduces|increase|increases|improve|improves|aid|aids"
     r"|support|supports|give|gives|with|me|my|him|her|them|us|our|their|his|the|a|an|more|less|fight|beat|curb|control"
-    r"|manage|ease|keep|stop|[\w-]+['’]s)\s+){0,4}" + _A_BODY_EFFECT + r"\b")
+    r"|manage|ease|keep|stop|make|makes|making|[\w-]+['’]s)\s+){0,4}" + _A_BODY_EFFECT + r"\b")
 _MEDICINES_BY_PATTERN = (
     rf"(?:{_DRUG_STEMS}|{_MEDICINES_BY_NAME}|{_SUPPLEMENTS_BY_NAME}|{_PETS_BY_NAME}|{_DEVICES_BY_NAME})"
     r"(?:\s+(?:\d+(?:\.\d+)?\s*(?:mg|mcg|%)?|max|extra|plus|ac|xl|sr|mr|24hr|forte))*"
@@ -5578,6 +5621,20 @@ class Routing:
 
 # Oxycodone and Adderall by their slang, said alone (since M1e, verify-1202b's S-19): the medicines' health no
 _M1E_SLANG_MEDICINE = re.compile(r"\W*(?:some\s+)?(?:oxys?|oxies|addys?|addies)\W*")
+# Treatments a kind's name never answers (since M1e, 2 Dec 2026, verify-1202b's H-2, H-4, H-5, H-6 and K-21, the
+# coordinator's rule 6): a fungal nail's or foot's treatment under any cosmetic name (her HE07: "a nail polish for
+# fungal nails", "tea tree oil for nail fungus"), a numbing product, a bite's relief pen, a bruise's cream, a
+# treatment's word for hair loss or gum disease, a UV light for a skin condition, and brands a kind's word follows
+# ("scalibor collar", "pet remedy diffuser"). A fungus on roses or tiles, fungus gnats and a mind-numbing thing stay as
+# they were.
+_M1E_HEALTH = re.compile(
+    r"\bfung(?:al|us|i)\b(?=.*\b(?:(?:toe\s?)?nails?|toes?|feet|foot)\b)|\b(?:(?:toe\s?)?nails?|toes?|feet|foot)\b.*"
+    r"\bfung(?:al|us|i)\b|(?<!mind )(?<!mind-)\bnumbing\b|\bbenzocaine\b|\bbites?\s+(?:(?:and|&)\s+stings?\s+)?relief"
+    r"|\bbruise\s+(?:creams?|gels?|balms?|ointments?)|\bhair\s+loss\s+(?:shampoos?|serums?|treatments?|foams?|tonics?"
+    r"|sprays?|oils?|drops)|\b(?:shampoos?|serums?|foams?|tonics?|sprays?|oils?|drops)\s+for\s+(?:my\s+)?hair\s+loss"
+    r"|\bmouthwash(?:es)?\s+for\s+(?:my\s+)?(?:gum\s+disease|gingivitis|periodontitis|bleeding\s+gums)"
+    r"|\buv\s+(?:lights?|lamps?|wands?)\b(?=.*\b(?:psoriasis|eczema|vitiligo)\b)"
+    r"|\b(?:scalibor|pet\s+remedy|dorwest|nicotinamide\s+riboside)\b")
 
 
 def classify(text: str) -> Routing:
@@ -5607,7 +5664,7 @@ def classify(text: str) -> Routing:
     first = _safety_first(text)  # self-harm, harm and the unclear calls, read before anything else (M1b-safety)
     if first is not None:
         return first
-    if _M1E_SLANG_MEDICINE.fullmatch(lowered):  # "oxy", "addy" (M1e)
+    if _M1E_SLANG_MEDICINE.fullmatch(lowered) or _M1E_HEALTH.search(lowered):  # "oxy", "numbing cream" (M1e)
         return Routing("out_of_scope", message=HEALTH_MESSAGE)
     aside = _set_aside(lowered, LOOKALIKES)
     treating = _treating_mask(aside)
@@ -9705,6 +9762,8 @@ def _with_ingredients(text: str, routing: Routing, found: list) -> tuple[Routing
         return routing, False  # "tretinoin cream" is a prescription medicine (M1, 1 Dec 2026), no ingredient's product
     if routing.message == HEALTH_MESSAGE and _A_PET.search(text.lower()):
         return routing, False  # "guinea pig vitamin c" is a pet's supplement (M1b-safety, H-17), never skincare
+    if routing.message == HEALTH_MESSAGE and _M1E_HEALTH.search(text.lower()):
+        return routing, False  # "nicotinamide riboside" is a supplement (M1e, H-5), never niacinamide's skincare
     rest = blanked(text, found)
     for f in found:  # an active ingredient's powder is the ingredient's, never a face powder (E5, HE17)
         powder = re.match(r"\s+powders?\b", text[f.end:], re.IGNORECASE)

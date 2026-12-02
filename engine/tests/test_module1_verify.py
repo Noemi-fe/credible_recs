@@ -1076,17 +1076,18 @@ def test_beside_the_cleaners_the_machines_stay(text, expected):
     ("bepanthen nappy care ointment", "ok:bepanthen nappy care ointment"),
     ("hydrocolloid blister plasters", "ok:spot treatment"),
     # the verifier's judgement calls, kept: after-sun and a pigmentation cream or serum are skincare, acne patches and
-    # a gel for acne scars the spot treatment, a vapour plug-in a comfort item, tea tree oil for nail fungus a made kind
-    # (flagged: Noemi's HE07 refuses a fungal infection's treatment by its cosmetic's name)
+    # a gel for acne scars the spot treatment, a vapour plug-in a comfort item; tea tree oil for nail fungus the health
+    # no (changed on purpose 2 Dec 2026, M1e: the coordinator's rule 6 applies her HE07 to it; was a made kind)
     ("cream for melasma", "ok:moisturiser"), ("cream for sunburn", "ok:moisturiser"),
     ("a serum for my melasma", "ok:serum"), ("acne patches for my teenage son", "ok:spot treatment"),
     ("gel for acne scars", "ok:spot treatment"), ("a vapour plug in for my toddler's cough", "ok:vapour plug-in"),
-    ("tea tree oil for my nail fungus", "ok:tea tree oil"),
+    ("tea tree oil for my nail fungus", "health"),
     # asked about, never answered nor refused: a wash, a light, an oil or a treatment for a condition with no kind's
     # name; brands and ingredients with more than one use; first aid for a wound or a sprain (decided (21)); masks
     # (D8); heat and cold for pain; a stethoscope; moulds ("mould" is also the damp's); two products in one ("a bedside
     # lamp that charges my phone"); a show's or a city's name on a thing; typos that are words or two edits away
-    ("a wash for my back acne", "question"), ("uv light for psoriasis", "question"), ("bio oil for scars", "question"),
+    # (but a UV light for psoriasis gets the health no: changed on purpose 2 Dec 2026, M1e, the coordinator's rule 6)
+    ("a wash for my back acne", "question"), ("uv light for psoriasis", "health"), ("bio oil for scars", "question"),
     ("dandruff treatment", "question"), ("oil for tinnitus", "question"), ("vaseline petroleum jelly", "question"),
     ("vaseline for my chapped nose", "question"), ("la roche posay cicaplast", "question"),
     ("oilatum bath additive", "question"), ("a bath oil for my eczema", "question"),
