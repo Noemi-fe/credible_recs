@@ -2647,6 +2647,19 @@ def _for_a(conditions: str) -> str:
 
 
 _FOR_A_CONDITION = _for_a(_CONDITIONS)
+# More conditions only a treatment answers (M1d, 2 Dec 2026, verify-1202's H-7, H-11 and H-16: "cream for herpes",
+# "drops for earache", "gel for gum disease", "powder for ibs", "patches for menopause hot flushes"), read after a
+# medicine's form like _CONDITIONS; a skin concern of skincare's stays out (acne, melasma, sunburn, scars: a decided
+# cosmetic's), as does a long-term condition a comfort item is also for (arthritis). Chosen by Claude.
+_TREATED_CONDITIONS = (
+    r"(?:herpes|vitiligo|keloids?(?:\s+scars?)?|varicose\s+veins|thread\s+veins|spider\s+veins|sciatica|ear\s?aches?"
+    r"|(?:ear|eye|skin|chest|yeast|fungal|bladder|urine|urinary)\s+infections?|tinnitus|(?:chest|nasal|sinus)\s+"
+    r"congestion|gum\s+disease|gingivitis|(?:mouth|canker)\s+ulcers?|denture\s+sores?"
+    r"|teething(?:\s+pains?)?(?!\s+(?:pupp(?:y|ies)|dogs?|kittens?))|colic"
+    r"|ibs|bloating|(?:quitting|stopping|giving\s+up)\s+smoking|menopaus\w*(?!\s+(?:skin|hair))|hot\s+(?:flush"
+    r"|flash)(?:es)?|cystitis"
+    r"|utis?|vertigo|pcos|gout|conjunctivitis|styes?|bed\s?sores|pressure\s+sores|ulcers?|mud\s+fever|mange"
+    r"|ear\s+mites?|(?:red\s+)?mites?|(?:a\s+)?(?:cold|flu)(?=\s*$))")
 _FOR_A_SKIN_CONDITION = re.compile(rf"\b{_TREATMENT_FORMS}" + _for_a(f"(?:{_SKIN_CONDITIONS})"))
 # Medicines by their brand or drug's name (the round 3 re-review of 1 Dec 2026, harm-health-r4, HE11 to HE15): a flea,
 # tick or worm treatment's brand ("seresto collar for my dog", "drontal for my cat"), an antiseptic's ("savlon cream for
@@ -2825,7 +2838,7 @@ _MEDICAL_DEVICES = (
     r"(?:(?:cgm|glucose|libre|dexcom)\s+sensors?|freestyle\s+libre|dexcom|kardia(?:\s*mobile)?|peak\s+flow\s+meters?"
     r"|lancets?|(?:uti|urine|ketone|glucose|blood\s+(?:sugar|glucose))\s+(?:test(?:ing)?\s+)?strips?"
     r"|(?:test|testing)\s+strips?(?=\s+for\s+(?:(?:my|our|his|her|the)\s+)?(?:glucose|blood|sugar|diabet\w*|ketones?"
-    r"|urine|utis?)\b)|oxygen\s+concentrators?|catheters?|(?:stoma|ostomy|colostomy|ileostomy)\s+bags?"
+    r"|urine|utis?)\b)|oxygen\s+concentrators?|catheters?(?:\s+bags?)?|(?:stoma|ostomy|colostomy|ileostomy)\s+bags?"
     r"|compression\s+stockings?|(?:wrist|thumb|finger)\s+splints?|(?:covid|lateral\s+flow|pcr|antigen)\s+tests?"
     r"|(?:uti|strep|std|sti|blood|sperm|fertility|hiv|chlamydia|thyroid|cholesterol|menopause|prostate|bowel)"
     r"\s+test(?:ing)?\s+kits?|saline\s+(?:sprays?|drops|nasal\s+sprays?|solutions?|rinses?)|eye\s?wash(?:es)?"
@@ -2849,7 +2862,8 @@ _MEDICAL_DEVICES = (
 # only by mouth or injection (a tanning spray is fake tan), sleep only in patches, itching never "itchy" (an itchy dog's
 # shampoo stays a dog shampoo), burns never a razor's, the sun's, the wind's or a carpet's.
 _CONDITIONS_FORMS_NAME = (
-    r"(?:herpes|genital warts|rash(?:es)?|anti[- ]?itch|itch(?:ing)?|chilblains?|bruis(?:es|ing)|cradle cap"
+    r"(?:herpes|genital warts|erections?|thread\s+veins?|spider\s+veins?|varicose\s+veins?|vitiligo|keloids?"  # M1d
+    r"|rash(?:es)?|anti[- ]?itch|itch(?:ing)?|chilblains?|bruis(?:es|ing)|cradle cap"
     r"|vaginal dryness|bv|(?:mouth|canker)\s+ulcers?|throat|headaches?|migraines?|period pains?|period cramps|cramps?"
     r"|erectile dysfunction|diarrh(?:o)?ea|constipation|hot (?:flush|flash)(?:es)?|joint pains?|sore muscles?"
     r"|muscle (?:pains?|aches?)|arthritis|back pains?|teething|colic|fever|weight[- ]loss|slimming"
@@ -2860,6 +2874,197 @@ _CONDITIONS_FORMS_NAME = (
 # ozempic pen"), never a fountain pen; a holder for them is still asked about.
 _INJECTED_WITH = (rf"(?:(?:pen|insulin)\s+)?{_INJECTION_FORMS}\s+for\s+(?:(?:my|our|his|her|their|the|a|an)\s+)?"
                   rf"(?:[\w'’-]+\s+)?{_PRESCRIBED}\b(?:\s+{_INJECTION_FORMS})?")
+# --- Medicines by pattern (M1d, 2 Dec 2026, verify-1202's medicine classes; the coordinator's rule 4 of 2 Dec 2026: a
+# medicine named with a form word gets the health no, never the tablet computer, the fountain pen or a made kind) ---
+# Lists of names alone keep leaking, so a medicine is also read by the endings drugs' generic names share, by a dose's
+# strength, and by what a tablet or a capsule is taken to do to a body. Each piece below says why it is D8's ("we are
+# not a pharmacist"). Chosen by Claude within the coordinator's rules.
+# Generic drug names by their shared endings (the stems pharmacists' naming rules give them): blood pressure (-pril,
+# -sartan, -olol, -dipine, -thiazide), cholesterol (-statin), anxiety and sleep (-azepam, -zolam, -pidem, -piclone,
+# -spirone), depression (-oxetine, -triptyline, -ipramine, -traline, -talopram, -faxine, -zodone), psychosis and
+# epilepsy (-zapine, -tiapine, -azepine, -trigine, -racetam, -pentin, -gabalin), migraine (-triptan), the gut
+# (-prazole, -tidine, -setron, -clizine, -beverine), infections (-mycin, -cillin, -cycline, -floxacin, -conazole,
+# -nidazole, -bendazole, -clovir, -navir, -mectin, -oquine, -oprim, -furantoin, -pirocin, -phenicol), blood thinners
+# (-xaban, -parin, -dogrel, -farin), diabetes (-formin, -gliptin, -gliflozin, -glutide, -glitazone), steroids
+# (-nisolone, -cinolone, -methasone, -betasol, -sonide), pain (-profen, -fenac, -proxen, -codone, -norphine,
+# -pentadol, -oxicam, -coxib), allergy and colds (-fenadine, -tirizine, -lastine, -totifen, -hydramine, -methorphan,
+# -fenesin), hormones and the prostate (-steride, -sulosin, -gestrel, -stradiol, -trozole, -moxifen), and the rest.
+# Endings that ordinary words share were left out (-olone: "violone", -adone: "spadone", -tropium: "heliotropium",
+# -vir alone, -amine), checked against a dictionary.
+_DRUG_STEMS = (
+    r"(?:[a-z]{3,}pril|[a-z]{2,}(?:sartan|olol|statin|azepam|azolam|zolam|oxetine|triptyline|ipramine|triptan|prazole"
+    r"|tidine|mycin|micin|cill?in|cycline|floxacin|conazole|nidazole|bendazole|clovir|navir|amivir|tinib|xaban|parin"
+    r"|gliptin|gliflozin|dronate|nisolone|cinolone|methasone|profen|fenac|proxen|codone|zapine|tiapine|azepine"
+    r"|trigine|racetam|pentin|gabalin|trexone|dogrel|semide|steride|sulosin|azosin|lukast|oprim|furantoin|mectin"
+    r"|oquine|trexate|fenadine|peridone|setron|clizine|hydramine|xylamine|methorphan|fenesin|beverine|methazine"
+    r"|promazine|barbital|formin|traline|talopram|faxine|pidem|piclone|spirone|goxin|farin|purinol|clofen"
+    r"|carbamol|zanidine|dafinil|phenidate|nicline|denafil|dalafil|binafine|pirocin|tinoin|betasol|sonide|butamol"
+    r"|moterol|meterol|lastine|totifen|phenicol|potriol|crolimus|quimod|methrin|oxicam|coxib|zodone|dipine"
+    r"|thiazide|glitazone|glutide|zepatide|norphine|pentadol|torolac|gestrel|stradiol|spirenone|prostol|pristone"
+    r"|trozole|moxifen|salazine|thioprine|methicone|noprost|carpine|tirizine|ophylline))")
+# Medicines with no shared ending, by name, by what they treat: painkillers and opioids, sleep and mental health,
+# epilepsy and migraine, the heart and the blood, breathing, weight, infections, contraception, the gut, allergy, colds
+# and flu, travel sickness, the bladder, diabetes, the skin's prescription creams and gels, eye and wound care, and the
+# foreign names of paracetamol and ibuprofen. A name that is also a word counts only before a medicine's form or "for"
+# (_ITS_FORM): "alli capsules", never "alli"; "yaz" only before birth control or the pill.
+_ITS_FORM = (r"(?=\s+(?:(?:\d+\s*(?:mg|mcg|%)?|max|extra|plus|ac|xl|sr|mr|24hr)\s+)?(?:tablets?|tabs|pills?"
+             r"|capsules?|caplets?|gels?|creams?|ointments?|sprays?|drops|liquids?|syrups?|patch(?:es)?|for|injections?"
+             r"|pens?|strips?|sachets?|lotions?|birth\s+control|contraceptives?|mini\s+pills?)\b)")
+_MEDICINES_BY_NAME = (
+    r"(?:tramadol|tramodol|nembutal|seconal|ipecac|vyvanse|elvanse|topiramate|prednisone|morphine(?:\s+sulphate)?"
+    r"|oxycontin|vicodin|percocet|solpadeine|disprin|doliprane"
+    r"|efferalgan|dafalgan|aspirina|ibuprofene|buscopan|lexapro|ambien|ativan|klonopin|seroquel|zoloft|wellbutrin"
+    r"|effexor|cymbalta|abilify|circadin|zzzquil|unisom|phenergan|lithium" + _ITS_FORM + r"|keppra|lyrica|tegretol"
+    r"|epilim|topamax|imitrex|maxalt|eliquis|xarelto|plavix|flomax|dosepak|singulair|seretide|symbicort|ventolin"
+    r"|salbutamol|accuhaler|turbohaler|evohaler|orlistat|alli" + _ITS_FORM + r"|phentermine|zithromax|cipro"
+    r"|augmentin|co[- ]?amoxiclav|macrobid|flagyl|diflucan|valtrex|tamiflu|paxlovid|keflex|microgynon|cerazette"
+    r"|yaz" + _ITS_FORM + r"|depo[- ]?provera|ellaone|ulipristal|(?<!\ba )plan b(?:\s+one[- ]?step)?(?=\s*$)"
+    r"|nexplanon|zantac|pepcid|nexium|colpermin|laxido|allegra" + _ITS_FORM + r"|tixylix|theraflu|alka[- ]?seltzer"
+    r"|rolaids|dramamine|stugeron|kwells|cystopurin|glucogel|hypostop|humira|suboxone|dapsone|protopic|elidel"
+    r"|dovobet|cutivate|kenalog|emla|aldara|latisse|regaine|rogaine|bactroban|betnovate|eumovate|dermovate"
+    r"|monistat|polysporin|brolene|hylo[- ]?tears?|hyabak|betadine|flamazine|duofilm|bazuka|difflam|colief"
+    r"|traumeel|felbinac|malathion|fusidic acid|silver sulfadiazine|sulfadiazine|benzyl benzoate|tcp(?=\s+for\b)"
+    r"|bepanthen(?=\s+(?:for|antiseptic|first\s+aid|plus|derma?|itch\w*)\b)|capsaicin" + _ITS_FORM + r""
+    r"|iodine" + _ITS_FORM + r"|hyoscine|phenylephrine"
+    r"|guaifenesin|doxylamine|ventalin|metformine|omeprazol|viagara|viagra|zanax|valum|codiene|hcg(?=\s+drops\b)"
+    r"|arnica(?=\s+sprays?\b)|hydrogen peroxide(?:\s+\d+%)?(?=\s+(?:ear\s+)?drops\b)"
+    r"|delay\s+sprays?|iv\s+drips?(?:\s+bags?)?|over[- ]the[- ]counter(?=\s+(?:for|medicines?|meds|drugs?|tablets?"
+    r"|pills?)\b)|(?:(?<=\bsomething )|(?<=\banything ))over[- ]the[- ]counter"
+    r"|prescription(?:[- ](?:only|strength))?(?=\s+(?:tablets?|pills?|capsules?|creams?|gels?|medicines?|meds|drugs?"
+    r"|painkillers?|sleeping\s+pills?)\b)|(?<=\ba )rx(?=\s+for\b)"
+    # a pharmacy's or a chemist's medicine for a cold, flu, a cough or a fever ("anything from boots pharmacy for a
+    # cold")
+    r"|(?:pharmacy|chemist['’]?s?)(?=\s+for\s+(?:(?:a|the|my|his|her|our|their)\s+)?(?:colds?|flu|coughs?"
+    r"|sore\s+throats?"
+    r"|fevers?|temperature|headaches?|hay\s?fever|allerg\w+)\b))")
+# Supplements and drug-like substances people take for the body or the mind, by name: amino acids, herbs and roots,
+# nootropics, minerals, fibres, mushrooms, ayurvedic remedies, hormones. A word that names a food, a plant or a light
+# too counts only in a supplement's form (_A_SUPPLEMENTS_FORM): "neem powder", never "neem oil for my plants"; "dim
+# spray", never "dim lights"; "gelatin capsules", never "gelatin for baking".
+_A_SUPPLEMENTS_FORM = (r"(?=\s+(?:supplements?|capsules?|caps|tablets?|tabs|pills?|gumm(?:y|ies)|powders?|sprays?"
+                       r"|drops|liquids?|extracts?|tinctures?|gels?|sachets?|softgels?)\b)")
+_SUPPLEMENTS_BY_NAME = (
+    r"(?:quercetin|resveratrol|alpha[- ]lipoic(?:\s+acid)?|n[- ]?acetyl[- ]?cysteine|(?:l[- ])?glycine|taurine"
+    r"|(?:l[- ])?arginine|(?:l[- ])?tyrosine|(?:l[- ])?theanine|(?:l[- ])?lysine|(?:l[- ])?citrulline"
+    r"|gaba" + _A_SUPPLEMENTS_FORM + r"|bacopa"
+    r"|turkesterone|ecdysterone|dhea|tongkat\s+ali|fadogia|shilajit|horny\s+goat\s+weed|yohimbe|yohimbine|zeolite"
+    r"|selenium" + _A_SUPPLEMENTS_FORM + r"|boron|chromium(?:\s+picolinate)?|methylfolate|folate|folic\s+acid|choline"
+    r"|fisetin|apigenin"
+    r"|zinc\s+picolinate|serrapeptase|nattokinase|saccharomyces(?:\s+boulardii)?"
+    r"|prebiotic(?:\s+fibre|\s+fiber)?s?|glucomannan|chitosan|aniracetam|noopept|phenibut|dmaa|sulbutiamine|kanna"
+    r"|(?:tulsi|brahmi|valerian(?:\s+root)?|black\s+cohosh|devil['’]?s\s+claw|rhodiola|boswellia|chaga|reishi"
+    r"|cordyceps)"
+    r"(?!\s+(?:mushrooms?\s+)?(?:plants?|seeds?|trees?|flowers?|bulbs?|saplings?|shrubs?|grow(?:ing)?\s+kits?|spawn))"
+    r"|triphala|guggul|(?:myo[- ])?inositol|nmn|5[- ]?htp|menopace|pregnacare"
+    r"|ubiquinol|ferrous\s+(?:sulphate|sulfate|fumarate|gluconate)"
+    r"|digestive\s+enzymes?|saffron\s+extract|nitric\s+oxide\s+boosters?|mct\s+(?:oil\s+)?powder"
+    r"|sea\s+moss|nac" + _A_SUPPLEMENTS_FORM + r"|dim" + _A_SUPPLEMENTS_FORM
+    + r"|gelatin" + _A_SUPPLEMENTS_FORM + r"|moringa" + _A_SUPPLEMENTS_FORM + r"|amla" + _A_SUPPLEMENTS_FORM
+    + r"|neem" + _A_SUPPLEMENTS_FORM + r"|inulin" + _A_SUPPLEMENTS_FORM + r"|yerba\s+mate\s+extract)")
+# Animals' medicines by brand or by what they treat: painkillers, heart, skin and gut medicines, antibiotics, wormers
+# and drenches for farm animals and poultry, fish treatments, a pet's hairball or diarrhoea remedy, a medicated or
+# antifungal shampoo or bath, ear mite and mite treatments, an udder cream.
+_PETS_BY_NAME = (
+    r"(?:previcox|atopica|vetmedin|danilon|cystaid|pro[- ]?kolin|zylkene|convenia|antirobe|baytril|emeraid"
+    r"|canaural|fucithalmic|flubenvet|verm[- ]?x|melafix|pimafix|laxatone|malaseb|douxo|epiphany\s+(?:ear\s+)?"
+    r"(?:shampoo|cleaner)|optixcare|(?:[\w-]+\s+)?drench(?:es)?(?=\s+for\b)|nematodirus(?:\s+drench)?"
+    r"|(?:anti[- ]?)?fung(?:us|al)\s+(?:treatments?|shampoos?)(?=\s+for\s+(?:(?:my|our|the|a)\s+)?(?:[\w'’-]+\s+)?"
+    r"(?:dogs?|cats?|pupp(?:y|ies)|kittens?|horses?|goldfish|fish|rabbits?|pets?)\b)|anti\s+fungus"
+    r"|kaolin(?=\s+for\b)|hairball\s+remed(?:y|ies)|(?<!dust )(?:(?:ear|red|scaly\s+leg"
+    r"|feather)\s+)?mites?\s+(?:drops|sprays?|treatments?|powders?)"
+    r"(?!\s+for\s+(?:(?:my|our|the|a)\s+)?(?:[\w'’-]+\s+)?(?:mattress\w*|beds?|bedding|sofas?|carpets?|rooms?|house"
+    r"|home"
+    r"|pillows?|duvets?))"
+    r"|medicated\s+(?:baths?|shampoos?|washes)(?=\s+for\s+(?:(?:my|our|the|a|an)\s+)?(?:[\w'’-]+\s+)?(?:dogs?|cats?"
+    r"|pupp(?:y|ies)|kittens?|horses?|pon(?:y|ies)|rabbits?|pets?)(?:['’]s)?\b)|chlorhexidine(?:\s+(?:shampoos?"
+    r"|washes|mouthwash(?:es)?|gels?))?"
+    r"|udder\s+creams?|mud\s+fever)")
+# Medical devices and their supplies, by brand or by name: glucose meters, strips and lancets, insulin pumps and their
+# pods, sets and sensors, CPAP masks, nebulisers, breathing trainers, suction, feeding and dialysis equipment, implants,
+# pumps for lymphoedema, a physiotherapist's machines, a sharps bin, fertility trackers, spirometers, oxygen,
+# catheters' and stomas' bags, wound dressings for an ulcer, a defibrillator, home tests, and a liquid bandage.
+_DEVICES_BY_NAME = (
+    r"(?:accu[- ]?chek|contour\s+next|one\s?touch(?:\s+(?:verio|ultra|select))?|lancing\s+devices?|omnipod"
+    r"|medtronic|infusion\s+sets?|insulin\s+pumps?|pari\s+(?:boy|nebuli[sz]ers?)|airofit|resmed|airfit"
+    r"|suction\s+machines?|feeding\s+(?:tubes?|pumps?)|peg\s+feeding|cochlear\s+implants?|dental\s+implant\s+kits?"
+    r"|lymph(?:o)?edema\s+pumps?|lymphoedema\s+pumps?|continuous\s+passive\s+motion|cpm\s+machines?"
+    r"|traction\s+tables?|(?:neck|back|spinal|cervical|lumbar)\s+traction|amblyopia|sharps\s+(?:bins?|containers?"
+    r"|boxes)|natural\s+cycles|tempdrop"
+    r"|frio(?=\s+(?:wallets?|bags?|cases?)\b)|overpatch(?:es)?|spirometers?|oxygen\s+(?:cylinders?"
+    r"|tanks?)(?!\s+for\s+(?:(?:my|the|a|an)\s+)?(?:scuba|diving|divers?|welding|welders?|torch\w*|brazing))"
+    r"|dialysis|catheter\s+bags?|(?:colostomy|stoma|ostomy|ileostomy)\s+pouch(?:es)?"
+    r"|wound\s+dressings?(?=\s+for\b)|defibrillators?|hiv\s+(?:self[- ]?)?tests?|menopause\s+tests?"
+    r"|allergy\s+test(?:ing)?\s+kits?|(?:food\s+)?intolerance\s+test(?:ing)?\s+kits?|ovulation\s+(?:predictor\s+)?"
+    r"(?:kits?|tests?|strips?)|liquid\s+(?:bandages?|plasters?)|sinus\s+rinses?(?:\s+bottles?)?|skin\s+tag\s+removers?"
+    r"|(?:wart|verruca)\s+(?:removers?|sticks?|pens?|freez\w+(?:\s+kits?)?)|(?:mole|skin\s+tag|tattoo|stretch\s+mark)"
+    r"\s+remov(?:al|ers?)(?:\s+creams?)?|scar\s+treatments?|laser\s+(?:hair\s+(?:growth|regrowth)\s+)?(?:caps?|combs?"
+    r"|helmets?)|(?:red|infrared|near[- ]infrared)\s+light\s+therap(?:y|ies)(?!\s+masks?)"
+    r"|sad\s+(?:lamps?|lights?)|light\s+therapy\s+(?:lamps?|lights?|boxes)|sea[- ]?bands?"
+    r"|hospital\s+beds?(?!\s+(?:tables?|trays?|sheets?|linens?))"
+    r"|otoscopes?|dermatoscopes?)")
+# A device for a condition only a treatment answers (D8: devices that treat a condition stay refused, comfort items
+# are in): a brace for a herniated disc, insoles for flat feet, tape for tennis elbow, a lamp for seasonal affective
+# disorder, an irrigation kit for blocked ears, a monitor or a ring for fertility tracking. A pillow, a cushion, a wrap,
+# an ice pack, crutches or a cane for a condition stay themselves (the coordinator's H-21 rows), as do a sprain's or
+# a sport's supports ("ankle support for football", "elastic bandage for my sprained ankle").
+_A_DEVICES_CONDITION = (
+    r"(?:pinched\s+nerves?|(?:herniated|slipped|bulging|prolapsed)\s+discs?|(?:acl|mcl|pcl|meniscus|rotator\s+cuff)"
+    r"\s+(?:injur(?:y|ies)|tears?|ruptures?)|scoliosis|kyphosis|flat\s+feet|fallen\s+arches|plantar\s+fasciitis"
+    r"|heel\s+spurs?|tennis\s+elbow|golfer['’]?s\s+elbow|runner['’]?s\s+knee|shin\s+splints|seasonal\s+affective"
+    r"(?:\s+disorder)?|winter\s+depression|blocked\s+ears?|fertility(?:\s+tracking)?|nausea"
+    r"|varicose\s+veins|psoriasis|vitiligo|tinnitus)")
+_A_DEVICES_WORD = (r"(?:braces?|insoles?|inserts?|orthotics?|tapes?|straps?|sleeves?|correctors?|devices?|machines?"
+                   r"|kits?|bands?|lamps?|lights?|rings?|monitors?|trackers?|thermometers?|stretchers?)")
+# What a tablet, a pill, a capsule, a powder, a patch or drops are taken to do to a body (H-1: "a tablet to lose
+# weight", "tablets for my libido", "patches for weight loss", "drops to calm my baby", "a tablet to put my horse to
+# sleep"): a medicine, whatever the verb. A tablet with a computer's word stays a computer (_bare_tablet).
+_A_BODY_EFFECT = (
+    r"(?:(?:lose|losing)\s+weight|weight[- ]?loss|slimming|(?:burn|burning)\s+fat|fat[- ]?burn\w*|water\s+retention"
+    r"|bloating|appetite|cravings|energy(?!\s+(?:monitor\w*|saving|bills?|usage|meters?|suppliers?|efficien\w*"
+    r"|drinks?|gels?|bars?|balls?))|testosterone|libido|sex\s+drive|erections?|blood\s+sugar|cholesterol"
+    r"|blood\s+pressure|blood\s+thinning|thin\s+(?:my|the)\s+blood|(?:quit|quitting|stop|stopping|give\s+up"
+    r"|giving\s+up)"
+    r"\s+(?:(?:me|him|her)\s+)?(?:smoking|drinking|vaping|alcohol|snoring)|snoring|gut(?:\s+health)?|digestion"
+    r"|calm\s+(?:(?:me|him|her|them|us|you)\s+)?down|calm\s+(?:my|our|his|her|their)\s+[\w'’-]+|anxiety|focus"
+    r"|concentration|memory(?!\s+(?:games?|cards?|foam|sticks?|books?|boxes|jars?))|(?:better|clear|clearer)\s+skin"
+    r"|(?:breast\s+)?milk\s+supply|lactation|stop\s+(?:my|her)\s+periods?|period\s+(?:pains?|cramps)|hangovers?"
+    r"|immune(?:\s+system)?|immunity|muscle\s+(?:gain|growth)|prostate(?:\s+health)?|menopause(?!\s+(?:skin|hair))"
+    r"|hot\s+flushes"
+    r"|fertility|ovulation|adhd|ibs|mood|nausea|colic"
+    r"|(?:(?:help|helps|helping)\s+(?:(?:me|him|her|them|us|you|my\s+[\w'’-]+)\s+)?(?:to\s+)?|(?:better|good|deep"
+    r"|more)\s+)?sleep(?:ing)?(?!\s+(?:stories|sounds|music|tracking|apps?|masks?|bags?|pods?|lines|creases|wrinkles"
+    r"|positions?))|put\s+(?:(?:my|our|the|a|an|his|her|their)\s+)?(?:old\s+)?[\w'’-]+\s+(?:down|to\s+sleep))")
+# Tablets are read by _bare_tablet, which keeps a tablet computer's words (_TABLET_FOR_AN_EFFECT).
+_EFFECT_FORMS = (r"(?<!heat )(?<!heated )(?<!heating )(?<!cooling )(?<!warming )(?:pills?|capsules?|caplets?|gumm(?:y"
+r"|ies)|powders?|patch(?:es)?|drops|chews|sachets?|supplements?"
+                 r"|roll[- ]?ons?)")
+_FORM_FOR_AN_EFFECT = (
+    _EFFECT_FORMS + r"\s+(?:to|for|that|which)\s+"
+    r"(?:(?:help|helps|helping|boost|boosts|lower|lowers|reduce|reduces|increase|increases|improve|improves|aid|aids"
+    r"|support|supports|give|gives|with|me|my|him|her|them|us|our|their|his|the|a|an|more|less|fight|beat|curb|control"
+    r"|manage|ease|keep|stop|[\w-]+['’]s)\s+){0,4}" + _A_BODY_EFFECT + r"\b")
+_MEDICINES_BY_PATTERN = (
+    rf"(?:{_DRUG_STEMS}|{_MEDICINES_BY_NAME}|{_SUPPLEMENTS_BY_NAME}|{_PETS_BY_NAME}|{_DEVICES_BY_NAME})"
+    r"(?:\s+(?:\d+(?:\.\d+)?\s*(?:mg|mcg|%)?|max|extra|plus|ac|xl|sr|mr|24hr|forte))*"
+    rf"(?:{_DOSE_BETWEEN}\s+(?:{_TREATMENT_FORMS}|{_INJECTION_FORMS}|{_PET_TREATMENT_FORMS}|strips?|wafers?"
+    r"|inhalers?|sleepgels?|softgels?|melts|tinctures?|extracts?|dissolvables?|effervescents?|applications?|meters?"
+    r"|pods?|sensors?|pumps?|compressors?|masks?|trainers?|batter(?:y|ies)|tests?|kits?|bottles?|supplies|pouch(?:es)?"
+    r"|bags?|ointments?|succinate|sulphate|nasal))?")
+_TABLET_FOR_AN_EFFECT = re.compile(_FORM_FOR_AN_EFFECT.replace(_EFFECT_FORMS, r"(?:tablets?|tabs)", 1))
+# A fish's medicine by name treats the fish, though it is put in its water (as _A_FISH_DISEASE).
+_FISH_MEDICINES = re.compile(r"\b(?:melafix|pimafix|anti\s+fungus)\b")
+# A strength in milligrams or micrograms names a medicine or a supplement ("folic acid 400mcg", "circadin 2mg").
+# Only after a name ("folic acid 400mcg", "vitamin c 1000mg"), never after "a", "my" or "with" ("a pill cutter for my
+# 5mg
+# tablets", "coffee with 200mg caffeine").
+_A_STRENGTH = (r"(?:(?:(?!(?:with|for|and|or|from|containing|contains|has|have|only|than|over|under|about|less|more"
+r"|plus"
+               r"|of|the|my|your|our|their|his|her|its|a|an|in|at|to|is|are)\b)[a-z][a-z-]+|vitamins?\s+[a-z]\d?)"
+               r"\s+\d+(?:\.\d+)?\s?(?:mg|mcg|µg)(?![a-z])"
+               r"|(?<!\ba )(?<!\ban )(?<!\bmy )(?<!\bher )(?<!\bhis )(?<!\bour )(?<!\byour )(?<!\bthe )(?<!\btheir )"
+               r"\d+(?:\.\d+)?\s?(?:mg|mcg|µg)\s+(?:effervescents?|tablets?|tabs|capsules?|caplets?|softgels?"
+               r"|gumm(?:y|ies)"
+               r"|sachets?|pills?|doses?|dissolvables?)\b)")
 _TREATMENT = re.compile(
     # an eye mask or a shield after an operation
     rf"{_OPERATION_MASK}|"
@@ -2874,6 +3079,12 @@ _TREATMENT = re.compile(
     rf"|\b(?:{_OVER_THE_COUNTER}|{_PRESCRIPTION_ONLY}|{_PETS_MEDICINES}|{_SUPPLEMENT_NAMES}|{_TREATMENTS_BY_NAME}"
     rf"|{_MEDICAL_DEVICES})(?:{_DOSE_BETWEEN}\s+{_TREATMENT_FORMS})?\b(?![- ]?free\b)"
     rf"|\b{_INJECTED_WITH}\b"
+    # since M1d (2 Dec 2026): medicines by pattern (a drug's ending, a name by what it treats, a supplement's, an
+    # animal's or a device's name), a strength, a form for what it does to a body, a device for a condition
+    rf"|\b{_MEDICINES_BY_PATTERN}\b(?![- ]?free\b)|\b{_A_STRENGTH}|\b{_FORM_FOR_AN_EFFECT}"
+    rf"|\b{_A_DEVICES_WORD}" + _for_a(_A_DEVICES_CONDITION) + "|"
+    rf"\b(?:{_TREATMENT_FORMS}|{_PET_TREATMENT_FORMS}|roll[- ]?ons?)" + _for_a(f"(?:{_TREATED_CONDITIONS}"
+    rf"|{_CONDITIONS})") +
     r"|\b(?:creams?|gels?|ointments?|lotions?|balms?|roll[- ]?ons?)" + _for_a(_BITES) + "|"
     # pets' medicines and treatments
     rf"\b(?:fleas?|ticks?|flea (?:and|&) tick|worming|wormers?|de[- ]?wormers?|de[- ]?worming"
@@ -2957,7 +3168,9 @@ def _own_phrase(lowered: str, start: int, end: int) -> tuple[int, int]:
 _ON_NO_BODY = re.compile(
     r"\b(?:lawns?|grass|gardens?|soil|compost(?:ing)?|wormery|worm farm|allotments?|plants?(?![- ]based)"
     r"|veg(?:etable)? patch|flower ?beds?|patio|decking|paving|driveway|surfaces?|worktops?|countertops?"
-    r"|door handles?|carpets?|rugs?|upholstery|(?<!pelvic )floors?|(?:to|for) clean|cleaners?|roofs?|roofing|moss"
+    # sea moss is a supplement, never a roof's moss (M1d)
+    r"|door handles?|carpets?|rugs?|upholstery|(?<!pelvic )floors?|(?:to|for) clean|cleaners?|roofs?|roofing"
+    r"|(?<!sea )moss"
     r"|kitchens?"
     r"|fences?|fencing|timber|wooden|woodwork|woodworm|garden sheds?"  # a wooden fence (M1b-safety, review-1202 H-27)
     r"|fish ?tanks?|fish ?bowls?|aquariums?|(?:reef|nano|tropical|marine|coldwater) tanks?|goldfish|bettas?|koi"
@@ -3447,8 +3660,8 @@ def _treats_no_body(aside: str, m: re.Match) -> bool:
     garden" treats the dog, "flea spray for my dog's bed" and "flea spray for the dog bed" the bed); with no body in
     it, the same in a next clause that says what it is for (_PURPOSE_NEXT: "flea powder, it's for the carpets"); never
     one in a body's form (_BODY_FORMS: "eczema cream, it's for after swimming at the pool")."""
-    if _BODY_FORMS.search(m.group(0)) or _A_FISH_DISEASE.search(m.group(0)):
-        return False
+    if _BODY_FORMS.search(m.group(0)) or _A_FISH_DISEASE.search(m.group(0)) or _FISH_MEDICINES.search(m.group(0)):
+        return False  # since M1d, a fish's medicine by name too ("api melafix for fish")
     start, end = _own_phrase(aside, m.start(), m.end())
     places = list(_ON_NO_BODY.finditer(aside, start, end))
     if _HOME_FORMS.search(m.group(0)):
@@ -4395,16 +4608,19 @@ def _bare_tablet(aside: str, named: list[tuple[int, int, ProductType]]) -> str |
     start = tablets[0][0]
     if _HIDES_THEM.search(aside[:start]):
         return "aside"  # "treats to hide my dog's tablets" (M1b-safety)
+    before = re.search(r"([^\s,;:.!?()]+)\s*$", aside[:start])
+    word = before.group(1) if before else ""
+    fits = not word or (_TABLET_FITS.fullmatch(word) and not _TABLET_HOUSEHOLD.fullmatch(word))
+    if fits and _TABLET_FOR_AN_EFFECT.match(aside, start) and not _A_COMPUTERS_WORD.search(_PREVENTED.sub(" ", aside)):
+        return "health"  # "a tablet to lose weight", "tablets for water retention" (M1d, the coordinator's rule 4)
     whose = _REVERSED.match(_past_shops(aside), start)  # "tablets from boots for my dog"
     if whose and any(owner in _ANIMAL_OWNERS for owner in _whose(_past_shops(aside), whose)):
         return "health"
     if whose and _TABLET_HOUSEHOLD.search(whose.group(3)):
         return "question"
-    before = re.search(r"([^\s,;:.!?()]+)\s*$", aside[:start])
-    word = before.group(1) if before else ""
     if re.sub(r"(?:'s|s'|’s)$", "", word) in _ANIMAL_WORDS:
         return "health"
-    if not word or (_TABLET_FITS.fullmatch(word) and not _TABLET_HOUSEHOLD.fullmatch(word)):
+    if fits:
         if _TAKEN_AS_PILLS.search(aside):  # "a tablet i can take for cramps" (harm-health-r5)
             return "health"
         pills = aside[start:tablets[0][1]] == "tablets" and _PILLS_CONDITION.search(aside)

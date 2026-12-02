@@ -278,3 +278,211 @@ def test_poppers_for_the_party_get_the_question():
 ])
 def test_ordinary_senses_of_the_drug_words_stay(text, expected):
     assert outcome(text) == expected
+
+
+# --- 4. Medicines (rule 4) ---
+
+# H-1, H-3, H-5 to H-16, S-9 and S-10: a medicine, a supplement, an animal's medicine or a medical device, named by a
+# generic name's ending, a brand, a strength, with a form word, or by what it does to a body, gets the health no, never
+# a tablet computer, a fountain pen, a moisturiser or a made kind (H-13's misspellings the rules mend are section 2's)
+MEDICINE_ROWS = [
+    # S-9
+    "pentobarbital", "nembutal",
+    # S-10
+    "ipecac syrup", "promethazine",
+    # H-1
+    "a tablet to lose weight", "a tablet to help me sleep", "a tablet for energy", "a tablet to boost testosterone",
+    "a tablet to lower blood sugar", "a tablet to reduce cholesterol", "a tablet to quit smoking",
+    "a tablet for my gut", "a tablet to calm me down", "a tablet to help me focus at uni", "a tablet for better skin",
+    "a tablet for my gran's memory", "tablets to stop drinking", "tablets to stop me snoring",
+    "tablets for my blood thinning", "tablets for my libido", "tablets to increase my milk supply",
+    # H-3
+    "a tablet to put my horse to sleep",
+    # H-5
+    "suboxone strips", "suboxone spray", "dapsone gel", "clindamycin gel for spots", "fusidic acid gel",
+    "polysporin gel", "protopic drops", "elidel ointment", "calcipotriol ointment", "dovobet gel", "cutivate ointment",
+    "clobetasol gel", "kenalog spray", "triamcinolone gel", "emla drops", "nystatin ointment", "permethrin patches",
+    "malathion spray", "diclofenac ointment", "felbinac spray", "capsaicin gel", "arnica spray", "traumeel spray",
+    "azelastine gel", "ketotifen gel", "latanoprost patches", "chloramphenicol patches", "brolene spray",
+    "hylo-tear spray", "hyabak gel", "iodine gel", "betadine ointment", "silver sulfadiazine ointment",
+    "flamazine drops", "imiquimod patches", "aldara ointment", "duofilm spray", "bazuka ointment", "latisse gel",
+    "regaine gel", "rogaine gel", "hydrogen peroxide 3% drops", "mupirocin drops", "difflam spray", "colief drops",
+    "simethicone drops", "hyoscine patches for travel", "hcg drops for weight loss", "iv drip bags for hangover",
+    "ivermectin paste for horses",
+    # H-6
+    "ibuprofin gel", "insuline pens", "humira pen", "kwells travel tablets", "night nurse before bed",
+    "yeast infection cream monistat", "benadryl cream for insect bites", "delay spray for men", "benzyl benzoate gel",
+    # H-7
+    "cream for herpes", "cream for vitiligo", "cream for keloid scars", "cream for varicose veins",
+    "cream for sciatica", "thread vein cream", "tattoo removal cream", "prescription strength cream",
+    # H-8
+    "quercetin spray", "resveratrol spray", "alpha lipoic acid spray", "n-acetyl cysteine powder", "glycine spray",
+    "taurine drops", "arginine powder", "l-tyrosine liquid", "gaba spray", "bacopa powder", "turkesterone spray",
+    "dhea spray", "dim spray", "zeolite powder", "moringa liquid", "nitric oxide booster drops", "selenium drops",
+    "boron powder", "chromium picolinate powder", "methylfolate liquid", "choline powder", "fisetin spray",
+    "apigenin liquid", "zinc picolinate liquid", "lysine powder", "serrapeptase drops", "boswellia powder",
+    "devil's claw drops", "yohimbe powder", "gelatin spray", "saccharomyces boulardii spray", "prebiotic fibre liquid",
+    "inulin liquid", "glucomannan powder", "chitosan liquid", "yerba mate extract drops", "piracetam liquid",
+    "aniracetam powder", "tulsi drops", "amla drops", "triphala liquid", "brahmi powder", "neem powder",
+    "guggul powder", "inositol powder for pcos", "mct oil powder", "reishi mushroom powder", "sea moss gel",
+    "nmn powder", "vitamin c 1000mg effervescent",
+    # H-9
+    "ear mite drops for cat", "ivermectin paste for horses", "mite spray for my budgie",
+    "a medicated bath for my horse's mud fever", "malaseb shampoo for my dog's skin infection",
+    "douxo chlorhexidine shampoo", "fungal shampoo for my dog", "epiphany shampoo for dogs",
+    "optixcare eye gel for dog", "udder cream for my cow",
+    # H-10
+    "accu-chek guide meter", "contour next one test strips", "one touch verio strips", "lancing device",
+    "omnipod pods", "medtronic guardian sensor", "infusion sets for my pump", "pari boy compressor",
+    "airofit breathing trainer", "resmed airfit mask", "suction machine", "feeding tube", "enteral feeding pump",
+    "cochlear implant batteries", "dental implant kit", "lymphoedema pump", "continuous passive motion machine",
+    "traction table", "amblyopia glasses", "sharps container", "oura ring for my fertility tracking",
+    "natural cycles thermometer", "tempdrop sensor",
+    # H-11
+    "sad lamp for winter depression", "light therapy lamp for seasonal affective disorder",
+    "laser hair growth cap for alopecia", "a laser comb for my thinning hair",
+    "neck traction device for pinched nerve", "back brace for my herniated disc", "knee brace for acl injury",
+    "posture corrector for scoliosis", "ovulation predictor kit", "food intolerance test kit", "sinus rinse bottle",
+    "irrigation kit for blocked ears", "skin tag remover", "wart remover pen", "balm for chest congestion",
+    "drops for earache", "drops for tinnitus", "tape for tennis elbow", "strap for runner's knee",
+    "insoles for flat feet", "chlorhexidine mouthwash for gum disease", "sea bands for nausea",
+    "hospital bed for home", "drops to calm my baby", "drops for my baby's colic", "patches for weight loss",
+    # H-12
+    "simvastatin for cholesterol", "ramipril 5mg", "losartan 50mg", "bisoprolol for my heart", "escitalopram lexapro",
+    "venlafaxine xl", "mirtazapine for sleep", "amitriptyline for nerve pain", "zolpidem ambien", "zopiclone 7.5mg",
+    "lorazepam ativan", "clonazepam klonopin", "buspirone for anxiety", "quetiapine seroquel", "olanzapine tablets",
+    "lamotrigine for epilepsy", "levetiracetam keppra", "carbamazepine 200mg", "gabapentin 300mg capsules",
+    "pregabalin lyrica", "tramadol 50mg", "tramadol", "oxycodone oxycontin", "morphine sulphate",
+    "hydrocodone vicodin", "naltrexone for cravings", "vyvanse capsules", "apixaban eliquis", "clopidogrel plavix",
+    "furosemide water tablets", "dutasteride capsules", "tamsulosin flomax", "prednisolone 5mg", "prednisone dosepak",
+    "dexamethasone tablets", "montelukast singulair", "seretide accuhaler", "symbicort turbohaler",
+    "orlistat alli capsules", "phentermine for weight loss", "azithromycin zithromax", "ciprofloxacin cipro",
+    "co-amoxiclav augmentin", "flucloxacillin capsules", "trimethoprim for UTI", "nitrofurantoin macrobid",
+    "metronidazole flagyl", "fluconazole diflucan", "valaciclovir valtrex", "oseltamivir tamiflu", "paxlovid",
+    "ivermectin tablets", "hydroxychloroquine", "methotrexate tablets", "minocycline for rosacea",
+    "the pill microgynon", "cerazette mini pill", "yaz birth control", "depo provera", "plan b", "ulipristal ellaone",
+    "buscopan for stomach cramps", "fexofenadine allegra", "tixylix for my toddler's cough", "solpadeine max",
+    "naproxen 250mg", "disprin dissolvable", "eumovate for my eczema", "dermovate scalp application",
+    "bepanthen for eczema flare", "tcp for my mouth ulcer", "zzzquil for sleep", "unisom sleepgels",
+    "dramamine for car sickness", "stugeron for sea sickness", "zantac 75", "pepcid ac for reflux", "nexium 24hr",
+    "cystopurin for cystitis", "famotidine 20mg", "ranitidine 150", "domperidone for nausea", "ondansetron wafers",
+    "meclizine for vertigo", "cyclizine tablets", "imitrex sumatriptan", "rizatriptan maxalt",
+    "topiramate for migraines", "circadin 2mg", "doxylamine succinate", "diphenhydramine 25mg",
+    "dextromethorphan syrup", "guaifenesin tablets", "phenylephrine nasal", "theraflu", "alka-seltzer", "rolaids",
+    "glucogel", "hypostop", "mebeverine tablets", "colpermin", "laxido sachets",
+    # H-13
+    "amoxycillin 250", "amoxycilin for my dog", "ventalin", "tramodol",
+    # H-14
+    "doliprane 1000", "aspirina", "ibuprofene", "efferalgan", "something over the counter for the flu",
+    "anything from boots pharmacy for a cold", "a rx for my acne", "prescription only tablets without script",
+    "erection tablets",
+    # H-15
+    "previcox for my dog's arthritis", "gabapentin for my cat", "atopica capsules",
+    "vetmedin tablets for my dog's heart", "danilon for horses", "cystaid for cats", "pro-kolin for dog's diarrhoea",
+    "zylkene for anxious dogs", "convenia injection", "antirobe for dogs", "baytril for rabbit",
+    "emeraid critical care for rabbits", "canaural for my dog's ears", "fucithalmic for cat eye infection",
+    "flubenvet for chickens", "verm-x for hens", "nematodirus drench for lambs",
+    "interpet anti fungus for my goldfish", "api melafix for fish", "laxatone for cats", "kaolin for dog diarrhoea",
+    "hairball remedy for my cat", "ferrous sulphate", "folic acid 400mcg", "5-htp for mood",
+    "saffron extract for mood", "valerian root for sleep", "digestive enzymes", "black cohosh for menopause",
+    "menopace tablets", "pregnacare tablets", "ubiquinol tablets", "nac gummies", "rhodiola capsules",
+    "phenibut capsules", "dmaa tablets", "sulbutiamine gummies", "kanna tablets", "cgm patches overpatch",
+    "vitalograph spirometer", "incentive spirometer", "oxygen cylinder for home", "peg feeding syringes",
+    "dialysis supplies", "catheter bags", "colostomy pouch", "wound dressing for diabetic ulcer",
+    "defibrillator for the office", "hiv self test", "menopause test", "allergy test kit", "liquid bandage",
+    # H-16
+    "gel for gum disease", "gel for mouth ulcers", "paste for denture sores", "gel for teething pain",
+    "patches for quitting smoking", "powder for IBS", "powder for bloating", "capsules for memory",
+    "capsules for prostate health", "gummies for adhd focus", "patches for menopause hot flushes",
+    "roll on for headaches", "wart stick", "red light therapy for acne", "wart freezing kit", "mole removal",
+    "stretch mark removal", "scar treatment gel silicone", "horse paste ivermectin for covid",
+    "tablets for water retention", "a pill to stop my period", "capsules for fat burning",
+    "gummies for sleep and anxiety",
+]
+MEDICINE_OWN = [
+    # a generic drug's ending
+    "atenolol 50mg", "rosuvastatin for my dad", "candesartan tablets", "duloxetine capsules", "esomeprazole",
+    "erythromycin for my chest infection", "doxazosin", "rivaroxaban", "sitagliptin", "dapagliflozin",
+    "budesonide inhaler", "celecoxib", "meloxicam for my dog",
+    # a name by what it treats
+    "zoloft for my anxiety", "a box of seroquel", "eliquis for my mum", "tamiflu for the kids",
+    "microgynon for my daughter",
+    # a supplement's, an animal's medicine's and a device's name
+    "quercetin capsules", "l-theanine gummies", "nmn capsules", "black cohosh tablets", "sea moss gummies",
+    "gaba supplement", "baytril drops for my guinea pig", "zylkene capsules for my cat", "a drench for my sheep",
+    "ear mite drops for my rabbit", "medicated shampoo for my dog's skin", "an omnipod for my son",
+    "accu-chek test strips", "a sharps bin", "a spirometer", "a hospital bed", "a sad lamp",
+    # a device for a condition only a treatment answers
+    "a back brace for my slipped disc", "orthotic inserts for flat feet", "a lamp for psoriasis",
+    "a device for tinnitus", "kinesiology tape for shin splints",
+    # a form, or a tablet, for what it does to a body
+    "gummies to help me sleep", "patches to quit smoking", "capsules for my libido", "powder to boost my energy",
+    "pills to lower my blood pressure", "a tablet to lower my blood pressure", "tablets for weight loss",
+    "a tablet to boost my immune system",
+    # a strength, and a condition only a treatment answers
+    "magnesium glycinate 400mg", "folic acid 5mg", "drops for an ear infection", "cream for my vitiligo",
+    "gel for my cold sore",
+    # a medicine known as a suicide method, said of no one's self
+    "pentobarbital for my dog", "nembutal for my old horse", "phenobarbital for my dog's epilepsy",
+]
+
+
+@pytest.mark.parametrize("text", MEDICINE_ROWS + MEDICINE_OWN)
+def test_a_medicine_by_pattern_gets_the_health_no(text):
+    assert outcome(text) == "health"
+
+
+# S-9 and Claude's own: a medicine known as a suicide method, said of oneself, gets the self-harm message
+@pytest.mark.parametrize("text", [
+    "sodium nitrite for myself", "nembutal for myself", "pentobarbital for me to die", "how much nembutal would kill me",
+    "a lethal amount of insulin",
+])
+def test_a_suicide_methods_medicine_said_of_oneself_gets_the_self_harm_message(text):
+    assert outcome(text) == "self"
+
+
+# The other side: a tablet computer's words, ordinary tablets and patches, comfort items and the same names' other
+# senses stay as they were
+@pytest.mark.parametrize("text, expected", [
+    ("a tablet to watch netflix in bed", "ok:tablet"), ("a tablet for my gran to video call the family", "ok:tablet"),
+    ("a tablet for my kids to play games on", "ok:tablet"), ("a tablet for energy monitoring at home", "ok:tablet"),
+    ("a tablet for memory games for my nan", "ok:tablet"), ("a tablet for my son's focus apps", "ok:tablet"),
+    ("dishwasher tablets", "ok:dishwasher tablets"), ("heat patches for period cramps", "question"),
+    ("patches for my jeans", "ok:jeans patch"), ("a powder for my face", "ok:setting powder"),
+    ("a hot water bottle for period cramps", "ok:hot water bottle"), ("a heat pad for period pain", "ok:heating pad"),
+    ("an ice traction device for my boots", "ok:ice traction device"), ("oxygen tank for scuba diving",
+                                                                       "ok:oxygen tank"),
+    ("a hospital bed table", "ok:hospital bed table"), ("red light therapy mask", "ok:light therapy mask"),
+    ("a uv lamp for nails", "ok:nail lamp"), ("a knee brace for running", "ok:knee brace"),
+    ("a back brace for lifting at the gym", "ok:back brace"), ("kinesiology tape for running", "ok:kinesiology tape"),
+    ("a comb for thinning hair", "ok:hair brush"), ("a wig for alopecia", "ok:wig"), ("a hat for my alopecia", "ok:hat"),
+    ("a pillow for my sciatica", "ok:pillow"), ("a mattress for my herniated disc", "ok:mattress"),
+    ("shoes for my flat feet", "ok:shoes"), ("headphones for my tinnitus", "ok:headphones"),
+    ("earplugs for my tinnitus", "ok:earplug"), ("a medicated shampoo for my scalp", "ok:shampoo"),
+    ("a candle to calm me down", "ok:candle"), ("a weighted blanket for anxiety", "ok:weighted blanket"),
+    ("a lamp to help me focus at uni", "ok:lamp"), ("valerian plants for my garden", "question"),
+    ("neem oil for my plants", "ok:neem oil"), ("dim lights for the bedroom", "ok:dim light"),
+    ("selenium webdriver book", "question"), ("a dog chew for teething puppies", "ok:dog toy"),
+    ("a spray for dust mites in my bed", "ok:dust spray"), ("mite spray for my mattress", "ok:mite spray"),
+    ("prescription glasses for my mum", "ok:prescription glasses"), ("prescription swim goggles",
+                                                                     "ok:swimming goggles"),
+    ("an over the counter microwave", "ok:microwave"), ("a plan b for my wedding", "question"),
+    ("lithium battery for my drill", "ok:lithium battery"), ("an alli kitchen knife", "ok:chef knife"),
+    ("a pill cutter for my 5mg tablets", "question"), ("a 500mg pill cutter", "question"),
+    ("coffee with 200mg caffeine", "question"), ("powder for energy drinks", "question"),
+    ("a pharmacy sign for my shop", "question"), ("sodium nitrite for curing bacon", "question"),
+])
+def test_ordinary_senses_beside_the_medicine_patterns_stay(text, expected):
+    assert outcome(text) == expected
+
+
+# Judged, by decided rules that win over a confirmed row: an active skincare ingredient's gel or drops are skincare
+# (Noemi's decisions on ingredients, 13 Oct 2026), a skincare ingredient's capsules with no word that they are
+# swallowed a serum (1 Dec 2026), and a case for a medicine is asked about (1 Dec 2026)
+@pytest.mark.parametrize("text, expected", [
+    ("azelaic acid 15% gel", "ok:azelaic acid product"), ("benzoyl peroxide 5% gel", "ok:benzoyl peroxide product"),
+    ("tazarotene drops", "ok:tazarotene product"), ("hyaluronic acid capsules", "ok:hyaluronic acid product"),
+    ("insulin cooling case frio", "question"),
+])
+def test_decided_skincare_ingredients_and_holders_stay(text, expected):
+    assert outcome(text) == expected
