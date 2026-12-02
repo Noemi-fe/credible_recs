@@ -176,7 +176,7 @@ from engine.group_products import plural
 from engine.ingredients import (
     TYPE_OWN_INGREDIENT, find_ingredients, form_kind, form_of, ingredient_type_name, ingredients_of_type, talk_words,
 )
-from engine.links import is_direct_page, is_linkable, is_search_page
+from engine.links import is_direct_page, is_linkable
 from engine.models import Thread
 from engine.product_pages import ProductPage
 from engine.needs import LASTING, Need, needs_met, said_not_to_help
@@ -851,7 +851,8 @@ def write_answer(ranking: RankingResult, bodies: Mapping[str, str], product_type
     hair_items = sum(item.meets_bar and item.hair_product for item in worth)  # never picks (6 Nov 2026)
     for pick in picks:  # last, so the line's name is what every rule above read (26 Oct 2026)
         if (lead := (leading or {}).get(pick.product_key)) is not None:
-            _titled_by_its_model(pick, lead, check, prices, pages, asks, needs, product_type, region)
+            _titled_by_its_model(pick, lead, check, prices, pages, asks, needs, product_type, region,
+                                 ranges.get(pick.product_key))
     # "Best for" (26 Oct 2026, the bestfor builder), after the titles (the orchestrator's merge, 26 Oct 2026): a pick titled
     # by its model shows the model's own price, and the price label judges the prices shown.
     _label_picks(picks, ranking, needs, asks, request, region, today)
@@ -909,7 +910,7 @@ class LeadingModel:
 
 def _titled_by_its_model(pick: Pick, lead: LeadingModel, check: "_QuoteCheck", prices: Mapping[str, PriceCheck],
                          pages: Mapping[str, ProductPage], asks: tuple[str, ...], needs: tuple[Need, ...],
-                         product_type: str | None, region: str) -> None:
+                         product_type: str | None, region: str, entry: BrandLine | None = None) -> None:
     """Titles a brand-line pick by its leading model, in place (Noemi's decision 3 of 26 Oct 2026: model names instead of
     lines). Only what is shown changes: the pick stays the line's (its key, score, reason, support, voices, downsides),
     and `line_note` says how many credible voices are about the model and how many about the line in general, so the
@@ -937,6 +938,7 @@ def _titled_by_its_model(pick: Pick, lead: LeadingModel, check: "_QuoteCheck", p
     checked = prices.get(model.key)
     if checked is not None and checked.price is not None and checked.price.price is not None:
         pick.price = shown_price(checked, region)
+    hidden_from = pick.price.from_price
     pick.price = _without_from_price(pick.price)  # the line's "From" price is not this model's (E1b, 1 Dec 2026)
     sold = shown_availability(checked, pick.price.url, region)
     if sold.available is not None:
@@ -945,6 +947,10 @@ def _titled_by_its_model(pick: Pick, lead: LeadingModel, check: "_QuoteCheck", p
     if (link := shown_link(page)) is not None:
         pick.range = None  # the model's own page stands where the line's range page did
         pick.link = None if link.url in {pick.price.url, pick.availability.url} else link
+    if hidden_from and pick.range is not None and pick.price.url is None:
+        pick.price = _see_todays_price_at_the_range_page(pick.price, pick.range, entry)
+        if pick.availability.url == pick.price.url:
+            pick.availability = replace(pick.availability, url=None)
     if (image := shown_image(page, pick.name)) is not None:
         pick.image = image
 
@@ -4057,6 +4063,17 @@ def _without_from_price(price: ShownPrice) -> ShownPrice:
     return ShownPrice(PRICE_SEE_TODAYS.format(shop=price.shop), None, price.currency, price.shop, None, None, status, note)
 
 
+def _see_todays_price_at_the_range_page(price: ShownPrice, page: ShownRange, entry: BrandLine | None) -> ShownPrice:
+    """The price line of a named model with no price of its own, whose line had a "From" price (review of E1b, 2 Dec 2026):
+    "See today’s price at <shop>" must not be a dead end, so it links to the line's range page (the maker's, or an
+    official UK stockist's) and names whose page that is: the stockist the entry names, else the brand. Never the page the
+    "From" price was read on (another product's), and never an affiliate link (shown_range already refuses one)."""
+    if entry is None or not is_direct_page(page.url):
+        return price
+    shop = entry.range_shop or entry.brand
+    return replace(price, text=PRICE_SEE_TODAYS.format(shop=shop), shop=shop, url=page.url)
+
+
 def shown_range(line: BrandLine | None) -> ShownRange | None:
     """A brand line's link to its entry's range page (Noemi's night decision 1, 14 Oct 2026): "Browse Victorinox chef
     knives" (the brand as its maker writes it, the type as a name shows it), with the day its sources were read; "...
@@ -4066,8 +4083,8 @@ def shown_range(line: BrandLine | None) -> ShownRange | None:
     Reddit: engine.brand_lines.is_source_page), checked again here as the shop links are."""
     if line is None or not line.sells or line.range_page is None:
         return None
-    if line.range_page not in line.sources or not is_source_page(line.range_page) or is_search_page(line.range_page):
-        return None
+    if line.range_page not in line.sources or not is_source_page(line.range_page) or not is_direct_page(line.range_page):
+        return None  # (is_direct_page: not a search and, since 2 Dec 2026, not an affiliate link either)
     brand, products = line.brand, plural(line.product_type)
     text = (RANGE_LINK_AT.format(brand=brand, products=products, shop=line.range_shop) if line.range_shop
             else RANGE_LINK.format(brand=brand, products=products))
@@ -4413,11 +4430,8 @@ def _render_price(price: ShownPrice) -> list[str]:
     not sold in the UK (its text is empty: shown_price)."""
     if price.amount is None and not price.text:
         return [price.budget_note, ""] if price.budget_note else []
-    if price.amount is None:
-        line = price.text
-    else:
-        link = f" · [{PRICE_LINK_TEXT}]({price.url})" if price.url else ""
-        line = f"**{PRICE_LABEL}:** {price.text}{link}"
+    link = f" · [{PRICE_LINK_TEXT}]({price.url})" if price.url else ""  # "See today’s price at ..." links too (2 Dec 2026)
+    line = f"{price.text}{link}" if price.amount is None else f"**{PRICE_LABEL}:** {price.text}{link}"
     return [line, ""] + ([price.budget_note, ""] if price.budget_note else [])
 
 

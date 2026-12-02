@@ -303,7 +303,8 @@ def test_a_model_with_no_price_of_its_own_never_shows_the_lines_from_price(tmp_p
                      from_price_url="https://shop.example/knife", from_price_checked_on=TODAY, note="Made up.")
     pick = lead(tmp_path, brand_lines=[line]).answer.picks[0]
     assert pick.name == FIBROX
-    assert pick.price.text == "See today’s price at Made-up Cookshop" and not pick.price.from_price
+    # (2 Dec 2026, the review: the price line names the maker and links to the line's range page, see test_buy_box.py.)
+    assert pick.price.text == "See today’s price at Victorinox" and not pick.price.from_price
     assert pick.range is not None and pick.range.url == "https://maker.example/knives"  # no page of the model's own
 
 

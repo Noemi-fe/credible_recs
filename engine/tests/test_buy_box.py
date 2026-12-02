@@ -111,9 +111,10 @@ def a_line(**changes) -> BrandLine:
 def test_a_pick_titled_by_its_model_does_not_show_the_lines_from_price(tmp_path):
     pick = lead(tmp_path, brand_lines=[a_line()]).answer.picks[0]
     assert pick.name == FIBROX
-    assert pick.price.text == "See today’s price at Made-up Cookshop"
+    assert pick.price.text == "See today’s price at Victorinox"
     assert pick.price.amount is None and pick.price.from_price is False
-    assert pick.price.url is None  # the page the cheapest product was read on is not this model's page
+    # Not the page the cheapest product was read on (another product's): the line's range page (item 4 of the review)
+    assert pick.price.url == "https://maker.example/knives" != "https://shop.example/knife"
     assert pick.range is not None and pick.range.url == "https://maker.example/knives"  # the range page stays
 
 
@@ -148,6 +149,61 @@ def test_a_model_with_a_price_of_its_own_still_shows_it(tmp_path):
     model_price = listed(FIBROX, price=40.0, checked_on=TODAY)
     pick = lead(tmp_path, brand_lines=[a_line()], prices=[model_price]).answer.picks[0]
     assert pick.price.amount == 40.0 and pick.price.from_price is False
+
+
+# Item 4 of the review (2 Dec 2026): "See today's price at <shop>" under a named model is not a dead end. With no price of its
+# own, the model's price line links to the line's range page (the maker's, or an official stockist's) and names whose page
+# that is: the page is the line's, never the one the "From" price was read on, and never an affiliate link.
+
+def test_a_named_models_price_line_links_to_the_makers_range_page_and_names_the_maker(tmp_path):
+    pick = lead(tmp_path, brand_lines=[a_line()]).answer.picks[0]
+    assert pick.name == FIBROX
+    assert pick.price.text == "See today’s price at Victorinox"
+    assert pick.price.url == "https://maker.example/knives"  # the range page, not the page of the cheapest product
+    assert pick.price.shop == "Victorinox"
+    assert pick.price.amount is None and pick.price.checked_on is None and pick.price.from_price is False
+    assert pick.range is not None and pick.range.url == "https://maker.example/knives"  # the range line stays too
+
+
+def test_a_stockists_range_page_names_the_stockist_not_the_maker(tmp_path):
+    stockist = "https://shop.example/knife"
+    pick = lead(tmp_path, brand_lines=[a_line(range_page=stockist, range_shop="Made-up Cookshop")]).answer.picks[0]
+    assert pick.price.text == "See today’s price at Made-up Cookshop"
+    assert pick.price.url == stockist and pick.price.shop == "Made-up Cookshop"
+
+
+def test_a_line_with_no_range_page_gives_the_price_line_no_link_and_keeps_the_shop_it_names(tmp_path):
+    pick = lead(tmp_path, brand_lines=[a_line(range_page=None)]).answer.picks[0]
+    assert pick.range is None
+    assert pick.price.text == "See today’s price at Made-up Cookshop" and pick.price.url is None
+
+
+def test_an_affiliate_tagged_range_page_is_never_a_link_anywhere(tmp_path):
+    tagged = "https://maker.example/knives?tag=bestknives-21"
+    pick = lead(tmp_path, brand_lines=[a_line(range_page=tagged, sources=[tagged, "https://shop.example/knife"])]).answer.picks[0]
+    assert pick.range is None and pick.price.url is None
+
+
+def test_a_named_model_with_a_page_of_its_own_keeps_it_and_the_price_line_does_not_borrow_the_range_page(tmp_path):
+    page = ProductPage(product=FIBROX, category="kitchen", page="https://maker.example/fibrox", shop="Made-up Maker",
+                       sources=["https://maker.example/fibrox"], checked_on=TODAY)
+    pick = lead(tmp_path, brand_lines=[a_line()], product_pages=[page]).answer.picks[0]
+    assert pick.link is not None and pick.link.url == "https://maker.example/fibrox" and pick.range is None
+    assert pick.price.url is None and pick.price.text == "See today’s price at Made-up Cookshop"
+
+
+def test_a_model_with_a_price_of_its_own_keeps_its_own_link_not_the_range_page(tmp_path):
+    pick = lead(tmp_path, brand_lines=[a_line()], prices=[listed(FIBROX, price=40.0, checked_on=TODAY)]).answer.picks[0]
+    assert pick.price.url == listed(FIBROX, price=40.0, checked_on=TODAY).url
+
+
+def test_the_markdown_price_line_keeps_the_link_when_it_says_where_to_see_todays_price(tmp_path):
+    from engine.answer import render_markdown
+    text = render_markdown(lead(tmp_path, brand_lines=[a_line()]).answer)
+    assert "See today’s price at Victorinox · [see it at the shop](https://maker.example/knives)" in text
+    # An old price of the model's own links to its own page, as before in the page's JSON
+    own = lead(tmp_path / "b", brand_lines=[a_line()], prices=[listed(FIBROX, price=40.0, checked_on=old(60))])
+    assert f"[see it at the shop]({listed(FIBROX).url})" in render_markdown(own.answer)
 
 
 # --- 3. Affiliate-tagged and search addresses are refused ---
