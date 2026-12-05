@@ -133,9 +133,12 @@ def test_the_json_has_the_documented_shape(tmp_path):
     # recommendations across two threads, shown apart after the picks, and "worth_note", the words under its heading.
     # Changed on purpose 13 Oct 2026 (active ingredients): the answer's "title" as shown, the "ingredient" asked for and
     # the "ingredient_note" under the title (null for a request naming none).
+    # Changed on purpose 1 Dec 2026 (E5, Noemi's rule "I'm meaning exactly leather wallet, I don't mean wallet"): the
+    # "wish_note", the one line saying what the answer did with the words defining the product (null for a request
+    # naming none). Was: no such key.
     assert set(data["answer"]) == {"category", "product_type", "picks", "look_for", "skip", "message",
                                    "needs_more_threads", "quotes_dropped", "care_note", "worth_a_look", "worth_note",
-                                   "ingredient", "ingredient_note", "title"}
+                                   "ingredient", "ingredient_note", "title", "wish_note"}
     # Changed on purpose 9 Oct 2026 (care tips, Noemi): each pick also has its "care" list, "How to make it last".
     # Changed on purpose 9 Oct 2026 (availability, Noemi's note): each pick also says where it is sold, "availability".
     # Changed on purpose 9 Oct 2026 (product facts, decided by Claude): each pick also has its "cautions", the facts
@@ -707,7 +710,9 @@ def test_getting_ready_leaves_the_taxonomys_types_to_their_first_visitors(monkey
     # corrector). Was: 452.
     # And 7 more the same day, the kinds whose own communities she hasn't decided (D7: watercolour paints, knitting
     # needles, a cutting machine, a lego set, a calculator, a pond pump, a ukulele). Was: 456.
-    assert len(web.WARM_TAXONOMY_TYPES) == 463 and "robot vacuum" in web.WARM_TAXONOMY_TYPES
+    # Changed on purpose 1 Dec 2026 (E5, Noemi's rule of that day): 4 more, the kinds she found missing (a skirt, a
+    # reusable straw, an LED strip light, a key finder). Was: 463. Still never warmed at getting ready, as above.
+    assert len(web.WARM_TAXONOMY_TYPES) == 467 and "robot vacuum" in web.WARM_TAXONOMY_TYPES
     warmed = web.warm_requests()
     assert len(warmed) == len(set(warmed))  # each once
     likely = {text for path in web.WARM_FIRST_FILES for text in web._requests_in(path)}

@@ -666,7 +666,8 @@
    "request_names": [
     "spice crusher",
     "seed grinder",
-    "masala grinder"
+    "masala grinder",
+    "herb grinder"
    ],
    "title_words": [
     "spice grinder"
@@ -1668,7 +1669,6 @@
     "highball glass",
     "martini glass",
     "water glass",
-    "shot glass",
     "stemware",
     "wineglass"
    ],
@@ -2362,7 +2362,17 @@
     "high sleeper",
     "upholstered bed",
     "metal bed",
-    "wooden bed"
+    "wooden bed",
+    "single bed",
+    "toddler bed",
+    "junior bed",
+    "big boy bed",
+    "big girl bed",
+    "kids bed",
+    "children's bed",
+    "childrens bed",
+    "single bed frame",
+    "toddler bed frame"
    ],
    "hints": [
     "bed"
@@ -4718,7 +4728,9 @@
     "tire pressure monitor",
     "energy monitor",
     "monitor light",
-    "to monitor"
+    "to monitor",
+    "can monitor",
+    "could monitor"
    ]
   },
   {
@@ -5689,15 +5701,7 @@
     "adventure camera",
     "go-pro",
     "360 cam",
-    "sports camera",
-    "gopro chest harness",
-    "go pro chest harness",
-    "gopro harness",
-    "action camera chest harness",
-    "action camera harness",
-    "action cam chest harness",
-    "gopro chest mount",
-    "action camera chest mount"
+    "sports camera"
    ],
    "title_words": [
     "action camera",
@@ -9084,7 +9088,18 @@
     "watch winder",
     "to watch",
     "watch out",
-    "watch tv"
+    "watch tv",
+    "can watch",
+    "could watch",
+    "cant watch",
+    "can't watch",
+    "can’t watch",
+    "cannot watch",
+    "couldnt watch",
+    "couldn't watch",
+    "couldn’t watch",
+    "can barely watch",
+    "can hardly watch"
    ]
   },
   {
@@ -9959,8 +9974,7 @@
     "no pedal bike",
     "glide bike",
     "runbike",
-    "12 inch bike",
-    "14 inch bike"
+    "12 inch bike"
    ],
    "title_words": [
     "balance bike"
@@ -10504,7 +10518,17 @@
     "pet feeding bowl",
     "dog food dish",
     "puppy bowl",
-    "puppy dish"
+    "puppy dish",
+    "elevated feeder",
+    "raised feeder",
+    "elevated dog feeder",
+    "raised dog feeder",
+    "elevated pet feeder",
+    "raised pet feeder",
+    "elevated bowl",
+    "raised bowl",
+    "elevated dog bowls",
+    "raised dog bowls"
    ],
    "title_words": [
     "bowl"
@@ -10965,7 +10989,11 @@
     "dog gilet",
     "dog clothes",
     "dog clothing",
-    "dog pajamas"
+    "dog pajamas",
+    "dog pyjamas",
+    "dog pyjama",
+    "dog pjs",
+    "puppy pyjamas"
    ],
    "title_words": [
     "dog coat"
@@ -15266,7 +15294,16 @@
     "trivia game",
     "murder mystery game",
     "escape room game",
-    "deck building game"
+    "deck building game",
+    "hangman game",
+    "chess game",
+    "draughts game",
+    "checkers game",
+    "backgammon game",
+    "dominoes game",
+    "noughts and crosses game",
+    "tic tac toe game",
+    "connect four game"
    ],
    "title_words": [
     "board game",
@@ -16383,6 +16420,208 @@
     "Tires",
     "cars",
     "MechanicAdvice"
+   ]
+  },
+  {
+   "name": "skirt",
+   "plural": "skirts",
+   "category": "general",
+   "department": "clothing",
+   "keywords": [
+    "skirt",
+    "skirts",
+    "midi skirt",
+    "midi skirts",
+    "mini skirt",
+    "mini skirts",
+    "maxi skirt",
+    "maxi skirts",
+    "pencil skirt",
+    "pencil skirts",
+    "pleated skirt",
+    "pleated skirts",
+    "a-line skirt",
+    "a-line skirts",
+    "wrap skirt",
+    "wrap skirts",
+    "slip skirt",
+    "slip skirts",
+    "denim skirt",
+    "denim skirts"
+   ],
+   "request_names": [
+    "skort",
+    "skorts"
+   ],
+   "title_words": [
+    "skirt",
+    "skirts"
+   ],
+   "subreddits": [
+    "femalefashionadvice",
+    "BuyItForLife"
+   ],
+   "lookalikes": [
+    "bed skirt",
+    "bed skirts",
+    "tree skirt",
+    "tree skirts",
+    "christmas tree skirt",
+    "table skirt",
+    "table skirts",
+    "side skirt",
+    "side skirts",
+    "skirt steak",
+    "skirt steaks",
+    "hovercraft skirt"
+   ]
+  },
+  {
+   "name": "reusable straw",
+   "plural": "reusable straws",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "reusable straw",
+    "reusable straws",
+    "reusable drinking straw",
+    "reusable drinking straws",
+    "metal straw",
+    "metal straws",
+    "steel straw",
+    "steel straws",
+    "stainless steel straw",
+    "stainless steel straws",
+    "glass straw",
+    "glass straws",
+    "silicone straw",
+    "silicone straws",
+    "bamboo straw",
+    "bamboo straws",
+    "drinking straw",
+    "drinking straws",
+    "smoothie straw",
+    "smoothie straws",
+    "boba straw",
+    "boba straws"
+   ],
+   "request_names": [
+    "straws",
+    "straw set",
+    "straw sets"
+   ],
+   "title_words": [
+    "reusable straw",
+    "metal straw",
+    "glass straw",
+    "silicone straw",
+    "bamboo straw",
+    "steel straw"
+   ],
+   "subreddits": [
+    "BuyItForLife",
+    "Frugal"
+   ]
+  },
+  {
+   "name": "led strip light",
+   "plural": "led strip lights",
+   "category": "general",
+   "department": "home",
+   "keywords": [
+    "led strip light",
+    "led strip lights",
+    "led strip",
+    "led strips",
+    "led light strip",
+    "led light strips",
+    "light strip",
+    "light strips",
+    "strip light",
+    "strip lights",
+    "led tape",
+    "led tape light",
+    "tv backlight",
+    "tv backlights",
+    "tv backlighting",
+    "bias lighting",
+    "bias light"
+   ],
+   "request_names": [
+    "led lights strip",
+    "rgb strip",
+    "rgb strips",
+    "led rope light",
+    "rope lights"
+   ],
+   "title_words": [
+    "led strip",
+    "light strip",
+    "strip light",
+    "led tape",
+    "bias lighting",
+    "tv backlight"
+   ],
+   "subreddits": [
+    "Lighting",
+    "smarthome",
+    "HomeDecorating",
+    "BuyItForLife"
+   ]
+  },
+  {
+   "name": "key finder",
+   "plural": "key finders",
+   "category": "general",
+   "department": "tech",
+   "keywords": [
+    "key finder",
+    "key finders",
+    "key tracker",
+    "key trackers",
+    "bluetooth tracker",
+    "bluetooth trackers",
+    "item tracker",
+    "item trackers",
+    "tile tracker",
+    "tile trackers",
+    "luggage tracker",
+    "luggage trackers",
+    "airtag",
+    "airtags",
+    "air tag",
+    "air tags",
+    "smarttag",
+    "smarttags",
+    "smart tag",
+    "smart tags",
+    "chipolo",
+    "tile mate",
+    "tile pro",
+    "tile slim"
+   ],
+   "request_names": [
+    "keyfinder",
+    "key locator",
+    "item finder",
+    "wallet tracker",
+    "bag tracker",
+    "bluetooth tag",
+    "bluetooth tags",
+    "tracking tag",
+    "tracking tags"
+   ],
+   "title_words": [
+    "key finder",
+    "bluetooth tracker",
+    "airtag",
+    "tile tracker",
+    "item tracker"
+   ],
+   "subreddits": [
+    "EDC",
+    "BuyItForLife",
+    "smarthome"
    ]
   }
  ]

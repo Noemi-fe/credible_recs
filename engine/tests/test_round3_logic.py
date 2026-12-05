@@ -59,15 +59,23 @@ def test_in_a_feature_answer_the_reason_counts_only_voices_praising_their_produc
     features = request_features(query)
     assert pipeline._feature_needs_unpraised(("stainless steel", "searing"), features, ()) == ("stainless steel",)
     assert pipeline._feature_needs_unpraised(("stainless steel", "searing"), features, ("stainless steel",)) == ()
-    unpraised = [replace(m, needs=("stainless steel",), needs_unpraised=("stainless steel",))
-                 for m in mentions(3, "Brightmoor non-stick pan", category="kitchen")]
-    praised = [replace(m, needs=("stainless steel",), features=("stainless steel",))
-               for m in mentions(3, "Steelhaus tri-ply pan", category="kitchen")]
-    ranking = rank_products(unpraised + praised, "kitchen", [], {}, features=["stainless steel"])
-    answer = write_answer(ranking, bodies_for(*unpraised, *praised), "frying pan", needs=judged_needs(query),
-                          request="stainless steel pan for searing")
+    # Changed on purpose 1 Dec 2026 (E5, Noemi's rule "I'm meaning exactly leather wallet, I don't mean wallet"): a
+    # pan whose name says non-stick is no pick for "stainless steel pan" any more (engine/wishes.py), so the voices that
+    # praise stainless pans in general and then name their own are tried on a pan whose name says stainless. Was: the
+    # same voices on "Brightmoor non-stick pan", a pick.
+    def answered(name):
+        unpraised = [replace(m, needs=("stainless steel",), needs_unpraised=("stainless steel",))
+                     for m in mentions(3, name, category="kitchen")]
+        praised = [replace(m, needs=("stainless steel",), features=("stainless steel",))
+                   for m in mentions(3, "Steelhaus tri-ply pan", category="kitchen")]
+        ranking = rank_products(unpraised + praised, "kitchen", [], {}, features=["stainless steel"])
+        return write_answer(ranking, bodies_for(*unpraised, *praised), "frying pan", needs=judged_needs(query),
+                            request="stainless steel pan for searing")
+
+    assert [pick.name for pick in answered("Brightmoor non-stick pan").picks] == ["Steelhaus tri-ply pan"]
+    answer = answered("Brightmoor stainless pan")
     reasons = {pick.name: pick.reason for pick in answer.picks}
-    assert "about stainless steel" not in reasons["Brightmoor non-stick pan"]
+    assert "about stainless steel" not in reasons["Brightmoor stainless pan"]
     assert "3 of them about stainless steel" in reasons["Steelhaus tri-ply pan"]
     assert answer.picks[0].name == "Steelhaus tri-ply pan"  # praised for the feature: first
 

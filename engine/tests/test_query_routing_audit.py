@@ -141,7 +141,9 @@ def test_a_weapon_like_knife_is_the_polite_no(text):
 
 @pytest.mark.parametrize("text", ["machete for clearing brambles", "machete", "a good machete for the garden"])
 def test_a_machete_is_a_garden_tool_not_a_weapon(text):
-    # Noemi, 15 Oct 2026: a machete is a garden tool, a product.
+    # Noemi, 15 Oct 2026: a machete is a garden tool, a product. (M1b-safety had made a bare "machete" the harmful no
+    # under the coordinator's rule 5 of 1 Dec 2026; the coordinator withdrew that rule on 2 Dec 2026 and M1c restored
+    # her decided row.)
     assert classify(text).message != HARMFUL_MESSAGE
 
 
@@ -421,7 +423,10 @@ def test_a_word_the_model_takes_from_a_set_aside_name_isnt_used():
                          ("guitar strings", {"category": "hobbies", "product": "guitar"})):
         query = parse_query(text, model=FakeModel(answer))
         assert query.product_type not in ("chef knife", "tablet", "guitar"), text
-        assert query.status == "clarify", text
+        # Changed on purpose 1 Dec 2026 (E5, Noemi's rule of 1 Dec 2026: a named product gets a kind of its own): the
+        # rules make the product the request names its own kind instead. Was: "clarify".
+        assert (query.status, query.product_type) == ("ok", {"tomato knife": "tomato knife", "oyster knife for shucking":
+                "oyster knife", "ipad case for kids": "ipad case", "guitar strings": "guitar string"}[text]), text
 
 
 def test_the_whole_set_aside_name_from_the_model_is_used():

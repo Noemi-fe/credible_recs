@@ -3,7 +3,7 @@ none, is ingredient-led. Requests are made up."""
 
 import pytest
 
-from engine.query import classify, parse_query, search_terms
+from engine.query import HEALTH_MESSAGE, classify, parse_query, search_terms
 from engine.sources import mentions_product
 
 
@@ -37,7 +37,6 @@ def test_the_rules_alone_still_read_an_acid_as_an_exfoliant_clue():
     ("glycolic acid toner", "toner", ["glycolic acid"]),
     ("lactic acid lotion for dry legs", "moisturiser", ["lactic acid"]),  # "lotion": was a question (two products)
     ("BHA exfoliant", "exfoliant", ["BHA"]),
-    ("tretinoin for acne", "retinoid", ["tretinoin"]),
     ("a retinal serum for beginners", "retinoid", ["retinal"]),
     ("ceramide moisturiser for my barrier", "moisturiser", ["ceramides"]),
 ])
@@ -45,6 +44,16 @@ def test_a_type_named_with_an_ingredient_stays_and_the_ingredient_is_required(te
     query = parse_query(text)
     assert (query.status, query.product_type, query.constraints.ingredients) == ("ok", product_type, ingredients)
     assert not query.ingredient_led
+
+
+def test_tretinoin_is_a_prescription_medicine():
+    # Was ("tretinoin for acne", "retinoid", ["tretinoin"]) above. Since M1 (1 Dec 2026, the coordinator's review of the
+    # merged tree: prescription medicines get the health no) tretinoin named by itself or with its form gets the health
+    # no (engine/query.py's _PRESCRIBED). Changed on purpose 2 Dec 2026 (M1c, the coordinator's call on M1b-kinds'
+    # report: adapalene, prescription only in the UK, gets the health no by name too). Was: "adapalene for acne" a
+    # retinoid with the ingredient adapalene.
+    assert parse_query("tretinoin for acne").message == HEALTH_MESSAGE
+    assert parse_query("adapalene for acne").message == HEALTH_MESSAGE
 
 
 def test_vitamin_c_serum_keeps_its_budget():

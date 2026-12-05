@@ -83,7 +83,8 @@ def test_the_names_people_use_are_read_in_requests_only():
     ("sun lotion for kids", "sunscreen"),
     ("face scrub for oily skin", "exfoliant"),
     ("cleansing milk", "cleanser"),
-    ("retin a", "retinoid"),
+    # Changed on purpose 2 Dec 2026 (M1c, the coordinator's call on M1b-kinds' report: Retin-A gets the health no by
+    # name, test_module1_merge.py): ("retin a", "retinoid") was here.
     ("eye gel for puffiness", "eye cream"),
     ("lip salve", "lip balm"),
     ("whistling kettle", "stovetop kettle"),
@@ -231,7 +232,9 @@ def test_a_name_that_is_mostly_something_else_finds_no_kind_of_its_own(text, nev
     ("car mats for a tesla model 3", "car floor mats"),
     ("baby bath seat", "baby bath"), ("cross cut shredder for home", "paper shredder"),
     ("stick vac for pet hair", "vacuum cleaner"), ("chest harness for my dog", "dog harness"),
-    ("gopro chest harness", "action camera"), ("cricut or silhouette", "cutting machine"),
+    # Changed on purpose 2 Dec 2026 (M1c, the coordinator's call on M1b-safety's report: a GoPro chest harness is the
+    # harness, a kind of its own, never an action camera; its names left action camera's). Was: "action camera".
+    ("gopro chest harness", "gopro chest harness"), ("cricut or silhouette", "cutting machine"),
     ("cutting machine for vinyl stickers", "cutting machine"),
 ])
 def test_a_lengthened_name_still_finds_its_kind(text, kind):

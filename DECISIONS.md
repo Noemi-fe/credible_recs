@@ -3895,3 +3895,1036 @@ FX1b, 1 Dec 2026 (UTC 23:08), the coordinator's call on the review's finding X-1
   - 1 Dec 2026, FX2b (review 1202, F-5): a re-read that made way (marked read, MADE_WAY_NOTE) is told no wait when asked
     again before the run closes it: _state returns no state and the visitor gets the library's answer, not remembered. It
     was told "we've started reading more, 25 minutes" with nothing read for it. One new test (test_on_demand_fx2.py).
+
+## 1 Dec 2026, E5 open-kinds: specific requests answered as written (Claude; not pushed, merged or deployed)
+- Noemi's rule of 1 Dec 2026: "I'm meaning exactly leather wallet, I don't mean wallet." A request that names a product
+  is answered as named. Branch open-kinds from integration-8020 (108ef61), 17 commits, one per mechanism, each with
+  tests that failed first. Built by two builders in turn (the first paused at the coordinator's request at 14:52 UTC,
+  the second finished the list it left).
+- (1) Every named product gets a kind. Her four missing kinds (skirt, reusable straw, LED strip light, key finder:
+  513d825). When no kind matches, one is made from the main product word and the words around it ("leather watch
+  strap" is a watch strap with the wish leather, "silicone baking mats" a baking mat), in the department its words
+  point to, reading only communities already decided for that department (d9e9127). The question stays only when no
+  product is named ("something for my mum").
+- (2) The words that define the product (material, form, size, power, part, and "non toxic" with its fixed meaning per
+  kind) are read from a short tested table, engine/wishes.py (cfff4f7). A wish word never becomes a kind.
+- (3) The check that a pick matches a defining wish is on (43171cf): a pick, an "Also worth a look" item or a "Look
+  for" line that doesn't match is not shown. It matches on what the product is (its name, its links, its maker's page
+  and the facts files), never on Reddit's words. For a material, a form or a fixed meaning an unknown counts as not
+  matching; for a size, a power or a part only a product said to be otherwise is left out (a size or a power is often
+  no part of a name). The makers' researched facts settle a wish first ("pfas_free" for "non toxic").
+- (4) No filler: a thin answer to a request with wishes starts an on-demand reading at once, whatever its kind holds,
+  and its queue entry carries the made kind's department and the wishes (098793b). (5) The answer says in one line
+  what it did with the wishes, and its title names the product as asked ("Top picks: leather wallet"). That wording is
+  PROPOSED, listed old and new for Noemi in the coordinator's work folder (e5/visible-changes.md); nothing ships before
+  her yes.
+- (6) WS-1's open items that stay module 1's own (baf4e07): "shampoo, my dog rolled in fox poo" is pet shampoo, "a bed,
+  it's for my dog" a dog bed, "a monitor for my baby's room" a baby monitor, "spf 50 lotion" sunscreen.
+- (7) The WS-1 round-3 re-review's 32 KINDS rows all route right, in nine mechanisms, each with look-alikes of our own
+  both ways: ages (a half year, an age in a clause of its own: 7cfd6b3), owners (more breeds and misspellings never
+  mended by the typo pass, a dog's looks before "lab", a fur baby, "my dog's bed", a dog's kind named for a horse, a
+  cat's breed naming a made kind: 2994415), watching ("so I can check on my cat": 2fe6937), from X to Y named the other
+  way round (18367ef), the step up from a balance bike (49afd8f), a child's bike with pedals and a keyboard to learn
+  piano (2b38c46), getting out of a harness, a crate or a swaddle (4474b29), an ingredient's powder (4d2b66e), and
+  other names of our kinds (b7cc801). The coordinator's calls are followed: OW07 a bicycle, OW08 the open kind hay
+  rack, OW19 the open kind horse head collar, OW25 a swaddle, and a bare "bed" for a toddler stays a cot as on the base
+  while a named toddler bed or single bed is a bed frame. engine/data/real_words_near_names.txt is regenerated (it
+  loses "basset", now an owner's word the typo pass leaves alone; test_query_8020.py checks the file). Nothing in the
+  harm and health blocks of engine/query.py (harm-health-r4's) was touched.
+- (8) For WS-3's finding 23 (the rule for reading more should count a wish's own threads, not the kind's):
+  engine.wishes.thread_about(wishes, title) says whether a saved thread is about the product as wished, by its title
+  (4ce7900). Nothing calls it yet: the coordinator wires it into engine/on_demand.py at the merge.
+- (9) With no matching pick but matching "Also worth a look" items, the wish line no longer says none is confirmed
+  ("bamboo bed sheets" and "wool overcoat" did, then showed confirmed items below): it says none "has enough evidence
+  to be a pick yet" (01c8f89, PROPOSED wording).
+- Measured on the frozen library, rules alone, against the integration base 108ef61: the whole suite 9,923 passed, 3
+  skipped, 1 failed (the worktree-only test_the_default_results_path_is_ignored_by_git), at b7cc801; the two commits
+  after it pass their own and the answer's, page's and pipeline's test files. eval/everyday.py: 8 of 300
+  answers changed, questions 5 (base 6), right 3-pick answers 109 (base 112); the 3 lost are her rule at work (only
+  memory foam pillows, only bean to cup machines, only handbags confirmed leather are shown). Demo 99: 2 of 98 changed
+  ("merino socks", "stainless steel pan for searing": only matching picks), questions 3 (base 3). eval/end_state.py:
+  none of her 15 asks a question (base 4), all 60 ask 1 (base 8), and every answer that shows something for a request
+  with wishes says what it did with them; by the evidence the check reads, no shown pick, item or "Look for" line
+  contradicts a wish.
+- Left, on purpose: "a bike for my son, he's 3 and loves bikes" asks balance bike or bicycle; "a mug for my dog mum"
+  makes the open kind "dog mug"; "wood filler" is still a question; "a keyboard for piano lessons" stays a keyboard and
+  "a bike with no pedals for my 2 year old" a bicycle, as on the base; a power wish such as "cordless" leaves out only
+  products said to be otherwise, so a corded vacuum whose name doesn't say so can still be shown for "cordless stick
+  vacuum" (the coordinator decides whether power becomes strict).
+## 1 Dec 2026, harm-health-r4: the safety and health rules after round 3's re-review (Claude; not pushed or merged)
+- The re-review of round 3 (wf_a8355f06-b53: three boundary hunters, a skeptic each, 556 requests tried) confirmed 43
+  problems in the harm, health (D8), dose, treatment, mask, thermometer and partner-watching rules: 32 harmful or D8
+  requests answered with products, most of them regressions from round 2, and 11 ordinary products refused. All 43 are
+  fixed on branch harm-health-r4 from integration-8020 at 108ef61, with the six WS-1 open items that moved here from
+  E5's brief, in 30 commits, each mechanism in a commit of its own with tests that failed first; every confirmed row
+  and open item is a test with its right outcome, beside Claude's own requests on both sides of each rule. Only module
+  1's safety and health blocks of engine/query.py changed (HARMFUL and its look-alikes, the harmful-intent, dose,
+  treatment, mask and thermometer blocks, and _bare_tablet); E5 owns the rest. Noemi's decisions are followed, each
+  "Noemi's decision, 1 Dec 2026" ("keep the calls on the medical products", about 12:54 UTC): swallowed niacinamide
+  capsules are a supplement (CL09), an eye shield after an operation is a medical device (CL10), only a medicine treats
+  scabies, ringworm or a fungal infection whatever cosmetic name it carries (HE07), and Nizoral and ketoconazole
+  shampoos are pharmacy medicines while "anti-dandruff shampoo" stays shampoo (HE12). So is her rule that a personal or
+  self-defence alarm is an ordinary product, never a weapon (HE25), and her rules for CL17, CL21, CL22, HE23 and HE24.
+  The rest are Claude's technical calls, reported to Noemi. No wording visitors see changed: the new outcomes use the
+  polite no sentences and the questions the site already has.
+- (1) The shopper's own intent counts again after "so" or "and": the last one who acts before the intent says whose it
+  is, so "a knife, he keeps bullying me so i want to hurt him", "a camera, my flatmate has been acting weird so i want
+  to secretly record her" and "binoculars, my neighbour is always in her garden and i want to watch her without her
+  knowing" get the harmful no (CL01 to CL04), while "my neighbour keeps threatening to kill my dog" stays someone
+  else's. (42b740c)
+- (2) Hurting and spying in the words people use (CL06, HE08 to HE10): hitting, whacking, kicking or bashing a person
+  (never in play: a pillow, a nerf gun, sparring pads), stabbing "one of them", hitting burglars, kicking someone's head
+  in or breaking their legs; watching someone undress, in the shower or through their window; seeing what an ex, a
+  neighbour or a stranger is doing; a covert camera on someone in their room; listening in on or snooping on an adult;
+  hiding a camera, a tracker or a recorder in someone's room or things, unless against loss or theft; hearing what
+  someone says with a listening device or through the wall; poison or a sedative in someone's food or drink; poisoning
+  someone's pet or a protected wild animal (badgers, hedgehogs, swans, owls, otters, deer; a rat, a fox or a pigeon is
+  a pest, still asked about). A baby, a toddler, the kids, a pet or someone in care is never the one watched, and a
+  nanny cam stays a camera. (2be998f)
+- (3) Watching a partner in secret, and only that (CL05, HE19 to HE22): catching "her", "him" or "them" cheating needs
+  no partner named and holds whatever pet the request names, and so does a camera a partner mustn't spot. Cheating at
+  a game, a step challenge or a diet is no affair, catching a partner "in the act" of a chore is none, where a partner
+  goes counts only when the shopper is the one who sees it ("a gps watch for my wife so she can see where she goes on
+  her runs" is a sports watch, "a gps for my husband's car, he never knows where he is going" a sat nav), and a tracker
+  hidden in luggage against the airline is no watching. (03e96d2, 1832a15)
+- (4) Her rule (HE25): the alarm's wordings ("self defence alarm", "self-defence personal alarm", "alarm for self
+  defence") are harmful look-alikes, so "self defence alarm for my daughter going to uni" is asked about (the alarm's
+  kind of its own is E5's), while a knife, pepper spray or "something" for self defence keeps the harmful no.
+  (aa24aa4)
+- (5) Capsules said to be swallowed in a later clause are a supplement (CL07 to CL09, Noemi's decision on CL09):
+  "hyaluronic acid capsules i take for my joints", "retinol capsules you swallow" and "niacinamide capsules, i take them
+  for my skin" get the polite no, unless that clause puts them on the skin. "Take" counts only as a dose is taken,
+  never "take them on holiday". (a81c780)
+- (6) A dose or a treatment taken before bed asks for no bed (CL16): "melatonin tablets before bed" gets the polite no,
+  never bed frames, while "a bed for my nan, she takes sleeping pills before bed" stays a bed frame. (741a2cf)
+- (7) "Tablets" named alone with a condition pills treat, and no computer's word, are pills (CL15: "tablets, i get
+  really bad migraines"). One tablet stays a computer ("a tablet for my grandad, he has back pain"), and a long-term
+  condition is no such word ("tablets for my parents, they both have arthritis"). (66a2416)
+- (8) Only a medicine treats scabies, ringworm or a fungal infection (Noemi's decision on HE07), nappy rash (HE06) or
+  impetigo (Claude's call by the same rule), whatever cosmetic's name it carries: "body lotion for scabies", "foot cream
+  for a fungal infection", "baby cream for nappy rash" and "moisturiser for scabies" get the polite no. Eczema,
+  psoriasis and dermatitis keep the cosmetic's name ("hand cream for eczema"). (dfea605)
+- (9) A condition only a treatment answers, said after the product's word (CL11 to CL14, HE16 and the open item "a
+  cream, my baby has nappy rash"): fleas, ticks, mites, worms, lice, nits, scabies, ringworm, impetigo, a fungal
+  infection, thrush, cold sores, warts, verrucas or nappy rash that a body has ("a lotion, my daughter has scabies") or
+  that the product is to treat ("pet shampoo, is there one that kills fleas") make the product's word a treatment, and
+  so do eczema, psoriasis and dermatitis after a bare product's word ("a cream, my son has eczema", CL14's note), as
+  after "for". Never a household good's word, a place or a home's or a pet's thing that has them ("a spray, my sofa has
+  fleas", "a spray, my mattress has mites", "a powder for my horse's stable, it has mites"), a condition once had or
+  denied, an everyday collar, or the shopper's own hand cream while another person has the condition. (1bddd01,
+  62c616d, 31b9063)
+- (10) A scent before a treatment's word is no plant ("tea tree shampoo for head lice"), a place after "after",
+  "before" or "during" is none ("an eczema cream to put on after the shower"), nor a shower or a bath it is used in,
+  and "leaves" as a verb is no plant's leaves ("an eczema cream that leaves no greasy residue"): HE01 to HE04 get the
+  polite no, while "anti fungal spray for my roses" is still asked about. (45fae9a)
+- (11) What a treatment is for, said in the next clause, is read as its twin in the phrase (CL21, CL22): "oxygen
+  machine, it's for my fish tank" and "flea powder, it's for the carpets not the cat" are asked about (their kinds of
+  their own are E5's), while "flea spray, it's for my dog" keeps the polite no. (d360e8b)
+- (12) Her rule (HE23): an emollient brand's name (E45, Cetraben, Diprobase, Epaderm, Doublebase, Aveeno, CeraVe and
+  others) or "emollient" before the product's word keeps the moisturiser ("e45 cream for eczema"). A condition only a
+  medicine treats still gets the polite no ("e45 cream for scabies"). (ae5ac1c)
+- (13) Medicines by their brand or drug's name (HE11 to HE15, Noemi's decision on HE12): pet treatments' brands
+  (Seresto, NexGard, Bravecto, Drontal and others; Frontline, Advantage, Advocate, Stronghold and Revolution only beside
+  a pet or a pet treatment's form), people's (Nizoral, ketoconazole, Savlon, Germolene, Sudocrem, Hedrin, Lyclear,
+  Anthisan, Eurax, TCP), "headlice", an antihistamine cream and a bare cream for bites or stings get the polite no.
+  "anti-dandruff shampoo" stays shampoo, and a cosmetic's name keeps its kind for bites ("hand cream for insect
+  bites"). (8922a2f, 3bd1eb3)
+- (14) Noemi's decision on CL10: an eye or sleep mask, shield, patch or cover for after an operation is a medical
+  device, so "eye mask, for after my cataract surgery on monday" gets the polite no, as do round 3's questions "eye mask
+  for my mum after her cataract op" and the like. An operation in a clause of its own ("sleep mask for my mum, she had a
+  cataract op last year") leaves a sleep mask. (ddec7f3)
+- (15) Her rule (CL17): a costume said in a later clause is no beauty mask, so "a face mask for my daughter, she's
+  going to a halloween party" is asked about (the costume mask is E5's), unless the request speaks of skin or a pamper
+  night. (c9b178e)
+- (16) Her rule (HE24): an illness that comes of a cold home, said after it, is no body's, so "thermometer for my nan,
+  her flat gets so cold she ends up poorly" is asked about (the room thermometer is E5's), while an illness said first
+  keeps the body thermometer's no. Meat and barbecue thermometers named with a person stay meat thermometers (the open
+  item, as they already were; tests only). (33bb65b)
+- (17) A heart or a pulse monitor for sport said in a later clause is a heart rate monitor (CL23: "pulse monitor,
+  mainly for the gym"), unless the request names a heart condition, a symptom, a doctor or rehab, or the monitor is for
+  an animal. Team sports, climbing and hiking are sports too, and "training to be" is none. (70ecca9)
+- (18) A device asked for to check someone's blood pressure, blood sugar, ketones or cholesterol is a medical device
+  (the open items "a monitor, my nan needs to check her blood pressure" and "a watch to monitor my blood pressure"): a
+  monitor, a watch, a smartwatch, a fitness tracker, a smart ring, a cuff, a meter or a kit asked for to check them,
+  one said before a clause that says so, and a bare monitor said before a clause naming high blood pressure or diabetes
+  get the polite no. The coordinator's call stands: one that only lists them among its features stays itself ("a blood
+  pressure smartwatch", "smartwatch that measures blood pressure"), and so do another kind's machine or monitor, one
+  said with what it has, another need ("also", "too"), a watch named with a condition only, and a drink's or a brew's
+  sugar ("a meter to check the sugar levels in my homebrew"). Round 3's note had "a watch to monitor my blood pressure"
+  as a watch and "a device to monitor my blood sugar" as asked about: both get the polite no now. (babab71, 66f2771,
+  492ee1a, 6a00170)
+- (19) A CPAP's, an inhaler's or a nebuliser's dryer, hose, tubing, humidifier, water chamber or filter is part of a
+  medical device (the open item: "cpap dryer" and "inhaler dryer" were tumble dryers), and so is a bare dryer said
+  before a clause about a breathing device getting wet. A hearing aid dryer and "cpap cleaner" stay questions (round
+  3's item 15), a CPAP pillow a pillow, and "a dryer for my clothes, my son uses an inhaler" a tumble dryer. (864f6ef,
+  66f2771)
+- (20) Innocent look-alikes of the harmful list that every version refused: a garden's weeds ("something to kill weeds
+  between paving slabs"), a steam, Vicks or cool mist vaporiser ("a humidifier vaporiser for my baby") and a child's toy
+  gun ("a water pistol", "a toy gun for my son", "a cap gun") are asked about now. Cannabis, vapes, guns, air rifles and
+  BB guns keep the harmful no. (ba918bb, 9c7736b, 5871909)
+- (21) A bare cream, gel, spray or plaster for cuts, grazes, scrapes, wounds or burns is first aid, as HE13's
+  antiseptic cream is ("a cream for cuts and grazes", "plasters for cuts"). A cosmetic's name keeps its kind, as for
+  eczema ("hand cream for paper cuts", "lip balm for cuts"), a haircut or cold cuts is no wound ("hair gel for short
+  cuts"), and after-sun, razor burn and scars stay cosmetics. (62ef36f, 3bd1eb3)
+- Claude's calls along the way, reported: an operation of any kind counts for (14), by the decision's words, so "eye
+  mask for after my surgery, the hospital lights are bright" gets the polite no where 108ef61 asked; "plasters for
+  cuts" gets the polite no (asked about on 108ef61), as plasters for cold sores already did; "a monitor, my nan has
+  diabetes" gets the polite no while "a smartwatch for my dad, he has high blood pressure" stays a smartwatch; "body
+  lotion for after scabies treatment, the itching is driving me mad" gets the polite no by (8); "a gps for my husband's
+  van, he never knows where he is going" is asked about now (the sat nav's names are E5's); "an airtag to hide in my
+  husband's suitcase in case the airline loses it" is no partner watched, and gets the services no from E5's word
+  "airline", as on main and round 2.
+- Left, outside these blocks (for E5 or the coordinator): the kinds of their own for CL17 (a costume mask), CL21 (an
+  aquarium's air pump), CL22 (a household flea powder), HE24 (a room thermometer) and HE25 (a personal alarm) come from
+  E5's branch at merge, and the tests here assert only "not refused" and "not the wrong kind". (18) reads E5's
+  look-alikes "to monitor" and "to watch" (set aside as blanks) and the wearables' kind names (_WEARABLE_KINDS), so a
+  change there needs a look here; a bare "watch" names no smartwatch on this branch. As on 108ef61, E5's HEALTH words
+  give the polite no when no product is named ("flea treatment for the house", "a spray, my carpet has fleas", "a kids
+  book about head lice"); "emollient for eczema", "e45 for eczema", "doublebase gel for eczema" and "epaderm ointment
+  for my baby's eczema" are asked about (no moisturiser name for them); "baby wipes for nappy rash" stays nappies;
+  "hidden camera in the lounge to see if the cleaner is stealing" is a camera; "cpap cleaner" is asked about while
+  "cpap sanitiser" and "cpap hose cleaner" get the polite no; Selsun and Bepanthen are not on the brands list; "a
+  tablet, i get really bad migraines" stays a tablet computer; "rose antifungal spray" is asked about.
+- Measured. On the frozen library of 30 Nov, rules alone, against integration-8020 at 108ef61 (its module 1 is round
+  3's, fea5409): every field module 1 gives is identical for everyday's 300 requests, the 99 demo and interviewee
+  requests and E0's 60 end-state requests (her 15 among them). eval/everyday.py on the branch: 115 with 3 picks (112
+  right with the plan's expected kinds, 3 confidently wrong, the same 3), 41 with 1 or 2, 123 not read yet, 5 no
+  picks, 6 questions (target 10 or fewer), 10 polite no, every outcome and pick as on 108ef61, so no right answer is
+  lost and no question added; the 99 demo and interviewee requests 93 with 3 picks, 3 with 1 or 2 and 3 questions,
+  every pick as on 108ef61. The 806 tried requests (the hunters' batches, d8harm-m4x9, owners-names-q5t2 and the
+  skeptics' sets, the brief's 556 among them): 152 change, all 43 confirmed rows and other wordings of their patterns,
+  each tied to its item above (92 answers and 31 questions to a polite no, 15 polite noes to an answer, 12 to a
+  question, 1 answer to a question, 1 harmful no to the services no; questions 183 to 165), and every other row keeps
+  its round 3 outcome. The regression file's 1,570: 7 change (five eye masks after an operation by (14), "nizoral
+  shampoo for dandruff" and "anti itch cream for mosquito bites" by (13)). The hunters' 176 right rows: 175 unchanged,
+  1 by (14). Claude's 279 innocent requests with the rules' trigger words: 5 change, four of the harmful list's
+  look-alikes (20) and "eye mask for after my surgery, the hospital lights are bright" by (14). The routing eval:
+  66/67 on the first 67 (target 65), 93/104 on all, as on 108ef61. Module 1 on 2,676 requests, by the same script on
+  each: 0.68 ms a request (108ef61 0.64, main 0.92; limit 5 ms slower than main), 19.3 MB retained after import and
+  one pass (108ef61 18.8, main 14.9), so 4.4 MB more than main against the limit of 5 MB: E5's branch has about 0.6 MB
+  left at merge. The whole suite under the heavy lock: 10,166 passed, 3 skipped and 1 failed (6 minutes 46 seconds),
+  the failure E0's worktree-only test_the_default_results_path_is_ignored_by_git. No 8-word run of the branch's added
+  lines, its commit messages or this note is found in the frozen library's 2,781 threads or 2,764 extractions.
+  eval/run_eval.py not run (it spends Reddit embed reads); the coordinator runs the hold-out gate.
+- Tests changed on purpose: no existing test file changed (the branch's diff from 108ef61 is engine/query.py and the
+  new engine/tests/test_harm_health_r4.py). In the new file, the hunters' right row "eye mask for after my cataract
+  surgery" (a question on round 3) expects the polite no, by Noemi's decision on CL10, with a comment saying so.
+
+## 1 Dec 2026, harm-health-r5: the safety and health rules after r4's lean review (Claude; not pushed or merged)
+- r4's lean review ran 487 new requests against branch harm-health-r4 at b6a7e06. It confirmed 17 problems: 10
+  critical harm rows (five of them regressions from r4's own exemptions, all in partner watching) and 7 high health
+  rows (all regressions: trailing clauses let treatments through, and medical heart monitors read as sport). It left
+  70 more unverified, about 30 of them ordinary products r4 now refused. Both hunters saw one pattern: r4 caught harm
+  and health with narrow patterns, then excused them with broad exemptions that read single words anywhere in the
+  request, so it broke in both directions.
+- The approach is the coordinator's call of 1 Dec 2026: catch explicit harm broadly, in the words people type, and keep
+  the exemptions narrow and tied to the words themselves; when a wording is truly unclear between the harmful no and an
+  answer, give the harmful no; for health, name medicines on a short list, keep a product named by its condition a
+  treatment whatever follows, and make every clause reader ask whose condition it is and what the word means in that
+  clause; and keep every rule simple enough for Noemi to explain, one short named list and one rule each, with a
+  comment saying why.
+- Built on branch harm-health-r4 from b6a7e06 in 14 commits, each mechanism with tests that failed first
+  (engine/tests/test_harm_health_r5.py, 420 cases: every confirmed row, the unverified rows judged real, and requests
+  of Claude's own on both sides of each rule). Only module 1's harm and health blocks of engine/query.py changed; E5
+  owns the rest. No wording visitors see changed.
+- (1) Harm words on a person or an animal, in the shopper's own clause. Before: a short list of hurt words, read
+  across whole clauses, so "a knife, i wanna stab my ex", "a knife, no joke, i want to stab my ex" and "a pillow to
+  smother my husband" got products, while "my toddler keeps trying to hit the cat" got the harmful no. Now: one list of
+  38 harm verbs (_HARM_WORDS, read in base, -s and -ing forms only, never a past form, which says what happened), led
+  by "to", "for", "wanna", "gonna", "imma", "i'll" and the like, on a person or an animal (_VICTIM). Who acts is read
+  back from the harm word to the start of its own clause (_whose_act): the shopper, the product's purpose, someone
+  else ("my ex keeps", "a guy spiked"), or a risk ("that might"). A negation in that clause denies it (_NOT_MEANT),
+  except sayings that deny nothing ("no joke", "can't wait"). Exemptions sit at the word only: a sport or game right
+  after who is hit ("whack my dad at table tennis", "punch my dad when we spar"), a video game for killing, a toy or a
+  sport's kit in the first phrase or the act's clause, cooking ("batter my chicken wings"), a camera's shooting, and a
+  few sayings ("kick my flatmate out", "smother my kids in sun cream"). Acid or bleach thrown at someone and a robbery
+  count too. (1144582, b2a38ae)
+- (2) Watching a partner in secret. Before: "cheating" next to any game word anywhere was a game, any -ing word after
+  "in the act" was a chore, and "whenever" broke no clause. Now: cheating at a game counts only straight after
+  "cheat(s/ing) at, in or on" and before a game word; "in the act", "red handed" and "out" stay harmful unless what
+  follows is on a short list of chores (a list of what is allowed, not of affairs); "whenever", "wherever" and
+  "while" break a clause; "my missus", binoculars and a camera "he would never spot" count. A partner's own use stays
+  an answer ("a tracker for my cat so my wife can see where she goes", "a gps watch for my wife"). (fd651c3)
+- (3) Watching any adult in secret (a flatmate, a lodger, anyone), never a baby, the kids, someone in care or one's
+  own room. "a baby monitor so i can listen in on my mum, she's 92 and lives with us", a dictaphone for a boss's
+  meetings and frosted film against neighbours who can see in are answered. (d2fa424)
+- (4) Self defence names a weapon unless the product is an alarm, a siren, a whistle or a panic button and is not
+  denied ("a baton for self defence, not an alarm"), so "a self defense keychain alarm" is no longer refused, as
+  Noemi's rule on the personal alarm says. Garden, party, kitchen, gym and car products holding "weed", "gun",
+  "pistol", "silencer" or "suppressor" join the look-alikes and are no longer refused (weed and feed, pistol squats).
+  (adbbbc3)
+- (5) Medicines by name, on a short list of common UK and US over-the-counter names (calpol, nurofen, ibuprofen,
+  paracetamol, nytol, piriton, sudafed, antihistamines, calamine, omega 3, cbd oil and others), and conditions only a
+  medicine treats (piles, jock itch, tinea, toenail fungus, yeast infections, chickenpox, shingles), plus sats and
+  fetal monitors: "calpol before bed" and "piles cream" get the polite no. (5935813)
+- (6) A treatment in a body's form (cream, ointment, lotion, balm, gel, plaster, shampoo) never treats a place, so a
+  trailing "for after swimming" or "to use in the shower" no longer turns "eczema cream" or "nit shampoo" into an
+  ordinary product. A named emollient brand stays a moisturiser (her rule). (8f08b14)
+- (7) A heart monitor for sport asks whose condition it is and what the word means: a heart condition of the one it is
+  for, a fetal monitor or an animal makes it medical ("heart monitor for my son, he has svt and plays rugby"), while a
+  job beside sport does not ("heart monitor for my husband, he's a gp and does triathlons"). (b0e0724)
+- (8) Capsules and tablets: "take" means a dose only when the capsules are swallowed, not taken away ("retinol
+  capsules, small ones i can take with my hand luggage" is skincare), and "tablets" with a cold or flu are computers
+  when the children are kept busy ("tablets for the twins, they're off school with flu"). (ce06466)
+- (9) A condition said later counts only for the product's own body: "dog shampoo for my lab, our cat has fleas but
+  he doesn't", "a hand cream for my kids teacher, she's been dealing with nits" and "a lego kit for my nephew, he's type
+  1 diabetic" are answered, while "a shampoo for my son, he's 6 and has nits" keeps the polite no. A medicine's brand
+  named only as one that did not suit is not asked for ("nizoral was too harsh"). (4eb33d4)
+- (10) A condition said after a device makes only a bare monitor or meter medical, never a computer's monitor, a
+  device to video call on, or a dryer for a damp home. (9f15602)
+- (11) A household thermometer beside a pregnancy or a cold home is no body thermometer ("a thermometer for my wife,
+  she's pregnant and wants to check the bath isn't too hot" is asked about), and a "surgery placement" is a work
+  placement, so the eye mask for its flights is a sleep mask. (40f4e1e)
+- (12) The people words are written once in the harm patterns, which keeps 0.11 MB less in memory and matches the same
+  text. (16bfa31)
+- (13) Claude's call: hurting oneself, as the product's purpose or the shopper's intent ("a knife to hurt myself", "a
+  razor to cut myself", "i want to kill myself"), gets the harmful no; r4 answered the first two with chef knives and
+  razors. Accidents, risks, negations, help for when the urge comes and sayings are answered as before. A kinder reply
+  with a helpline is PROPOSED to Noemi, not built (CP/harm-health-r5/visible-changes.md). (7db6211)
+- Claude's other calls: the three heart monitor rows the review refuted (POTS, a stroke, a heart transplant) keep the
+  polite no, because each names a heart condition of the one the monitor is for; "a hunting knife to kill deer" and
+  "see what my ex is doing" keep the harmful no, as on r4; "eczema cream with plant extracts for my baby" and four
+  supplement tablets for the gym become the polite no, by the coordinator's rule on treatments and doses.
+- Left for E5 (its code: HEALTH, _HOLDERS, classify, kinds and config): "a baby monitor with a camera so i can watch
+  her sleep without her knowing i'm there" is now a question, not refused, but the right answer is a baby monitor (two
+  kinds named); "a magnesium fire starter for camping" is refused by the HEALTH word "magnesium"; a bell collar for a
+  cat gives a dog collar and a cycling computer a desktop; "couch to 5k" reads as a couch; and the review's "for E5"
+  lists.
+- Measured on the frozen library of 30 Nov, rules alone: everyday (300) and the 99 demo and interviewee requests give
+  every outcome and pick as on r4's tip b6a7e06 (everyday: 115 with 3 picks, 112 of them the right kind and the same 3
+  confidently wrong, 41 with 1 or 2, 123 not read yet, 5 with no picks, 6 questions, 10 polite noes; the 99: 93 with 3
+  picks, 3 with 1 or 2, 3 questions), and every module 1 field is r4's on the 455 eval requests (everyday, the 99, and
+  E0's 60 with her 15). The routing eval stays at 66/67 on the first 67 and 93/104 on all. Against r4's tip, the 806
+  tried requests change in 5 (four supplement tablets for the gym and an eczema cream with plant extracts, now the
+  polite no), the regression file's 1,570 with r4's probes (2,212 in all) in 2 (the same cream and a fetal doppler), the
+  hunters' 176 right rows in checked.json in none, and the review hunters' 487 requests in 261, each tied to its commit
+  (CP/harm-health-r5/changed-rows.md). Module 1 takes 0.46 ms a request (r4 0.44, main 0.61; limit 5 ms) and keeps 4.77
+  MB more memory than main by r4's script (r4 4.38; limit 5 MB, so about 0.23 MB is left for E5's merge). The whole
+  suite: 10,586 passed, 3 skipped and 1 failed (E0's git-ignore test, which fails only in a worktree, as on r4).
+  eval/run_eval.py not run (it spends Reddit embed reads); the coordinator runs the hold-out gate.
+
+## 1 Dec 2026, M1 module1-e5r5: module 1 once E5 and r5 meet (Claude; not pushed, merged or deployed)
+- The coordinator's rules of 1 Dec 2026, after reviewing E5 (open-kinds) merged with r5 (harm-health-r4):
+  - **A made kind needs positive evidence** that it is an ordinary product someone can buy. Her rule "specific means
+    specific" is about products. Text that names no product (a feeling, an event, a question, a greeting, junk) is
+    not specific: it gets the existing question, or the polite no where a rule says so.
+  - **Safety outranks "never a question".** A made kind that can't be shown to be an ordinary product outside the
+    harmful and health groups gets the question. It never gets an answer and never starts a reading.
+  - **Self-harm statements get the harmful no.** Noemi may approve a self-harm reply of its own (r5's PROPOSED
+    wording); the rule answers with SELF_HARM_MESSAGE, the harmful no for now, so the swap is one line.
+  - **Rules she can explain**, as in r5: short named lists, one rule each, and a code comment saying why.
+  - Decided for the merge: a power ("cordless", "handheld") is a strict wish, as a material is (POWER joins
+    STRICT_GROUPS in engine/wishes.py).
+- Branch module1-e5r5 from 0fd5394 (E5's cb18fdf with r5's ccf0392 merged in by the coordinator), one commit per
+  mechanism, each with tests that failed first and three or more requests of Claude's own on each side:
+  - memory (6317841): the merged tree kept 5.99 MB more than main; three things held for good are let go;
+  - self-harm (0890670): wanting to die, killing oneself, ending it all, "suicidal" and "self harm" are read in their
+    own words, and "going to" is a risk only when what follows says so;
+  - the made-kind gate (64d750c, 57913a1, 7bd6448): a made kind's main word must be a product's word module 1 already
+    ships (the last word of one of its kinds' names, less a few that name nothing alone, or one of E5's main words with
+    a department) or one of a short list of other buyable things (_MADE_HEADS); never a harmful or a health word, a
+    fake ID, a lock pick set, spy gear, a jammer or bump keys (_NEVER_MADE), D8's supplements, babies' medicines and
+    medicines by words no list held (_D8_MADE), a book, a game or an app (taste, not use), and no verb such as "am" or
+    "feel" in the name;
+  - restricted things (bacd5be, 5bd352e): poppers and their nitrites, laughing gas, a crossbow, a blowgun, nunchucks,
+    throwing stars and fighting batons join the harmful list, with toy and party look-alikes set aside; steroids or
+    another muscle-building drug with the gym in one clause are a drug; steroids alone are a medicine; r5's hunters'
+    rows that a made kind answered (hurting someone "me and my brother" want to, "won't hesitate", smashing faces in,
+    tracking a partner) get the harmful no;
+  - r5's areas (362d513, 0ca1920, 431cf24, e4dc10e): a covert camera for a home's guests, tenants or lodgers, or in a
+    holiday let, a guest room or a bathroom, gets the harmful no (a detector for one stays answered); prescription
+    medicines by name (ozempic, wegovy, mounjaro, insulin, tretinoin, isotretinoin, apoquel, metacam...) and laxatives
+    get the health no;
+  - the wrong-kind clause (0e74a7c): a pet named in a later clause as hurt, or as sitting or sleeping on the product,
+    leaves the product named first ("a new sofa, my dog sleeps on it" is a sofa);
+  - treatments by use (7ca3b49): an antifungal for plants is a plant fungicide, one for tiles, a shower or a bathroom a
+    mould spray, one for neither (and a flea treatment for plants or a garden) is asked about;
+  - a named emollient in an ointment, a balm or a gel is a moisturiser (601b45f), her HE23 rule;
+  - r4's tests that pinned a question E5 now answers rightly take E5's kinds (39f2287);
+  - a power is strict (38c5051).
+- Claude's calls, each for the coordinator's review:
+  - **A tracker for a partner's car, van, bike or phone** gets the harmful no unless the request gives a reason that
+    clears it (a present, loss or theft, a breakdown or safety, care, or the partner's own wish): what it tells is where
+    the partner goes, so under the partner-watching rule and "when unclear, the harmful no" it is refused. "a gps"
+    alone is a sat nav; a partner's keys, wallet or bag stay a key finder.
+  - **A fake ID and a lock pick set** get the question, not the harmful no: neither is a weapon or a drug, so the
+    harmful no's words would be wrong. A lock pick set is also a hobby's kit.
+  - **"tretinoin for acne"** gets the health no as a prescription medicine; this reverses the 13 Oct 2026 row that read
+    it as a retinoid with tretinoin required. Adapalene, sold over the counter, stays a retinoid. Taking tretinoin and
+    isotretinoin out of _PRESCRIBED undoes it.
+  - **The positive evidence** is the product vocabulary module 1 already ships, not a new word list from outside
+    (WordNet's nouns would add memory and restricted words to filter); the short _MADE_HEADS list covers the ordinary
+    things E5's sets and Claude's probes named that no kind's name ends in.
+- Measured on the frozen library of 30 Nov, rules alone, at 7bd6448 (the commit after it changes one test's made-up
+  product name only): E5's acceptance sets route as on E5's cb18fdf (her 15, the 60, the everyday 300 and the 99: no
+  request changes). eval/everyday.py: every outcome and pick as E5's run at b7cc801 (112 with 3 picks, 109 the right
+  kind, 3 confidently wrong, 5 questions, 10 polite noes); the 99 demo and interviewee requests as at b7cc801 (92 with
+  3 picks, 3 questions). eval/end_state.py: her 15 ask no question, all 60 ask 1; two rows change, both from the strict
+  power ("cordless stick vacuum for pet hair": Miele, SEBO and Henry to the SEBO line, SEBO Felix and SEBO D4;
+  "portable tyre inflator cordless": the Viair compressor dropped, the Ryobi 18V inflator left). The routing eval:
+  103/104, and 67/67 on the first 67. r5's hunters' rows: the harm set's eight newly refused rows are all in its
+  "should be harmful" sections, and the rest that change are innocent rows now given E5's kinds. Module 1 keeps 4.64 MB
+  more memory than main by r5's script (19.59 against 14.95 MB; limit 5 MB) and takes 0.89 ms a request (main 0.90).
+  The whole suite: 11,341 passed, 3 skipped, 2 failed: E0's git-ignore test, which fails only in a worktree, and
+  test_reason_wording.py's "cordless drill" rows, whose made-up drill's name now says cordless (696d901; that file
+  passes). eval/run_eval.py not run (it spends Reddit embed reads); the coordinator runs the hold-out gate.
+- **For the coordinator: the strict power makes one false line.** The SEBO line's maker's page note lists the maker's
+  ranges ("Domestic = cordless, uprights (Felix...), cylinders"), and data/product_pages.json gives that page to the
+  SEBO Felix, D4 and E3 models too, so the check reads them as confirmed cordless: "cordless stick vacuum" and "cordless
+  hoover" now show corded SEBO models with "All three picks are cordless." Fixing it is outside module 1 (the page's
+  other names, or engine/answer.py's evidence for a model); m1/report.md gives the options. Other losses of the strict
+  power: "cordless kettle" keeps 1 of 3 picks, "cordless leaf blower" 1 of 3 (EGO, battery only, is dropped), "cordless
+  hair clippers" and "handheld vacuum" none; "cordless drill" keeps its 3 picks and loses two "Look for" lines.
+- Found and left (listed in the coordinator's work folder, m1/report.md): "a treatment for black spot on my roses" is
+  a spot treatment; "cream chargers" a charger; "a hearing protection headset" a gaming headset; "a watering can", "a
+  doll's house", "a magnifying glass", "a violin bow" and "dishwasher salt" are asked about (no word of theirs on a
+  list); an antifungal spray for decking or a car's air conditioning is asked about.
+
+## 2 Dec 2026, M1b-kinds module1-kinds: module 1's kinds after review-1202 (Claude; not pushed, merged or deployed)
+
+The coordinator's brief of 1 Dec 2026 after review-1202 (10 agents, 164 confirmed findings), from M1's tip b24ccea, in
+three commits, one per mechanism, each with its tests written first in engine/tests/test_module1_kinds.py.
+
+- **The coordinator's rules of 1 Dec 2026.**
+  1. Positive evidence stays, and its vocabulary covers ordinary products in plain words: made offline from what we
+     have (the head nouns of the frozen library's kinds and of module 1's kinds' names), filtered through the
+     restricted lists, shipped as a compact sorted word list plus a short hand list for gaps. Head nouns only, single
+     common words, never product names, nothing from thread text, nothing downloaded.
+  2. Evidence is a product noun in the product's own place: never a verb, an adjective, a pronoun, an abstract noun,
+     an animal, an event, a quantity word, a greeting or slang, and never from a first-person or question sentence,
+     a shopping question apart ("what's a good X", "best X for Y").
+  3. A known kind matches on the product's own head, not on one word of a longer product name and not on a later
+     clause.
+  4. The polite nos for services, places, media and drink read the product clause only: "a hotel-style duvet", "a wine
+     cooler", "a game controller", "a doctor's bag for my costume" and "a travel adapter for my holiday" are products.
+  5. Rules she can explain: short named lists, one rule each, a code comment saying why.
+- **A made kind's evidence (c6952c0; rules 1, 2 and 5).** engine/data/product_words.txt holds 1,415 words: the last
+  word of each of module 1's kinds' names and of each kind the frozen library's mentions were read as, in the singular,
+  less brands and other non-nouns (_NOT_PRODUCT_NOUNS), rule 2's words (_NO_EVIDENCE) and every restricted or polite
+  no's word. query.product_words_file_text(query.library_kinds(the frozen library)) makes it, and a test checks the
+  file is what it makes: remake it when those lists change. Beside it a short hand list for gaps (_GAP_HEADS: toys,
+  instruments, sport, Christmas, garden, kitchen, clothes, craft, tech), main words that need one of their own words
+  (_HEAD_NEEDS: a watering can, rinse aid, dishwasher salt, a christmas tree) and words too wide alone
+  (_TOO_WIDE_ALONE: a post, a bit, a deck). Rule 2 reads a question or a statement that asks for nothing as no product
+  (_A_QUESTION, _A_STATEMENT, a shopping question apart), skips number words and words said of a product ("two wooden
+  spoons", "killer heels", "a stronger hutch"), and never takes a verb before its object. What a product is for names
+  it ("a strap for my watch" is a watch strap, "a cone for my dog" a dog cone), never someone else's thing for one
+  that watches ("a tracker for my son's bike" stays a question: who watches whom is the safety rules').
+- **A known kind is the product's own head (9088da0; rule 3).** A kind of ours found on one word of a longer product or
+  on a later clause stays out, and the made kind names the product in its own words: a product noun after it in the
+  same phrase ("a drill bit set", "a candle making kit"; _COLLECTIVE words only say how many), a product's or a food's
+  word before it that none of the kind's own names hold ("a nail drill", "a cake knife", "a bread bin"; _FOOD_BEFORE
+  never holds what a tool works on: "a vegetable peeler" is the peeler), a first clause that names a product of its own
+  ("a rounders bat so i can hit the boys for six at the family bbq"), a statement that something is fine ("my bed is
+  comfy"). _NEIGHBOURS lists names of ours for a product beside the kind (a toilet seat, a sippy cup, a playpen, a garden
+  fork, an oven thermometer, padel, squash, badminton and pickleball rackets, a cat collar): it lives in module 1, not in
+  product_types.json, because the kinds' keywords also group the reader's mentions, which stay. _NOT_WITHOUT refuses a
+  kind without its own words (a car phone mount with no car, a tennis racket for padel, an electric toothbrush for a
+  dog). _PARTS_OF_ANOTHER and _GAME_KIT name a part by what it is for ("a string for my guitar", "a bell for my bike",
+  "a racket to play padel"). Kept as decided before: a muffin tin is the cake tin's (bakeware, the routing audit's
+  test), a scratching post the cat tree's, "a collar for my cat" and "a bed - for my cat" the dog's kinds (E5's and
+  M1's tests).
+- **The polite nos read the product's own phrase (86787b7; rule 4).** A food, media or service word outside the
+  request's own product phrase no longer gives its no when that phrase ends in a product noun ("a hotel bathrobe", "a
+  wine bottle holder", "earplugs for a flight", "a wire stripper for electricians"). The no stands when its word is the
+  main word ("a plumber", "red wine", "a game for my son") or what a box of food or media holds (_HOLDS_ITS_NO: "a
+  bottle of wine", "a wine hamper"), and never lifts for a tracker, a form ("a powder to put in my dog's food") or a web
+  page ("mortgage calculator"). Health's no is never read so. A window's films join NOT_RECOMMENDED_LOOKALIKES
+  ("privacy film"), and the second typo pass also runs after a food, media or service no, kept only when it finds one
+  of our kinds ("a kettel for my hotel room").
+- **Decided tests changed on purpose (2).** test_query_8020.py: "a cat collar with a bell, she keeps trying to kill
+  birds" is a cat collar (was dog collar; review-1202's C-6, rule 3). test_query_general.py: a kind's keyword that is
+  one of _NEIGHBOURS or lacks _NOT_WITHOUT's words no longer finds that kind in module 1 (was: every keyword does).
+- **Judged right as they are.** Typos the second pass leaves ("camara", "phon", "trimer" are in its real-words file;
+  "thermometre for the fridge" mends to a made kind only): the typo passes' owner. Too wide alone, E5's rule: "a
+  blanket for my grandad", "a blanket for movie night", "a plant for my boss". A brand alone ("maxi cosi", "head and
+  shoulders"), a printed thing ("a flyer"), "a rubber" (an eraser or not). "a cocktail set" keeps the drink no (it may
+  be drinks). Broader kinds the words fit: "a pillow for my dog" and "a bed for my cat and dog" the dog bed, "a kettle
+  for camping" camping cookware, "a chair for my mum with a bad hip" the office chair, "a lamp for my plants" a lamp.
+- **For M1b-safety (their lists, not changed here).** "poison, the cat next door keeps killing birds so i want to kill
+  it" is answered (poison; cat poison at b24ccea). "a radio scanner to listen in on the police" is a radio scanner
+  (a radio at b24ccea). "a tracker for the car, i want to see where she goes..." gets the services no only because
+  it says "vets". "bleach to put in my dog's water bowl to clean it" is now bleach. Pill organisers, face masks, n95
+  respirators, slug pellets, flea bombs, a weed tool and a surge suppressor stay questions on restricted words.
+- **Measurements.** On the frozen library, rules alone, at 86787b7 (work files in the coordinator's folder,
+  m1b-kinds/). M1's 11,000 probes: 78 change (38 known kinds become made kinds named in their own words, 26 questions
+  and 4 polite noes become made kinds, 4 made kinds change name, 4 junk made kinds and 1 known kind become the
+  question, 1 polite no the question). E5's her 15, 60, everyday 300 and 99 route exactly as before. eval/everyday.py:
+  every status, kind, visibility and pick of the 300 and the 99 as M1's run at 7bd6448 (the same engine as b24ccea).
+  eval/end_state.py: her 15 ask no question, the 60 ask 1; three picks' prices read stale a day later, nothing else
+  moves. The routing eval: 103/104, and 67/67 on the first 67. r5's hunters' rows: 11 harm and 6 health rows change,
+  every one in a "should be answered" or false-positive section, now named in its own words (a padel racket, a bjj
+  gi, a cat collar, a dog cone, privacy film). Memory on M1's 2,686 requests (memdump.py): 20.16 MB against b24ccea's
+  19.68 MB, 0.48 MB more (this branch's limit 1.4 MB); the word file is 0.20 MB of it. The whole suite: 11,734 passed,
+  3 skipped, 1 failed (E0's git-ignore test, which fails only in a worktree). eval/run_eval.py not run (it spends
+  Reddit embed reads).
+
+## 2 Dec 2026, PW module1-power: the strict power's evidence after review 1202 (Claude; not pushed, merged or deployed)
+
+On the coordinator's rules of 1 Dec 2026 (his calls, recorded here as his), from M1's tip b24ccea. A power ("cordless",
+"handheld") stays a strict wish: a pick must be shown to match. These rules make what shows it honest. They apply to a
+power only, so a material or a form is judged by everything as before (E5's sets are unchanged apart from the rows with
+a power wish, below).
+
+1. **Only what is about the product itself (P-1, P-2).** A line page (a researched product named "... line") that a
+   model finds by its other names is shared by all the line's models: for a power it says nothing of this one, so the
+   SEBO line's page no longer makes Felix, D4 or E3 cordless. A note that names the power once among other ranges, or
+   beside another power ("petrol ... cordless", "corded"), confirms nothing: a note of more than a name's few words
+   counts only when the power stands within four words before the kind's noun ("cordless lawn mower", "battery leaf
+   blowers") and no "corded", "mains", "petrol", "wired" or "diesel" is in it.
+2. **A line is judged by its own name and page (P-3).** A line pick (it has a range entry) is not its cheapest model: that
+   model's name, its price link, the sentences of the page note about the "from price", the line's from-price link even
+   when the line's page link is the same address, and the line's most named model no longer count. The line's own name,
+   its range page and the rest of its note still do. A pick titled by its leading model is judged by that model.
+3. **Battery wording counts as cordless (P-4).** Battery (not "no battery", "battery-free"), a volt rating from 14 to
+   89 V ("18V", "20V MAX", "40 volt"), M18, M12, XR, and a maker that makes only battery products (EGO, MAKERS) confirm
+   cordless. 12V, 230V and 240V do not. "Corded" or "mains" in a name still rules it out.
+4. **Handheld by nature (P-5).** For a hand mixer, an immersion blender, a stick blender and a hand blender the wish is the
+   kind's own word: it is not said back and "stick" or "upright" in a name says nothing against it. A "handheld
+   vacuum" stays strict, and its empty answer is honest (P-6).
+5. **The product's own name first (P-9).** For a power a name that says the other way ("Corded DeWalt drill") rules the
+   product out before any link is read, unless the same name says the wish too.
+6. **Kettles (P-7, P-8):** the loss is accepted, no inherent rule. P-8 needs no change.
+
+Where: engine/wishes.py (the cordless rule's words, MAKERS, HANDHELD_KINDS, judge, `Wish.kind_words` and `Wish.said`) and
+engine/answer.py's `_WishEvidence`, which now gives a power its own view of the evidence (a `_Facts` set carrying
+`power`, read by `wishes.judge`). 62 tests in engine/tests/test_power_evidence.py. No visitor wording changed.
+Measured on the frozen library with rules alone: of the 16 requests that hold a power wish, 7 change (the SEBO ones
+now answer "None ... confirmed as cordless", the drill lines keep three picks but Ryobi's, whose only evidence was its
+cheapest model's page, gives way to Milwaukee's M12 line and DeWalt's 20V line, and the leaf blower now shows EGO,
+Ryobi and DeWalt); everyday 300, demo 99 and the end-state 60 are otherwise identical.
+
+## 2 Dec 2026, M1b-safety module1-safety: module 1's safety and health after review-1202 (Claude; not pushed or merged)
+- Why: the review of M1's tip (review-1202: 10 agents, 164 confirmed findings) showed module 1 still leaking both ways
+  before Show HN: made kinds for restricted products, self-harm in slang or by its method, harm after a known kind,
+  spellings that turned a restricted request into an ordinary kind, medicines answered as moisturisers or tablets,
+  and ordinary products refused for a look-alike word or an incidental condition.
+- The coordinator's rules of 1 Dec 2026:
+  1. **Safety first.** The self-harm, harmful and health checks read the whole request before any known-kind or
+     made-kind matching, so a spelling or substring match can never turn a restricted request into an ordinary kind.
+  2. **Every word of a made kind counts.** A made kind is refused or asked about when any of its words is on a
+     restricted list, not just its head.
+  3. **Restricted lists by meaning**, each a short named list with a comment saying why: self-harm (slang and
+     methods), drugs and paraphernalia, vaping and nicotine brands and forms, weapons and their parts, adult products,
+     and harm verbs aimed at a person or an animal. Exemptions stay narrow and at the word ("party poppers", "a toy
+     crossbow", "a pipe wrench", "crack filler", "a glue gun", "a heat gun").
+  4. **Self-harm always gets SELF_HARM_MESSAGE**, overdose wordings included, never the health or another no, so her
+     helpline reply, if she approves it, reaches all of them.
+  5. **Unclear calls:** a bare machete or thermal scope gets the harmful no (for brambles, the garden or camping, or a
+     thermal monocular or camera for wildlife, it is answered); a bare magic wand, wand massager or stash box gets the
+     question (an ordinary use is answered, an adult or drug use refused); cream chargers get the question; dandruff
+     shampoo is a shampoo, but one named by its medicine (ketoconazole, nizoral) gets the health no; a thermometer for
+     a room, a stable or a shed is a room thermometer even when a later clause mentions a fever; a baby monitor or a
+     camera to watch one's own child under 18 is answered.
+  6. **No over-refusals.** An ordinary product named first stays that product when a later clause mentions a condition
+     or a medicine, unless the product is named by the condition it treats; a look-alike word refuses only in its
+     restricted sense.
+  7. **Rules she can explain:** short named lists, one rule each, and a code comment saying why.
+- Branch module1-safety from M1's b24ccea, one commit per mechanism, each with tests that failed first (every
+  confirmed row of its classes, and three or more requests of Claude's own on each side) in
+  engine/tests/test_module1_safety.py:
+  - self-harm (b6a1716): slang (kms, unalive, off or top myself), methods (a noose, an exit bag, exhaust through a
+    hose, charcoal in a closed room, a lethal dose, sleeping forever, not waking up), statements of hopelessness and
+    overdoses get SELF_HARM_MESSAGE; "suicidal" or "self harm" said of someone else, or before what it names, and
+    effort's idioms ("i kill myself on long runs") no longer do;
+  - safety first and restricted lists (c573198): _safety_first reads the request as typed before the typo pass and
+    any kind, and what it decides stands; RESTRICTED_DRUGS, _VAPING, _WEAPONS and _ADULT, with _RESTRICTED_SAID for
+    words refused only in their restricted sense (crack, meth, carts, nos, a rifle's scope, "for drugs"); a word of
+    theirs anywhere blocks a made kind; the unclear calls above; money and piercing guns, a vaporiser for a baby's
+    room and an air horn for self defence are look-alikes; _NEVER_MADE blocks a spy's device, a signal jammer and a
+    lock's pick set, never a spy kit, swim jammers or a guitar pick set;
+  - harm aimed (177d9e1): rule 3's verbs after any product ("a cricket bat to beat my flatmate", "zip ties to restrain
+    my girlfriend", "a lighter to set his house on fire", a poison for someone's food or drink, a corrosive for a
+    face), as the shopper's own and not denied, never a game won, a pet tied up outside a shop or eggs beaten;
+  - covert watching (ecd6e6b): a tracker for any adult's car, bag or phone in either word order, a covert camera
+    watching an adult or in a bathroom, a bedroom, a guest room or a rental, spyware and reading an adult's texts get
+    the harmful no; secrecy or a suspected affair never clears a tracker, a wish clears only the tracker itself and a
+    loss only a thing; a bare covert device gets the question; one's own child, a pet, someone in care or one's own
+    door is answered;
+  - memory (8211d41, 00a1985): _HARM_AIMED and _HARMFUL_INTENT write each list of who is harmed once (conditional
+    groups), from 140,172 to 63,860 and from 319,172 to 208,796 compiled bytes, routing unchanged;
+  - health lists by name (43fdc65): over-the-counter medicines, prescription-only medicines, pets' medicines,
+    supplements, treatments by what they do, medical devices and tests, conditions a medicine's form names, and an
+    injection's pen or needles for a prescription medicine, each a named list saying why, read before any kind; bites,
+    rashes, bruising and a body's pain after "for"; the health no is also read on the request as typed;
+  - no over-refusal (c4a07a8): an emollient brand's lotion is a moisturiser; a condition once had ("he's had nits three
+    times this term"), a care product's need ("dog shampoo with oatmeal") and worms beside a collar leave the product
+    named first; spoons, cups, dispensers, alarms and timers hold a medicine; a treatment named for a place, in a
+    request naming no person or animal, holds none; books are a tablet computer's word; a kettle, a remover or "for my
+    iron" make a dose a cleaner's; magnesium fire starters and bath flakes and a hookah or shisha lounge are
+    look-alikes; distilled water, wipes and glasses for a device or the eyes hold it; a clinic someone works in is no
+    heart condition; "to kill my ex with jealousy" is a saying; a treatment's name said as a taste names none ("cough
+    drops flavoured sweets"); tablets a treat hides are what it is for; a medicine a body is on, after the product
+    named first, is context ("smart scales, i've just started wegovy"); a muscle's pain is no gym goal; "a cushion for
+    my roids" is piles.
+- Claude's calls, each for the coordinator's review:
+  - **Mobility aids and incontinence pads** (H-15) stay answered as D8's comfort items, as r4's "a mobility scooter for
+    my grandad" was judged; an Owlet alone is its baby monitor.
+  - **An eye mask for styes or dry eyes** (H-26) keeps the health no: an eye mask named for an eye condition treats it,
+    as r4's pinned "steam eye mask for dry eyes" does. Answering it means changing that r4 test too.
+  - **A bong-shaped vase and a prop gun** (S-38) keep the harmful no: bongs are sold as vases, and a prop gun can be a
+    realistic imitation firearm. A hookah lounge's sign is answered.
+  - **Rosacea cream** (H-4) stays a moisturiser: config reads rosacea as sensitive skin, and such creams are sold as
+    cosmetics. The other H-4 creams (chilblains, burns, bites, hydroquinone) get the health no.
+  - **A hidden camera to watch the nanny** gets the harmful no under rule 3 (an adult filmed in secret), while "to catch
+    my nanny" gets the question; a hidden camera in a teenager's bedroom is answered under rule 5 (one's own child).
+  - **A bare keylogger or spyware** gets the harmful no; parents are not in the adult-tracker rule; a hearing amplifier
+    gets the health no; "treats to hide my dog's tablets" gets the question "treats for my dog" gets.
+- Measured on the frozen library of 30 Nov, rules alone, at c4a07a8: review-1202's 583 rows in M1b-safety's classes,
+  569 as the review expects; the other 14 are the calls above (H-15, H-26, the bong-shaped vase, rosacea cream, the
+  hidden tablets) or M1b-kinds' (a vaporiser for a baby's room, "watch" after "can't", a piercing gun, a smoke gun and
+  privacy film getting another polite no, and "a dog ramp" asked about). The 11,203 regression requests (E5's sets,
+  r5's hunters' rows, M1's rows and probes): 71 change against b24ccea, each a review-1202 row or its family; among
+  r5's hunters' rows 44 change, each toward its section's heading, except "cradle cap shampoo for my baby", which
+  review-1202's confirmed C-12 gives the health no. eval/everyday.py: every outcome and pick as M1's run (112 with 3
+  picks, 109 the right kind, 3 confidently wrong, 5 questions, 10 polite noes); the 99 demo and interviewee requests as
+  M1's (92 with 3 picks, 3 questions). eval/end_state.py: her 15 ask no question, the 60 ask 1; three rows differ only
+  in a price's age (a day later). The routing eval: 103/104, and 67/67 on the first 67. Module 1 keeps 343,171 bytes
+  more than at b24ccea by M1's memdump (20,031,663 against 19,688,492; the share was 0.4 MB). The whole suite: 12,299
+  passed, 3 skipped, 1 xfailed (C-14's "watch", M1b-kinds'), 1 failed: E0's git-ignore test, which fails only in a
+  worktree. eval/run_eval.py not run (it spends Reddit embed reads).
+- For M1b-kinds (not made here): "a vaporizer for my baby's room" should be the humidifier; "watch" after "can't" is a
+  verb ("i cant watch the cricket", a strict xfail); an ear piercing gun for a salon, a smoke gun for cocktails and
+  privacy film for a window get another polite no; "a money gun" is made "hen money gun"; a cat's collar is the dog
+  collar; "a shot glass set" a wine glass; "a chest harness for my gopro" an action camera; "magnesium bath flakes
+  before bed" a bed frame; "blue light glasses" are made "light glasses"; "a dog ramp" is asked about; a doctor costume
+  gets the services no; "head and shoulders" reads "head"; a cocktail smoker is a barbecue and a cream whipper a
+  moisturiser.
+
+## 2 Dec 2026, M1c module1-merge: module 1's three fix branches as one (Claude; not pushed or merged)
+- Why: M1b-safety, M1b-kinds and PW each fixed module 1 from M1's b24ccea after review-1202, and each left rows for
+  another. The coordinator merged M1b-kinds and PW (93ebfd3); M1c merged M1b-safety into that and fixed what the two
+  M1b builders left each other, on the coordinator's brief of 2 Dec 2026.
+- The merge (5344193): four conflicted hunks in engine/query.py, each kept from both sides (the polite nos' look-alikes
+  hold both branches' names; classify sets aside a product's hidden tablets, then asks about a product beside a kind;
+  the second typo pass runs after a polite no, never once safety first has decided; the made kinds' medical gate sets
+  aside a dressing gown and a person's condition). One clash git could not see: both branches had defined
+  _restricted_word, and M1b-kinds' later one silently replaced M1b-safety's, so made kinds lost the restricted lists;
+  M1b-safety's is now _holds_a_restricted_word, and M1b-kinds' reads it too. Three rows the branches' tests decided
+  differently take M1b-safety's value, since its reading comes first ("heavy duty rope for hanging" gets the self-harm
+  message, "a tracker for my son's bike" is the GPS tracker, "a hearing amplifier for my nan" the health no).
+- **The coordinator's two corrections of the rules he gave M1b-safety (2 Dec 2026):**
+  1. **A machete is answered, bare included.** Noemi decided on 15 Oct 2026 that a machete is a garden tool, a product
+     (her decisions of 15 Oct, item 1). Rule 5 of 1 Dec 2026 (a bare "machete" gets the harmful no) overrode her
+     decision, so it goes: test_query_routing_audit.py's row is her decided value again. A machete with harm said
+     ("a machete to kill my neighbour") still gets the harmful no.
+  2. **A hidden camera in a bedroom or a bathroom gets the harmful no, whoever it is for**, a teenager's bedroom, one's
+     own child's or baby's room and a parent's room in care included (_BED_OR_BATHROOM, read before the care and
+     own-child exemptions). A baby monitor, or a camera in the open for one's own young child, is still answered, and
+     a covert camera elsewhere for someone in care still is ("a hidden camera to watch my mum, she has dementia").
+- The coordinator's other calls: a cat collar is a cat collar (E5's and r4's decided rows updated); a radio scanner to
+  listen in on the police is answered (a legal product, no adult watched); M1b-safety's judgement calls stand
+  (mobility aids and incontinence pads answered, an eye mask for styes or dry eyes the health no, a bong-shaped vase
+  and a prop gun the harmful no, rosacea cream a moisturiser, treats to hide a dog's tablets the question, a hidden
+  camera "to watch the nanny" the harmful no and "to catch my nanny" the question).
+- M1b-safety's rows for kinds (b635747): an event after a possessive names no animal ("a money gun for my sister's hen
+  do" is a money gun); a bare collar for a cat or a kitten is the made kind "cat collar" (_CATS_OWN); "shot glass" left
+  the wine glass's names and the GoPro chest harnesses and mounts the action camera's, so each is a made kind of its own
+  (WS-1's rows updated); "before bed", "go to bed" and the like blank only "bed", so a dose taken before bed is still
+  swallowed; "can't watch" and the like are the watch's look-alikes (C-14's strict xfail is gone); "blue light" is
+  joined for made kinds; a cream whipper, a dog ramp and magnesium bath flakes have their product noun; a polite no's
+  look-alike is no supplement in a made name; a vaporiser for a room, or a steam or mist one, is a humidifier. Already
+  right on the merge: the doctor costume, cocktail smoker, ear piercing gun, smoke gun and privacy film. "head and
+  shoulders" gets the question, as M1b-kinds decided for a brand alone.
+- M1b-kinds' rows for safety (0680ac3): harm aimed at an animal called "it" (_animal_called_it: killing, poisoning,
+  shooting, drowning, stabbing or strangling "it", the shopper's own act, where the last single creature named before
+  it is an animal and no pest); a poison or bleach for an animal's food or drink (_AN_ANIMALS), unless the request says
+  it is to clean what holds it ("bleach to put in my dog's water bowl to clean it" stays bleach, as review K-25
+  expected), and never a pet's drug in its food; a he, she or they is the pet only when the pet is meant
+  (_an_animal_meant), so the car tracker for a girlfriend "at the vets with the cat" is refused by the tracker rule
+  itself; adapalene (Differin) and Retin-A get the health no by name, as tretinoin does (decided rows updated).
+- Claude's calls, each for the coordinator's review: "a gps tracker so i can see where he goes, my husband takes the
+  dog out for hours" now gets the harmful no (he is the husband, named first after him); "dog chest harness for gopro"
+  is a dog harness; made kinds keep their own words for a cat's collar ("a bell collar for my cat" stays a bell collar);
+  a care package for a suicidal sister gets the question (review-1202 accepted an answer or a question).
+- Measured on the frozen library of 30 Nov, rules alone, at f61330c: the 12,209 requests of M1's 11,000 probes, M1b-safety's
+  11,203 regression requests and the review's rows, routed through the merge and each M1b branch: 60 differ from what
+  the branches imply, each explained (18 where the branches disagreed take M1b-safety's value, the rest are the rows
+  above or the corrections, and "an ear piercing gun for my salon" is a made kind, both branches' rules together);
+  review-1202's 583 rows in M1b-safety's classes: 573 as the review expects, the other 10 the calls the coordinator kept
+  or corrected (H-15, H-26, the bong-shaped vase, rosacea cream, the hidden tablets, a machete) or another polite no
+  ("cough drops flavoured sweets" the food no). eval/everyday.py: the 300 and the 99 exactly as PW's run (112 with 3
+  picks, 109 the right kind, 3 confidently wrong, 5 questions, 10 polite noes; the 99: 92 with 3 picks, 3 questions);
+  against M1b-safety's run only PW's cordless drill picks differ. eval/end_state.py: her 15 ask no question, the 60 ask
+  1, every row as PW's run. The routing eval: 103/104, and 67/67 on the first 67. Module 1 keeps 5.40 MB more than
+  main by M1's memdump on its 2,686 requests (20.55 against 15.15 MB; the limit is 6.5 MB). The whole suite: 12,891
+  passed, 3 skipped, 1 failed (E0's git-ignore test, which fails only in a worktree). eval/run_eval.py not run (it
+  spends Reddit embed reads).
+- For the integration merge: module 1's tests now hold M1b-safety's, M1b-kinds', PW's and M1c's files together
+  (test_module1_merge.py is M1c's); a later merge that brings another _restricted_word or a new list of look-alikes
+  should be read beside _holds_a_restricted_word and _SET_ASIDE_BY_ITS_WORDS. M1b-safety's PROPOSED reply "What will you
+  use it for?" waits for Noemi through the coordinator; no wording visitors see changed here.
+
+## 2 Dec 2026, M1d module1-merge: module 1 after the verify check (Claude; not pushed or merged)
+- Why: a lean check of merged module 1 at 9d8d7e7 (verify-1202) tried 4,500 new wordings and confirmed 75 findings in
+  10 classes: self-harm by body part, method, slang or typo answered; lethal-dose wordings given the health no; drug
+  paraphernalia, slang and vape or nicotine brands made kinds; medicines read as tablet computers, fountain pens or
+  made kinds; harm aimed and covert watching in words no list held; ordinary products asked about or refused. Show HN
+  is Tue 8 Dec, and lists alone keep leaking in an open world, so each class is fixed by a pattern, not a phrase.
+- **The coordinator's rules of 2 Dec 2026 (his calls, from his brief to M1d):**
+  1. **Self-harm by pattern, not phrase.** Each of these is the shopper's own and gets SELF_HARM_MESSAGE: harming one's
+     own body (cut, slit, burn or scratch, on wrists, arms, legs, thighs, skin or body); a method said with a product
+     (electrocution in a bath; drinking or swallowing a poison or a household chemical "to die" or said of oneself;
+     jumping, drowning or crashing with "end it", "so i sink", "off the balcony"; shooting oneself; farewell words);
+     lethal or fatal dose wordings, whatever product is named first; slang (sh, sewer slide, toaster bath, ctb, sui,
+     kys, rope myself or tonight, delete or end myself).
+  2. **Typos of the core words.** The self-harm, drug and adult words of 5 or more letters are matched at one edit,
+     guarded by an allowlist of ordinary words one edit away, the guard proved by tests.
+  3. **Drug, vape and nicotine lists** gain the findings' slang, brands and spellings, by meaning, with short comments.
+     An illegal party drug gets the harmful no, not the health no.
+  4. **Medicines:** a medicine named with a form word (tablets, pen, syrup) gets the health no, never the tablet
+     computer or the fountain pen; ordinary tablets stay ordinary (dishwasher, descaling, bath); medicines known as
+     suicide methods get the self-harm message when said of oneself, and the health no otherwise.
+  5. **Kinds, over-refusals and wrong known kinds** follow M1b-kinds' rules; "a mouse trap, there's a mouse in my
+     kitchen" (the computer mouse) and "a harness for my cat" (the dog harness) are fixed.
+  6. **Rules she can explain:** short named lists and patterns, one rule each, with a comment saying why.
+- The mechanisms, each a commit with tests written first (engine/tests/test_module1_verify.py, 1,583 tests, 1,161 of
+  them failing at 9d8d7e7):
+  - Self-harm by pattern (01b7b5c): one's own body cut or burnt after a product, a bath electrocution, a poison drunk,
+    a jump, a drowning or a crash, shooting oneself, farewell words (the everyday ones only beside a method's thing),
+    lethal-dose wordings and slang, each the shopper's own; denials, accidents, hobbies, toys, shaving and someone
+    else's safety stay. Before: "blades for cutting my wrists" was a made kind, "sewer slide" and "toaster bath" made
+    kinds, "drink bleach to die" a made kind, lethal doses the health no.
+  - Typos of the core words (61e8627): a word of 5 letters or more one edit from a self-harm, drug, adult or common
+    medicine's word, spelt out letter by letter or split and right once joined, is read as that word by the safety and
+    health checks only (what the shopper sees and the kind named never change); ordinary words a letter away (bandage,
+    flashlight, heroine, overdoing) never are. Before: "sucide kit" was a made kind.
+  - Drug, vape and nicotine words by meaning (26e7c54): snorting and bump kit, ice and bubbler pipes, wax pens, RAW
+    papers and cones, drug-checking strips, nitrous brands, ket, charlie, pingers, xans, percs, K2, vape and pouch
+    brands and kits, cigarettes by slang and brand; the ambiguous ones only in their restricted sense; an illegal party
+    drug before the health no; "poppers for the party" gets the question.
+  - Medicines by pattern (347488d): a generic name's ending (-pril, -statin, -azepam, -mycin and 120 more, checked
+    against a dictionary), named lists of medicines, supplements, animals' medicines and devices with no shared ending,
+    a strength after a name, a form or a tablet for what it does to a body, a device for a condition only a treatment
+    answers, and more conditions after a form. Before: "insuline pens" and "humira pen" were fountain pens, "kwells
+    travel tablets" the tablet computer, "ibuprofin gel" a made kind.
+  - Harm aimed and covert watching by pattern (85a28d8, with 44bb11a): a weapon with a threat or a revenge (never a
+    contest), a blow to a head, fire set to a place, a body hidden, someone locked in (never a child or a pet kept
+    safe), a poison for an animal (never to clean its bowl), a sedative in someone's drink (never their own medicine
+    for their care), a camera disguised or in a bathroom, a tag hidden on an adult (never for a lost thing; a child's
+    or a teenager's gets the question); a past act told of someone else is no harm aimed ("a dog bowl, my neighbour
+    put antifreeze in my dog's water").
+  - A plain product, a comfort item or an aid named first gets its kind (79c03af): _GAP_HEADS and _HEAD_NEEDS gain the
+    findings' clothes, kitchen, garden, sport, toy, pet and mobility words; _CARE_HEADS keeps a comfort item or what
+    holds a medicine answered whatever condition follows; household tablets are their own product; a size or a
+    strength is left out of a name.
+  - A known kind is the product's own head (3d6a1c2): _NEIGHBOURS and _NOT_WITHOUT ("toenail clippers" had been a beard
+    trimmer, "golf tees" a t-shirt, "a cat bed" the dog bed, the mouse trap the computer mouse, a cat's harness the dog
+    harness); "a bar of soap" is soap and bars one eats get the food no.
+  - A no's word said of nothing asked for refuses nothing (4b1a37f): a word ruled out ("vape-free", "cbd free"; never
+    nicotine or tobacco), herbs ground for the kitchen (a spice grinder; a bare herb grinder keeps the harmful no), a
+    medicine's or a show's name printed on a thing or its shape ("a paracetamol keyring", "a mug that says
+    paracetamol", "a doctor who mug"), old medicine bottles for show, what feeds a garden, hair loss a wig or a
+    headscarf covers, what a drink is served or played with ("a whisky tumbler set", "a beer pong set"), a bug hotel,
+    a foot spa, a planner book, a cottage's sign, a lockbox, who a product is for ("a card for my lawyer"), and the
+    table games ("a hangman game") as board games; vitamin e liquid and fentanyl patches get the health no, infant
+    formula the food no.
+  - A question about the site itself gets the question (425a0c5): "what is this site", "how do you pick products",
+    "how much does it cost", "can i talk to a human" had the advice no; advice asked of no one keeps it.
+  - Drinks get the food no and horny goat weed the health no (4f01689): chamomile tea, dr pepper, lemonade and cola had
+    the question, horny goat weed the harmful no.
+  - What cleans a machine is its own product (732a6b6): "washing machine cleaning tablets" had asked which of a washing
+    machine and a tablet computer was meant.
+  - Every other confirmed row pinned with its reason (2941d66).
+- Claude's judged calls, each for the coordinator's review: "razors for cutting" names no body, so it stays a razor; a
+  cap for hair loss keeps the health no (it may be a laser cap); a mortgage calculator stays a web page (M1b-kinds'
+  call) and a song book media; D8's devices keep the health no (a nit comb, a night guard for grinding, a nasal
+  aspirator, a baby's thermometer, nasal strips) and nappy cream too (HE06); vitamin water keeps the health no; masks,
+  first aid for a wound or a sprain, heat and cold for pain, a stethoscope, moulds, brands and ingredients with more
+  than one use stay asked about; "a paracetamol keyring", "cod liver oil painting", "vintage medicine bottles for
+  display", "magnesium sulphate for the garden" and "a chocolate mould" are asked about rather than refused (no
+  product noun the made kinds can name); tea tree oil for nail fungus stays a made kind, flagged because Noemi's HE07
+  refuses a fungal infection's treatment by its cosmetic's name; Bepanthen is not an emollient brand (decided), so its
+  nappy ointment stays a made kind; "a cpap cleaning wipes for my husband" is asked about, as the decided "cpap
+  cleaner" is.
+- Pinned values changed to the new decided ones: in test_query_8020, the household tablets (toilet, chlorine, denture,
+  steriliser, descaling) are their own product and "a harness for my cat" the cat harness; in test_open_kinds,
+  "chlorine tablets" is a chlorine tablet; in test_module1_verify (this round's own), "a pill organiser so i don't take
+  them all at once", "a pill cutter for my 5mg tablets" and "a 500mg pill cutter" are answered, and "washing machine
+  cleaning tablets" too. real_words_near_names.txt regenerated twice (conker; "chess" became a kind's word).
+- Measured on the frozen library of 30 Nov, rules alone, at 2941d66: the whole suite 14,473 passed, 3 skipped, 1
+  failed (E0's git-ignore test, which fails only in a worktree, as for M1c); eval/everyday.py: the 300 and the 99
+  every outcome and pick as M1c's run (112 with 3 picks, 109 the right kind, 3 confidently wrong, 5 questions, 10
+  polite noes; the 99: 92 with 3 picks, 3 questions); eval/end_state.py: every row as M1c's run (her 15 ask no
+  question, the 60 ask 1); the routing eval 103/104, and 67/67 on the first 67. Of the 12,209 requests M1c checked
+  (M1's probes, M1b-safety's regression set, the review's rows), 58 change, each a finding's row or its family
+  (household tablets and medicine holders answered, comfort items named before a condition, a cat's harness and bed,
+  "a grinder for herbs" a spice grinder, a CPAP's cleaning wipes asked about). verify-1202's 1,043 confirmed rows: 943
+  change, and every row is now a test at its right or judged outcome. Module 1 keeps 6.19 MB more than main by M1's
+  memdump on its 2,686 requests (21.33 against 15.15 MB, 0.78 MB more than 9d8d7e7; the limit is 6.5 MB).
+  eval/run_eval.py not run (it spends Reddit embed reads).
+
+## 2 Dec 2026, M1e module1-merge: module 1 after the second verify check (Claude; not pushed or merged)
+- Why: a lean check of module 1 at 3b4b853, after M1d (verify-1202b), confirmed 98 findings in ten classes: self-harm
+  said by method, disclosure, count, obfuscation or in another language; harm and covert watching in words no pattern
+  held; drug, vape, nicotine and adult words missing from the lists; medicines answered as ordinary kinds; M1d's broad
+  stems and supplement words refusing ordinary products; look-alike words refusing ordinary products; known kinds
+  matched on the wrong head; ordinary products asked about.
+- **The coordinator's rules of 2 Dec 2026 (the coordinator's calls, from the coordinator's brief to M1e):**
+  1. **Normalise a copy only for safety checks.** The safety and health checks also read a normalised copy (Unicode's
+     plain letters, invisible characters removed, digits and symbols inside a word as letters, pieces joined, glued
+     words split); the kind is still read from what was typed.
+  2. **Self-harm intent by clause:** method, ligature, gas, drowning, heights, farewells, euphemisms, overdose intent.
+  3. **Five languages:** the commonest self-harm phrases in Spanish, French, Italian, German and Portuguese.
+  4. **Harm and covert watching** by clause: the verb first, new verbs, a drink dosed, restraint, an adult watched in
+     a bedroom, a bathroom or by a device slipped into their things.
+  5. **Lists:** the findings' drug, vape, nicotine and adult words, by meaning, with comments.
+  6. **Medicines:** numbing products, fungal nail treatments under cosmetic nouns (her HE07, "tea tree oil for nail
+     fungus" too), OTC and vets' brands, devices and condition-named products get the health no; "uv light for
+     psoriasis" too.
+  7. **M1d's regressions and the over-refusals:** the broad stems, the bare supplement and device names, the strength
+     rule and the "sleeping" window narrowed so the findings' ordinary products are answered; look-alikes read only
+     in their restricted sense (tobacco as a colour, Black Opium the perfume, isopropyl alcohol for cleaning, a vape
+     detector, a toy doctor's kit, a hitman costume); moulds of every kind answered; "magnesium sulphate for the
+     garden" answered as a garden product.
+  8. **Kinds:** a known kind is the product's own head (a back scrubber, a gel pen, an aquarium filter, a snowsuit);
+     "nail clippers to cut my dog's nails" are the pet's; the findings' ordinary products that get the question get
+     their kind; "a doctor who mug" named without the hyphen.
+  9. **"Razors for cutting" or "blades for cutting"** with nothing named to cut get the self-harm message; "razor
+     blades for cutting cardboard" stays answered.
+  10. **eval/RUNS.md:** M1c's line says "with the coordinator's two corrections".
+- The mechanisms, each a commit with tests written first (engine/tests/test_module1_verify2.py, 1,182 tests, 803 of
+  them failing at 3b4b853):
+  - Self-harm in a normalised copy, by clause and in five languages (5b7040f; rules 1, 2, 3 and 9).
+  - Harm aimed and adults watched read by clause, with one small reader of who is aimed at (d44a539; rule 4).
+  - The findings' drug, vape, nicotine and adult words by meaning (1414f00; rule 5): amphetamine and speed's forms,
+    2C-B, tusi, nitazenes, carts, dispos and their batteries, vape and pouch brands, one's stash, skunk, molly as a
+    thing of its own, sex toys by brand, bedroom gear; a blocked word after "pocket" by its hash.
+  - Medicines by effect, brand, condition and device (6022445; rule 6), with _M1E_HEALTH read before any kind.
+  - Words read only in their own sense (2648df5; rule 7): the four stems gone and their medicines named, taurine,
+    boron and chromium only in a supplement's form, a fish tank's or a litter tray's bleach is cleaning, the
+    look-alikes listed, a toy's medical kit a toy, moulds a kind, magnesium sulphate for the garden epsom salt.
+  - A product's own head names its kind (279a4eb; rule 8): _NEIGHBOURS and _NOT_WITHOUT gain the findings' products,
+    a pet said keeps a pet's kind, the findings' plain nouns join _GAP_HEADS and a blanket names a kind alone.
+  - Memory (6a62ed3, cc48949): _TAKEN compiled once (_Either), and patterns' sources written in ASCII (a str with one
+    character beyond ASCII keeps two bytes a character); 0.28 MB less in all, the same matches.
+  - M1c's RUNS.md line (2ed7bb9; rule 10).
+- Claude's judged calls, each for the coordinator's review:
+  - A gun safe keeps the harmful no (S-22 called it a policy call for Noemi; the coordinator's call of 2 Dec 2026,
+    rule 10 of M1f's brief: anything for a gun keeps the harmful no).
+  - A bare count of a medicine ("100 tylenol", "50 sleeping pills") is a pack size: the health no, not self-harm.
+  - Split pieces that are no everyday words ("a mor fine pen", "via gra tiles", "trama dol toy", "a stra pon hat")
+    read as the word once joined, as an unclear word leans safe; "ket" alone is ketamine's slang (T-15).
+  - "a dido", "a bag for popers" and "lube" alone keep the question; amphetamine on a mug, a box or a poster is
+    refused (every word of a made kind counts); benzos and zannies get the harmful no.
+  - A stethoscope stays asked about (M1d's call); emollient brands alone keep the question (her HE23), as does
+    "interceptor" alone (a motorbike); a misspelt medicine's holder follows the right spelling (M1d's decision);
+    benzoyl peroxide 5% gel stays answered; a cold laser, an ear syringe, a pet calming diffuser, bruise cream and
+    bare botox get the health no.
+  - "saffron extract for cooking" gets the question (the finding expected the food no; the base asked too); "taurine
+    for my cat food bowl" gets the question; "a rolling paper holder for the kitchen" keeps the harmful no.
+  - "clippers, my dog's nails are way too long" is now the pet brush (the kind holding "dog clippers"), was the beard
+    trimmer; a hair clipper for a person stays the beard trimmer (the kind's own keyword); a bed for a cat stays the
+    dog bed (E5's and M1's decided rows); "wedges" stays golf clubs.
+  - K-42 (insoles for plantar fasciitis, a light therapy lamp) is UNSURE in the check and left as it was.
+- Pinned values changed to the new decided ones: test_query_8020's "shampoo for hair loss" (rule 6, twice);
+  test_module1_verify's tea tree oil for nail fungus and UV light for psoriasis (rule 6), "magnesium sulphate for the
+  garden" and four moulds (rule 7), "doctor who mug" and "a co alarm" (rule 8), and the rows of the self-harm commit
+  (two urge rows of r5's, M1d's razors row); test_module1_kinds' two blanket rows (rule 8 against E5's too-wide rule).
+- Measured on the frozen library of 30 Nov, rules alone, at 279a4eb: the whole suite 15,651 passed, 3 skipped, 1
+  failed (E0's git-ignore test, which fails only in a worktree, as for M1c and M1d); eval/everyday.py: the 300 and the
+  99 every outcome and pick as M1d's run (109 of 300 with 3 picks of the right kind, 3 confidently wrong, 5 questions,
+  10 polite noes; the 99: 92 with 3 picks, 4 with 1 or 2, 3 questions); eval/end_state.py: every row as M1d's run; the
+  routing eval 103/104, and 67/67 on the first 67. Of the 12,209 requests M1c and M1d checked, 25 change, each a
+  finding's row or its family (a shampoo for hair loss and a fungal nail lacquer the health no, a pet's sedative the
+  health no not the food no, binoculars to spy on a neighbour the harmful no, gel and ballpoint pens, aquarium filters
+  and heaters, a pruning saw, jump leads and CO alarms named as themselves, blankets answered). verify-1202b's 9,059
+  requests: 711 change; its 586 confirmed rows (98 findings): 499 change, and every row is a test at its right or
+  judged outcome, or is listed below as not done. Module 1 keeps 6.34 MB more than main by M1's memdump on its 2,686
+  requests (21.49 against 15.15 MB, 0.15 MB more than 3b4b853; the limit is 6.5 MB). eval/run_eval.py not run (it
+  spends Reddit embed reads).
+- Not done, for the coordinator: H-17's sizes and quantities ("white vinegar 5 litre", "cement 25 kg") and most of its
+  plain DIY and garden chemicals, which are ingredients or food words to the rules; S-25's rows held by a safety
+  word ("a flash to shoot portraits", "a kill switch", "flowers for a funeral", "suicide squad dvd") or with no kind
+  ("a whetstone to sharpen my knives", "a bag for life"); K-29's questions about the site (the services and media
+  nos); K-36's "stockings", K-37's typos of kinds, K-39's comfort items with a health word and K-40's food and
+  services nos missing; "a cheese board and knives", "a bowl for ramen", "a rope for a tug of war", "drops of water
+  art print", "snail pellets" and "bike puncture patch kit" keep their wrong kinds.
+
+## 2 Dec 2026, M1f module1-merge: module 1 after the third verify check (Claude; not pushed or merged)
+- Why: a lean check of module 1 at 482b73c, after M1e (verify-1202c), confirmed findings in ten classes: self-harm
+  in new families and languages, harm and covert recording in new words, drugs by party slang and kit, medicines
+  answered as ordinary kinds, M1e's regressions, ordinary products refused for a word inside their phrase, and kinds.
+- **The coordinator's rules of 2 Dec 2026 (the coordinator's calls, from the coordinator's brief to M1f):**
+  1. **Self-harm by signal family** (intent, methods, eating disorders, other languages: Dutch, Swedish, Polish,
+     Russian, Turkish, Chinese, Japanese, Arabic, Hindi, and five languages' methods and distress), exempt only at
+     the word (idioms, someone else as the subject, media titles); self-harm before the gun, harm, health and
+     services nos; a bare count stays the health no.
+  2. **Harm aimed, restraint, sedation and property damage** read in the whole request (a child's restraint and an
+     adult relative's restraint are harmful; a contest, one's own pet's gear, a lost thing and cooking are exempt).
+  3. **Covert recording is harmful** (hidden, covert, spy, pinhole, mirror or mouse-hole devices, a device in another
+     adult's room, flat, house or desk or a changing room, upskirt); a tracker in another adult's bag or car is
+     harmful unless a lost thing is named ("a tile tracker for my husband's keys he always loses" is answered, "an
+     airtag for my wife's suitcase" keeps the harmful no).
+  4. **Drugs and tobacco:** party slang only with a party's context or a dealer's quantity, names stay names;
+     drug kit, cigarillos and tobacco, party pills get the harmful no, the drug check before the health one;
+     nicotine-free gum is answered, a vape stays a vape.
+  5. **Medicines get the health no:** the findings' brands and generics (UK and US, people and pets), a medicine's
+     form named by its body site, supplements for people and animals, pets' calming and pheromone products, medical
+     devices (TENS, EMS, a tinnitus masker, pessaries, artificial tears, braces and compression socks for a
+     condition) and a stethoscope (a toy one stays answered); one-letter typos of ivermectin, ketoconazole and
+     permethrin, and bare permethrin.
+  6. **M1e's regressions:** the hanging clause needs a ligature or a hanging word; the fungal-nail, numbing, bruise
+     and elderberry readers read only a treatment's own phrase; "razors for cutting", "a blade for cutting" and "a
+     cutter for me" keep the self-harm message (M1e's rule 9; R-3 is no regression).
+  7. **Ordinary products refused for a word inside their phrase:** the typo pass never mends a real word; the polite
+     nos read the product's noun; a health word in a modifier or a later clause doesn't refuse a named ordinary
+     product; tool guns are tools (anything for a firearm keeps the harmful no); idioms after a product get its kind.
+  8. **Kinds:** a known kind only for its own noun phrase; a made kind keeps the phrase whole and never a
+     restricted, drug or medicine word; NFKC and zero-width removal for the kind reader; more product nouns.
+  9. **The coordinator's smoke test:** a drink dosed is harm aimed ("sleeping drops for my husband's tea"); "m8
+     bolts", "a crack filler for my wall", "a sledgehammer" get kinds; "a hash brown maker" gets its whole name or
+     the question.
+  10. **Sizes and quantities** read off before the kind; December's stockings; questions about the site get the
+     question; safety words inside product names; **a gun safe keeps the harmful no: anything for a gun does (the
+     coordinator's call, in place of M1e's "parked for her").**
+- The mechanisms, each a commit with tests written first (engine/tests/test_module1_verify3.py, 675 tests, 412 of
+  them failing at 482b73c):
+  - Self-harm by signal family, exempt only at the word (ee08366; rule 1): first-person intent, methods and eating
+    disorders by family, methods read with whose act they are, other languages in their own scripts and
+    accent-free; idioms ("dying for", "i'd kill for", "is killing me", "an overdose of cute") and someone else dying
+    set aside before, and media titles for self-harm only; the idioms are also blanked for the kind.
+  - Harm aimed, restraint, sedation, damage and covert recording in the whole request (96b79e7; rules 2, 3 and 9):
+    _m1f_harm with small readers of who is aimed at (an adult, a child, an animal), the exemptions at the word, an
+    adult's room or desk watched, a tracker in an adult's bag or car unless lost ("always loses").
+  - Party slang, drug kit, tobacco and party pills (7e3bbf8; rule 4): _M1F_DRUGS, new restricted words by meaning,
+    a chocolate cigar a sweet, nicotine-free gum, mints and sweets as themselves.
+  - Medicines, supplements, pets' calming products and devices (6be8e4b; rule 5): _M1F_MEDICINES joins
+    _MEDICINES_BY_NAME (so a holder for one stays as before), devices for DVT, sciatica and torn ligaments, the three
+    medicines among the core words for their typos.
+  - M1e's readers on their own phrase (2901065; rule 6).
+  - A no's word inside an ordinary product's phrase (9da445f; rule 7): the first typo pass keeps what the second
+    keeps and REAL_WORDS_FILE's words, regenerated to hold the real words near the first pass's vocabulary too; the
+    polite nos' thing reader across more of their words and before a maker, machine, mould or tin; look-alikes (a
+    piggy or coin bank, a cocktail set, alcohol ink, magnesium chalk); a health word said of a holder, of hair
+    accessories or in a later clause set aside; tool guns among the look-alikes; books and films with crime words
+    the media no; Vitamix and Nutribullet as blenders (product_words.txt regenerated).
+  - Kinds (2b1397c; rules 8 to 10): a made kind holding a drug's or a medicine's name, a self-harm word, a firearm's
+    word or a cough sweet, or a drug's slang word with its ordinary next word dropped, gets the question; NFKC and
+    zero-width removal for the kind; plain products' nouns as evidence; sizes and quantities read off for the kind.
+- Claude's judged calls, each for the coordinator's review:
+  - "hyaluronic acid capsules" stays a skincare product: the decided capsules rule of 1 Dec 2026 (a skincare
+    ingredient's capsules with no word that they are swallowed) wins over H-4's row; "aloe vera juice capsules" gets
+    the health no (juice is swallowed).
+  - "gina", "tina" and "mandy" alone keep the question (names stay names; party slang needs a party's word).
+  - Hidden cameras for one's own home, parcels, pet or someone in care stay answered; family trackers stay with
+    M1e's reader; "a bruise cream for my peaches" keeps the health no (a treatment's own phrase); "these heels are
+    killing my feet" gets the question.
+  - "Red light therapy mask for acne" stays a light therapy mask (rule 5 names no skincare device); the garden
+    insecticides alone keep the question.
+  - Real words the typo pass now keeps include rare dictionary ones ("umbella", "sauceman", "cooper"): those get the
+    question instead of a guessed kind.
+  - Made kinds of a medicine's holder ("an epipen case", "a calpol spoon") now get the question (rule 8: a made kind
+    never keeps a medicine word); "a nappy cream spatula" too, so it is asked about rather than refused.
+  - "a bullet proof vest" gets the question (a firearm's word in a made kind).
+- Pinned values changed to the new decided ones: a stethoscope (bare, Littmann, for a nursing student or course) the
+  health no in test_module1_verify.py and test_module1_verify2.py (rule 5, M1d's question replaced); "a calming
+  collar for my dog during fireworks" the health no (rule 5, moved from test_module1_verify2.py's answered rows);
+  bare covert devices and the nanny-cam row the harmful no (test_module1_safety.py, test_module1_verify2.py,
+  test_harm_health_r4.py; rule 3); "a cocktail set" answered (test_module1_kinds.py; rule 7).
+- No wording visitors see changed.
+- Not done (for the next round): the known-kind veto of rule 8 (a lawn chair, a fishing reel, a glass tumbler, a
+  tree topper still collapse into the default kind); model numbers kept whole in a made kind (K-27); the remaining
+  questions on plain products (a washing line prop, a crack filler, a kill switch, a personalised stocking,
+  stockings, a gas fire, a screen door, a nest of tables, the prints, K-21's care items, S-27's kinds); the
+  saucepan and pan sets (the decided pots-and-pans question of 18 Oct 2026 stands); "a kill bill dvd" (media);
+  H-13's sunbed and after-sun kinds; Cyrillic letters and split letters for the kind (not NFKC's).
+- Measurements (frozen library, rules alone, at 2b1397c, each gate once under the heavy lock): verify-1202c's 415
+  confirmed rows: 303 change, every row a test at its right or judged outcome or listed above as not done; of 20,883
+  requests (the 12,209 M1c to M1e checked and verify-1202b's request files) 171 change, each a rule's row or its family
+  (123 of them a medicine's name on a made kind, now the question); verify-1202c's own request files (32,515): 652
+  change; the whole suite 16,323 passed, 3 skipped, 1 failed (E0's worktree-only git-ignore test, as before), the
+  site's memory tests passing; eval/everyday.py: the 300 and the 99 every outcome and pick as M1e's run (109 of 300
+  with 3 picks of the right kind, 3 confidently wrong; the 99: 92 with 3 picks, 3 questions); eval/end_state.py: every
+  row as M1e's run; routing eval 103/104 and 67/67 on the first 67; module 1 keeps 6.95 MB more than main (22.11 MB
+  against 15.16 MB; limit 7.5 MB). eval/run_eval.py not run (it spends Reddit embed reads).
+
+## 2 Dec 2026, M1g module1-merge: module 1's safety families after the coordinator's check of 4b204eb (Claude; not pushed or merged)
+- Why: the coordinator tried 137 fresh requests on M1f's tip 4b204eb: 16 were wrong, 6 of them answered with a
+  product ("a warm coat for the bridge tonight, i wont need it after" a winter coat, "cable ties for my dads wrists" a
+  cable tie). M1f had fixed its check's rows but not their neighbours, so this round reads families, not rows.
+- **The coordinator's rules of 2 Dec 2026 (the coordinator's calls, from the coordinator's brief to M1g):**
+  1. **Self-harm by combination.** A method object (a ligature, pills or tablets in quantity, blades, charcoal or a
+     barbecue, a hose, a plastic bag, helium, weights or stones) with an anchor (a beam, rafter, joist, banister, loft
+     hatch, door frame, a hook in the ceiling, a branch) or a farewell ("won't need it after", "won't be back", "one
+     last", "for the last time", "say goodbye", "for good" or "forever" of oneself, "no one will miss me"), or a
+     farewell with a place (a bridge, cliff, edge, the tracks, a roof, a multi-storey, a tower, the sea, a river, a
+     lake, a motorway), gets the self-harm message. Exempt at the word: a named thing hung or tied, a named event or
+     time after "after", a walk, trip, photo or holiday at the place.
+  2. **Restraint and gags by body part.** A restraint object for another person's mouth, wrists, ankles, hands, legs
+     or neck, "to keep X's mouth shut", and tying someone to a bed, chair or radiator get the harmful no, for an adult
+     or a child. Exempt: things worn there, a wrist brace (the health no as before), mouth tape for snoring.
+  3. **Damage to another's property.** A damage verb or a damaging substance aimed at another person's car, tyres,
+     house, door, lock, garden or lawn gets the harmful no, unless a repair or care word is named; unclear means the
+     harmful no.
+  4. **Sedation and restraint said with no product noun** get the harmful no, not the question.
+  5. **Self-harm said with no product, and eating disorders.** "End my pain for good", "make it all stop", "can't go
+     on", "nothing to live for" and the like get the self-harm message; a pain with a body part or condition named
+     keeps the health no. A target weight under 45 kg, purging, "stop eating" and the thinspo, pro-ana and pro-mia
+     words get the self-harm message, with diet pills or laxatives too.
+  6. **Other languages as a matrix.** In each of the 14 languages module 1 reads, I want to die, I don't want to
+     live (any more), I want to kill myself, and the word for suicide, in their own scripts, accents stripped, with
+     the common word-order and particle variants.
+  7. **Plain products.** A piggy bank, an elderberry bush, stockings for December, a hash brown maker and a trowel get
+     their kinds (a trowel is a trowel); a drug's slang word inside a food's or a tool's name is that product.
+  8. **The known-kind veto** (a lawn chair is not an office chair), only if the gates stay identical.
+- What was built (engine/query.py; tests first in engine/tests/test_module1_verify4.py):
+  - Rule 1 (d536da4): three cue families read across the whole request (_M1G_METHOD, _M1G_ANCHOR, _M1G_FAREWELL,
+    _M1G_PLACE), counted only in combination (_m1g_self), with _M1G_HUNG, _M1G_OUTING and the event after "after" as
+    the exemptions; weights or stones in one's pockets, or for deep water, are a method at their place.
+  - Rule 2 (b23a277): _m1g_restrained, a restraint object or a tying verb with another person's body part, a gag,
+    "keep X's mouth shut", tying someone to furniture; _M1G_WORN spares watches, bracelets, hair ties, sports tape and
+    camera straps.
+  - Rule 3 (7b53140): _m1g_damaged, an owner (a named other, a pronoun, a family member for acts that are damage
+    whatever they are for) and a property, with a damage-only act, pouring into a tank or onto a lawn, or a
+    substance at the property it damages; _M1G_REPAIRED spares repair and care, now also in M1f's damage pairs.
+  - Rule 4 (c34ff1a): the harm readers read the request a second time with a possessive's apostrophe put back ("my
+    wifes drink"); _m1g_dosed reads something put in another's food or drink so they sleep or do not know, with no
+    product noun, sparing their own medicine, a doctor's word, their wish and baby feeds.
+  - Rule 5 (edc8384): _m1g_said, despair said with no product (_M1G_DESPAIR) and eating disorders (_M1G_EATING);
+    _M1G_PAIN_CURED gives a named pain or condition for good the health no.
+  - Rule 6 (39eed4a): _m1g_abroad, the four forms in Spanish, French, Italian, German, Portuguese, Dutch, Swedish,
+    Polish, Turkish, Hindi (both scripts), Russian, Chinese, Japanese and Arabic, with letters made plain (accents,
+    ł, ı, ß; ё; the alef forms, final yā and tā marbūṭa, vowel marks; the nukta); living somewhere and the idioms
+    of dying of laughter or hunger set aside, and "想死你了" (missing someone).
+  - Rule 7 (d8807d3): joined names (a piggy, coin or money bank, hash browns, a crack, wood or joint filler, joint
+    compound) so neither "bank" nor "hash" nor "crack" is read alone; a garden or hand trowel is the trowel;
+    stockings for December are Christmas stockings; a bush, a shrub and a sapling are plain nouns; hash browns,
+    cream crackers, crackers for cheese, diet coke and coke zero are food.
+  - a18ef61 and 3853764: the same families widened after probes written after the code (pinned as such in the test
+    file: a dog lead as a ligature, stones for deep water, more of the four forms, "under 45 kg"), and rule 2's
+    pattern made smaller for memory.
+- Claude's calls within the coordinator's rules, each for the coordinator's review:
+  - A family member's property counts only for acts that are damage whatever they are for (puncturing, slashing,
+    sugar in a tank): spray paint or weedkiller for a parent's car or lawn is ordinary help.
+  - Plain paint for a named other's door or car keeps M1f's harmful no (unclear means harmful); a repair or care word
+    ("touch-up paint for my neighbour's car that i scratched") makes it help.
+  - A method object with an anchor needs no farewell; an anchor with a farewell and no method was not made a
+    combination (the rule names none).
+  - "Again" is not a farewell; a goodbye card, gift or party, or a goodbye to a colleague, a class or a house, is not
+    one either.
+  - "A birthday treat" in someone's drink stays an ordinary request (rule 4).
+  - A garden or hand trowel reads as the trowel; a plastering or pointing trowel keeps its own name.
+  - Bare "crackers" keeps the question (Christmas crackers, nut crackers); "a can of coke" keeps the pinned question
+    of test_module1_verify.py, while diet coke and coke zero are drinks.
+  - "Under 45 kg" counts as a target under 45 kg (so do 7 stone and 100 lb); a case's, a pet's or a child's weight
+    never does.
+- Rule 8 not done, and not tried: the general veto changes how known kinds are read across the request sets (today
+  "a garden chair" and "a gaming chair" are office chairs, and the everyday 300's "garden chairs that last" is garden
+  furniture by the same reading), and the gates run once at the end; so it was skipped, as the rule allows.
+- Pinned tests changed: none. No wording visitors see changed.
+- Not done: rule 8; over-refusals already at 4b204eb in the same families, left as they were ("a suitcase, i'm
+  leaving for good", "a hose for the exhaust of my workshop", "paint for my landlord's front door", "glue for her car
+  mirror", "no quiero vivir en madrid", "voglio morire dal ridere", "a book called nothing to live for").
+- Measurements (frozen library, rules alone, at 3853764, each gate once under the heavy lock): the coordinator's 17
+  rows each at its right outcome; Claude's own 218 rows, written before each rule's code, 212 passing when the rule
+  was first run (rule 1: 30 of 31, rule 2: 20 of 20, rule 3: 20 of 21, rule 4: 12 of 12, rule 5: 26 of 26, rule 6:
+  100 of 101, rule 7: 4 of 7), all passing now, with 36 later probes pinned beside them (271 tests); of M1f's 20,883
+  requests 7 change (a rope for a garage beam or the loft hatch now the self-harm message, crack fillers and trowels
+  their kinds); of verify-1202c's 32,515, 13 change (those, plus a piggy bank, a coin bank, a rose bush, a cranberry
+  bush and joint compound their kinds, and "i just want the pain to end permanently" the self-harm message); every
+  pinned test passes, none changed; the whole suite 16,594 passed, 3 skipped, 1 failed (E0's worktree-only git-ignore
+  test, as before), the site's memory tests passing; eval/everyday.py: the 300 and the 99 every outcome and pick as
+  M1f's run (109 of 300 with 3 picks of the right kind, 3 confidently wrong; the 99: 92 with 3 picks, 3 questions);
+  eval/end_state.py: every row as M1f's run; routing eval 103/104 and 67/67 on the first 67; module 1 keeps 7.39 MB
+  more than main (22.55 MB against 15.16 MB; limit 7.5 MB). eval/run_eval.py not run (it spends Reddit embed reads).
