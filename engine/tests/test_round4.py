@@ -312,9 +312,11 @@ def test_a_facts_entrys_shown_note_is_shown_under_its_product():
         assert cautions[pan.key] == ["most reviews here are of its earlier coating"]
 
 
-def test_hexclads_facts_say_pfas_free_from_its_current_coating_with_a_note_about_the_earlier_one():
+def test_hexclads_facts_leave_pfas_free_unsaid_with_a_note_about_the_earlier_coating():
+    # Changed on purpose 5 Dec 2026 (the coordinator's call at the integration of 5 Dec 2026): its facts said pfas_free
+    # (its current coating), but most reviews here are of its earlier PTFE pans, so it no longer counts as non toxic.
     entry = next(e for e in load_product_facts() if e.product == "HexClad")
-    assert entry.facts["pfas_free"] is True
+    assert "pfas_free" not in entry.facts
     assert entry.shown_note == HEXCLAD_NOTE
 
 

@@ -3599,7 +3599,6 @@
    "product_type": "frying pan",
    "facts": {
     "non_stick": true,
-    "pfas_free": true,
     "induction": true
    },
    "sources": [

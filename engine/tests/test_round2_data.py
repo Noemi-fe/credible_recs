@@ -197,7 +197,7 @@ def test_scanpans_named_ranges_are_decided_per_model():
 
 @pytest.mark.parametrize("written", ["HexClad", "Hexclad", "hexclad", "Hexclad pan", "Hexclad pans", "HexClad frying pans",
                                      "hexclad frying pan", "HexClad skillet", "hexclad trio"])
-def test_hexclads_pans_are_ptfe_free_by_its_makers_current_pages(written):
+def test_hexclads_entry_is_found_by_its_names_with_no_pfas_free_fact(written):
     # Its FAQ (hexclad.com/pages/faq, read 18 Oct 2026) names the coating of all its cookware as TerraBond, a ceramic
     # non-stick it calls PTFE-free and PFAS-free. Its earlier pans were PTFE (reviews put the switch in 2024/25,
     # unannounced), which is what most writers' pans are: the entry is the maker's present word, not a claim about
@@ -205,7 +205,9 @@ def test_hexclads_pans_are_ptfe_free_by_its_makers_current_pages(written):
     facts = load_product_facts()
     entry = find_facts(written, "kitchen", facts, "frying pan")
     assert entry is not None and entry.product == "HexClad", written
-    assert entry.facts.get("pfas_free") is True and entry.facts.get("non_stick") is True, written
+    # Changed on purpose 5 Dec 2026 (the coordinator's call at the integration of 5 Dec 2026): pfas_free is left out,
+    # since most writers' pans are the earlier PTFE ones and the entry must not make them count as non toxic.
+    assert "pfas_free" not in entry.facts and entry.facts.get("non_stick") is True, written
     assert entry.facts.get("induction") is True, written  # its FAQ lists newer induction cooktops among those it suits
     assert entry.checked_on == TODAY and any("hexclad.com/pages/faq" in source for source in entry.sources), written
 
@@ -233,7 +235,7 @@ def pan_library(tmp_path):
     }, community="BuyItForLife")
 
 
-def test_a_pfas_free_answer_keeps_hexclad_confirmed_and_leaves_scanpan_out(tmp_path):
+def test_a_pfas_free_answer_shows_no_hexclad_and_leaves_scanpan_out(tmp_path):
     result = answer_request("non toxic frying pan", library_dir=pan_library(tmp_path), prices=load_prices(),
                             product_facts=load_product_facts(), brand_lines=load_brand_lines(),
                             product_pages=load_product_pages(), today=TODAY, more_threads=None)
@@ -241,8 +243,9 @@ def test_a_pfas_free_answer_keeps_hexclad_confirmed_and_leaves_scanpan_out(tmp_p
     assert not any("Scanpan" in name for name in names)
     left_out = {item.name: item.reason for item in result.left_out_not_suited}
     assert left_out.get("Scanpan") == "it isn't PFAS-free"
-    hexclad = [pick for pick in result.answer.picks if "HexClad" in pick.name]
-    assert hexclad and not any("couldn't confirm" in note for note in hexclad[0].cautions)
+    # Changed on purpose 5 Dec 2026 (the coordinator's call): HexClad was a confirmed pick; with no pfas_free fact it
+    # isn't confirmed non toxic, so the answer doesn't show it.
+    assert not any("HexClad" in pick.name for pick in result.answer.picks)
 
 
 def test_an_induction_answer_doesnt_note_hexclad_as_unconfirmed(tmp_path):

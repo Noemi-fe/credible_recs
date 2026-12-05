@@ -316,3 +316,27 @@ def test_an_answer_started_before_a_library_change_and_finished_after_it_is_not_
         assert remembered(root) == {KETTLE} and calls == [KETTLE, KETTLE]
     finally:
         web.clear_answer_cache()
+
+
+# --- To-do 9: HexClad and "non toxic", in the facts ---
+
+def test_hexclad_is_not_confirmed_non_toxic_since_most_of_its_reviews_are_of_its_ptfe_pans():
+    # Its maker's pages call today's coating PFAS-free, but most reviews here are of its earlier PTFE-coated pans: the
+    # facts entry no longer says pfas_free, so a "non toxic" (or PFAS-free) request never counts it as confirmed. Its
+    # note and its other facts stay.
+    from engine import pipeline
+    from engine.group_products import ProductGroup, ProductMention
+    from engine.product_facts import find_facts, load_product_facts
+
+    facts = load_product_facts()
+    entry = find_facts("HexClad", "kitchen", facts, "frying pan")
+    assert entry.product == "HexClad" and "pfas_free" not in entry.facts
+    assert entry.facts["non_stick"] is True and entry.facts["induction"] is True
+    assert entry.shown_note == "most reviews here are of its earlier PTFE-coated pans"
+    pan = ProductGroup(key="kitchen:hexclad", name="HexClad", category="kitchen",
+                       mentions=[ProductMention("t1", "c1", "HexClad", "kitchen", "recommend")])
+    query = parse_query("non toxic frying pan", model=None)
+    result = pipeline.PipelineResult(query)
+    kept, cautions, _ = pipeline._suited_to_request([pan], query, facts, result)
+    assert result.unconfirmed.get(pan.key, 0) > 0
+    assert "most reviews here are of its earlier PTFE-coated pans" in cautions[pan.key]

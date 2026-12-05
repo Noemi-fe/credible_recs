@@ -5025,3 +5025,9 @@ library_cache.serial) before and after the answer. It does not compare the kept 
 answer's own read moves that serial too when it brings the library up to date. That answer is the library as it is,
 so it can be remembered, and library-in-place's pinned test of the answer after a full read (it is remembered) stays as
 it was.
+
+To-do 9, HexClad and "non toxic" (the coordinator's call, in the facts, not the matching rules): data/product_facts.json's
+HexClad entry no longer says pfas_free. Its maker's pages call today's coating PFAS-free, but most reviews here are of
+its earlier PTFE-coated pans, so a "non toxic" or PFAS-free request no longer counts it as confirmed, and the answer
+does not show it as matching. Its other facts (non_stick, induction) and its shown note (Noemi's (k) of 19 Oct 2026)
+stay. This partly reverses (k)'s "facts stay PFAS-free". The tests that pinned it changed with dated notes.
