@@ -773,10 +773,10 @@ def _tally_pairs_command(args: list[str]) -> int:
 def main(argv: list[str]) -> int:
     try:
         if argv[:1] == ["capture"] and len(argv) in (1, 3) and (len(argv) == 1 or argv[1] == "--date"):
-            from engine.pipeline import cached_profiles, live_checker
+            from engine.pipeline import answers_live_checker, cached_profiles
 
             day = date.fromisoformat(argv[2]) if len(argv) == 3 else date.today()
-            folder = capture(DEFAULT_QUESTIONS, DEFAULT_ANSWERS_DIR, day, cached_profiles(), live_checker())
+            folder = capture(DEFAULT_QUESTIONS, DEFAULT_ANSWERS_DIR, day, cached_profiles(), answers_live_checker())
             print(f"Our answers saved in {folder}/raw/ours. Paste each rival's answer, asked today with the wording "
                   f"in capture.json, into raw/vetted and raw/chatgpt, with screenshots in screenshots/.")
             return 0

@@ -177,13 +177,14 @@ _REAL = object()
 
 def ingredient_section(cases_path: Path = DEFAULT_CASES, library_dir: Path = DEFAULT_LIBRARY_DIR, profiles=_REAL,
                        live_checker=_REAL) -> str:
-    """For eval/run_eval.py: the printed section. Runs as answers run (profiles from the cache, live checks)."""
+    """For eval/run_eval.py: the printed section. Runs as answers run (profiles from the cache; live checks only
+    while config.LIVE_CHECK_REQUIRED is on, off since 5 Dec 2026: pipeline.answers_live_checker)."""
     if not (Path(library_dir) / "threads").is_dir():
         return "Active ingredients: skipped (no local library)"
     from engine import pipeline
 
     profiles = pipeline.cached_profiles() if profiles is _REAL else profiles
-    live_checker = pipeline.live_checker() if live_checker is _REAL else live_checker
+    live_checker = pipeline.answers_live_checker() if live_checker is _REAL else live_checker
     results = score_cases(cases_path, library_dir, profiles, live_checker)
     return "Active ingredients (eval/edge_cases/ingredients.json), on the library\n" + "\n".join(
         f"  {line}" for line in ingredient_lines(results))

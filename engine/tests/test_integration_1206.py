@@ -11,6 +11,8 @@ import json
 import types
 from datetime import timedelta
 
+import pytest
+
 from engine import config, on_demand
 from engine.on_demand import QueueStore, entry_for, kind_read_lately, quick_wanted, type_taken
 from engine.pipeline import wished_threads
@@ -391,3 +393,69 @@ def test_the_free_tier_guard_counts_the_page_recheck_as_the_pre_check_jobs_time(
     assert config.CLOUD_RUN_SIZES[config.CLOUD_RUN_PRECHECK] == ("job", 1.0, 2.0)
     job = _command(DEPLOY_SH.read_text(encoding="utf-8"), "$GCLOUD run jobs deploy")
     assert "CREDIBLE_RECS_PAGE_RECHECK=on" in job and "--task-timeout 55m" in job
+
+
+# --- To-do 3, found at gate 3: the evals and the command line answer as the site does ---
+#
+# eval/run_eval.py's end-to-end, needs and ingredients sections, `python -m engine.pipeline` and the blind test's
+# capture built the real live checker (Reddit's embed page) by default, so after to-do 3 they still read Reddit
+# before showing a quote, as the site no longer does, and spent rate-limited reads. They now take
+# pipeline.answers_live_checker(): None while config.LIVE_CHECK_REQUIRED is off, the real checker when it is on.
+
+def _no_reddit(monkeypatch):
+    from engine import pipeline
+
+    monkeypatch.setattr(pipeline, "live_checker", lambda **settings: pytest.fail("must not build the live checker"))
+    return pipeline
+
+
+def test_with_the_rule_off_answers_outside_the_site_get_no_live_checker(monkeypatch):
+    pipeline = _no_reddit(monkeypatch)
+    assert pipeline.LIVE_CHECK_REQUIRED is False
+    assert pipeline.answers_live_checker() is None
+
+
+def test_with_the_rule_on_they_get_the_real_checker_again(monkeypatch):
+    from engine import pipeline
+
+    made = object()
+    monkeypatch.setattr(pipeline, "LIVE_CHECK_REQUIRED", True)
+    monkeypatch.setattr(pipeline, "live_checker", lambda **settings: made)
+    assert pipeline.answers_live_checker() is made
+
+
+@pytest.mark.parametrize("section", ["slice", "need", "ingredient"])
+def test_run_evals_sections_build_no_live_checker_by_default(monkeypatch, tmp_path, section):
+    from engine import ingredient_eval, need_eval, slice_eval
+
+    pipeline = _no_reddit(monkeypatch)
+    seen = []
+    module = {"slice": slice_eval, "need": need_eval, "ingredient": ingredient_eval}[section]
+    monkeypatch.setattr(module, "score_questions" if section == "slice" else "score_cases",
+                        lambda path, library_dir, profiles, live_checker, *rest: seen.append(live_checker) or [])
+    for name in ("slice_lines", "need_lines", "ingredient_lines", "report_lines"):
+        if hasattr(module, name):
+            monkeypatch.setattr(module, name, lambda results, *rest: [])
+    (tmp_path / "threads").mkdir()
+    run = {"slice": lambda: slice_eval.slice_section(library_dir=tmp_path, profiles=None),
+           "need": lambda: need_eval.need_section(library_dir=tmp_path, profiles=None),
+           "ingredient": lambda: ingredient_eval.ingredient_section(library_dir=tmp_path, profiles=None)}[section]
+    run()
+    assert seen == [None]
+
+
+def test_the_command_line_answers_with_no_live_checker(monkeypatch, capsys):
+    pipeline = _no_reddit(monkeypatch)
+    seen = {}
+
+    class Result:
+        answer = None
+        skipped_files = []
+
+        def text(self):
+            return "an answer"
+
+    monkeypatch.setattr(pipeline, "cached_profiles", lambda: None)
+    monkeypatch.setattr(pipeline, "answer_request", lambda request, **kwargs: seen.update(kwargs) or Result())
+    pipeline.main(["leather", "wallet"])
+    assert seen["live_checker"] is None

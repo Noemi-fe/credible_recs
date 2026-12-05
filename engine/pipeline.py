@@ -3364,6 +3364,13 @@ def live_checker(**settings):
     return checker_from_env(**settings)
 
 
+def answers_live_checker(**settings):
+    """The live checker the command line, eval/run_eval.py's sections and the blind test's capture answer with: None
+    while LIVE_CHECK_REQUIRED is off (since 5 Dec 2026, Noemi's rule of 2 Dec 2026, no re-checks; the integration-1206
+    merge), so they answer as the site does and read nothing on Reddit; live_checker(**settings) when it is on."""
+    return live_checker(**settings) if LIVE_CHECK_REQUIRED else None
+
+
 def cached_profiles() -> StoredProfiles:
     """Writers' standing from the library's profile store, then the Arctic Shift cache; never a call. What the command
     line, the demo and the evaluation use."""
@@ -3376,7 +3383,7 @@ def main(argv: list[str]) -> int:
     if not argv:
         print(__doc__)
         return 2
-    result = answer_request(" ".join(argv), profiles=cached_profiles(), live_checker=live_checker())
+    result = answer_request(" ".join(argv), profiles=cached_profiles(), live_checker=answers_live_checker())
     print(result.text())
     if result.answer is not None:
         if result.skipped_files:

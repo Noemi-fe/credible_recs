@@ -107,13 +107,14 @@ def slice_section(questions_path: Path = DEFAULT_QUESTIONS, library_dir: Path = 
                   profiles=_REAL, live_checker=_REAL) -> tuple[str, list[QuestionResult] | None]:
     """For eval/run_eval.py: the printed section, and the results it was printed from (None when there is no library),
     which also become eval/metrics.json (engine/metrics.py). By default it runs the way answers run: writers' profiles
-    from the cache and every shown quote checked live (Reddit's embed page); the tests pass None for both."""
+    from the cache, and every shown quote checked live (Reddit's embed page) only while config.LIVE_CHECK_REQUIRED is
+    on, off since 5 Dec 2026 (pipeline.answers_live_checker); the tests pass None for both."""
     if not (Path(library_dir) / "threads").is_dir():
         return "End to end (modules 1-7): skipped (no local library)", None
     from engine import pipeline
 
     profiles = pipeline.cached_profiles() if profiles is _REAL else profiles
-    live_checker = pipeline.live_checker() if live_checker is _REAL else live_checker
+    live_checker = pipeline.answers_live_checker() if live_checker is _REAL else live_checker
     results = score_questions(questions_path, library_dir, profiles, live_checker)
     lines = slice_lines(results)
     text = "End to end (modules 1-7), blind-test questions on the library\n" + "\n".join(f"  {line}" for line in lines)
