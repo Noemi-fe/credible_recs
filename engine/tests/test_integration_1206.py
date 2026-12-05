@@ -354,3 +354,40 @@ def test_a_price_line_with_no_amount_links_its_page_so_see_todays_price_is_never
     assert 'class: "fact price muted"' in no_amount
     assert 'price.text, link && " · ", link' in no_amount  # the same link, its words and check as a priced line's
     assert "const shop = shopUrl(price.url);" in body  # https only, no name or password in it
+
+
+# --- To-do 12: buy-box's item 7, the page re-check's time inside the pre-check job's plan ---
+
+def test_the_page_rechecks_minutes_count_inside_the_plans_30_minutes(monkeypatch):
+    # The coordinator's call (5 Dec 2026): the plan's clock starts at the job's start, so the re-check's minutes are
+    # inside the job's 30 (the 55-minute timeout and the free pot's numbers stay as they are).
+    from engine import precheck
+    from engine.tests.test_buy_box import FakeBucket
+
+    ticks = [1_000.0]
+    monkeypatch.setattr(precheck, "_clock", lambda: ticks[0])
+    monkeypatch.setattr(precheck, "requests_to_check", lambda: ["electric kettle"])
+    monkeypatch.setattr(precheck.on_demand, "precheck_types", lambda environ, library_dir: [])
+    monkeypatch.setattr(precheck.pipeline, "cached_profiles", lambda: None)
+    monkeypatch.setattr(precheck, "bright_data_from_env", lambda *args: None)
+    monkeypatch.setattr(precheck, "checker_from_env", lambda **kw: type("C", (), {"bucket": FakeBucket()})())
+    monkeypatch.setattr(precheck, "page_recheck",  # it ran (True), for its 4 minutes
+                        lambda bucket, dry_run: ticks.__setitem__(0, ticks[0] + config.PAGE_RECHECK_MINUTES * 60) or True)
+    seen = {}
+    monkeypatch.setattr(precheck, "plan_run", lambda *args, **kwargs: seen.update(kwargs) or 0)
+    assert precheck.main(["--plan"]) == 0
+    assert seen["minutes"] == config.PRECHECK_PLAN_MINUTES - config.PAGE_RECHECK_MINUTES
+    seen.clear()
+    assert precheck.main(["--plan", "--minutes", "2"]) == 0  # never below nothing
+    assert seen["minutes"] == 0
+
+
+def test_the_free_tier_guard_counts_the_page_recheck_as_the_pre_check_jobs_time():
+    # The re-check runs inside the pre-check job (engine.precheck.main), whose billed seconds the guard reads from Cloud
+    # Monitoring by the job's name, at its deployed size.
+    from engine.tests.test_cloudrun import DEPLOY_SH, _command
+
+    assert config.CLOUD_RUN_PRECHECK == "credible-recs-precheck"
+    assert config.CLOUD_RUN_SIZES[config.CLOUD_RUN_PRECHECK] == ("job", 1.0, 2.0)
+    job = _command(DEPLOY_SH.read_text(encoding="utf-8"), "$GCLOUD run jobs deploy")
+    assert "CREDIBLE_RECS_PAGE_RECHECK=on" in job and "--task-timeout 55m" in job

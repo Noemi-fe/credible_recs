@@ -3819,7 +3819,8 @@ PRICE_SHOWN_MAX_AGE_DAYS = 45
 # PROPOSED: each stored product page is read again when nothing has read it for this many days (the daily job reads a
 # share of them each day, oldest first, so every page is read about once a week).
 PAGE_RECHECK_DAYS = 7
-# PROPOSED: the daily job's re-check stops starting reads after this many minutes (its bill stays inside the free tier),
+# PROPOSED: the daily job's re-check stops starting reads after this many minutes (its bill stays inside the free tier;
+# since 5 Dec 2026 they count inside the job's PRECHECK_PLAN_MINUTES, engine.precheck.main),
 # reads sites in this many threads at most (one request a second to each site, whatever the number), and drops a page
 # whose site did not answer this many weeks running (a page found gone, renamed or discontinued is dropped at once).
 PAGE_RECHECK_MINUTES = 4

@@ -180,7 +180,9 @@ def test_the_how_page_keeps_the_unreadable_twice_rule_out_of_its_plain_sentence(
     monkeypatch.setattr(config, "LIBRARY_UNREADABLE_LAPSE_DAYS", 9)
     words = text_of(THREADS.search(get_how(tmp_path, monkeypatch)).group(1))
     assert "9 days" not in words and "twice" not in words
-    assert "so we never quote words that have since been deleted, removed or edited away." in words
+    # Changed on purpose 5 Dec 2026 (Noemi's rule of 2 Dec 2026, no re-checks; her yes, "how page ok"): the sentence was
+    # "...so we never quote words that have since been deleted, removed or edited away."
+    assert "and we keep only the comments our answers use." in words
 
 
 def test_the_readme_counts_bright_datas_checks_and_claims_no_more_than_the_checks_do():

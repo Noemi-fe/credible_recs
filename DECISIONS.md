@@ -5035,3 +5035,17 @@ stay. This partly reverses (k)'s "facts stay PFAS-free". The tests that pinned i
 To-do 11: the web page's price line with no amount (a named model's "See today’s price at <maker>") links the page the
 answer gives it (the line's range page, E1c), as the Markdown answer already did, through the same check as a priced
 line's link and with the same words ("see it at the shop"). Before, the web page showed it as words only.
+
+To-do 10: the page budget is 124 KiB (the coordinator's call). The page is 126,344 bytes, 36,344 gzipped.
+
+To-do 12, buy-box's item 7 (the coordinator's call):
+- The product-page re-check's minutes now count inside the pre-check job's 30-minute plan. engine/precheck.py's main
+  starts the plan's clock at the job's start when the re-check ran. The 55-minute timeout and test_cloudrun's pot
+  numbers stay as they were.
+- The free-tier guard already counts the re-check. It runs inside the pre-check job, whose billed seconds the guard
+  reads from Cloud Monitoring by the job's name (config.CLOUD_RUN_SIZES, credible-recs-precheck at 1 vCPU, 2 GiB), and
+  a series missing for that job makes the guard say no.
+- I checked deploy.sh's two buy-box lines against DEPLOY.md. CREDIBLE_RECS_PAGE_RECHECK=on was already in the job's
+  settings and in the manual command. The copy of live_check/page_checks.json into the bundle was in the settings
+  paragraph but missing from the manual steps, and is added there. The manual job command now deploys Bright Data
+  off, as deploy.sh does since to-do 3; turning it back on is spelt out for when she asks.

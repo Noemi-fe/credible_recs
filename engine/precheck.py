@@ -1630,17 +1630,24 @@ def _comment_of(url: str) -> str:
     return [part for part in urlparse(url).path.split("/") if part][-1]
 
 
-def page_recheck(bucket, dry_run: bool) -> None:
+# The job's clock for its minutes (buy-box's item 7, the coordinator's call of 5 Dec 2026): the plan's minutes count from
+# the job's start, the page re-check's included.
+_clock = time.perf_counter
+
+
+def page_recheck(bucket, dry_run: bool) -> bool:
     """The weekly re-check of the stored product pages (E1b, 1 Dec 2026; engine.maker_pages.recheck_step), run inside the
     daily job: each day it reads the stored pages that are due, a few minutes at most (config.PAGE_RECHECK_MINUTES), makers'
     and shops' own pages only, and saves what it found in the bucket for the next deploy. Off unless the deploy switches it
-    on (CREDIBLE_RECS_PAGE_RECHECK=on), never in a dry run or without the bucket, and a problem never stops the job."""
+    on (CREDIBLE_RECS_PAGE_RECHECK=on), never in a dry run or without the bucket, and a problem never stops the job.
+    Whether it ran (its minutes then count inside the plan's: main)."""
     if os.environ.get("CREDIBLE_RECS_PAGE_RECHECK") != "on" or dry_run or bucket is None:
-        return
+        return False
     try:
         print(maker_pages.recheck_step(bucket), flush=True)
     except Exception as error:  # the re-check is a side job: whatever goes wrong, the plan still runs
         print(f"The page re-check stopped ({type(error).__name__}); the job goes on.", file=sys.stderr)
+    return True
 
 
 def main(argv: list[str]) -> int:
@@ -1658,12 +1665,18 @@ def main(argv: list[str]) -> int:
     read_on_demand = on_demand.precheck_types(os.environ, DEFAULT_LIBRARY_DIR)
     requests += [t for t in dict.fromkeys(read_on_demand) if t not in requests]
     if plan:  # the daily job since 14 Oct 2026: the site reads ahead (engine/read_ahead.py)
+        job_started = _clock()
         checker = checker_from_env()
         bucket = getattr(checker, "bucket", None)
-        page_recheck(bucket, dry_run)  # E1b, 1 Dec 2026: before the plan, so a slow site never delays the day's reads
+        # E1b, 1 Dec 2026: before the plan, so a slow site never delays the day's reads.
+        rechecked = page_recheck(bucket, dry_run)
         # Worked out every other day since 30 Nov 2026 (plan_due); a dry run always works it out, and writes nothing.
         current = read_plan(bucket.get(PLAN_NAME)) if bucket is not None and not dry_run else None
         minutes = minutes if "--minutes" in argv else PRECHECK_PLAN_MINUTES
+        # The re-check's minutes count inside the plan's (buy-box's item 7, the coordinator's call of 5 Dec 2026): its
+        # clock starts at the job's start, so the job's worst run stays as test_cloudrun counts it (55-minute timeout).
+        if rechecked:
+            minutes = max(0.0, minutes - (_clock() - job_started) / 60)
         verify_limit = verify.get("verify_limit", LIBRARY_VERIFY_READS)
         if current is not None and not plan_due(current, checker.now(), deployed_at(os.environ), verify_limit):
             return keep_plan_run(DEFAULT_LIBRARY_DIR, checker, current, minutes=minutes,
