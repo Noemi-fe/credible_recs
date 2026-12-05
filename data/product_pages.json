@@ -11822,6 +11822,1123 @@
    ],
    "checked_on": "2026-11-30",
    "note": "sale, was £16.50; 200ml, in stock"
+  },
+  {
+   "product": "CeraVe Hydrating Cream-to-Foam Cleanser",
+   "category": "skincare",
+   "product_type": "cleanser",
+   "page": "https://www.cerave.co.uk/skincare/cleansers/hydrating-cream-to-foam-cleanser",
+   "shop": "CeraVe",
+   "image": "https://www.cerave.co.uk/-/media/project/loreal/brand-sites/cerave/emea/uk/products/hydrating-cream-to-foam-cleanser-236ml/hyrating-cream-to-foam-cleanser-1-lg.jpg?rev=-1",
+   "image_page": "https://www.cerave.co.uk/skincare/cleansers/hydrating-cream-to-foam-cleanser",
+   "sources": [
+    "https://www.cerave.co.uk/skincare/cleansers/hydrating-cream-to-foam-cleanser",
+    "https://www.cultbeauty.co.uk/p/cerave-hydrating-cream-to-foam-cleanser-with-amino-acids-for-normal-to-dry-skin-236ml/12667341/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 14.5 GBP on the page (was 14.5); named \"CeraVe Hydrating Cream-to-Foam Cleanser with Amino Acids for Normal to Dry Skin 236ml\"."
+  },
+  {
+   "product": "Global chef knife line",
+   "category": "kitchen",
+   "product_type": "chef knife",
+   "page": "https://www.yoshikin.co.jp/en/products/global",
+   "shop": "yoshikin.co.jp",
+   "image": "https://www.globalknives.co.uk/cdn/shop/files/G-2.jpg?v=1758469990",
+   "image_page": "https://www.globalknives.co.uk/products/global-g-2-cooks-knife-20cm-blade",
+   "sources": [
+    "https://www.yoshikin.co.jp/en/products/global",
+    "https://www.globalknives.co.uk/products/global-g-2-cooks-knife-20cm-blade",
+    "https://www.hartsofstur.com/global-gs-89-13cm-blade-cooks-knife-gs-89.html"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Global GS-89 13cm Blade Cooks Knife"
+  },
+  {
+   "product": "Victorinox chef knife line",
+   "category": "kitchen",
+   "product_type": "chef knife",
+   "page": "https://www.victorinox.com/en-GB/Products/Cutlery/Chef%E2%80%99s-Knives/c/CUT_ChefKnives/",
+   "shop": "Victorinox",
+   "image": "https://imageengine.victorinox.com/transform/e4eb1fec-4db7-4416-8c23-37e1b804d702/CUT_5_2003_12__S1",
+   "image_page": "https://www.victorinox.com/en-GB/Products/Cutlery/Chef%E2%80%99s-Knives/Fibrox-Chef%E2%80%99s-Knife/p/5.2003.12BK",
+   "sources": [
+    "https://www.victorinox.com/en-GB/Products/Cutlery/Chef%E2%80%99s-Knives/c/CUT_ChefKnives/",
+    "https://www.victorinox.com/en-GB/Products/Cutlery/Chef%E2%80%99s-Knives/Fibrox-Chef%E2%80%99s-Knife/p/5.2003.12BK"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Fibrox Chef’s Knife, 12 cm"
+  },
+  {
+   "product": "Shun chef knife line",
+   "category": "kitchen",
+   "product_type": "chef knife",
+   "page": "https://www.kitchenknives.co.uk/by-brand/kai-shun-knives/kai-shun-classic/chefs_knives/",
+   "shop": "KitchenKnives.co.uk",
+   "sources": [
+    "https://www.kitchenknives.co.uk/by-brand/kai-shun-knives/kai-shun-classic/chefs_knives/",
+    "https://www.kitchenknives.co.uk/kai-shun-kai-dm-0723-chef-s-knife-6-15cm/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; image: range page is not the maker's; cheapest product page read now: Kai Shun Classic 15cm Chef´s Knife (KAI-DM-0723)"
+  },
+  {
+   "product": "The Ordinary Mandelic Acid 10% + HA",
+   "category": "skincare",
+   "product_type": "exfoliant",
+   "page": "https://theordinary.com/en-gb/mandelic-acid-10-ha-exfoliator-100429.html",
+   "shop": "The Ordinary",
+   "image": "https://theordinary.com/dw/image/v2/BFKJ_PRD/on/demandware.static/-/Sites-deciem-master/default/dw9cea9702/Images/products/The%20Ordinary/rdn-mandelic10+ha-bottle-30ml.png?sw=900&sh=900&sm=fit",
+   "image_page": "https://theordinary.com/en-gb/mandelic-acid-10-ha-exfoliator-100429.html",
+   "sources": [
+    "https://theordinary.com/en-gb/mandelic-acid-10-ha-exfoliator-100429.html"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 7.4 GBP on the page (was 7.4); named \"Mandelic Acid 10% + HA\"."
+  },
+  {
+   "product": "KitchenAid Professional (bowl-lift)",
+   "category": "kitchen",
+   "product_type": "stand mixer",
+   "page": "https://www.kitchenaid.co.uk/mixers/large/859711645250/mixer-bowl-lift-5-2l-heavy-duty-5ksm55sxx-matte-black",
+   "shop": "KitchenAid",
+   "image": "https://www.whirlpool.com/is/image/content/dam/emea/kitchenaid/image/product-shot/kit/SDZD5I_5KSM55SXXxBM_-_Matte_Black_-_Kit.jpg?icc=sRGB&wid=1200&hei=630&fit=crop&fmt=jpg",
+   "image_page": "https://www.kitchenaid.co.uk/mixers/large/859711645250/mixer-bowl-lift-5-2l-heavy-duty-5ksm55sxx-matte-black",
+   "sources": [
+    "https://www.kitchenaid.co.uk/mixers/large/859711645250/mixer-bowl-lift-5-2l-heavy-duty-5ksm55sxx-matte-black"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 454.35 GBP on the page; named \"MIXER BOWL-LIFT 5.2L - HEAVY DUTY\"."
+  },
+  {
+   "product": "Numatic Henry",
+   "category": "general",
+   "product_type": "vacuum cleaner",
+   "page": "https://www.myhenry.com/henry-hvr160",
+   "shop": "Numatic",
+   "image": "https://www.myhenry.com/media/catalog/product/h/e/henry-front.png?quality=100&bg-color=255,255,255&fit=bounds&height=280&width=280&canvas=280:280",
+   "image_page": "https://www.myhenry.com/henry-hvr160",
+   "sources": [
+    "https://www.myhenry.com/henry-hvr160"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 129.99 GBP on the page (was 129.99); named \"Henry\"."
+  },
+  {
+   "product": "SEBO vacuum cleaner line",
+   "category": "general",
+   "product_type": "vacuum cleaner",
+   "page": "https://sebo.co.uk/domestic-vacuum-cleaners.html",
+   "shop": "SEBO UK",
+   "sources": [
+    "https://sebo.co.uk/domestic-vacuum-cleaners.html",
+    "https://sebo.co.uk/sebo-airbelt-k1-pastel-pink.html"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: SEBO AIRBELT K1 Pastel Pink"
+  },
+  {
+   "product": "Beauty of Joseon Relief Sun Aqua-Fresh: Rice + B5",
+   "category": "skincare",
+   "product_type": "sunscreen",
+   "page": "https://www.cultbeauty.co.uk/p/beauty-of-joseon-relief-sun-aqua-fresh-rice-b5-spf50-50ml/15821479/",
+   "shop": "Cult Beauty",
+   "image": "https://ie.beautyofjoseon.com/cdn/shop/files/01_0730___EU.jpg?v=1789608144",
+   "image_page": "https://ie.beautyofjoseon.com/products/relief-sun-aqua-fresh-rice-b5-spf50-pa-uk",
+   "sources": [
+    "https://www.cultbeauty.co.uk/p/beauty-of-joseon-relief-sun-aqua-fresh-rice-b5-spf50-50ml/15821479/",
+    "https://ie.beautyofjoseon.com/products/relief-sun-aqua-fresh-rice-b5-spf50-pa-uk"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 15.5 GBP on the page (was 15.5); named \"Beauty of Joseon Relief Sun Aqua-Fresh Rice + B5 SPF50+ 50ml\"."
+  },
+  {
+   "product": "Columbia rain jacket line",
+   "category": "general",
+   "product_type": "rain jacket",
+   "page": "https://www.johnlewis.com/browse/men/mens-coats-jackets/columbia/_/N-ea9Z1yzkt3r",
+   "shop": "John Lewis",
+   "sources": [
+    "https://www.johnlewis.com/browse/men/mens-coats-jackets/columbia/_/N-ea9Z1yzkt3r",
+    "https://www.ellis-brigham.com/columbia-womens-boulder-falls-jacket-224002915"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Boulder Falls Jacket"
+  },
+  {
+   "product": "Klean Kanteen water bottle line",
+   "category": "general",
+   "product_type": "water bottle",
+   "page": "https://www.alpinetrek.co.uk/brands/klean-kanteen/",
+   "shop": "Alpinetrek",
+   "sources": [
+    "https://www.alpinetrek.co.uk/brands/klean-kanteen/",
+    "https://www.alpinetrek.co.uk/klean-kanteen-classic-narrow-flip-sport-water-bottle/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Klean Kanteen - Classic Narrow Flip Sport - Water bottle"
+  },
+  {
+   "product": "L.L.Bean flannels bed sheets line",
+   "category": "general",
+   "product_type": "bed sheets",
+   "page": "https://global.llbean.com/llb/shop/516760/",
+   "shop": "L.L.Bean",
+   "sources": [
+    "https://global.llbean.com/llb/shop/516760/",
+    "https://global.llbean.com/llb/shop/78401.html"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Ultrasoft Comfort Flannel Sheet, Flat"
+  },
+  {
+   "product": "Eucerin Aquaphor Soothing Skin Balm",
+   "category": "skincare",
+   "product_type": "moisturiser",
+   "page": "https://www.lookfantastic.com/p/eucerin-aquaphor-soothing-skin-balm-45ml/11115983/",
+   "shop": "Lookfantastic",
+   "sources": [
+    "https://www.lookfantastic.com/p/eucerin-aquaphor-soothing-skin-balm-45ml/11115983/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 13.5 GBP on the page (was 13.5); named \"Eucerin Aquaphor Soothing Skin Balm 45ml\"."
+  },
+  {
+   "product": "Arc'teryx rain jacket line",
+   "category": "general",
+   "product_type": "rain jacket",
+   "page": "https://arcteryx.com/gb/en/c/mens/shell-jackets",
+   "shop": "Arc'teryx UK",
+   "sources": [
+    "https://arcteryx.com/gb/en/c/mens/shell-jackets",
+    "https://arcteryx.com/gb/en/shop/mens/beta-jacket-0868"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Beta Jacket Men's"
+  },
+  {
+   "product": "SKIN1004 Madagascar Centella Hyalu-Cica Water-Fit Sun Serum SPF50",
+   "category": "skincare",
+   "product_type": "sunscreen",
+   "page": "https://www.lookfantastic.com/p/skin1004-madagascar-centella-hyalu-cica-water-fit-sun-serum-spf50-pa-50ml/16858549/",
+   "shop": "Lookfantastic",
+   "sources": [
+    "https://www.lookfantastic.com/p/skin1004-madagascar-centella-hyalu-cica-water-fit-sun-serum-spf50-pa-50ml/16858549/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 16 GBP on the page (was 16); named \"Skin1004 Madagascar Centella Hyalu-Cica Water-Fit Sun Serum SPF50+ PA++++ 50ml\"."
+  },
+  {
+   "product": "AirPods Pro earbuds line",
+   "category": "general",
+   "product_type": "earbuds",
+   "page": "https://www.apple.com/uk/airpods-pro/",
+   "shop": "Apple UK",
+   "image": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/airpods-pro-3-hero-select-202509?wid=1200&hei=630&fmt=jpeg&qlt=95&.v=1758077264484",
+   "image_page": "https://www.apple.com/uk/shop/buy-airpods/airpods-pro-3",
+   "sources": [
+    "https://www.apple.com/uk/airpods-pro/",
+    "https://www.apple.com/uk/shop/buy-airpods/airpods-pro-3"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: AirPods Pro 3"
+  },
+  {
+   "product": "CeraVe Hydrating Foaming Oil Cleanser",
+   "category": "skincare",
+   "product_type": "cleanser",
+   "page": "https://www.cerave.co.uk/skincare/moisturisers/hydrating-foaming-oil-cleanser",
+   "shop": "CeraVe",
+   "image": "https://www.cerave.co.uk/-/media/project/loreal/brand-sites/cerave/emea/uk/products/latest-packshot-images-for-uk-products/hydrating-hyaluronic-acid-serum/hydrating-foaming-oil-cleanser-1-lg.jpg",
+   "image_page": "https://www.cerave.co.uk/skincare/moisturisers/hydrating-foaming-oil-cleanser",
+   "sources": [
+    "https://www.cerave.co.uk/skincare/moisturisers/hydrating-foaming-oil-cleanser",
+    "https://www.lookfantastic.com/p/cerave-hydrating-foaming-oil-cleanser-236ml/13494900/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 14.5 GBP on the page (was 14.5); named \"CeraVe Hydrating Foaming Oil Cleanser 236ml\"."
+  },
+  {
+   "product": "Garmin Venu 3S",
+   "category": "general",
+   "product_type": "smartwatch",
+   "page": "https://www.garmin.com/en-GB/p/873214/",
+   "shop": "Garmin",
+   "image": "https://res.garmin.com/en_GB/products/010-02785-04/v/cf-lg.png",
+   "image_page": "https://www.garmin.com/en-GB/p/873214/",
+   "sources": [
+    "https://www.garmin.com/en-GB/p/873214/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 379.99 GBP on the page; named \"Venu® 3S\"."
+  },
+  {
+   "product": "Garmin Forerunner 965",
+   "category": "general",
+   "product_type": "sports watch",
+   "page": "https://www.garmin.com/en-GB/p/886725/",
+   "shop": "Garmin UK",
+   "image": "https://res.garmin.com/en/products/010-02809-12/v/cf-lg.jpg",
+   "image_page": "https://www.garmin.com/en-GB/p/886725/",
+   "sources": [
+    "https://www.garmin.com/en-GB/p/886725/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 399.99 GBP on the page (was 499.99); named \"Forerunner® 965\"."
+  },
+  {
+   "product": "Le Creuset Dutch oven line",
+   "category": "kitchen",
+   "product_type": "dutch oven",
+   "page": "https://www.lecreuset.co.uk/en_GB/c/cooking-and-baking/cooking/casseroles",
+   "shop": "Le Creuset",
+   "sources": [
+    "https://www.lecreuset.co.uk/en_GB/c/cooking-and-baking/cooking/casseroles",
+    "https://www.lecreuset.co.uk/en_GB/p/cast-iron-round-casserole/CI1177.html"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Cast Iron Round Casserole"
+  },
+  {
+   "product": "Lenovo laptop line",
+   "category": "general",
+   "product_type": "laptop",
+   "page": "https://www.lenovo.com/gb/en/laptops/",
+   "shop": "Lenovo UK",
+   "sources": [
+    "https://www.lenovo.com/gb/en/laptops/",
+    "https://www.lenovo.com/gb/en/p/laptops/ideapad/ideapad-300/ideapad-slim-3-gen-8-15-inch-amd/82xq01tfuk"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: IdeaPad Slim 3 Gen 8 (15\" AMD)"
+  },
+  {
+   "product": "Garmin Forerunner 255",
+   "category": "general",
+   "product_type": "sports watch",
+   "page": "https://www.garmin.com/en-GB/p/780139/",
+   "shop": "Garmin",
+   "image": "https://res.garmin.com/en/products/010-02641-11/v/cf-lg.jpg",
+   "image_page": "https://www.garmin.com/en-GB/p/780139/",
+   "sources": [
+    "https://www.garmin.com/en-GB/p/780139/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 259.99 GBP on the page; named \"Forerunner® 255\"."
+  },
+  {
+   "product": "Milwaukee drill line",
+   "category": "general",
+   "product_type": "drill",
+   "page": "https://uk.milwaukeetool.eu/en-gb/power-tools/drilling-and-chipping/drill-drivers/",
+   "shop": "Milwaukee",
+   "sources": [
+    "https://uk.milwaukeetool.eu/en-gb/power-tools/drilling-and-chipping/drill-drivers/",
+    "https://www.toolstation.com/milwaukee-m12-blpdrc-202c-brushless-compact-percussion-drill-driver-kit/pAL231"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Milwaukee M12 BLPDRC-202C Brushless Compact Percussion Drill Driver Kit 2 x 2.0A"
+  },
+  {
+   "product": "Legion 5 Pro",
+   "category": "general",
+   "product_type": "laptop",
+   "page": "https://www.lenovo.com/gb/en/p/laptops/legion-laptops/legion-5-series/legion-pro-5-gen-10-16-inch-amd/len101g0041",
+   "shop": "Lenovo UK",
+   "sources": [
+    "https://www.lenovo.com/gb/en/p/laptops/legion-laptops/legion-5-series/legion-pro-5-gen-10-16-inch-amd/len101g0041"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 1782 GBP on the page (was 1980); named \"Legion Pro 5 Gen 10 (16\" AMD)\"."
+  },
+  {
+   "product": "ROUND LAB 1025 Dokdo Cleanser",
+   "category": "skincare",
+   "product_type": "cleanser",
+   "page": "https://www.lookfantastic.com/p/round-lab-1025-dokdo-cleanser-150ml/16858525/",
+   "shop": "Lookfantastic",
+   "sources": [
+    "https://www.lookfantastic.com/p/round-lab-1025-dokdo-cleanser-150ml/16858525/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 15 GBP on the page (was 15); named \"Round Lab 1025 Dokdo Cleanser 150ml\"."
+  },
+  {
+   "product": "Garmin Forerunner 955",
+   "category": "general",
+   "product_type": "sports watch",
+   "page": "https://www.garmin.com/en-GB/p/777655/",
+   "shop": "Garmin UK",
+   "image": "https://res.garmin.com/en/products/010-02638-31/v/cf-lg-bf343f70-484b-489b-b7ee-75707dc02d05.jpg",
+   "image_page": "https://www.garmin.com/en-GB/p/777655/",
+   "sources": [
+    "https://www.garmin.com/en-GB/p/777655/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 389.99 GBP on the page; named \"Forerunner® 955\"."
+  },
+  {
+   "product": "Staub Dutch oven line",
+   "category": "kitchen",
+   "product_type": "dutch oven",
+   "page": "https://www.zwilling.com/uk/staub/cast-iron/staub-cocottes/",
+   "shop": "Zwilling UK",
+   "sources": [
+    "https://www.zwilling.com/uk/staub/cast-iron/staub-cocottes/",
+    "https://www.zwilling.com/uk/staub-la-cocotte-14-cm-round-cast-iron-cocotte-black-40509-476-0/40509-476-0.html"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Staub La Cocotte 14 cm round Cast iron Cocotte black"
+  },
+  {
+   "product": "CeraVe Eye Repair Cream",
+   "category": "skincare",
+   "product_type": "eye cream",
+   "page": "https://www.cerave.co.uk/skincare/moisturisers/eye-repair-cream",
+   "shop": "CeraVe",
+   "image": "https://www.cerave.co.uk/-/media/project/loreal/brand-sites/cerave/emea/uk/products/am-facial-moisturising-lotion-spf50/eye-repire-cream/eye-repair-cream-1-sm.jpg?rev=-1",
+   "image_page": "https://www.cerave.co.uk/skincare/moisturisers/eye-repair-cream",
+   "sources": [
+    "https://www.cerave.co.uk/skincare/moisturisers/eye-repair-cream",
+    "https://www.lookfantastic.com/p/cerave-eye-repair-cream-for-dark-circles-puffiness-14-ml/11798690/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 14.5 GBP on the page (was 14.5); named \"CeraVe Eye Repair Cream for Dark Circles & Puffiness 14 ml\"."
+  },
+  {
+   "product": "Demeyere Industry 5 3.5qt conical sauteuse",
+   "category": "kitchen",
+   "product_type": "saucepan",
+   "page": "https://www.zwilling.com/uk/demeyere-industry-5-24-cm-18%2F10-stainless-steel-sauteuse-conical/1029706.html",
+   "shop": "Zwilling UK",
+   "image": "https://www.zwilling.com/on/demandware.static/-/Sites-zwilling-master-catalog/default/dwd9751510/images/large/48824-48524_1_1.jpg",
+   "image_page": "https://www.zwilling.com/uk/demeyere-industry-5-24-cm-18%2F10-stainless-steel-sauteuse-conical/1029706.html",
+   "sources": [
+    "https://www.zwilling.com/uk/demeyere-industry-5-24-cm-18%2F10-stainless-steel-sauteuse-conical/1029706.html"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 269 GBP on the page; named \"Demeyere Industry 5 24 cm 18/10 Stainless Steel Sauteuse conical\"."
+  },
+  {
+   "product": "Cetaphil gentle cleanser line",
+   "category": "skincare",
+   "product_type": "cleanser",
+   "page": "https://www.cetaphil.co.uk/cleansers/facial-cleansers",
+   "shop": "cetaphil.co.uk",
+   "image": "https://www.cetaphil.co.uk/dw/image/v2/bggn_prd/on/demandware.static/-/Sites-galderma-uk-m-catalog/default/dw4f531114/REVIVE%202026/Gentle%20Skin%20Cleanser/GSC%201L%201.jpg?sw=900&sh=900&sm=fit&q=85",
+   "image_page": "https://www.cetaphil.co.uk/cleansers/gentle-skin-cleanser/5020465202554-1.html",
+   "sources": [
+    "https://www.cetaphil.co.uk/cleansers/facial-cleansers",
+    "https://www.cetaphil.co.uk/cleansers/gentle-skin-cleanser/5020465202554-1.html",
+    "https://www.lookfantastic.com/p/cetaphil-gentle-skin-cleanser-wash-236ml/13908195/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Cetaphil Gentle Skin Cleanser Wash 236ml"
+  },
+  {
+   "product": "Sage Barista Express",
+   "category": "kitchen",
+   "product_type": "espresso machine",
+   "page": "https://www.sageappliances.com/en-gb/product/bes875",
+   "shop": "Sage",
+   "image": "https://assets.sageappliances.com/cdn-cgi/image/width=600,format=auto/BES875/SES875BSS2EEU1A/pdp.png?pdp",
+   "image_page": "https://www.sageappliances.com/en-gb/product/bes875",
+   "sources": [
+    "https://www.sageappliances.com/en-gb/product/bes875"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 629.95 GBP on the page (was 629.95); named \"the Barista Express™ with Milk Jug Thermal\"."
+  },
+  {
+   "product": "Meindl hiking boots line",
+   "category": "general",
+   "product_type": "hiking boots",
+   "page": "https://www.meindl.co.uk/products/mens/boots/",
+   "shop": "Meindl UK",
+   "sources": [
+    "https://www.meindl.co.uk/products/mens/boots/",
+    "https://www.meindl.co.uk/product/footwear/mens/meindl-respond-men-mid-gtx-walking-boot/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Meindl Respond Men Mid II GTX Walking Boot"
+  },
+  {
+   "product": "Sage electric kettle line",
+   "category": "kitchen",
+   "product_type": "electric kettle",
+   "page": "https://www.sageappliances.com/en-gb/shop/kettles",
+   "shop": "Sage",
+   "image": "https://assets-dam.foodthinkers.com/ZKCA55LU/at/78xhgmv4x57rkpttvq76j4jb/SKE395_CLR_EMEA_Product_Front_View_02_RGB_v3.png?format=png&height=1300%3Fpdp&width=600",
+   "image_page": "https://www.sageappliances.com/en-gb/product/bke395",
+   "sources": [
+    "https://www.sageappliances.com/en-gb/shop/kettles",
+    "https://www.sageappliances.com/en-gb/product/bke395",
+    "https://www.sageappliances.com/en-gb/product/bke395?sku=BKE395UK"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: the Compact Kettle™ Pure"
+  },
+  {
+   "product": "Sage the Bambino",
+   "category": "kitchen",
+   "product_type": "espresso machine",
+   "page": "https://www.sageappliances.com/en-gb/product/bes450",
+   "shop": "Sage",
+   "image": "https://assets.sageappliances.com/cdn-cgi/image/width=600,format=auto/BES450/SES450BSS4EEU1/pdp_1300px.png?pdp",
+   "image_page": "https://www.sageappliances.com/en-gb/product/bes450",
+   "sources": [
+    "https://www.sageappliances.com/en-gb/product/bes450"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 329.95 GBP on the page (was 329.95); named \"the Bambino®\".; image: a smaller size of the maker's image (75 KB instead of 722 KB)"
+  },
+  {
+   "product": "Bosch drill line",
+   "category": "general",
+   "product_type": "drill",
+   "page": "https://www.bosch-diy.com/gb/en/power-tools/drills-and-screw-drivers",
+   "shop": "Bosch DIY UK",
+   "sources": [
+    "https://www.bosch-diy.com/gb/en/power-tools/drills-and-screw-drivers",
+    "https://www.bosch-diy.com/gb/en/p/easydrill-18v-40-06039d8000"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: EasyDrill 18V-40 - Without battery | Without charger"
+  },
+  {
+   "product": "Sage Dual Boiler",
+   "category": "kitchen",
+   "product_type": "espresso machine",
+   "page": "https://www.sageappliances.com/en-gb/product/bes920",
+   "shop": "Sage",
+   "image": "https://assets.sageappliances.com/cdn-cgi/image/width=600,format=auto/BES920/BES920UK/pdp_1300px.png?pdp",
+   "image_page": "https://www.sageappliances.com/en-gb/product/bes920",
+   "sources": [
+    "https://www.sageappliances.com/en-gb/product/bes920"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 1199.95 GBP on the page (was 1249.95); named \"the Dual Boiler™\"."
+  },
+  {
+   "product": "Jade yoga mat line",
+   "category": "general",
+   "product_type": "yoga mat",
+   "page": "https://www.jadeyoga.co.uk/uk_en/yoga-mats.html",
+   "shop": "JadeYoga UK",
+   "sources": [
+    "https://www.jadeyoga.co.uk/uk_en/yoga-mats.html",
+    "https://www.jadeyoga.co.uk/uk_en/jade-level-one-mat-68-4mm-173cm.html"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Jade Level One 68'' (4mm, 173cm)"
+  },
+  {
+   "product": "Cos De BAHA TN Tranexamic Acid 5% Niacinamide 5% Serum",
+   "category": "skincare",
+   "product_type": "serum",
+   "page": "https://www.yesstyle.com/en/cos-de-baha-tn-tranexamic-acid-niacinamide-serum-30ml/info.html/pid.1108026110",
+   "shop": "YesStyle",
+   "image": "https://cdn.shopify.com/s/files/1/0055/3238/5354/products/amazon_TN_03.jpg?v=1628776659",
+   "image_page": "https://www.cosdebaha.com/products/tranexamic-acid-5-serum-with-niacinamide-5-for-face-neck-helps-to-reduce-the-look-of-hyper-pigmentation-discoloration-dark-spots-remover-melasma-1-fl-oz",
+   "sources": [
+    "https://www.yesstyle.com/en/cos-de-baha-tn-tranexamic-acid-niacinamide-serum-30ml/info.html/pid.1108026110",
+    "https://www.cosdebaha.com/products/tranexamic-acid-5-serum-with-niacinamide-5-for-face-neck-helps-to-reduce-the-look-of-hyper-pigmentation-discoloration-dark-spots-remover-melasma-1-fl-oz"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 6.41 GBP on the page; named \"Cos De BAHA - TN Tranexamic Acid Niacinamide Serum | YesStyle\"."
+  },
+  {
+   "product": "Dualit Classic toaster line",
+   "category": "kitchen",
+   "product_type": "toaster",
+   "page": "https://www.dualit.com/collections/classic-toasters",
+   "shop": "Dualit",
+   "image": "https://www.dualit.com/cdn/shop/files/2Slot_ClassicNewGenToaster_Polished_front.jpg?v=1686061521",
+   "image_page": "https://www.dualit.com/products/2-slice-newgen",
+   "sources": [
+    "https://www.dualit.com/collections/classic-toasters",
+    "https://www.dualit.com/products/2-slice-newgen"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: 2 Slice NewGen Classic Toaster - Chrome"
+  },
+  {
+   "product": "Mentholatum Acnes Medicated Sealing Jell",
+   "category": "skincare",
+   "product_type": "spot treatment",
+   "page": "https://www.yesstyle.com/en/rohto-mentholatum-acnes-medicated-sealing-jell-18g/info.html/pid.1114344304",
+   "shop": "YesStyle",
+   "sources": [
+    "https://www.yesstyle.com/en/rohto-mentholatum-acnes-medicated-sealing-jell-18g/info.html/pid.1114344304"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 8.58 GBP on the page; named \"Acnes Medicated Sealing Jell\"."
+  },
+  {
+   "product": "Eufy baby monitor line",
+   "category": "general",
+   "product_type": "baby monitor",
+   "page": "https://www.eufy.com/uk/collections/baby-monitor",
+   "shop": "eufy",
+   "image": "https://cdn.shopify.com/s/files/1/0504/1094/6753/files/T6310_eufy_Richimage_US_TD01_EN_1200_1500_V2.png?v=1790751486&width=600",
+   "image_page": "https://www.eufy.com/uk/products/e6310221",
+   "sources": [
+    "https://www.eufy.com/uk/collections/baby-monitor",
+    "https://www.eufy.com/uk/products/e6310221",
+    "https://www.anker.com/uk/products/e6310221"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: eufy C10 4.5\" Smart Video Baby Monitor with 2K Pan-Tilt Camera"
+  },
+  {
+   "product": "Kirkland dog bed line",
+   "category": "general",
+   "product_type": "dog bed",
+   "page": "https://www.costco.co.uk/Grocery-Household/Pets-Wildlife/c/cos_6.12",
+   "shop": "Costco UK",
+   "sources": [
+    "https://www.costco.co.uk/Grocery-Household/Pets-Wildlife/c/cos_6.12",
+    "https://www.costco.co.uk/Grocery-Household/Pets-Wildlife/Kirkland-Signature-21-x-25-Wide-Walled-Cuddler-Pet-Bed-in-4-Options/p/1851837"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Kirkland Signature 21\" x 25\" Wide Walled Cuddler Pet Bed ..."
+  },
+  {
+   "product": "Merkur razor line",
+   "category": "general",
+   "product_type": "razor",
+   "page": "https://www.connaughtshaving.com/merkurs.html",
+   "shop": "Connaught Shaving",
+   "sources": [
+    "https://www.connaughtshaving.com/merkurs.html",
+    "https://www.theenglishshavingcompany.com/merkur-41c-de-safety-razor-open-comb.html"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Merkur 41C DE Safety Razor (Open Comb)"
+  },
+  {
+   "product": "Samsung power bank line",
+   "category": "general",
+   "product_type": "power bank",
+   "page": "https://www.samsung.com/uk/mobile-accessories/all-mobile-accessories/?battery-packs",
+   "shop": "Samsung UK",
+   "sources": [
+    "https://www.samsung.com/uk/mobile-accessories/all-mobile-accessories/?battery-packs",
+    "https://www.samsung.com/uk/mobile-accessories/10-000mah-battery-pack-beige-eb-p3400xuegeu/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Battery Pack 10,000mAh 25W Super Fast Charging"
+  },
+  {
+   "product": "Secrid wallet line",
+   "category": "general",
+   "product_type": "wallet",
+   "page": "https://secrid.com/en-gb/wallets/all/",
+   "shop": "Secrid",
+   "sources": [
+    "https://secrid.com/en-gb/wallets/all/",
+    "https://secrid.com/en-gb/cardprotector-teal/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Cardprotector Original"
+  },
+  {
+   "product": "Easy Walk dog harness line",
+   "category": "general",
+   "product_type": "dog harness",
+   "page": "https://www.petsafe.com/gb/shop/dog/harnesses-and-leashes/",
+   "shop": "PetSafe UK",
+   "sources": [
+    "https://www.petsafe.com/gb/shop/dog/harnesses-and-leashes/",
+    "https://www.petsafe.com/gb/p/easy-walk-harness-1/EW-H-S-BK-17/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Easy Walk® Harness"
+  },
+  {
+   "product": "Filco Majestouch tenkeyless",
+   "category": "general",
+   "product_type": "keyboard",
+   "page": "https://www.keyboardco.com/keyboard/filco-majestouch-2-tenkeyless-nkr-mechanical-keyboards.asp",
+   "shop": "The Keyboard Company",
+   "sources": [
+    "https://www.keyboardco.com/keyboard/filco-majestouch-2-tenkeyless-nkr-mechanical-keyboards.asp",
+    "https://www.keyboardco.com/mechanical-keyboards/tenkeyless/filco-majestouch-2-tenkeyless-nkr-keyboards/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 120 GBP on the page (was 120); named \"Filco Majestouch-2, Tenkeyless, NKR, Keyboards | Keyboard Co\"."
+  },
+  {
+   "product": "Pet Safe Easy Walk harness",
+   "category": "general",
+   "product_type": "dog harness",
+   "page": "https://www.petsafe.com/gb/p/easy-walk-harness-1/EW-H-S-BK-17/",
+   "shop": "PetSafe UK",
+   "image": "https://cdn.shopify.com/s/files/1/0468/3959/5171/products/easy_walk_a-b_test_image_fa7eb7dc-1f30-4a32-9206-049faf9e130d.jpg?v=1609777510",
+   "image_page": "https://www.petsafe.com/gb/p/easy-walk-harness-1/EW-H-S-BK-17/",
+   "sources": [
+    "https://www.petsafe.com/gb/p/easy-walk-harness-1/EW-H-S-BK-17/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 14.99 GBP on the page (was 14.99); named \"Shop for Easy Walk® Harness - PetSafe® UK\"."
+  },
+  {
+   "product": "Carhartt boot socks",
+   "category": "general",
+   "product_type": "socks",
+   "page": "https://www.carhartt.com/en-gb/p/heavyweight-wool-blend-boot-sock/802530",
+   "shop": "Carhartt",
+   "image": "https://imgcdn.carhartt.com/is/image/Carhartt/EU_SB39150M_034?$400L2$",
+   "image_page": "https://www.carhartt.com/en-gb/p/heavyweight-wool-blend-boot-sock/802530",
+   "sources": [
+    "https://www.carhartt.com/en-gb/p/heavyweight-wool-blend-boot-sock/802530"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 18.99 GBP on the page; named \"Heavyweight Wool Blend Boot Sock\"."
+  },
+  {
+   "product": "Loreal Steampod hair straightener",
+   "category": "general",
+   "product_type": "hair straightener",
+   "page": "https://www.lorealprofessionnel.co.uk/all-products/hair-tools/steampod-4",
+   "shop": "Loreal",
+   "sources": [
+    "https://www.lorealprofessionnel.co.uk/all-products/hair-tools/steampod-4",
+    "https://www.sallybeauty.co.uk/hair/hair-electricals/hair-straighteners-and-hair-stylers/l'or%C3%A9al-professionnel-steampod-4/817522.html"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 320.29 GBP on the page (was 320.29); named \"L'Oréal Professionnel SteamPod 4\"."
+  },
+  {
+   "product": "Typhur Dome",
+   "category": "kitchen",
+   "product_type": "air fryer",
+   "page": "https://uk.typhur.com/products/dome-air-fryer",
+   "shop": "Typhur",
+   "image": "https://cdn.shopify.com/s/files/1/0809/4757/7116/files/Dome2.0_-Dome2.0-_4.png?v=1739435943",
+   "image_page": "https://uk.typhur.com/products/dome-air-fryer",
+   "sources": [
+    "https://uk.typhur.com/products/dome-air-fryer",
+    "https://uk.typhur.com/products/dome-air-fryer-af05"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 299 GBP on the page (was 499); named \"Typhur Dome 2 Air Fryer AF05 with Adjustable Fan Speeds\"."
+  },
+  {
+   "product": "Brooks running shoes line",
+   "category": "general",
+   "product_type": "running shoes",
+   "page": "https://www.sportsshoes.com/products/brooks/mens/shoes",
+   "shop": "SportsShoes",
+   "sources": [
+    "https://www.sportsshoes.com/products/brooks/mens/shoes",
+    "https://www.sportsshoes.com/product/bro3728/brooks-revel-9-men%27s-running-shoes---aw26"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Brooks Revel 9 Men's Running Shoes - AW26"
+  },
+  {
+   "product": "Cabeau Evolution S3 neck pillow",
+   "category": "general",
+   "product_type": "travel pillow",
+   "page": "https://cabeau.co.uk/products/evolution-s3-neck-pillow",
+   "shop": "Cabeau",
+   "sources": [
+    "https://cabeau.co.uk/products/evolution-s3-neck-pillow"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 34.99 GBP on the page (was 34.99); named \"Evolution S3® Neck Pillow\"."
+  },
+  {
+   "product": "HOKA running shoes line",
+   "category": "general",
+   "product_type": "running shoes",
+   "page": "https://www.sportsshoes.com/products/hoka/mens/shoes",
+   "shop": "SportsShoes",
+   "sources": [
+    "https://www.sportsshoes.com/products/hoka/mens/shoes",
+    "https://www.sportsshoes.com/product/hok2565/hoka-skyflow-men%27s-running-shoes---aw26"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Hoka Skyflow Men's Running Shoes - AW26"
+  },
+  {
+   "product": "Belkin charger line",
+   "category": "general",
+   "product_type": "charger",
+   "page": "https://www.belkin.com/uk/products/chargers/",
+   "shop": "Belkin",
+   "image": "https://www.belkin.com/dw/image/v2/BGBH_PRD/on/demandware.static/-/Sites-master-product-catalog-blk/default/dwd8759442/images/hi-res/2/834ca2e4bc8d7ebc_belkin-WCA008myWH-CubicWallCharger30W-webgallery-Hero-v01-uk__lz__en_GB.jpg?sfrm=png",
+   "image_page": "https://www.belkin.com/uk/p/compact-usb-c-wall-charger-30w/WCA008myWH.html",
+   "sources": [
+    "https://www.belkin.com/uk/products/chargers/",
+    "https://www.belkin.com/uk/p/compact-usb-c-wall-charger-30w/WCA008myWH.html"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Compact USB-C Wall Charger 30W"
+  },
+  {
+   "product": "ASICS running shoes line",
+   "category": "general",
+   "product_type": "running shoes",
+   "page": "https://www.sportsshoes.com/products/asics/mens/shoes",
+   "shop": "SportsShoes",
+   "sources": [
+    "https://www.sportsshoes.com/products/asics/mens/shoes",
+    "https://www.sportsshoes.com/product/asi16237/asics-dynablast-5-men%27s-running-shoes---ss26"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Asics Dynablast 5 Men's Running Shoes - SS26"
+  },
+  {
+   "product": "New Balance running shoes line",
+   "category": "general",
+   "product_type": "running shoes",
+   "page": "https://www.sportsshoes.com/products/new-balance/mens/shoes",
+   "shop": "SportsShoes",
+   "sources": [
+    "https://www.sportsshoes.com/products/new-balance/mens/shoes",
+    "https://www.sportsshoes.com/product/new696017/new-balance-411v3-men%27s-running-shoes"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: New Balance 411v3 Men's Running Shoes"
+  },
+  {
+   "product": "Saucony running shoes line",
+   "category": "general",
+   "product_type": "running shoes",
+   "page": "https://www.sportsshoes.com/products/saucony/mens/shoes",
+   "shop": "SportsShoes",
+   "sources": [
+    "https://www.sportsshoes.com/products/saucony/mens/shoes",
+    "https://www.sportsshoes.com/product/sau5249/saucony-guide-18-men%27s-running-shoes"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: price ok; cheapest product page read now: Saucony Guide 18 Men's Running Shoes"
+  },
+  {
+   "product": "Bumble and bumble Hairdresser's Invisible Oil Primer",
+   "category": "haircare",
+   "product_type": "heat protectant",
+   "page": "https://www.bumbleandbumble.co.uk/product/19055/31247/style/pre-stylers/hairdressers-invisible-oil-heatuv-protective-hair-primer-for-dry-frizzy-hair",
+   "shop": "Bumble and bumble UK",
+   "image": "https://www.bumbleandbumble.co.uk/media/images/products/650x650/bb_sku_B1Y901_56305_650x650_0.jpg",
+   "image_page": "https://www.bumbleandbumble.co.uk/product/19055/31247/style/pre-stylers/hairdressers-invisible-oil-heatuv-protective-hair-primer-for-dry-frizzy-hair",
+   "sources": [
+    "https://www.bumbleandbumble.co.uk/product/19055/31247/style/pre-stylers/hairdressers-invisible-oil-heatuv-protective-hair-primer-for-dry-frizzy-hair"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 21 GBP on the page (was 22.5); named \"Hairdresser's Invisible Oil Heat/UV Protective Hair Primer for Dry, Frizzy Hair\"."
+  },
+  {
+   "product": "Logitech Brio 4K",
+   "category": "general",
+   "product_type": "webcam",
+   "page": "https://www.logitech.com/en-gb/products/webcams/brio-4k-hdr-webcam.html",
+   "shop": "Logitech",
+   "image": "https://resource.logitech.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/logitech/common/og-generic/og-image-electrico.png",
+   "image_page": "https://www.logitech.com/en-gb/business/shop/p/brio-4k-hdr-webcam",
+   "sources": [
+    "https://www.logitech.com/en-gb/products/webcams/brio-4k-hdr-webcam.html",
+    "https://www.logitech.com/en-gb/business/shop/p/brio-4k-hdr-webcam"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Re-read 2026-12-01: 89.99 GBP on the page (was 79.99); named \"Brio 4K Business Webcam\"."
+  },
+  {
+   "product": "DeWalt drill line",
+   "category": "general",
+   "product_type": "drill",
+   "page": "https://www.dewalt.co.uk/en-gb/products/power-tools/drills",
+   "shop": "DeWalt",
+   "image": "https://bynder.sbdinc.com/asset/5df95523-b7ed-438f-83a8-9e675df46747/thumbnail/webimage-DCD796P2_1",
+   "image_page": "https://www.dewalt.co.uk/en-gb/products/power-tools/drills",
+   "sources": [
+    "https://www.dewalt.co.uk/en-gb/products/power-tools/drills"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: image ok"
+  },
+  {
+   "product": "Ryobi string trimmer line",
+   "category": "general",
+   "product_type": "string trimmer",
+   "page": "https://uk.ryobitools.eu/garden-tools/grass-trimmers/grass-trimmers/",
+   "shop": "Ryobi",
+   "image": "https://www.ryobitools.eu/RyobiTools/media/MediaLibrary/Ryobi-OG.png",
+   "image_page": "https://uk.ryobitools.eu/garden-tools/grass-trimmers/grass-trimmers/",
+   "sources": [
+    "https://uk.ryobitools.eu/garden-tools/grass-trimmers/grass-trimmers/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: image ok"
+  },
+  {
+   "product": "Huawei watch gt7 pro",
+   "category": "general",
+   "product_type": "smartwatch",
+   "page": "https://consumer.huawei.com/uk/wearables/watch-gt7-pro/",
+   "shop": "Huawei UK",
+   "image": "https://consumer.huawei.com/dam/content/dam/huawei-cbg-site/common/mkt/pdp/wearables/watch-gt7-pro/list-yellow.png",
+   "image_page": "https://consumer.huawei.com/uk/wearables/watch-gt7-pro/",
+   "sources": [
+    "https://consumer.huawei.com/uk/wearables/watch-gt7-pro/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Image re-read 2026-12-01 from the maker's page; named \"HUAWEI WATCH GT 7 Pro\"."
+  },
+  {
+   "product": "Logitech lift",
+   "category": "general",
+   "product_type": "mouse",
+   "page": "https://www.logitech.com/en-gb/shop/p/lift-vertical-ergonomic-mouse",
+   "shop": "Logitech",
+   "image": "https://resource.logitech.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/logitech/en/homepage/delorean-hp/logitech-global-og-image.png",
+   "image_page": "https://www.logitech.com/en-gb/shop/p/lift-vertical-ergonomic-mouse",
+   "sources": [
+    "https://www.logitech.com/en-gb/shop/p/lift-vertical-ergonomic-mouse"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Image re-read 2026-12-01 from the maker's page; named \"Lift\"."
+  },
+  {
+   "product": "Merrell hiking boots line",
+   "category": "general",
+   "product_type": "hiking boots",
+   "page": "https://www.merrell.com/UK/en_GB/men-hiking-boots",
+   "shop": "Merrell UK",
+   "image": "https://thekit.wolverineworldwide.com/match/media_lookup/MRLM-J066061-090524-F25-000/?preset=dw-large",
+   "image_page": "https://www.merrell.com/UK/en_GB/men-hiking-boots/",
+   "sources": [
+    "https://www.merrell.com/UK/en_GB/men-hiking-boots",
+    "https://www.merrell.com/UK/en_GB/men-hiking-boots/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: image ok"
+  },
+  {
+   "product": "Logitech C920",
+   "category": "general",
+   "product_type": "webcam",
+   "page": "https://www.logitech.com/en-gb/shop/p/c920-pro-hd-webcam.960-001055",
+   "shop": "Logitech UK",
+   "image": "https://resource.logitech.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/logitech/en/homepage/delorean-hp/logitech-global-og-image.png",
+   "image_page": "https://www.logitech.com/en-gb/shop/p/c920-pro-hd-webcam.960-001055",
+   "sources": [
+    "https://www.logitech.com/en-gb/shop/p/c920-pro-hd-webcam.960-001055"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Image re-read 2026-12-01 from the maker's page; named \"C920 HD Pro Webcam\"."
+  },
+  {
+   "product": "Logitech Streamcam",
+   "category": "general",
+   "product_type": "webcam",
+   "page": "https://www.logitech.com/en-gb/shop/p/streamcam.960-001281",
+   "shop": "Logitech UK",
+   "image": "https://resource.logitech.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/logitech/en/homepage/delorean-hp/logitech-global-og-image.png",
+   "image_page": "https://www.logitech.com/en-gb/shop/p/streamcam.960-001281",
+   "sources": [
+    "https://www.logitech.com/en-gb/shop/p/streamcam.960-001281"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Image re-read 2026-12-01 from the maker's page; named \"StreamCam\"."
+  },
+  {
+   "product": "Bellroy wallet line",
+   "category": "general",
+   "product_type": "wallet",
+   "page": "https://bellroy.com/products/category/wallets",
+   "shop": "Bellroy",
+   "image": "https://bellroy-cms-images.imgix.net/all-wallets-og-image-v2.jpg",
+   "image_page": "https://bellroy.com/products/category/wallets",
+   "sources": [
+    "https://bellroy.com/products/category/wallets"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: image ok"
+  },
+  {
+   "product": "Winix air purifier line",
+   "category": "general",
+   "product_type": "air purifier",
+   "page": "https://winixeurope.eu/air-purifiers-winix/",
+   "shop": "Winix",
+   "image": "https://winixeurope.eu/wp-content/uploads/2025/02/collage_newt800.jpg",
+   "image_page": "https://winixeurope.eu/air-purifiers-winix/",
+   "sources": [
+    "https://winixeurope.eu/air-purifiers-winix/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: image ok"
+  },
+  {
+   "product": "Makita drill line",
+   "category": "general",
+   "product_type": "drill",
+   "page": "https://www.makitauk.com/products/combi-drills-and-drill-drivers",
+   "shop": "Makita",
+   "image": "https://fi.makitamedia.com/images/3_Makita/301_machines/3011_a_GS1/30118_PNG_web/HP1641FJ_C2L0.png",
+   "image_page": "https://www.makitauk.com/products/combi-drills-and-drill-drivers",
+   "sources": [
+    "https://www.makitauk.com/products/combi-drills-and-drill-drivers"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: image ok"
+  },
+  {
+   "product": "baby jogger city mini",
+   "category": "general",
+   "product_type": "stroller",
+   "page": "https://www.babyjogger.com/strollers/shop-all-strollers/all-terrain/city-mini-gt2-stroller/SP_255263.html",
+   "shop": "Baby Jogger",
+   "image": "https://s7d1.scene7.com/is/image/NewellBrands/2153372_atf1?wid=1000&hei=1000",
+   "image_page": "https://www.babyjogger.com/strollers/shop-all-strollers/all-terrain/city-mini-gt2-stroller/SP_255263.html",
+   "sources": [
+    "https://www.babyjogger.com/strollers/shop-all-strollers/all-terrain/city-mini-gt2-stroller/SP_255263.html",
+    "https://www.babyjogger.com/sitemap_0.xml"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Found by engine.maker_pages in the sitemap https://www.babyjogger.com/sitemap_0.xml; the page names it \"city mini® GT2 stroller\"; USD 419.99 on the page."
+  },
+  {
+   "product": "EGO lawn mower line",
+   "category": "general",
+   "product_type": "lawn mower",
+   "page": "https://egopowerplus.co.uk/products/mowers",
+   "shop": "EGO",
+   "image": "https://egopowerplus.co.uk/themes/egopowerplus/images/ego-power-beyond-belief.png",
+   "image_page": "https://egopowerplus.co.uk/products/mowers",
+   "sources": [
+    "https://egopowerplus.co.uk/products/mowers"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: image ok"
+  },
+  {
+   "product": "Cover Girl Clump Crusher",
+   "category": "general",
+   "product_type": "mascara",
+   "page": "https://www.covergirl.com/eye-makeup/mascara/clump-crusher-mascara",
+   "shop": "Cover Girl",
+   "sources": [
+    "https://www.covergirl.com/eye-makeup/mascara/clump-crusher-mascara",
+    "https://www.covergirl.com/sitemap-images.xml"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Found by engine.maker_pages in the sitemap https://www.covergirl.com/sitemap-images.xml; the page names it \"Lash Blast Clump Crusher Mascara\"; USD 12.99 on the page.; image left out: its size couldn't be checked: the server doesn't give it"
+  },
+  {
+   "product": "Ryobi leaf blower line",
+   "category": "general",
+   "product_type": "leaf blower",
+   "page": "https://uk.ryobitools.eu/garden-tools/cordless-leaf-blowers-and-vacuums/blowers/",
+   "shop": "Ryobi",
+   "image": "https://www.ryobitools.eu/RyobiTools/media/MediaLibrary/Ryobi-OG.png",
+   "image_page": "https://uk.ryobitools.eu/garden-tools/cordless-leaf-blowers-and-vacuums/blowers/",
+   "sources": [
+    "https://uk.ryobitools.eu/garden-tools/cordless-leaf-blowers-and-vacuums/blowers/"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: image ok"
+  },
+  {
+   "product": "Dell U3225QE",
+   "category": "general",
+   "product_type": "monitor",
+   "page": "https://www.dell.com/en-uk/shop/U3225QE-monitor/apd/210-BQTK/monitors-monitor-accessories",
+   "shop": "Dell UK",
+   "sources": [
+    "https://www.dell.com/en-uk/shop/U3225QE-monitor/apd/210-BQTK/monitors-monitor-accessories",
+    "https://www.dell.com/en-gb/shop/monitors/apd/dell-ultrasharp-32-4k-thunderbolt-hub-monitor-u3225qe-800cm-315/u3225qe_monitor/-"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Image re-read 2026-12-01 from the maker's page; named \"Dell UltraSharp 32 4K Thunderbolt Hub Monitor - U3225QE\".; image left out: 984 KB, over 500 KB, and no smaller size of it on the maker's server"
+  },
+  {
+   "product": "Maybelline Super Stay Lumi Matte",
+   "category": "general",
+   "product_type": "foundation",
+   "page": "https://www.maybelline.co.uk/all-products/face-makeup/foundation/lumi-matte-super-stay",
+   "shop": "Maybelline",
+   "image": "https://www.maybelline.co.uk/-/media/project/loreal/brand-sites/mny/emea/uk/products/face/foundation/lumi-matte-super-stay/108/image-1.png",
+   "image_page": "https://www.maybelline.co.uk/all-products/face-makeup/foundation/lumi-matte-super-stay",
+   "sources": [
+    "https://www.maybelline.co.uk/all-products/face-makeup/foundation/lumi-matte-super-stay",
+    "https://www.maybelline.co.uk/sitemap.xml"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Found by engine.maker_pages in the sitemap https://www.maybelline.co.uk/sitemap.xml; the page names it \"Super Stay 30h Lumi-Matte\"."
+  },
+  {
+   "product": "EGO leaf blower line",
+   "category": "general",
+   "product_type": "leaf blower",
+   "page": "https://egopowerplus.co.uk/products/blowers",
+   "shop": "EGO",
+   "image": "https://egopowerplus.co.uk/themes/egopowerplus/images/ego-power-beyond-belief.png",
+   "image_page": "https://egopowerplus.co.uk/products/blowers",
+   "sources": [
+    "https://egopowerplus.co.uk/products/blowers"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Line re-read 2026-12-01: image ok"
+  },
+  {
+   "product": "Acaia Pearl",
+   "category": "kitchen",
+   "product_type": "kitchen scale",
+   "page": "https://acaia.co/products/pearl",
+   "shop": "acaia US",
+   "sources": [
+    "https://acaia.co/products/pearl",
+    "https://acaia.co/sitemap_products_1.xml?from=182953738263&to=15507615940836"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Found by engine.maker_pages in the sitemap https://acaia.co/sitemap_products_1.xml?from=182953738263&to=15507615940836; the page names it \"Pearl\"; USD 150 on the page; it says out of stock or discontinued."
+  },
+  {
+   "product": "Dior Show Brow Styler",
+   "category": "general",
+   "product_type": "brow pencil",
+   "page": "https://www.dior.com/en_gb/beauty/products/diorshow-brow-styler-Y0361000.html",
+   "shop": "Dior",
+   "sources": [
+    "https://www.dior.com/en_gb/beauty/products/diorshow-brow-styler-Y0361000.html",
+    "https://www.dior.com/en_gb/beauty/sitemap.xml"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Found by engine.maker_pages in the sitemap https://www.dior.com/en_gb/beauty/sitemap.xml; the page names it \"Diorshow Brow Styler\"; GBP 33 on the page."
+  },
+  {
+   "product": "Ben Nye Final Seal",
+   "category": "general",
+   "product_type": "setting spray",
+   "page": "https://www.bennye.com/product/tools/sealers/final-seal/",
+   "shop": "Ben Nye",
+   "image": "https://www.bennye.com/wp-content/uploads/2021/05/FY-4-Final-Seal-New-Label-2-2867.jpg",
+   "image_page": "https://www.bennye.com/product/tools/sealers/final-seal/",
+   "sources": [
+    "https://www.bennye.com/product/tools/sealers/final-seal/",
+    "https://www.bennye.com/product-sitemap.xml"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Found by engine.maker_pages in the sitemap https://www.bennye.com/product-sitemap.xml; the page names it \"Final Seal Setting Spray\"."
+  },
+  {
+   "product": "Supergoop Play Everyday Lotion SPF 50",
+   "category": "skincare",
+   "product_type": "sunscreen",
+   "page": "https://supergoop.com/products/play-everyday-face-lotion-spf-50",
+   "shop": "Supergoop",
+   "image": "https://cdn.shopify.com/s/files/1/1503/5658/files/supergoop-play-face-lotion-spf-50-product-and-texture_8373c238-583f-4d37-a6e3-34d550c84b67.jpg?v=1744305168",
+   "image_page": "https://supergoop.com/products/play-everyday-face-lotion-spf-50",
+   "sources": [
+    "https://supergoop.com/products/play-everyday-face-lotion-spf-50",
+    "https://supergoop.com/sitemap_products_1.xml?from=112965845008&to=10329900515426"
+   ],
+   "checked_on": "2026-12-01",
+   "note": "Found by engine.maker_pages in the sitemap https://supergoop.com/sitemap_products_1.xml?from=112965845008&to=10329900515426; the page names it \"PLAY Everyday Face Lotion SPF 50 Fragrance-Free\"; USD 12.8 on the page."
   }
  ]
 }

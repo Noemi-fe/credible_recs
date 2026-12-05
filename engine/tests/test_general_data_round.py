@@ -57,7 +57,7 @@ LINES_SOLD_IN_THE_UK = [
     (["Osprey Farpoint"], "backpack", "Osprey Farpoint", 170.0, "John Lewis"),
     (["Osprey Fairview"], "backpack", "Osprey Fairview", 170.0, "John Lewis"),
     (["Briggs & Riley", "Briggs and Riley"], "suitcase", "Briggs & Riley", 389.0, "John Lewis"),
-    (["Klean Kanteen", "Klein Kanteen"], "water bottle", "Klean Kanteen", 19.64, "Alpinetrek"),
+    (["Klean Kanteen", "Klein Kanteen"], "water bottle", "Klean Kanteen", 22.75, "Alpinetrek"),
     (["COROS", "Coros"], "sports watch", "COROS", 229.0, "COROS UK"),
     (["Honda"], "lawn mower", "Honda", 425.0, "Honda UK"),
     (["Levi's", "Levis", "Levi’s"], "jeans", "Levi's", 70.0, "John Lewis"),
@@ -102,8 +102,8 @@ PRODUCTS_SOLD_IN_THE_UK = [
     # engine.maker_pages found its 71cm spinner, a checked case; writers' Platinum Elite in carry-on threads is the
     # cabin size: its 55cm spinner, out of stock for now (which still counts as sold).
     ("Travelpro Platinum Elite", "suitcase", 285.0, "Travelpro"),
-    # A range ("Carhartt boot socks"): its page is one boot sock's, so no single price.
-    ("Carhartt boot socks", "socks", None, "Carhartt"),
+    # A range ("Carhartt boot socks"): its page is one boot sock's; read on 1 Dec 2026 (E1a refresh) at 18.99.
+    ("Carhartt boot socks", "socks", 18.99, "Carhartt"),
     ("Thule Chariot", "stroller", None, "Thule UK"),
     ("Ruffwear Front Range harness", "dog harness", 49.95, "Ruffwear UK"),
 ]
@@ -120,8 +120,8 @@ def test_shown_products_have_a_uk_price_or_where_they_are_sold():
     for name, product_type, amount, shop in PRODUCTS_SOLD_IN_THE_UK:
         entry = find_availability(name, "general", prices, product_type)
         assert entry is not None and entry.available is True and entry.shop == shop, name
-        # Read again on 30 Nov 2026 (E1a) for some: the same facts, a newer day.
-        assert entry.checked_on in (ROUND, date(2026, 11, 30)), name
+        # Read again on 30 Nov or 1 Dec 2026 (E1a, E1a refresh) for some: the same facts, a newer day.
+        assert entry.checked_on in (ROUND, date(2026, 11, 30), date(2026, 12, 1)), name
         price = find_price(name, "general", prices, "GBP", product_type)
         assert (price.price if price else None) == amount, name
 
@@ -134,7 +134,9 @@ def test_brands_writers_name_alone_have_a_brand_lines_entry_with_a_uk_from_price
             assert line is not None and line.brand == brand and line.sells, (name, product_type)
             assert line.range_page and line.range_page in line.sources, (name, product_type)
             assert (line.from_price, line.from_price_shop) == (amount, shop), (name, product_type)
-            assert line.from_price_url in line.sources and line.from_price_checked_on == ROUND, (name, product_type)
+            assert line.from_price_url in line.sources, (name, product_type)
+            # Re-read on 1 Dec 2026 (E1a refresh) for some lines: the same facts, a newer day.
+            assert line.from_price_checked_on in (ROUND, date(2026, 12, 1)), (name, product_type)
 
 
 def test_a_brand_line_is_only_its_own_type():
@@ -234,7 +236,7 @@ def test_astra_blades_are_shown_as_astra_not_as_the_running_shoe_brand_altra():
 LINES_SOLD_IN_THE_UK_2 = [
     (["Arc'teryx", "Arcteryx"], "rain jacket", "Arc'teryx", 350.0, "Arc'teryx UK"),
     # The cheapest regular price read (a John Lewis clearance in one size, ending the next day, was left aside).
-    (["Columbia"], "rain jacket", "Columbia", 135.0, "Ellis Brigham"),
+    (["Columbia"], "rain jacket", "Columbia", 81.0, "Ellis Brigham"),
     (["Yeti", "YETI"], "water bottle", "Yeti", 32.0, "Yeti UK"),
     (["Merkur"], "razor", "Merkur", 29.0, "The English Shaving Company"),
     # Blades count as razors in the taxonomy ("razor blades" is a razor keyword): writers' "astras".
@@ -275,7 +277,9 @@ def test_the_second_halfs_lines_have_a_uk_from_price():
             assert line is not None and line.brand == brand and line.sells, (name, product_type)
             assert line.range_page and line.range_page in line.sources, (name, product_type)
             assert (line.from_price, line.from_price_shop) == (amount, shop), (name, product_type)
-            assert line.from_price_url in line.sources and line.from_price_checked_on == ROUND, (name, product_type)
+            assert line.from_price_url in line.sources, (name, product_type)
+            # Re-read on 1 Dec 2026 (E1a refresh) for some lines: the same facts, a newer day.
+            assert line.from_price_checked_on in (ROUND, date(2026, 12, 1)), (name, product_type)
 
 
 def test_the_second_halfs_products_have_a_uk_price():
@@ -283,8 +287,8 @@ def test_the_second_halfs_products_have_a_uk_price():
     for name, product_type, amount, shop in PRODUCTS_SOLD_IN_THE_UK_2:
         entry = find_availability(name, "general", prices, product_type)
         assert entry is not None and entry.available is True and entry.shop == shop, name
-        # Read again on 30 Nov 2026 (E1a) for some: the same facts, a newer day.
-        assert entry.checked_on in (ROUND, date(2026, 11, 30)), name
+        # Read again on 30 Nov or 1 Dec 2026 (E1a, E1a refresh) for some: the same facts, a newer day.
+        assert entry.checked_on in (ROUND, date(2026, 11, 30), date(2026, 12, 1)), name
         price = find_price(name, "general", prices, "GBP", product_type)
         assert (price.price if price else None) == amount, name
 
@@ -329,7 +333,7 @@ LINES_SOLD_IN_THE_UK_3 = [
     (["Easy Walk"], "dog harness", "Easy Walk", 14.99, "PetSafe UK"),
     (["jade", "Jade"], "yoga mat", "Jade", 60.0, "JadeYoga UK"),
     (["Liforme"], "yoga mat", "Liforme", 125.0, "Liforme"),
-    (["Bosch"], "drill", "Bosch", 87.11, "Bosch DIY UK"),
+    (["Bosch"], "drill", "Bosch", 59.83, "Bosch DIY UK"),
     (["Western Mountaineering", "WM"], "sleeping bag", "Western Mountaineering", 439.99, "Ultralight Outdoor Gear"),
     (["Enlightened Equipment", "EE"], "sleeping bag", "Enlightened Equipment", 219.99, "Ultralight Outdoor Gear"),
     (["Big Agnes Copper Spur", "Copper Spur"], "tent", "Big Agnes Copper Spur", 464.95, "Absolute Snow"),  # re-read 30 Nov 2026 (E1a, a Cyber Monday sale price)
@@ -378,7 +382,7 @@ def test_the_new_threads_lines_have_a_uk_from_price():
             assert (line.from_price, line.from_price_shop) == (amount, shop), (name, product_type)
             assert line.from_price_url in line.sources, (name, product_type)
             # re-read on 30 Nov 2026 (E1a) for some lines
-            assert line.from_price_checked_on in (ROUND, date(2026, 11, 30)), (name, product_type)
+            assert line.from_price_checked_on in (ROUND, date(2026, 11, 30), date(2026, 12, 1)), (name, product_type)
 
 
 def test_the_new_threads_products_have_a_uk_price():
@@ -386,8 +390,8 @@ def test_the_new_threads_products_have_a_uk_price():
     for name, product_type, amount, shop in PRODUCTS_SOLD_IN_THE_UK_3:
         entry = find_availability(name, "general", prices, product_type)
         assert entry is not None and entry.available is True and entry.shop == shop, name
-        # Read again on 30 Nov 2026 (E1a) for some: the same facts, a newer day.
-        assert entry.checked_on in (ROUND, date(2026, 11, 30)), name
+        # Read again on 30 Nov or 1 Dec 2026 (E1a, E1a refresh) for some: the same facts, a newer day.
+        assert entry.checked_on in (ROUND, date(2026, 11, 30), date(2026, 12, 1)), name
         price = find_price(name, "general", prices, "GBP", product_type)
         assert (price.price if price else None) == amount, name
 
@@ -432,7 +436,7 @@ PRODUCTS_SOLD_IN_THE_UK_4 = [
     ("Rockwell 6S", "razor", 92.0, "Rockwell Razors UK"),
     ("Osprey Daylite Expandable 26+6", "backpack", 78.26, "Alpinetrek"),
     # Garmin's Forerunner 965 is still sold new by Garmin UK (under its "Previous Models"); writers just say "965".
-    ("Garmin Forerunner 965", "sports watch", 499.99, "Garmin UK"),
+    ("Garmin Forerunner 965", "sports watch", 399.99, "Garmin UK"),
     ("965", "sports watch", 499.99, "Garmin UK"),
     # The UK sells the Boondock as the Ultralight safety boot (ITS, authorised stockist); the classic US 6-inch Boondock
     # writers name was not found on UK pages, so the entry's note says it is the UK version.
@@ -448,7 +452,9 @@ def test_the_finishing_rounds_lines_have_a_uk_from_price():
             assert line is not None and line.brand == brand and line.sells, (name, product_type)
             assert line.range_page and line.range_page in line.sources, (name, product_type)
             assert (line.from_price, line.from_price_shop) == (amount, shop), (name, product_type)
-            assert line.from_price_url in line.sources and line.from_price_checked_on == ROUND, (name, product_type)
+            assert line.from_price_url in line.sources, (name, product_type)
+            # Re-read on 1 Dec 2026 (E1a refresh) for some lines: the same facts, a newer day.
+            assert line.from_price_checked_on in (ROUND, date(2026, 12, 1)), (name, product_type)
         entry = find_brand_entry(names, "general", prices, product_type.split(), product_type)
         assert entry is not None and entry.available is True and not entry.not_in_uk, (brand, product_type)
 
@@ -458,8 +464,8 @@ def test_the_finishing_rounds_products_have_a_uk_price():
     for name, product_type, amount, shop in PRODUCTS_SOLD_IN_THE_UK_4:
         entry = find_availability(name, "general", prices, product_type)
         assert entry is not None and entry.available is True and entry.shop == shop, name
-        # Read again on 30 Nov 2026 (E1a) for some: the same facts, a newer day.
-        assert entry.checked_on in (ROUND, date(2026, 11, 30)), name
+        # Read again on 30 Nov or 1 Dec 2026 (E1a, E1a refresh) for some: the same facts, a newer day.
+        assert entry.checked_on in (ROUND, date(2026, 11, 30), date(2026, 12, 1)), name
         price = find_price(name, "general", prices, "GBP", product_type)
         assert (price.price if price else None) == amount, name
 
