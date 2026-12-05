@@ -4988,7 +4988,14 @@ To-do 3, the re-checks taken off (her first rule above):
   "removed"), 2,618 of them losing items too. 4,156 items the backup has are missing in main (3,093 mentions, 635
   notes, 355 agreements, 73 care) over 2,686 comments in 893 threads: 4,080 gone outright, 76 mentions rewritten. The
   lost mentions name 2,659 distinct products (2,600 in the gone ones). 58 more comments kept their words with
-  different text. Putting them back is her call (restore-words, by hand only).
+  different text. Putting them back is her call. By the reason main's threads record for each (the review of 5 Dec
+  2026, ids only): 2,434 unreadable twice, 130 edited, 59 removed on Reddit, 10 no longer used. They went on 1 Dec 2026
+  (main's library changed at 15:05 UTC, after that day's backup), so a deploy from main's library shows answers without
+  them, while every gate of this round ran on the frozen library of 30 Nov, which still has all 2,633. Under her rule
+  they come back only through a restore straight from the backup that reads nothing on Reddit, which doesn't exist
+  yet: restore-words is no route, since it reads each comment on Reddit's embed page again and puts back only those
+  that pass or show edited (the re-check her rule ends; most of the unreadable ones would stay out), and it skips the
+  59 removed. Never run restore-words (DEPLOY.md).
 
 To-do 4, the wording that goes with it (old and new in the round's visible-changes list): the home page's third step
 says "Word for word against its comment." and the How page's threads section "We read the threads through third-party
