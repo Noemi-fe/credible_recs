@@ -33,6 +33,18 @@ means the same product, by module 4's rules (engine.match_products.same_product,
 tried with each of the product's names in turn, the name the answer shows first; among the entries one name finds,
 the one with the same words (but for spelling slips) first, then the newest check.
 
+Weekly re-check (E1b, 1 Dec 2026): the daily job reads each stored page again about once a week (engine.maker_pages.
+recheck_step) and keeps what it found in data/page_checks.json, never in this list (E1a rewrites the list's files at
+other times). A page found gone, renamed to another product or marked discontinued is left out of the list the answers
+use (usable_pages), so its pick falls back to its range page; one a later check finds well again comes back, and a check
+older than the page's own reading (a fresh read of the page by hand) changes nothing. Its format:
+
+    {"checks": [{"url": "https://...",        the stored page's address
+                 "checked_on": "2026-12-04",  the day it was read again
+                 "ok": true,                  false: leave the page out
+                 "reason": "gone (404)",      why, in a few words; never shown
+                 "misses": 0}]}               weeks running its site didn't answer
+
 The images' hosts are the only ones the page's security policy lets images in from (image_sources; engine/web.py).
 """
 
@@ -54,6 +66,7 @@ from engine.models import Record
 from engine.name_index import NameIndex
 
 DEFAULT_PRODUCT_PAGES = Path(__file__).resolve().parents[1] / "data" / "product_pages.json"
+DEFAULT_PAGE_CHECKS = Path(__file__).resolve().parents[1] / "data" / "page_checks.json"
 # A kind of product as module 1 writes it: lowercase words, joined by single spaces or hyphens ("e-reader").
 _PRODUCT_TYPE = re.compile(r"[a-z0-9]+(?:[ -][a-z0-9]+)*")
 
@@ -108,13 +121,69 @@ class ProductPage(Record):
         return self
 
 
+class PageCheck(Record):
+    """What the weekly re-check found of one stored page on one day."""
+
+    url: str
+    checked_on: date
+    ok: bool  # False: the page is left out of the list answers use
+    reason: str | None = None  # in a few words, for whoever looks; never shown
+    misses: int = 0  # weeks running its site did not answer
+
+
 # --- The list ---
 
-def load_product_pages(path: Path = DEFAULT_PRODUCT_PAGES) -> list[ProductPage]:
-    """Every entry of the list (data/product_pages.json by default). A missing or malformed file or entry raises
-    ProductPagesError naming the entry and the problem. Read once and kept while the file is unchanged (engine.memo), as
-    the price list is: every caller gets the same list, which none may change."""
+def load_product_pages(path: Path = DEFAULT_PRODUCT_PAGES, checks_path: Path | None = None) -> list[ProductPage]:
+    """Every entry of the list (data/product_pages.json by default) that the weekly re-check has not found dead
+    (usable_pages; the checks are data/page_checks.json for the default list, else `checks_path`, if given; none: every
+    page stands). A missing or malformed file or entry raises ProductPagesError naming the entry and the problem. Read once
+    and kept while the file is unchanged (engine.memo), as the price list is: every caller gets the same list, which none
+    may change (the very same list when no page is left out, so what is kept per list stays)."""
+    pages = load_stored_pages(path)
+    if checks_path is None and Path(path).resolve() == DEFAULT_PRODUCT_PAGES.resolve():
+        checks_path = DEFAULT_PAGE_CHECKS
+    if checks_path is None:
+        return pages
+    return usable_pages(pages, load_page_checks(checks_path))
+
+
+def load_stored_pages(path: Path = DEFAULT_PRODUCT_PAGES) -> list[ProductPage]:
+    """Every entry of the list as stored, dead pages included: what the weekly re-check reads (load_product_pages leaves the
+    dead ones out)."""
     return _LOADED.get(Path(path), _read)
+
+
+def load_page_checks(path: Path = DEFAULT_PAGE_CHECKS) -> dict[str, PageCheck]:
+    """The weekly re-check's findings by page address; {} when there is no file yet. A broken file raises
+    ProductPagesError. Kept while the file is unchanged."""
+    if not Path(path).is_file():
+        return {}
+    return _CHECKS.get(Path(path), _read_checks)
+
+
+_CHECKS = FileMemo()
+_USABLE: tuple | None = None  # (pages, checks, the pages left): the last answer, so a list asked about again is the same
+
+
+def _read_checks(path: Path) -> dict[str, PageCheck]:
+    try:
+        entries = json.loads(Path(path).read_text(encoding="utf-8"))["checks"]
+        found = [PageCheck.model_validate(entry) for entry in entries]
+    except (OSError, json.JSONDecodeError, KeyError, TypeError, ValidationError) as e:
+        raise ProductPagesError(f"{path}: not a page checks list ({e})") from e
+    return {check.url: check for check in found}
+
+
+def usable_pages(pages: list[ProductPage], checks: dict[str, PageCheck]) -> list[ProductPage]:
+    """The pages answers may link: those the weekly re-check has not found dead. A page's newest check decides, unless the
+    page was read again (its checked_on) after it. The very same list when nothing is left out."""
+    global _USABLE
+    if _USABLE is not None and _USABLE[0] is pages and _USABLE[1] is checks:
+        return _USABLE[2]
+    dead = {p.page for p in pages if (c := checks.get(p.page)) is not None and not c.ok and c.checked_on >= p.checked_on}
+    left = pages if not dead else [p for p in pages if p.page not in dead]
+    _USABLE = (pages, checks, left)
+    return left
 
 
 _LOADED = FileMemo()

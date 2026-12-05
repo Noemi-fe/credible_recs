@@ -93,7 +93,7 @@ Command line:
 import json
 import sys
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from pathlib import Path
 from typing import Annotated, Literal
@@ -101,9 +101,9 @@ from urllib.parse import urlsplit
 
 from pydantic import AfterValidator, Field, StrictBool, ValidationError, model_validator
 
-from engine.config import (PRICE_MAX_AGE_DAYS, PRICES_TODO_NEXT_IN_LINE, SECOND_HAND_VINTAGE, THREAD_CATEGORIES,
-                           US_SHOPS)
-from engine.links import is_linkable
+from engine.config import (PRICE_MAX_AGE_DAYS, PRICE_SHOWN_MAX_AGE_DAYS, PRICES_TODO_NEXT_IN_LINE, SECOND_HAND_VINTAGE,
+                           THREAD_CATEGORIES, US_SHOPS)
+from engine.links import is_affiliate_link, is_linkable
 from engine.match_products import known_aliases, product_words, same_product, written_alike
 from engine.memo import FileMemo, PerList
 from engine.models import Record
@@ -125,6 +125,8 @@ def _shop_page(url: str) -> str:
     unsafe = parts.username or parts.password or any(c.isspace() for c in url)
     if not url.startswith("https://") or not parts.hostname or unsafe:
         raise ValueError("a shop link must start with https:// and have no spaces, name or password in it")
+    if is_affiliate_link(url):
+        raise ValueError("a shop link is never an affiliate link (E1b, 1 Dec 2026): use the shop's own page")
     return url
 
 
@@ -198,6 +200,10 @@ class PriceCheck:
     # They change no pick and no order: they are only the words of a price and an availability line.
     us_sold: "UsSale | None" = None  # where the list says the product is sold in the US
     us_price: Price | None = None  # a USD entry's price for it, when the list has one
+    # True when `price` was checked more than config.PRICE_SHOWN_MAX_AGE_DAYS (45) days before the answer's day (E1b,
+    # 1 Dec 2026): the price stays here for the budget check, but the answer never shows its amount or its date; the line
+    # says where to see today's price instead (engine.answer.shown_price).
+    stale: bool = False
 
 
 @dataclass(frozen=True)
@@ -451,8 +457,20 @@ def _of_type(entry: Price, product_type: str | None) -> bool:
     return entry.product_type is None or product_type is None or entry.product_type == product_type
 
 
+def is_stale(price: Price | None, today: date) -> bool:
+    """Whether a price is too old to show: checked more than config.PRICE_SHOWN_MAX_AGE_DAYS days before `today`
+    (exactly 45 days is still shown). A price with no amount (only availability was checked) shows none anyway."""
+    return price is not None and price.price is not None and (today - price.checked_on).days > PRICE_SHOWN_MAX_AGE_DAYS
+
+
 def check_price(price: Price | None, budget: Budget | None, today: date) -> PriceCheck:
-    """How a product's price (None when unknown) compares with the request's budget, on `today`."""
+    """How a product's price (None when unknown) compares with the request's budget, on `today`, and whether it is too
+    old to be shown (PriceCheck.stale)."""
+    check = _check_price(price, budget, today)
+    return replace(check, stale=True) if is_stale(price, today) else check
+
+
+def _check_price(price: Price | None, budget: Budget | None, today: date) -> PriceCheck:
     if budget is None or budget.max is None or budget.currency is None:
         return PriceCheck(price, "no budget")
     if price is None:

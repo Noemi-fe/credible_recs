@@ -3746,3 +3746,17 @@ SECOND_TYPO_MIN = 4  # PROPOSED
 # and search again." Off until her yes: the site's answers then carry no suggestions and its hint is the old one.
 DID_YOU_MEAN_BUTTONS = False  # PROPOSED
 SUGGESTIONS_SHOWN = 3  # PROPOSED
+
+
+# --- E1b, the buy box (1 Dec 2026, the 80/20 round; engine/prices.py, product_pages.py, maker_pages.py) ---
+# PROPOSED: a price checked more than this many days ago is not shown; the line says where to see today's price instead.
+PRICE_SHOWN_MAX_AGE_DAYS = 45
+# PROPOSED: each stored product page is read again when nothing has read it for this many days (the daily job reads a
+# share of them each day, oldest first, so every page is read about once a week).
+PAGE_RECHECK_DAYS = 7
+# PROPOSED: the daily job's re-check stops starting reads after this many minutes (its bill stays inside the free tier),
+# reads sites in this many threads at most (one request a second to each site, whatever the number), and drops a page
+# whose site did not answer this many weeks running (a page found gone, renamed or discontinued is dropped at once).
+PAGE_RECHECK_MINUTES = 4
+PAGE_RECHECK_WORKERS = 6
+PAGE_RECHECK_MISSES = 2

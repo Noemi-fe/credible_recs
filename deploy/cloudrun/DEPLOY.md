@@ -135,7 +135,7 @@ site a plan: a job is billed for its whole run, and two thirds of the old daily 
   bucket. Since 30 Nov 2026 the site also reads CREDIBLE_RECS_QUERY_MODEL=off: it understands requests by module 1's
   rules alone, as the live site most likely did already (its logs show the open model never loads). The pre-check job
   reads CREDIBLE_RECS_LIVE_CACHE_BUCKET, CREDIBLE_RECS_ON_DEMAND_BUCKET, CREDIBLE_RECS_PRECHECK_BRIGHT_DATA ("off" when
-  it was deployed without the Bright Data key), CREDIBLE_RECS_QUERY_MODEL=off, CREDIBLE_RECS_DEPLOYED_AT (when deploy.sh
+  it was deployed without the Bright Data key), CREDIBLE_RECS_QUERY_MODEL=off, CREDIBLE_RECS_PAGE_RECHECK=on (the weekly re-check of stored product pages, E1b, 1 Dec 2026; deploy.sh also copies the bucket's live_check/page_checks.json into the bundle), CREDIBLE_RECS_DEPLOYED_AT (when deploy.sh
   deployed it, in UTC, since 30 Nov 2026: a plan written before then is worked out again) and the secret
   BRIGHT_DATA_API_KEY; the reading job
   CREDIBLE_RECS_ON_DEMAND_BUCKET and the secret GEM_API_KEY.
@@ -316,7 +316,7 @@ The project number is `NUMBER` below (`gcloud projects describe credible-picks -
        gcloud run jobs deploy credible-recs-precheck --project credible-picks --region europe-west1 --image "$IMAGE" \
            --command python --args=-m,engine.precheck,--plan,--minutes,30 \
            --tasks 1 --max-retries 0 --task-timeout 55m --memory 2Gi --cpu 1 \
-           --set-env-vars CREDIBLE_RECS_LIVE_CACHE_BUCKET=credible-picks-live-checks,CREDIBLE_RECS_ON_DEMAND_BUCKET=credible-picks-on-demand,CREDIBLE_RECS_PRECHECK_BRIGHT_DATA=on,CREDIBLE_RECS_QUERY_MODEL=off,CREDIBLE_RECS_DEPLOYED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
+           --set-env-vars CREDIBLE_RECS_LIVE_CACHE_BUCKET=credible-picks-live-checks,CREDIBLE_RECS_ON_DEMAND_BUCKET=credible-picks-on-demand,CREDIBLE_RECS_PRECHECK_BRIGHT_DATA=on,CREDIBLE_RECS_QUERY_MODEL=off,CREDIBLE_RECS_PAGE_RECHECK=on,CREDIBLE_RECS_DEPLOYED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
            --set-secrets BRIGHT_DATA_API_KEY=bright-data-key:latest
        gcloud run jobs add-iam-policy-binding credible-recs-precheck --project credible-picks --region europe-west1 \
            --member serviceAccount:RUNNER --role roles/run.invoker

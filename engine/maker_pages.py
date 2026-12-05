@@ -22,6 +22,9 @@ price list then says it is sold there, with that price); otherwise "unsure", whi
 nothing about where it is sold, so what the price list says stays as it was. A product whose name has no model words
 (a brand alone) or whose page isn't found gets nothing.
 
+    python -m engine.maker_pages recheck [--minutes N]
+        reads the stored pages that are due again and writes data/page_checks.json (the daily job does this inside its run)
+
     python -m engine.maker_pages find <shown-products.jsonl> <found-auto.jsonl> [--limit N]
         <shown-products.jsonl>: one {"name", "type", "category", "picks", "worth", "line"} a line, the products answers
         show; most shown first; products already in <found-auto.jsonl> or tried before (its .tried file) are skipped
@@ -37,6 +40,7 @@ import unicodedata
 import urllib.error
 import urllib.request
 import urllib.robotparser
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -44,7 +48,12 @@ from typing import Callable, Iterable
 from urllib.parse import unquote, urljoin, urlsplit
 
 from engine.buyable import _maker_of, _names_site
+from engine.config import PAGE_RECHECK_DAYS, PAGE_RECHECK_MINUTES, PAGE_RECHECK_MISSES, PAGE_RECHECK_WORKERS
 from engine.links import is_direct_page, is_linkable
+from engine.product_pages import (
+    DEFAULT_PAGE_CHECKS, DEFAULT_PRODUCT_PAGES, PageCheck, ProductPage, ProductPagesError, load_page_checks,
+    load_stored_pages,
+)
 
 AGENT = "credible-recs-maker-pages/1.0 (reads makers' sitemaps and product pages; github.com/Noemi-fe/credible_recs)"
 PAUSE_SECONDS = 1.0  # between two requests to one site
@@ -277,6 +286,7 @@ class PageFacts:
     currency: str | None
     in_stock: bool | None  # None when the page doesn't say
     site_name: str | None
+    discontinued: bool = False  # its offer or its availability tag says "discontinued" (E1b)
 
 
 def read_page(text: str, url: str) -> PageFacts:
@@ -293,8 +303,11 @@ def read_page(text: str, url: str) -> PageFacts:
     names += [n for n in (meta.get("og:title"), html.unescape(title.group(1)).strip() if title else None) if n]
     image = meta.get("og:image") or next((i for p in products if (i := _image(p.get("image")))), None)
     price, currency, in_stock = None, None, None
+    discontinued = any("discontinued" in (meta.get(k) or "").lower()
+                       for k in ("og:availability", "product:availability", "twitter:data1"))
     for offer in (o for p in products for o in _offers(p.get("offers"))):
         availability = str(offer.get("availability") or "").lower()
+        discontinued = discontinued or "discontinued" in availability
         if availability:
             in_stock = not re.search(r"outofstock|soldout|discontinued", availability)
         try:
@@ -306,7 +319,7 @@ def read_page(text: str, url: str) -> PageFacts:
             break
     is_product = bool(products) or "product" in (meta.get("og:type") or "").lower()
     return PageFacts(is_product, names, urljoin(url, image) if image else None, price, currency, in_stock,
-                     meta.get("og:site_name"))
+                     meta.get("og:site_name"), discontinued)
 
 
 def _json(block: str):
@@ -433,6 +446,157 @@ def _finding(product: dict, brand: str, page: str, sitemap: str, named: str, fac
             "sources": list(dict.fromkeys([page, sitemap])), "checked_on": today.isoformat(), "note": note}
 
 
+# --- The weekly re-check of stored pages (E1b, 1 Dec 2026) ---
+#
+# Each stored product page (data/product_pages.json) is read again about once a week, by the daily job a share a day, oldest
+# first. A page is kept only if it answers, still names the product and is not marked discontinued; otherwise the pick falls
+# back to its range page (engine.product_pages.usable_pages). Politely, as above: robots.txt is followed, a site gets one
+# request a second (each site has a reader of its own; several sites are read side by side), a site that refuses tools is
+# left alone and its page kept, and never Amazon. Only makers' and shops' own pages are read: no Reddit, no search.
+
+CHECKS_NAME = "page_checks.json"  # the bucket's object (under live_check/), which the deploy copies into data/
+NEVER_READ = re.compile(r"(?:^|\.)(?:amazon\.[a-z.]+|amzn\.(?:to|eu)|a\.co)$")
+
+
+def checks_bytes(checks: dict[str, PageCheck]) -> bytes:
+    """The checks as data/page_checks.json holds them, in the order of their addresses."""
+    entries = [checks[url].model_dump(mode="json") for url in sorted(checks)]
+    return json.dumps({"checks": entries}, indent=1, ensure_ascii=False).encode("utf-8")
+
+
+def recheck_page(entry: ProductPage, sites: Sites, today: date, previous: PageCheck | None = None) -> PageCheck:
+    """One stored page, read again: kept (ok) when it answers, is a product page, still names the product and is not
+    marked discontinued; dropped at once when it is gone (404, 410), sends the visitor elsewhere or fails one of those; a
+    site that doesn't answer (or answers with a server error) costs one miss, and the page is dropped at the
+    PAGE_RECHECK_MISSES-th in a row. A site that refuses tools, or a robots.txt that disallows the page, leaves the page as
+    it was: never asked again as if by a browser."""
+    url = entry.page
+    misses = previous.misses if previous else 0
+
+    def found(ok: bool, reason: str | None, missed: int = 0) -> PageCheck:
+        return PageCheck(url=url, checked_on=today, ok=ok, reason=reason, misses=missed)
+
+    def left_alone(why: str) -> PageCheck:
+        return found(previous.ok if previous else True, f"left alone: {why}", misses)
+
+    def not_answering(why: str) -> PageCheck:
+        return found(misses + 1 < PAGE_RECHECK_MISSES, why, misses + 1)
+
+    if not is_direct_page(url):
+        return found(False, "not a direct product page")
+    host = _host(url)
+    robots = sites.robots(host)
+    if robots is None:
+        return left_alone("its site refuses tools")
+    if not robots.can_fetch(AGENT, url):
+        return left_alone("robots.txt disallows it")
+    response = sites.read(url)
+    if host in sites.refused:
+        return left_alone("its site refuses tools")
+    if response is None:
+        return not_answering("its site did not answer")
+    if response.status >= 500:
+        return not_answering(f"its site answered {response.status}")
+    if response.status != 200:
+        return found(False, f"gone ({response.status})")
+    if not is_direct_page(response.url) or _bare(_host(response.url)) != _bare(host):
+        return found(False, "sent to another site or a search")
+    if urlsplit(response.url).path.strip("/") == "" and urlsplit(url).path.strip("/") != "":
+        return found(False, "sent to its home page")
+    facts = read_page(response.body.decode("utf-8", "replace"), response.url)
+    if facts.discontinued:
+        return found(False, "marked discontinued")
+    if not facts.names:
+        return not_answering("nothing readable on the page")
+    if not facts.is_product:
+        return found(False, "no longer a product page")
+    product_type = entry.product_type or ""
+    wanted = [model_words(name, entry.shop, product_type) for name in [entry.product, *entry.also_called]]
+    if all(wanted) and not any(holds(words_of(n), [w for w in words if w not in GENERIC] or words)
+                               for words in wanted for n in facts.names):
+        return found(False, "page no longer names the product")
+    return found(True, None)
+
+
+def _bare(host: str) -> str:
+    return host[4:] if host.startswith("www.") else host
+
+
+def due_pages(pages: list[ProductPage], checks: dict[str, PageCheck], today: date) -> list[ProductPage]:
+    """The stored pages nothing has read for PAGE_RECHECK_DAYS days (the data's own reading counts as much as a
+    re-check), the longest unread first, each address once."""
+    last: dict[str, date] = {}
+    first: dict[str, ProductPage] = {}
+    for p in pages:
+        first.setdefault(p.page, p)
+        last[p.page] = max(last.get(p.page, p.checked_on), p.checked_on)
+    for url, check in checks.items():
+        if url in last:
+            last[url] = max(last[url], check.checked_on)
+    due = [url for url in first if (today - last[url]).days >= PAGE_RECHECK_DAYS]
+    return [first[url] for url in sorted(due, key=lambda url: (last[url], url))]
+
+
+def recheck_pages(pages: list[ProductPage], checks: dict[str, PageCheck], today: date, minutes: float = PAGE_RECHECK_MINUTES,
+                  workers: int = PAGE_RECHECK_WORKERS, sites_for: Callable[[str], Sites] = lambda host: Sites(),
+                  clock: Callable[[], float] = time.monotonic) -> dict[str, PageCheck]:
+    """The due pages read again, until `minutes` are up (no read starts after): {address: check} of those read. The pages
+    are grouped by site, and each site is read by one reader (one request a second to it), the sites side by side."""
+    until = clock() + minutes * 60
+    groups: dict[str, list[ProductPage]] = {}
+    for entry in due_pages(pages, checks, today):
+        host = _host(entry.page)
+        if not NEVER_READ.search(host):
+            groups.setdefault(host, []).append(entry)
+    made: dict[str, PageCheck] = {}
+
+    def work(item: tuple[str, list[ProductPage]]) -> None:
+        host, entries = item
+        sites = sites_for(host)
+        for entry in entries:
+            if clock() >= until:
+                return
+            made[entry.page] = recheck_page(entry, sites, today, checks.get(entry.page))
+
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        list(pool.map(work, groups.items()))
+    return made
+
+
+def recheck_step(bucket, pages: list[ProductPage] | None = None, today: date | None = None,
+                 minutes: float = PAGE_RECHECK_MINUTES, sites_for: Callable[[str], Sites] = lambda host: Sites(),
+                 local_checks: Path = DEFAULT_PAGE_CHECKS) -> str:
+    """The daily job's step: re-reads the stored pages that are due and saves all the checks (the bucket's page_checks.json,
+    else this machine's data/page_checks.json when there is no bucket). The checks start from the bucket's, else from the
+    file baked into the image. Written even when nothing was due, because the bucket deletes objects after 2 days. Returns
+    a line of counts for the job's report."""
+    today = today or date.today()
+    pages = load_stored_pages() if pages is None else pages
+    checks: dict[str, PageCheck] = {}
+    raw = bucket.get(CHECKS_NAME) if bucket is not None else None
+    try:
+        if raw is not None:
+            checks = {c["url"]: PageCheck.model_validate(c) for c in json.loads(raw)["checks"]}
+        else:
+            checks = load_page_checks(local_checks)
+    except (ValueError, KeyError, TypeError, ProductPagesError):
+        checks = {}
+    made = recheck_pages(pages, checks, today, minutes=minutes, sites_for=sites_for)
+    stored = {p.page for p in pages}
+    merged = {url: check for url, check in {**checks, **made}.items() if url in stored}
+    data = checks_bytes(merged)
+    if bucket is not None:
+        saved = bucket.put(CHECKS_NAME, data)
+    else:
+        local_checks.write_bytes(data)
+        saved = True
+    dropped = sum(1 for c in made.values() if not c.ok)
+    alone = sum(1 for c in made.values() if (c.reason or "").startswith("left alone"))
+    return (f"Page re-check: {len(made)} page{'' if len(made) == 1 else 's'} read, {dropped} dropped, {alone} left alone, "
+            f"{sum(1 for c in merged.values() if not c.ok)} out of use in all"
+            + ("" if saved else "; the checks could not be saved"))
+
+
 # --- What to look for ---
 
 def known_hosts(root: Path = Path(".")) -> set[str]:
@@ -473,6 +637,10 @@ def to_find(shown: list[dict]) -> list[dict]:
 
 
 def main(argv: list[str]) -> int:
+    if argv[:1] == ["recheck"]:  # on this machine: the checks go to data/page_checks.json
+        minutes = float(argv[argv.index("--minutes") + 1]) if "--minutes" in argv else PAGE_RECHECK_MINUTES
+        print(recheck_step(None, minutes=minutes))
+        return 0
     if len(argv) < 3 or argv[0] != "find":
         print(__doc__.split("\n\n")[-1])
         return 2
