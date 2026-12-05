@@ -7,6 +7,7 @@ and E10's `follow` (POST /api/reading) hands `_state`'s answer to the page. A pa
 Every text is made up; every service is a stand-in: no test reaches the network.
 """
 
+import json
 import types
 from datetime import timedelta
 
@@ -277,3 +278,41 @@ def test_an_unclear_name_alone_is_asked_what_it_is_for():
         assert (found.status, found.question) == ("clarify", "What will you use it for?"), request
     assert parse_query("poppers for the party", model=None).question == VAGUE_QUESTION
     assert parse_query("a wand massager for my back", model=None).status == "ok"
+
+
+# --- To-do 7: FX1's serial check, an answer worked out across a library change ---
+
+def test_an_answer_started_before_a_library_change_and_finished_after_it_is_not_remembered(tmp_path, monkeypatch):
+    # FX1's race: an answer is worked out on the library as it was; meanwhile threads read on demand come in and the site
+    # hears of it (the keep-warm ping, or a page following its reading), forgetting the answers the change can alter.
+    # The answer finishing after that must not be remembered: it is the library's before the change. Asked again, it is
+    # worked out on the library as it is now, and remembered.
+    from engine import web
+    from engine.tests.test_library_in_place import KETTLE, age, library, remembered, settled, the_site_hears_of_a_change
+    from engine.tests.test_library_in_place import write_thread
+
+    monkeypatch.setattr(web, "on_demand", None)
+    monkeypatch.setattr(web, "live", None)
+    monkeypatch.setattr(web, "_answers_through", {})
+    web.clear_answer_cache()
+    root = settled(library(tmp_path))
+    real, calls = web._fresh_answer, []
+
+    def worked_out_across_a_change(request, library_dir, quiet=False, **settings):
+        made = real(request, library_dir, quiet, **settings)  # on the library as it was
+        if not calls:
+            write_thread(root, "1kett10", "fellow", "Fellow Stagg kettle")
+            age(root, "1kett10.json")
+            the_site_hears_of_a_change(root)
+        calls.append(request)
+        return made
+
+    monkeypatch.setattr(web, "_fresh_answer", worked_out_across_a_change)
+    try:
+        assert web.answer_response(KETTLE, root)[0] == 200
+        assert remembered(root) == set()
+        status, _, body = web.answer_response(KETTLE, root)
+        assert status == 200 and "1kett10" in json.loads(body)["threads_used"]
+        assert remembered(root) == {KETTLE} and calls == [KETTLE, KETTLE]
+    finally:
+        web.clear_answer_cache()

@@ -827,6 +827,7 @@ def _work_out(request: str, library_dir: Path, quiet: bool, region: str, key: tu
     remembered = _answers.get(key)
     if remembered is not None and _clock() < remembered[0]:  # worked out for someone else while this one waited
         return remembered[1]
+    before = _library_serial(library_dir)
     try:
         _window.answered(request_kind(request))
         # The UK is asked exactly as before (24 Oct 2026): no new argument. And so is an answer without a deadline.
@@ -845,8 +846,25 @@ def _work_out(request: str, library_dir: Path, quiet: bool, region: str, key: tu
     if keep <= 0:  # something was left out for Reddit's allowance (13 Oct 2026), or a check's age isn't known
         _answers.pop(key, None)  # (17 Oct 2026): worked out again next time
         return response
+    if _library_serial(library_dir) != before:
+        # FX1's serial check (the integration of 5 Dec 2026): the site heard of a library change while the answer was
+        # worked out (threads read on demand came in, and the answers remembered until then that it can alter were
+        # forgotten), so the answer may be the library's before the change: not remembered, worked out again next time
+        # on the library as it is now.
+        _answers.pop(key, None)
+        return response
     _answers[key] = (_clock() + keep, response)
     return response
+
+
+def _library_serial(library_dir: Path | None) -> int | None:
+    """The number of the last change of the folder's kept library (engine.library_cache.serial) the site has dealt with
+    (_forget_answers_after_a_change), None when none yet. Not the kept library's own number, which an answer's own read
+    moves too when it brings the library up to date (the answer then is the library's as it is: rememberable)."""
+    try:
+        return _answers_through.get(str((Path(library_dir) / "threads").parent.resolve()))
+    except (TypeError, OSError):
+        return None
 
 
 def _answering():

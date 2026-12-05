@@ -5014,3 +5014,14 @@ reccomendations"), each where its code already was:
   pick whose line's "From" price is hidden); "no price checked yet" stays elsewhere.
 - "What will you use it for?", yes: query.USE_QUESTION for M1b-safety's unclear names said alone (magic wand, wand
   massager, stash box, cream chargers); "poppers for the party" keeps the general question.
+
+To-do 6: gap (d) and finding 27 are skipped. Both were about the final quote check and _TimedChecker's counts, which
+go with the live check (to-do 3).
+
+To-do 7, FX1's serial check: an answer worked out while the site heard of a library change (threads read on demand
+came in, and the remembered answers the change can alter were forgotten) is not remembered. engine/web.py's _work_out
+compares the library serial the site has dealt with (_answers_through, which _forget_answers_after_a_change sets from
+library_cache.serial) before and after the answer. It does not compare the kept library's own serial, because an
+answer's own read moves that serial too when it brings the library up to date. That answer is the library as it is,
+so it can be remembered, and library-in-place's pinned test of the answer after a full read (it is remembered) stays as
+it was.
