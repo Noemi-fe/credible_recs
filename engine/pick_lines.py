@@ -12,8 +12,9 @@ from data the answer already holds, never from a model call or a fetch:
 3. Who is speaking, under each quote's chips on a pick's quotes and downsides: the voice's level, how long they used it,
    since when they have been active on Reddit and whether their comments are well received, and one or two of the chips
    in plain words. Never a name.
-4. Any model in the range, under the name of a range that names no model: which models credible voices name most, each
-   with how many name it, or that its backers don't agree on one.
+4. Any model in the range, under the name of a range that names no model: the model credible voices name most, with
+   how many name it, when it leads every other and we know it as one product; that its backers don't agree on one when
+   two or more models share the most voices; that they name none.
 
 A line whose facts are missing is left out, never guessed. config.PICK_LINES turns all four off in one line.
 
@@ -77,6 +78,19 @@ class PickCounts:
 
 
 @dataclass(frozen=True)
+class RangeModel:
+    """One model of a range that credible voices name (engine.pipeline._line_models): its name as ranked, how many
+    credible voices name it, whether we know it as one product (the card's own model rule, _a_known_model: never a
+    size, a description, a discontinued model or a shop's code) and whether its name gives one model (_one_model, not
+    "Adrenaline/Glycerine")."""
+
+    name: str
+    voices: int
+    known: bool = False
+    one: bool = True
+
+
+@dataclass(frozen=True)
 class PickLineInputs:
     """What the pipeline knows about the products that the answer alone doesn't (engine.pipeline: the same lists the
     card's other lines come from)."""
@@ -85,9 +99,9 @@ class PickLineInputs:
     facts: Mapping[str, ProductFacts] = field(default_factory=dict)  # the facts entry each product found (its cautions')
     types: Mapping[str, str | None] = field(default_factory=dict)  # each product's own type (an ingredient-led answer's)
     brand_lines: Sequence[BrandLine] = ()  # the brand-lines list, for a named product's maker
-    # (ranking, a range's key) -> the models of its brand credible voices name, most named first, with how many name
-    # each: engine.pipeline._line_models, the counting the range's leading model is chosen by.
-    models: Callable[..., list[tuple[str, int]]] | None = None
+    # (ranking, a range's key) -> the models of its brand credible voices name, most named first (RangeModel), or None
+    # when they were not counted: engine.pipeline._line_models, the counting the range's leading model is chosen by.
+    models: Callable[..., list[RangeModel] | None] | None = None
 
 
 # --- Small wording helpers (the site's voice: British spelling, no Oxford comma, no dashes, no semicolons) ---
@@ -146,11 +160,12 @@ FACT_WORDS = {
 STRENGTH_WORDS = {"gentle": "gentle", "moderate": "moderate-strength", "strong": "strong"}
 WHAT_NAMED = "{head}: {facts}."  # "A frying pan from Acme: non-stick, PFAS-free and induction-ready."
 WHAT_HEAD = "{a} {kind}"  # "A frying pan", "A gentle retinoid"
-WHAT_PAIR = "A pair of {kind}"  # a kind whose plural is itself: "A pair of headphones"
+WHAT_PAIR = "A pair of {kind}"  # a kind that comes in pairs (PAIR_KINDS): "A pair of headphones"
+WHAT_PLURAL = "{Kind}"  # another kind whose plural is itself: "Bed sheets" (5 Dec 2026, after review)
 WHAT_FROM = " from {maker}"
 WHAT_RANGE = "The {brand} range of {kinds}, not one model."
 WHAT_RANGE_MODEL = "The {brand} range of {kinds}. The model credible voices recommend most is the {model}."
-WHAT_RANGE_TITLED = "{a} {kind} from {brand}, the model named most in its range."
+WHAT_RANGE_TITLED = "{head} from {brand}, the model named most in its range."
 WHAT_RANGE_FACTS = " The range is {facts}, as its maker states."
 WHAT_LISTED = " Listed as {facts}."
 SOURCE_RANGE_MAKER = "From the maker’s range page, checked {date}."
@@ -158,6 +173,13 @@ SOURCE_RANGE_SHOP = "From its range at {shop}, checked {date}."
 SOURCE_PAGE_MAKER = "From the maker’s page, checked {date}."
 SOURCE_PAGE_SHOP = "From its page at {shop}, checked {date}."
 SOURCE_FACTS = "Facts checked {date}."
+# The kinds whose plural is itself that come in pairs (review of 5 Dec 2026: "A pair of bed sheets" had read as one).
+# Another such kind ("bed sheets", "cutlery", "nappies", "speakers") is named as it is: "Bed sheets from Dune."
+PAIR_KINDS = frozenset({
+    "binoculars", "boots", "boxing gloves", "dress shoes", "dumbbells", "earbuds", "football boots", "gloves",
+    "headphones", "hiking boots", "jeans", "kitchen scissors", "knitting needles", "leggings", "pet nail clippers",
+    "pruners", "pyjamas", "running shoes", "sandals", "shoes", "slippers", "sneakers", "socks", "sunglasses",
+    "supportive shoes", "swimming goggles", "trekking poles", "trousers", "wellies", "work boots", "work shoes"})
 
 
 def facts_words(facts: Mapping[str, bool | str]) -> list[str]:
@@ -188,6 +210,17 @@ def _shop_is_maker(shop: str, name: str) -> bool:
     return bool(shop_words) and (name_words.startswith(shop_words) or f" {shop_words} " in f" {name_words} ")
 
 
+def _head(product_type: str, strength: str | None = None) -> str:
+    """A product's kind as the head of its what line: "A frying pan", "A gentle retinoid", "A pair of headphones" (a
+    kind that comes in pairs, PAIR_KINDS) or "Bed sheets" (another kind whose plural is itself)."""
+    noun = f"{strength} {_shown_kind(product_type)}" if strength else _shown_kind(product_type)
+    if plural(product_type) != product_type:
+        return WHAT_HEAD.format(a=_article(noun).capitalize(), kind=noun)
+    if product_type in PAIR_KINDS:
+        return WHAT_PAIR.format(kind=noun)
+    return WHAT_PLURAL.format(Kind=noun[:1].upper() + noun[1:])
+
+
 def brand_of_line(name: str, product_type: str) -> str:
     """A range's brand as its title shows it: the title without " line" and the kind's words at its end ("Acme frying pan
     line": "Acme")."""
@@ -213,13 +246,13 @@ def describe(name: str, product_type: str | None, *, is_line: bool, model: str |
     entry's note as the card's cautions do."""
     if not product_type:
         return None
-    kind, kinds = _shown_kind(product_type), plural(product_type)
+    kinds = plural(product_type)
     fact_words = facts_words(facts.facts) if facts is not None else []
     note = caution.format(reason=facts.shown_note) if facts is not None and facts.shown_note else None
     if is_line:
         brand = brand_of_line(line or name, product_type)
         if line:  # titled by its range's leading model: one model
-            text = WHAT_RANGE_TITLED.format(a=_article(kind).capitalize(), kind=kind, brand=brand)
+            text = WHAT_RANGE_TITLED.format(head=_head(product_type), brand=brand)
         elif model:
             text = WHAT_RANGE_MODEL.format(brand=brand, kinds=kinds, model=model)
         else:
@@ -250,11 +283,7 @@ def describe(name: str, product_type: str | None, *, is_line: bool, model: str |
     elif brand_entry is not None and page is None and _plain(name).startswith(_plain(brand_entry.brand)):
         maker = brand_entry.brand
     strength = STRENGTH_WORDS.get(facts.facts.get("strength")) if facts is not None else None
-    if plural(product_type) == product_type:
-        head = WHAT_PAIR.format(kind=f"{strength} {kind}" if strength else kind)
-    else:
-        noun = f"{strength} {kind}" if strength else kind
-        head = WHAT_HEAD.format(a=_article(noun).capitalize(), kind=noun)
+    head = _head(product_type, strength)
     if maker:
         head += WHAT_FROM.format(maker=maker)
     text = WHAT_NAMED.format(head=head, facts=_join(fact_words)) if fact_words else head + "."
@@ -319,13 +348,20 @@ def _ahead_on(a: PickCounts, b: PickCounts) -> list[tuple[str, str]]:
 
 
 def _behind_on(a: PickCounts, b: PickCounts) -> list[tuple[str, str]]:
-    """Where the higher pick is behind, as its meter and support line show it: more credible warnings, fewer credible
-    voices or fewer high-credibility voices. The sentence never hides them."""
+    """Where the higher pick is behind, as its meter, support line and reason show it: fewer credible voices, threads,
+    high-credibility voices or voices after long-term use, or more credible warnings. The sentence never hides them
+    (threads and long-term use since the review of 5 Dec 2026: the line had said only what it led on there)."""
     out = []
     if a.voices < b.voices:
         out.append(("voices", f"{_some(a.voices, 'credible voice', 'credible voices')} to {b.voices}"))
+    if a.threads < b.threads:
+        out.append(("threads", f"{_some(a.threads, 'thread', 'threads')} to {b.threads}"))
     if a.high < b.high:
         out.append(("high", f"{_some(a.high, 'high-credibility voice', 'high-credibility voices')} to {b.high}"))
+    if a.long_term < b.long_term:
+        out.append(("long", f"{_nn(a.long_term)} after long-term use to {b.long_term}|"
+                            f"{_some(a.long_term, 'credible voice', 'credible voices')} after long-term use to "
+                            f"{b.long_term}"))
     if a.warnings > b.warnings:
         out.append(("warnings", f"{_counted(a.warnings, 'credible warning', 'credible warnings')} to {_nn(b.warnings)}"))
     return out
@@ -483,11 +519,9 @@ def writer_line(voice: str | None, evidence: str | None, badges: Sequence[str], 
 
 ANY_MODEL = "Any current {brand} {kind}."
 ANY_MODEL_ONE = " The model credible voices name most is {models}."
-ANY_MODEL_MANY = " The models credible voices name most are {models}."
 ANY_MODEL_NAMED = "the {model} ({n})"
 ANY_MODEL_NO_AGREEMENT = " Its backers do not agree on one model."
 ANY_MODEL_NONE = " Its backers name no model."
-ANY_MODEL_CANDIDATES = 3  # the models named most that the note reads (the mock's three)
 # Words that describe rather than name a model: what is left of a model's name holding one is no model's name.
 MODEL_DESCRIPTORS = frozenset({"enameled", "enamelled", "enamel", "waterproof", "insulated", "non", "adjustable",
                                "adjustables", "green", "black", "white", "brushless", "cordless", "heavy", "duty",
@@ -510,27 +544,46 @@ def model_label(model: str, brand: str, product_type: str) -> str | None:
     return label if looks_like and re.search(r"[A-Za-z]", label) else None
 
 
-def any_model_note(line_name: str, product_type: str | None, models: Sequence[tuple[str, int]] | None) -> str | None:
-    """The note under a range that names no model (line 4): any current model of the brand's kind will do, and the
-    models credible voices name most (of the ANY_MODEL_CANDIDATES named most), each with how many name it (at least
-    BRAND_MODEL_MIN_CREDIBLE), or that its
-    backers don't agree on one. Those voices are counted apart from the range's own (they name a model, not the range),
-    so a model may have more than the range's meter. None without a kind; the first sentence alone without the models'
-    counts."""
+def _leads(models: Sequence[RangeModel]) -> bool:
+    """Whether the most named of a range's models (most named first) has more credible voices than every other."""
+    return bool(models) and (len(models) == 1 or models[0].voices > models[1].voices)
+
+
+def model_leads(model: str | None, models: Sequence[RangeModel] | None) -> bool:
+    """Whether a range card's model (its "Most named model") is the one model its credible voices recommend most (review
+    of 5 Dec 2026): first among all its models counted (`models`, RangeModel), known or not, with more voices than any
+    other, and a name giving one model. The card's model is the most recommended we know as one product, which may trail
+    a model we don't know ("Pure Cadence") or hold two ("Adrenaline/Glycerine")."""
+    return bool(model and models and models[0].name == model and models[0].one and _leads(models))
+
+
+def any_model_note(line_name: str, product_type: str | None, models: Sequence[RangeModel] | None) -> str | None:
+    """The note under a range that names no model (line 4): any current model of the brand's kind will do, then what its
+    credible voices say of its models (`models`, RangeModel, most named first; None when they were not counted):
+
+    - the model they name most, with how many name it, when it leads every other model, has at least
+      BRAND_MODEL_MIN_CREDIBLE voices, is one we know as one product (the card's own rule, as its "Most named model"
+      is chosen) and its name reads as a model's (model_label);
+    - that they do not agree on one, when two or more models share the most voices, whatever their names;
+    - that they name none, when no credible voice names a model;
+    - else nothing more: one model leads but we can't stand behind its name, or one voice names one model.
+
+    Review of 5 Dec 2026: the note had named models the card's rule refused (writers' sizes, old models), read only the
+    three models named most before their names, so a model tied with the one named was left out, and said "do not
+    agree" when one voice named one model. Those voices are counted apart from the range's own (they name a model, not
+    the range), so a model may have more than the range's meter. None without a kind."""
     if not product_type:
         return None
     brand = brand_of_line(line_name, product_type)
     text = ANY_MODEL.format(brand=brand, kind=_shown_kind(product_type))
     if models is None:
         return _curly(text)
-    named: list[tuple[str, int]] = []
-    for model, n in models[:ANY_MODEL_CANDIDATES]:
-        label = model_label(model, brand, product_type)
-        if label and n >= BRAND_MODEL_MIN_CREDIBLE and label not in [shown for shown, _ in named]:
-            named.append((label, n))
-    if named:
-        listed = _join([ANY_MODEL_NAMED.format(model=label, n=n) for label, n in named])
-        text += (ANY_MODEL_ONE if len(named) == 1 else ANY_MODEL_MANY).format(models=listed)
-    else:
-        text += ANY_MODEL_NO_AGREEMENT if models else ANY_MODEL_NONE
+    if not models:
+        return _curly(text + ANY_MODEL_NONE)
+    if not _leads(models):
+        return _curly(text + ANY_MODEL_NO_AGREEMENT)
+    top = models[0]
+    label = model_label(top.name, brand, product_type)
+    if top.known and label and top.voices >= BRAND_MODEL_MIN_CREDIBLE:
+        text += ANY_MODEL_ONE.format(models=ANY_MODEL_NAMED.format(model=label, n=top.voices))
     return _curly(text)

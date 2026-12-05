@@ -746,6 +746,7 @@ def test_a_brand_pick_shows_the_warnings_about_its_own_products(tmp_path, monkey
     # Changed on purpose 5 Dec 2026 (the pick-lines branch, the coordinator's call for Noemi to veto): a range's card
     # now shows only the warnings its ranking counts (config.RANGE_CARD_OWN_WARNINGS, engine/tests/test_pick_lines.py).
     # The switch off keeps the card this test was written for, so it is tested with the switch off.
+    # Since the review of 5 Dec 2026 the switch is off by default; it stays set off here so this card is pinned.
     monkeypatch.setattr(config, "RANGE_CARD_OWN_WARNINGS", False)
     result = answer_request("electric kettle that lasts", library_dir=bodum_library(tmp_path), prices=[],
                             product_facts=[], today=TODAY)

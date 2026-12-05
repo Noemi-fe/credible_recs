@@ -51,6 +51,7 @@ def test_the_meters_warnings_are_the_share_lines_writers_with_the_brands_own_inc
     # Changed on purpose 5 Dec 2026 (the pick-lines branch, the coordinator's call for Noemi to veto): a range's card
     # now shows only the warnings its ranking counts (config.RANGE_CARD_OWN_WARNINGS, engine/tests/test_pick_lines.py).
     # The switch off keeps the card this test was written for, so it is tested with the switch off.
+    # Since the review of 5 Dec 2026 the switch is off by default; it stays set off here so this card is pinned.
     monkeypatch.setattr(config, "RANGE_CARD_OWN_WARNINGS", False)
     praise = mentions(4, "Acme pans")
     own = [mention("Acme pans", "t1", stance="warn", voice="medium", quote=f"Acme pans chipped, writer {n}.")

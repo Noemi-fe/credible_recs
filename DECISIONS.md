@@ -5215,3 +5215,41 @@ cp-8020/int/visible-changes.md, items 19 to 24 (copied to credible-recs-notes/cp
   state's outcomes unchanged; the same picks, order, worth-a-look, skip, names, reasons, quotes, prices and summaries;
   only range cards change their warnings (69 of 192 cards, 139 fewer warnings, 39 downside quotes no longer shown); the
   meter equals the ranking's count on 367 of 367 cards (298 before). The page grows 542 bytes (90 left of 124 KiB).
+
+## 5 Dec 2026 (later), pick-lines: the review's fixes (Claude, a builder; not pushed, merged or deployed)
+
+Two reviews of the four pick lines found 13 problems. Fixed on the same branch, test first; every new sentence is still
+PROPOSED (visible-changes.md, items 19 to 24, updated):
+- The warnings call is off by default (config.RANGE_CARD_OWN_WARNINGS = False): with it on, a range card hid credible
+  warnings about its own models and its why line turned that into "fewer credible warnings (none to 1)" (the Chicco
+  pushchair range: 6 warnings, 5 from high-credibility voices, shown nowhere). Its cost was wider than first reported:
+  a skip-list range folded under a pick of its brand (Philips under Sonicare, Darn Tough ankle socks under Darn
+  Tough) also lost its "Skip these" entry, so its warnings showed nowhere at all. Off, the card is as on main from 10
+  Oct 2026, and the why line still matches the meter: it reads the meter's own count (Pick.voices["warn"]), so the
+  earlier note that the why line would then count fewer warnings than the meter was wrong. The switch stays for Noemi.
+- The account-age chip's "when they wrote this" has its own switch (config.ACCOUNT_AGE_WHEN_WRITTEN, on): PICK_LINES
+  never covered it, so "the card is then as before" was not true of the chip.
+- Any model: _line_models now marks each model known or not by the card's own rule (_a_known_model) and whether its
+  name gives one model; it counts the models of every range in result.line_keys, also one a facts entry under its
+  brand's name made no longer loose (Vanicream, GreenPan, Caraway had read "name no model" uncounted). The note names
+  the model credible voices name most only when it leads every other model, has at least 2 voices, is known and reads
+  as a model's name; says "do not agree" only when two or more models share the most voices; says "name no model" when
+  none is named; otherwise stops after "Any current {brand} {kind}.". The three-model cut and the "The models ... are"
+  form are gone (a model tied with the one named had been left out: the Lenovo laptops).
+- What it is: only kinds that come in pairs read "A pair of" (pick_lines.PAIR_KINDS); another kind whose plural is
+  itself is named as it is ("Bed sheets from ..."). A range titled by its model builds its kind the same way ("A pair
+  of headphones from Bose QuietComfort, ..." had read "A headphones"). "The model credible voices recommend most is the
+  {model}" shows only when the card's model leads all the range's models and names one model (model_leads): Brooks
+  "Adrenaline/Glycerine", Red Wing, Sonicare and Victorinox now read "..., not one model.", as their card's model was
+  the most recommended we know, not the most recommended.
+- Why it is ahead: "Against that" also says the threads and the long-term use the pick trails on.
+- Tests added for the forms that had none (placed after with both praised, fewest warnings, most high-credibility
+  voices, "Established on Reddit" with and without well-received comments, a range described from a product page or
+  from facts alone, "It also has" after what was asked for). Ten existing pick-lines tests changed on purpose, with
+  dated notes: three why lines ("Against that"), five any-model tests (the three-model test is replaced by the tie
+  test, as its cut was the bug) and the two warnings tests, which now set the switch on. The four tests that pin the
+  old range card got a one-line note that the switch is now off by default.
+- Measured offline as before (frozen library of 30 Nov; 158 requests, 367 cards): picks, order, worth-a-look, skip,
+  names, reasons, support lines, quotes, downsides, prices, cautions, meters, share and mixed-opinions lines all equal
+  f06128f's. Any model on 165 ranges: 1 names a model (Vanicream's Moisturizing Cream, 12), 59 "do not agree", 13 "name
+  no model", 92 the first sentence alone (the builder's tip: 53 named models, every one refused by the card's rule).

@@ -165,7 +165,7 @@ Command line:
 import re
 import sys
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
@@ -242,7 +242,7 @@ from engine.match_products import (
 from engine.memo import Table
 from engine.models import Comment, Thread
 from engine.needs import Need, judged_needs, needs_met, needs_of, request_needs, said_not_to_help, thread_needs
-from engine.pick_lines import PickLineInputs
+from engine.pick_lines import PickLineInputs, RangeModel
 from engine.prices import (
     Price,
     PriceCheck,
@@ -724,12 +724,15 @@ def _answer(query: ParsedQuery, library_dir: Path, max_threads: int, profiles, p
                "pages": _pages(kept_groups, named_before, query, product_pages, types),
                "other_types_threads": _threads_about_another_type(checked, threads, query), "region": region,
                "today": today,  # `today`: the price label's day (26 Oct 2026, the bestfor builder)
-               "product_notes": product_notes,  # shown under Skip these too (Noemi's decision 1 of 6 Nov 2026)
-               # The pick lines (5 Dec 2026, engine/pick_lines.py): which products are ranges, the facts entry each found
-               # (its cautions'), their own types, the brand-lines list and a range's models, as the card's lines read them.
-               "pick_lines": PickLineInputs(
-                   lines=frozenset(result.line_keys), facts=formulas, types=types, brand_lines=tuple(brand_lines),
-                   models=partial(_line_models, groups=kept_groups, product_type=query.product_type))}
+               "product_notes": product_notes}  # shown under Skip these too (Noemi's decision 1 of 6 Nov 2026)
+    # The pick lines (5 Dec 2026, engine/pick_lines.py): which products are ranges, the facts entry each found (its
+    # cautions'), their own types, the brand-lines list and a range's models, as the card's lines read them (each model
+    # known as one product or not by the card's own rule, _a_known_model: the review of 5 Dec 2026).
+    lines_now = frozenset(result.line_keys)
+    wording["pick_lines"] = PickLineInputs(
+        lines=lines_now, facts=formulas, types=types, brand_lines=tuple(brand_lines),
+        models=partial(_line_models, groups=kept_groups, product_type=query.product_type, lines=lines_now,
+                       price_checks=price_checks, known=known, pages=wording["pages"]))
     kind_mentions = _kind_mentions(checked)
     kinds = group_kinds(kind_mentions, kept_groups, query.category, query.product_type or "")
     with_a_kind = kinds_of(kinds)
@@ -2925,19 +2928,32 @@ def _counted_models(models: Iterable["ProductScore"]) -> list["ProductScore"]:
                   key=lambda p: (-len(p.credible_recommendations), -p.score, p.name))
 
 
-def _line_models(ranking: RankingResult, key: str, groups: list[ProductGroup], product_type: str | None
-                 ) -> list[tuple[str, int]]:
-    """The models of the range ranked under `key` that credible voices name, most named first, with how many name each
-    (the pick lines' any-model note, 5 Dec 2026): counted as _leading_models counts them (its brand's specific products
-    in the ranking whose names say a model), so the note and a range's title never disagree. Empty for a key that is no
-    range."""
+def _line_models(ranking: RankingResult, key: str, groups: list[ProductGroup], product_type: str | None,
+                 lines: Collection[str] = frozenset(), price_checks: Mapping[str, PriceCheck] | None = None,
+                 known: Mapping[str, list[tuple[str, ...]]] | None = None,
+                 pages: Mapping[str, ProductPage] | None = None) -> list[RangeModel] | None:
+    """The models of the range ranked under `key` that credible voices name, most named first (_counted_models), each
+    with how many name it, whether we know it as one product (_a_known_model, as the card's "Most named model" is
+    chosen by _brand_models) and whether its name gives one model (_one_model): the pick lines' any-model note and
+    what-it-is line (5 Dec 2026). A model is a specific product of the range's brand in the ranking whose name says a
+    model (_same_brand, _names_a_model), as _leading_models counts them.
+
+    Review of 5 Dec 2026: a range is a key of `lines` (result.line_keys), whether or not its group is still loose. A
+    range whose facts entry is under its brand's name is checked as one product (_suited_to_request makes it no longer
+    loose) and is still a range: its models are counted with it as a brand's line, as _fold_brand_picks reads it. No
+    other range is ever one of its models. None for a key that is no range."""
     by_key = {g.key: g for g in groups}
     line = by_key.get(key)
-    if line is None or not line.loose:
-        return []
-    models = [p for p in ranking.products if p.credible_recommendations and (g := by_key.get(p.key)) is not None
-              and not g.loose and _same_brand(line, g) and _names_a_model(p.name, line, product_type)]
-    return [(p.name, len(p.credible_recommendations)) for p in _counted_models(models)]
+    if line is None or key not in lines:
+        return None
+    line = line if line.loose else replace(line, loose=True)
+    models = [p for p in ranking.products if p.key != key and p.key not in lines and p.credible_recommendations
+              and (g := by_key.get(p.key)) is not None and not g.loose and _same_brand(line, g)
+              and _names_a_model(p.name, line, product_type)]
+    return [RangeModel(p.name, len(p.credible_recommendations),
+                       known=_a_known_model(p, line, product_type, price_checks or {}, known or {}, pages or {}),
+                       one=_one_model(p.name))
+            for p in _counted_models(models)]
 
 
 # A coating that is no material of config.FEATURE_MATERIALS but tells pans apart as one does.

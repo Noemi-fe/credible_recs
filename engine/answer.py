@@ -182,7 +182,8 @@ from engine.models import Thread
 from engine.product_pages import ProductPage
 from engine.needs import LASTING, Need, needs_met, said_not_to_help
 from engine.pick_lines import (
-    PickCounts, PickLineInputs, ShownDescription, ShownWhy, any_model_note, describe, why_lines, writer_line,
+    PickCounts, PickLineInputs, ShownDescription, ShownWhy, any_model_note, describe, model_leads, why_lines,
+    writer_line,
 )
 from engine.sources import _stem as _need_stem
 from engine.prices import PriceCheck
@@ -757,8 +758,8 @@ def write_answer(ranking: RankingResult, bodies: Mapping[str, str], product_type
     the next (Pick.why) and who each of its quoted writers is (ShownQuote.writer_line), from its own counts and
     mentions; with `pick_lines` (the pipeline's lists: which products are whole ranges, their facts entries, their own
     types, the brand-lines list and a range's models), also what it is (Pick.description) and, on a range whose card
-    names no model, which models credible voices name (Pick.any_model_note). Without them those two are left out:
-    whether a pick is one product or a range is the pipeline's to say.
+    names no model, what its credible voices say of its models (Pick.any_model_note). Without them those two are left
+    out: whether a pick is one product or a range is the pipeline's to say.
 
     `product_notes` is each product's checked notes ({product key: [note]}, engine.product_notes; they are among its
     `cautions` too): a Skip item shows them, and no other caution (Noemi's decision 1 of 6 Nov 2026: a note shows
@@ -2965,8 +2966,9 @@ def _with_pick_lines(picks: list[Pick], ranking: RankingResult, needs: tuple[Nee
     (Pick.voices), the long-term use and the voices about what was asked its reason line does (_reason, _needs_counted),
     and the ranking's own request-fit keys. What it is reads the card's own facts entry (the one its cautions come
     from), its researched page and, for a range, its range page when the card links it; the facts entry's own note then
-    stands under it and leaves the cautions. The any-model note is for a range whose card names no model. Without the
-    pipeline's lists (`inputs`), only the why lines: the rest would be guesses."""
+    stands under it and leaves the cautions. A range's card model is said to be the one credible voices recommend most
+    only when it is (model_leads, review of 5 Dec 2026). The any-model note is for a range whose card names no model.
+    Without the pipeline's lists (`inputs`), only the why lines: the rest would be guesses."""
     by_key = {product.key: product for product in ranking.products}
     order = tuple(need.name for need in needs)
     every = [m.needs for product in ranking.products for m in product.mentions]
@@ -2993,14 +2995,16 @@ def _with_pick_lines(picks: list[Pick], ranking: RankingResult, needs: tuple[Nee
         entry = ranges.get(key) if is_line else None
         brand = (find_brand_line([pick.name], ranking.category, kind, inputs.brand_lines, of_a_product=True)
                  if not is_line and kind else None)
-        pick.description = describe(pick.name, kind, is_line=is_line, model=pick.model, line=pick.line,
+        models = inputs.models(ranking, key) if is_line and not pick.line and inputs.models is not None else None
+        pick.description = describe(pick.name, kind, is_line=is_line,
+                                    model=pick.model if model_leads(pick.model, models) else None, line=pick.line,
                                     facts=inputs.facts.get(key), page=pages.get(key),
                                     range_entry=entry if shown_range(entry) is not None else None, brand_entry=brand,
                                     caution=CAUTION)
         if pick.description is not None and pick.description.note:  # shown once, under the facts it qualifies
             pick.cautions = [caution for caution in pick.cautions if caution != pick.description.note]
         if is_line and not pick.model and not pick.line and inputs.models is not None:
-            pick.any_model_note = any_model_note(pick.name, kind, inputs.models(ranking, key))
+            pick.any_model_note = any_model_note(pick.name, kind, models)
 
 
 def _warned(product: ProductScore, more_downsides: Iterable[ScoredMention] = ()) -> set[str]:

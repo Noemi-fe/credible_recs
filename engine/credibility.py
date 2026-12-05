@@ -275,14 +275,14 @@ def _established(author: Author, age_days: int | None, history: CommenterHistory
     if age_days is None or age_days < config.ESTABLISHED_ACCOUNT_YEARS * 365.25:
         return None
     years = int(age_days // 365.25)
-    # "when they wrote this" (5 Dec 2026, the coordinator's call with the pick lines, Noemi's to veto): the age is the
-    # account's when the comment was written, while the writer line's "Active on Reddit since 2014" is a calendar year,
-    # so the two never seem to disagree.
+    # "when they wrote this" (5 Dec 2026, the coordinator's call with the pick lines, Noemi's to veto; its own switch,
+    # config.ACCOUNT_AGE_WHEN_WRITTEN): the age is the account's when the comment was written, while the writer line's
+    # "Active on Reddit since 2014" is a calendar year, so the two never seem to disagree.
+    age = f"account {years} years old" + (" when they wrote this" if config.ACCOUNT_AGE_WHEN_WRITTEN else "")
     if history is not None and history.active_in_topic is not None:
-        return (f"account {years} years old when they wrote this, active in this topic's communities"
-                if history.active_in_topic else None)
+        return f"{age}, active in this topic's communities" if history.active_in_topic else None
     if author.karma is not None and author.karma >= config.ESTABLISHED_MIN_KARMA:
-        return f"account {years} years old when they wrote this, {author.karma:,} karma"
+        return f"{age}, {author.karma:,} karma"
     return None
 
 
