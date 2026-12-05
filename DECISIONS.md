@@ -5184,3 +5184,34 @@ l.8 still states the 48-hour rule as binding; her rule of 2 Dec 2026 belongs the
 Gate 5, said exactly (finding 16): the lifetime peak is 5.0 MiB under main's, and the peak counter at the soak's end
 20.6 under, but ready (+14.6 MiB), the biggest bundle (+28.6), the soak's highest sampled footprint (1,110.1 against
 1,100.2) and the idle end (+19.1) are higher than main's; the harness's fake checker makes all of them a ceiling.
+
+## 5 Dec 2026, pick-lines: the four pick lines from the mock (Claude, a builder; not pushed, merged or deployed)
+
+Built from the mock of 5 Dec 2026 (approved for building) on the branch pick-lines, from integration-1206 (f06128f).
+Every new sentence is PROPOSED until Noemi says yes: the old and new words are in the scratchpad's
+cp-8020/int/visible-changes.md, items 19 to 24 (copied to credible-recs-notes/cp-8020-copy-2026-12-05/int/).
+- engine/pick_lines.py words the four lines from what the card already shows, with no model call and no fetch:
+  (1) what it is, above "In short", with its source line and its facts entry's own note under the facts (moved there
+  from the card's other notes); (2) why it is ahead of the next pick, in the box of counts, from the meter's counts,
+  the reason's long-term and need counts and the ranking's must-haves, in the ranking's own order; (3) who is
+  speaking, under each of a pick's quotes and downsides, from the mention shown (its voice, use, the year the
+  account-age chip counts from, the karma chip and at most two other chips); (4) on a range whose card names no model,
+  any current model and the models credible voices name most (of the three named most, those named by at least 2),
+  counted as the range's leading model is (pipeline._line_models shares _leading_models's counting). A line whose
+  facts are missing is left out.
+- engine/answer.py adds Pick.description, Pick.why, Pick.any_model_note and ShownQuote.writer_line (left out of
+  quote equality); the pipeline passes its lists (PickLineInputs: which products are ranges, their facts entries, their
+  own types, the brand-lines list and the models counter). The page draws them in the card's own styles (no violet
+  marker) and the Markdown answer has them too. ScoredMention.active_since carries the year.
+- One switch, config.PICK_LINES (on, PROPOSED), turns all four off: the card is then as before.
+- The coordinator's two calls, Noemi's to veto: the account-age chip reads "account {years} years old when they wrote
+  this, ..." (credibility.py, both forms), and config.RANGE_CARD_OWN_WARNINGS (on): a range's card counts and shows
+  only the warnings its ranking counts, so its meter, share line, mixed-opinions line, list and why line agree. Its
+  cost: the warnings about the brand's other products that the card took since 10 Oct 2026 (the Hario Mini case) now
+  show on no card, and 22 range cards that had only those now say "No credible voice in these threads warned against
+  it." Off restores the old card in one line. Four tests that pinned the old card run with the switch off, with dated
+  notes; three JSON-shape tests take the new fields, with dated notes.
+- Measured offline as gate 2 ran them (frozen library of 30 Nov; 158 requests, 367 cards): the 99's rows and the end
+  state's outcomes unchanged; the same picks, order, worth-a-look, skip, names, reasons, quotes, prices and summaries;
+  only range cards change their warnings (69 of 192 cards, 139 fewer warnings, 39 downside quotes no longer shown); the
+  meter equals the ranking's count on 367 of 367 cards (298 before). The page grows 542 bytes (90 left of 124 KiB).
