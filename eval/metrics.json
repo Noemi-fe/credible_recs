@@ -58,10 +58,10 @@
       "threads": null
     },
     "ai_quotes_found": {
-      "value": 0.9935251645332368,
+      "value": 0.9916802837670878,
       "target": null,
-      "count": 93294,
-      "out_of": 93902,
+      "count": 99529,
+      "out_of": 100364,
       "threads": null
     },
     "request_outcome": {
