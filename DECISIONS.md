@@ -5049,3 +5049,84 @@ To-do 12, buy-box's item 7 (the coordinator's call):
   settings and in the manual command. The copy of live_check/page_checks.json into the bundle was in the settings
   paragraph but missing from the manual steps, and is added there. The manual job command now deploys Bright Data
   off, as deploy.sh does since to-do 3; turning it back on is spelt out for when she asks.
+
+To-do 8: engine/config.py's FREE_TIER_PACE_DAYS comment describes the reader's cap as engine/free_tier.py and DEPLOY.md
+do: its days left are never projected past what is left of its month's time (comment only, 7be98de).
+
+Found at the gates, and done (5 Dec 2026):
+- eval/run_eval.py's end-to-end, needs and ingredients sections, `python -m engine.pipeline` and the blind test's
+  capture still built the real live checker by default, so after to-do 3 they would have read Reddit's embed page
+  before showing a quote (rate-limited reads the site no longer makes) and measured answers the site no longer gives.
+  They take pipeline.answers_live_checker() now: None while config.LIVE_CHECK_REQUIRED is off, the real checker when
+  it is on (9ea4a01, tests first). pipeline.live_checker and web.site_live_checker are unchanged and unreachable from
+  the site. To-do 3's paragraph above says run_eval "answers on the library without a live checker": true only from
+  9ea4a01.
+- deploy.sh's comment above the job and DEPLOY.md's pre-check bullet still said the Bright Data step runs every day;
+  they say it runs only when on (76d1247).
+- eval/metrics.json takes gate 3's numbers, as the site now answers (215f789): the How page says measured on 5 Dec
+  2026 and 248 quotes shown, all verified (it said 1 Dec and 250).
+
+The gates (5 Dec 2026; the frozen library of 30 Nov 2026, network blocked, each batch under the heavy lock):
+1. The whole suite: 16,974 passed, 3 skipped, 1 known failure (test_the_default_results_path_is_ignored_by_git, in a
+   worktree only) at 8990a57; at the tip, with this note, 16,980 passed (the 6 new tests of 9ea4a01), 3 skipped and
+   the same known failure.
+2. eval/everyday.py, eval/end_state.py and the routing eval (the rules alone). The 300: 112 answers with 3 picks, 43
+   with 1 or 2, 129 not read yet, 1 with none, 5 questions, 10 polite nos (109 with 3 picks of the right kind, 3
+   confidently wrong, as M1g). The 99 (98 distinct): 91 with 3 picks, 4 with 1 or 2, 3 questions. The end state's 60:
+   25 with 3 picks, 10 with 1 or 2, 23 reading, 1 question (none of her 15), 1 with none. Routing 103/104 and 67/67,
+   as M1g (108ef61: 93/104 and 66/67). Against M1g's own run (module1-merge), 15 rows of the 300, 3 of the 99 and 28
+   of the end state differ, each for a merged rule or merged data:
+   - the on-demand queue's rules that M1g's tree lacked (ondemand-8020's thin answers, E5's wishes rule as merged,
+     to-do 1's count of the wished product's own threads): 13 rows of the 300, 2 of the 99 and 4 of the end state, 4
+     of them "no picks" now "not read yet". A probe of each queued answer: 11 are thin, 5 under the wish's bar, none
+     queued for old threads.
+   - the bean to cup coffee machine under £400 loses its one pick: e1a's re-read price (629.95 pounds) is over the
+     limit.
+   - the cordless drill's picks change (the Milwaukee drill line out, the Makita 18V LXT XFD13SM1 in): e1a's and
+     buy-box's prices and pages. 108ef61's brand lines, facts or the date of 2 Dec move nothing.
+   - in the end state, the non toxic frying pan loses HexClad (to-do 9: Misen Carbon Nonstick in, GreenPan first), and
+     30 prices, 2 pictures and 1 link change: buy-box's 45-day rule (no stale price shown, 17 to 0) and e1a's re-read
+     prices, judged on 5 Dec where M1g judged on 2 Dec.
+   Against library-in-place's, buy-box's and 108ef61's own runs: 18 rows of the 300 and 4 of the 99, module1-merge's
+   own changes and the rows above. ondemand-8020's and e1a-refresh's runs were on main 0837f29's module 1, which
+   WS-1's changes in 108ef61 move on 83 rows. The re-checks' removal moves none of these numbers: everyday.py and
+   end_state.py already answered with the rule off, and every row counts the threads M1g's did.
+3. eval/run_eval.py once, offline as E1c ran it (no live checker, the open model and the gold threads as E1c had them),
+   at 9ea4a01: module 1 30/30 · 25/25 · 25/25; module 2 fits 19/24, useful 23/24, ordering 75/79; library quotes
+   93294/93902; the blind test 10 of 10 with 3 picks, 248 quotes shown, 0 unverified, 0 threads waiting; extraction
+   votes 73/78 and 73/75; voice 12/12; evidence 30/30; ingredients 66/66 and 27/27; needs 14 with 3 picks. 161 s, peak
+   footprint 1.38 GB. Equal to E1c's run of 108ef61 (2 Dec 2026) but in three places:
+   - shown quotes 250 to 248: the cast iron skillet answer's two "Look for" lines about carbon steel and stainless
+     steel, which E5's wish check (43171cf, merged with module1-merge) leaves out of a cast iron request. Every pick and
+     "also worth a look" is the same on all ten blind-test questions, in both trees with no live checker.
+   - the needs eval's picks for sunscreen for dry skin and shampoo for fine oily hair: E1c's run had the real live
+     checker (2 embed reads); with none, both trees give the same picks.
+   - routing by the rules alone, module1-merge's (above); with the open model 104/104 in both.
+   Run the same way, 108ef61 shows nothing: with the rule on and no checker, the frozen library's dates hold back 788
+   threads (52 to 165 a question). That is why the evals' sections now follow the rule (9ea4a01).
+4. F1's replay (F2's replay.py, 8 general threads, seed 1): the leather wallet as the first answer after a library
+   change takes 1.36 s (108ef61: 35.81 s, 12.8 s of it the whole category's index; now 0.04 s reading and 0.79 s the
+   name index, in place), the chef knife after it 1.44 s (3.65 s), a warm answer 0.32 s in both. Peak 997 MiB (888):
+   the rise is in the cold answers before any change (988 MiB at the second), and the change itself adds 9 MiB. Each
+   tree's answers are the same before and after the change.
+5. Memory: engine/tests/test_site_memory.py passes. Module 1 retains 22.64 MB over 2,686 requests (M1's memdump, 20
+   frames) against main 991fc4b's 15.16 MB: 7.48 MB over main, within the 8 MB (M1g 7.39). The site's memory harness
+   (eval/site_memory, segments A with --no-model --compress and D): lifetime peak 1,146.3 MiB against main's 1,151.3
+   (ready 984.4 against 969.8, the biggest bundle 1,060.9 against 1,032.3, the soak 1,124.7 against 1,145.3, idle at
+   the end 1,101.4 against 1,082.3). The harness still gives the server its own fake live checker and reading ahead,
+   which the site no longer has, so these are a ceiling.
+6. DEPLOY.md's steps on this computer, without deploying: deploy.sh's syntax is sound; make_context bundles the 403
+   tracked files and 5,530 library files (2,764 threads), with no .env, .cache, models or .git; the site run from the
+   bundle as the image runs it (public, the open model off) is ready in 124 s (95 s its own warm-up), serves the home
+   page (126,176 bytes, "Word for word against its comment.") and the How page (248 out of 248), and answers the
+   leather wallet, the chef knife, the non toxic frying pan and the cast iron skillet with 3 picks each in 0.5 to
+   2.2 s. The job's `--plan --dry-run`, with an empty stand-in for the bucket and the job's settings (the page
+   re-check on, Bright Data off): exit 0 in 7.0 min (peak 844 MiB), 619 of 623 requests answered, 3 bucket reads,
+   nothing written and no write tried. It still works out a read-ahead plan (6,141 comments) the site no longer
+   reads, and its log still says the site reads them every 40 hours and that Bright Data is off for want of its
+   key: left with the rest of the live-check code for the clean-up after Show HN.
+
+Left for later or for her word: README.md l.43's 48-hour check; the PROPOSED wordings (to-do 4's three, E10's
+quick-read sentences); 1b, with no code to hang it on; HexClad's partial reversal of (k); whether to put back to-do 3g's
+2,633 comments; the left-in-place live-check code, the job's read-ahead plan and the memory harness's fake checker,
+for the clean-up after Show HN.
