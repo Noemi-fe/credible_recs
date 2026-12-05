@@ -253,20 +253,17 @@ what the checks found. After a data round, once the new threads' extractions are
 engine.library slim`; `--dry-run` first says what it would do): a thread not slimmed yet stays whole and under the
 whole-thread rules (read again monthly through Bright Data, its text removed at 37 days if not).
 
-Not since 5 Dec 2026 (Noemi's rule of 2 Dec 2026): never read kept comments again or apply a record by hand. Until
-then, to read kept comments again by hand (none is read for its own sake since 30 Nov 2026, but one can be): run it on
-this computer (without --plan it reads Reddit itself, at Reddit's pace) with a verification budget, then apply its record (it
-is kept in .cache/verified.json):
+Not since 5 Dec 2026 (Noemi's rule of 2 Dec 2026): never read kept comments again, apply a record or put words back
+by hand. Until then, kept comments could be read again by hand by running engine.precheck on this computer (without
+--plan it reads Reddit itself, at Reddit's pace) with a verification budget (`--limit 0 --verify 2000`), then applying
+its record, kept in .cache/verified.json, with `engine.library apply-checks`.
 
-    .venv/bin/python -m engine.precheck --limit 0 --verify 2000
-    .venv/bin/python -m engine.library apply-checks
-
-A comment verification dropped can be given its words back while the backup made before slimming is kept (15 Oct
-2026: until 21 Oct, the deletion rule), but only when Reddit still shows it word for word: the command reads each one
-again on the embed page and puts back only those that pass (its words, writer and items from the backup, today's read
-as its verification, so the next deploy keeps it), and says what Reddit shows of the others (`--dry-run` first):
-
-    .venv/bin/python -m engine.library restore-words --backup ~/credible-recs-backups/library-before-slim-20261014-2211.tgz --dry-run <thread>:<comment> ...
+Never run `restore-words` either (5 Dec 2026). Until then a comment verification dropped could be given its words back
+from a backup made before slimming, but only when Reddit still showed it word for word: the command reads each one
+again on the embed page, the re-check her rule ends, puts back only those that pass (its words, writer and items from
+the backup, today's read as its verification), and never puts back one removed on Reddit. Putting back the comments
+dropped up to 1 Dec 2026 (at the top of this file) needs a restore from the backup that reads nothing on Reddit, which
+doesn't exist yet.
 
 `extract check` names a reply whose product source verification dropped (since 15 Oct 2026): "which was edited on Reddit
 since it was read", or, since 30 Nov 2026, "whose page on Reddit showed no comment twice, at least 7 days apart". A
@@ -318,18 +315,14 @@ The project number is `NUMBER` below (`gcloud projects describe credible-picks -
 
        CREDIBLE_RECS_ON_DEMAND_BUCKET=credible-picks-on-demand .venv/bin/python -m engine.library pull-bucket
 
-   Until 5 Dec 2026, then the verification record applied to the library (13 Oct 2026), before it is bundled, with the
-   site's reads of the last 48 hours (15 Oct 2026: the text a comment found edited keeps). Not any more (Noemi's rule
-   of 2 Dec 2026, at the top of this file): deploy.sh fetches neither file and runs no `apply-checks`; never run these
-   by hand:
+   Nothing is applied to the library since 5 Dec 2026 (Noemi's rule of 2 Dec 2026, at the top of this file). Until
+   then, the verification record (live_check/verified.json) and the site's reads of the last 48 hours
+   (live_check/bundle.json) were copied from the bucket into a temporary folder and applied with `engine.library
+   apply-checks` before the bundle was made (13 Oct 2026; 15 Oct 2026: the text a comment found edited keeps).
+   deploy.sh fetches neither file and runs no `apply-checks`: never do either by hand.
 
-       gcloud storage cp gs://credible-picks-live-checks/live_check/verified.json <a temporary folder>/verified.json
-       gcloud storage cp gs://credible-picks-live-checks/live_check/bundle.json <a temporary folder>/bundle.json
-       .venv/bin/python -m engine.library apply-checks --ledger <folder>/verified.json --bundle <folder>/bundle.json
-
-   (with no record there yet, `apply-checks --bundle <file>` alone; with no bundle, without `--bundle`), then the
-   temporary folder deleted. The bundle takes the newest copy of the weekly product-page re-check (E1b, 1 Dec 2026; as
-   deploy.sh does, after make_context; none yet means every stored page stands):
+   The bundle takes the newest copy of the weekly product-page re-check (E1b, 1 Dec 2026; as deploy.sh does, after
+   make_context; none yet means every stored page stands):
 
        gcloud storage cp gs://credible-picks-live-checks/live_check/page_checks.json <bundle>/data/page_checks.json
 
