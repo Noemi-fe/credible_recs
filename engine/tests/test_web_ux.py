@@ -19,7 +19,9 @@ from engine.tests.test_web_public import function_body, page_text, script_of, se
 
 # The whole search page as the public site serves it (visit counting on, its longest form), in bytes, uncompressed. The
 # redesign's budget: the page is one request with everything inline, so its size is most of its loading time.
-PAGE_BUDGET_BYTES = 120 * 1024
+# Changed on purpose 5 Dec 2026 (the coordinator's call at the integration of 5 Dec 2026): 124 KiB, was 120 KiB. The
+# merged branches' page is 126,344 bytes, 36,344 gzipped (level 6, as a server sends it); the How page 76,792 bytes.
+PAGE_BUDGET_BYTES = 124 * 1024
 
 
 def setup_function():
