@@ -141,16 +141,8 @@ $GCLOUD storage cp "gs://$BUCKET/live_check/page_checks.json" "$BUNDLE/data/page
 #    its rules alone (engine/query.py), as the plan job always has. Inferred from the logs, not confirmed. Since the
 #    same day the image holds no model either (the Dockerfile: no llama-cpp-python, no model file, and no step that
 #    ends in a warning when it fails).
-#    The site runs on 2 vCPUs for the Show HN week only (7 to 14 Dec 2026, Claude's call; revert the commit that set it,
-#    which puts back --cpu 1). Cloud Run's adaptive concurrency tuning lowers an instance's concurrency limit by 1 each
-#    second its CPU is over 90% (https://cloud.google.com/run/docs/about-instance-autoscaling, read 5 Dec 2026), and one
-#    answer or warm_more slice keeps 1 vCPU at 100%: in the five long answers of 22 Nov to 5 Dec 2026 the instance had 1
-#    to 3 requests in flight of its 8 while 1 to 3 more waited outside the app, 15 to 77 s on average (Cloud
-#    Monitoring), and Hosting cut those past 60 s. The answers are single-threaded Python (one core at most, measured),
-#    so on 2 vCPUs the instance stays near 50% and keeps its 8 places. It bills twice the CPU while it answers; the
-#    free-tier guard counts that from Cloud Monitoring's allocation (engine/free_tier.py).
 $GCLOUD run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --source "$BUNDLE" \
-    --allow-unauthenticated --memory 3Gi --cpu 2 --cpu-boost --max-instances 1 --min-instances 0 \
+    --allow-unauthenticated --memory 3Gi --cpu 1 --cpu-boost --max-instances 1 --min-instances 0 \
     --execution-environment gen2 \
     --concurrency 8 --timeout 300 \
     --startup-probe "httpGet.path=/ready,httpGet.port=8080,periodSeconds=3,timeoutSeconds=2,failureThreshold=80" \
