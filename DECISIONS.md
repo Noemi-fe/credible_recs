@@ -5137,3 +5137,50 @@ Left for later or for her word: README.md l.43's 48-hour check; the PROPOSED wor
 quick-read sentences); 1b, with no code to hang it on; HexClad's partial reversal of (k); whether to put back to-do 3g's
 2,633 comments; the left-in-place live-check code, the job's read-ahead plan and the memory harness's fake checker,
 for the clean-up after Show HN.
+
+## 5 Dec 2026, integration-1206: the four reviews' findings (Claude, the integration builder; not pushed, merged or deployed)
+
+Seventeen findings, each checked first (the reviewers' probes run from the worktree, counts by ids only). Fixed, one
+commit each, tests first:
+- 4c72c2b (finding 1): a wished re-read's quick read starts the job while re-reads have no room. The page was told
+  "about 5 minutes" and no run came, because the site's _start_if_due dropped a re-read not begun whenever backfill
+  rested (pace, share, guard), though the job runs any quick read due as a visitor's read, the guard asked for
+  visitors' share. The site now starts one for it too (the coordinator's call of 2 Dec 2026 stands: unread products
+  are read in the same visit). The whole re-read still waits for backfill's room.
+- 1a87e51 (findings 4 and 11): a re-read's quick read keeps 2a's words, "We’ve read some Reddit threads about
+  {about}, but not enough to pick 3 yet, so we’re reading more now. A fuller answer should be ready here in about
+  {minutes}." (and an in-line form), PROPOSED with E10's sentences. E10's "only a little" had come back over a strip of
+  8 or more threads read, the claim 2a took away.
+- 62a8510 (finding 2): the job's _holds_enough counts a wished request's bundle threads by their titles
+  (engine.wishes.thread_about), as the site counts the library's, so a plain wallet's reading no longer closes a
+  leather wallet waiting behind it as "enough threads about it already".
+- fe87431 (finding 3): backfill keeps a visitor's department, wishes and open_kind (_as_backfill, the pre-check's
+  candidate fields), and the pre-check's list and visitors_thin_kinds keep a product as wished apart from its plain
+  kind, so a "leather watch strap" is never read as a plain watch strap.
+- e4ebf6d (finding 5): deploy.sh, DEPLOY.md and test_cloudrun.py no longer say the next deploy "would have" removed
+  2,421 comments' words and 3,846 items. Main's data/library, which a deploy bundles, lost 2,633 and 4,156 on 1 Dec
+  2026 (files changed at 15:05 UTC, after that day's backup); the gates ran on the frozen library of 30 Nov, which has
+  them all. Taking out the block stops further drops only.
+- 1b4bd5d (finding 9): DEPLOY.md's step 3 and the slimmed-library section no longer show apply-checks, the manual
+  verification run or restore-words as commands to run: prose about what ran until 5 Dec 2026, each with "never".
+- 52e48bf (finding 7): README.md says a quote is shown only when found word for word in its comment as saved, with a
+  link to it, and that a comment keeps counting if later deleted or edited (PROPOSED). The two tests that pinned the
+  48-hour sentence take the new one, with dated notes.
+- 630e0f4 (finding 6): the 3g paragraph above gives the reasons recorded (2,434 unreadable twice, 130 edited, 59
+  removed, 10 no longer used) and says restore-words is no route under her rule (it re-reads Reddit and skips the
+  removed): putting them back needs a restore from the backup with no Reddit read, which doesn't exist yet.
+
+Documentation only, in the scratchpad's int/visible-changes.md (findings 12 to 15 and 1b): every PROPOSED string the
+merged branches ship (E10's sentences and steps, F1's, E1b's), the "did you mean" buttons (off), the cream chargers
+question asked whatever else is said, items 13 and 14 as the coordinator's calls Noemi may veto, item 15's date and
+three numbers, and 1b approved but not built (module 1 marks nothing on such a request).
+
+Added to the clean-up after Show HN (findings 8 and 17): the daily `--plan` job still works out the thin-answer list
+for backfill through _AsIfChecked, leaving out the comments unreadable twice (ledger.lapsed_ids), Bright Data's
+"unverifiable" ones and those with a saved gone or edited check, so it judges answers on fewer comments than the site
+shows and over-reports thin kinds; and the 48-hour wording in engine comments (engine/web.py about l.37, l.346-354,
+l.979-988, l.1115; engine/credibility.py l.157; engine/library.py l.47). For the orchestrator (finding 10): CLAUDE.md
+l.8 still states the 48-hour rule as binding; her rule of 2 Dec 2026 belongs there before the next builder round.
+Gate 5, said exactly (finding 16): the lifetime peak is 5.0 MiB under main's, and the peak counter at the soak's end
+20.6 under, but ready (+14.6 MiB), the biggest bundle (+28.6), the soak's highest sampled footprint (1,110.1 against
+1,100.2) and the idle end (+19.1) are higher than main's; the harness's fake checker makes all of them a ceiling.
