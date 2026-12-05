@@ -124,8 +124,10 @@ fi
 #    for good. That block is gone, so no deploy drops more. Main's data/library, which this step bundles, lost 2,633
 #    comments' words and 4,156 items on 1 Dec 2026 (its files changed at 15:05 UTC, after that day's backup, which
 #    still holds them); `engine.library restore-from-backup` put them back from that backup on 5 Dec 2026, reading
-#    nothing on Reddit. Never run apply-checks, check-live or restore-words by hand (restore-words reads each comment
-#    on Reddit again; deploy/cloudrun/DEPLOY.md).
+#    nothing on Reddit. A deploy from a checkout without this change (main at 991fc4b, before ae12341) still runs
+#    apply-checks here and would take them out again: deploy from main only once this is merged. Never run
+#    apply-checks, check-live or restore-words by hand (restore-words reads each comment on Reddit again;
+#    deploy/cloudrun/DEPLOY.md).
 BUNDLE="$(mktemp -d)/bundle"
 .venv/bin/python -m deploy.cloudrun.make_context "$BUNDLE"
 #    The weekly re-check of the stored product pages (E1b, 1 Dec 2026): the daily job keeps what it found in the bucket's

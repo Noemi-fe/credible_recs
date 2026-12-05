@@ -52,7 +52,14 @@ What never comes back, and what newer in the library is kept:
 - an item no check took out (its comment kept, not a reply to a comment that comes back: an ethics decision taken by
   hand, say): it stays out, and is counted;
 - a thread the backup doesn't hold (threads read on demand since, say) or a whole thread (apply-checks never touched
-  those): left as they are.
+  those): left as they are;
+- a comment a check took out before the backup was made: the backup holds no words for it either. On main's library
+  (5 Dec 2026) 3,200 of them, dropped before 30 Nov 2026 (722 found edited, 2,478 not verified in time), whose words
+  neither the 1 Dec backup nor the frozen library of 30 Nov holds (the eval's snapshot of 12 Oct holds 468 of them:
+  DECISIONS.md, 5 Dec 2026, the review of the restore).
+Every comment with a check's reason recorded (whole_thread.dropped) that stays out is counted by that reason: the
+backup holds no words for it either, its thread isn't in the backup, or its thread is newer in the library. So the
+run says what it couldn't put back, and no report reads as if every drop came back (the review of 5 Dec 2026).
 Running it again changes nothing: what came back is in the library as the backup holds it.
 
     python -m engine.library restore-from-backup --backup DIR [--keep-out FILE]... [--dry-run] [--library DIR]
@@ -74,6 +81,8 @@ KINDS = ("mentions", "notes", "agreements", "care")  # the extraction's items, e
 FACTS = {"dropped", "comment_names", "first_seen"}  # the whole-thread facts a check changes (engine.verify._applied)
 CHECKS = ("unreadable", "changed", "expired", "removed", "deleted")  # why a check took a comment's words out
 SHAPE = ("id", "parent_id", "created_at", "score", "url")  # what a read gives every comment, kept or not
+# A check's recorded reason (whole_thread.dropped) in plain words, as the report gives it
+REASON = {"changed": "found edited", "expired": "not verified in time", "unreadable": "unreadable twice"}
 
 
 class RestoreError(ValueError):
@@ -140,6 +149,7 @@ def restore_from_backup(folder: Path, backup: Path, dry_run: bool = False,
         backup_path = backup / "threads" / path.name
         if not backup_path.is_file():
             result.not_in_backup.append(path.stem)
+            _count_left(result, _recorded_drops(path), "in threads the backup doesn't hold ({reason})")
             continue
         extraction_path = extracted_dir(path.parent) / path.name
         try:
@@ -163,7 +173,12 @@ def restore_from_backup(folder: Path, backup: Path, dry_run: bool = False,
         result.compared += 1
         if (newer := _newer(thread, old, raw, old_raw)) is not None:
             result.newer[thread.id] = newer
+            _count_left(result, thread.whole_thread.dropped,
+                        "in threads newer in the library than the backup ({reason})")
             continue
+        saved = {c.id: c.status for c in old.comments}
+        _count_left(result, {cid: why for cid, why in thread.whole_thread.dropped.items() if saved.get(cid) != "ok"},
+                    "the backup holds no words for them either (dropped before it, {reason})")
         restored = _restore_thread(thread, raw, old, old_raw, keep_out, result)
         if restored is None:
             continue
@@ -175,6 +190,23 @@ def restore_from_backup(folder: Path, backup: Path, dry_run: bool = False,
             if new_thread != thread:
                 write_file(path, thread_json(new_thread))
     return result
+
+
+def _recorded_drops(path: Path) -> dict:
+    """{comment id: a check's recorded reason} of a thread file (whole_thread.dropped), or {} when it can't be read."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        dropped = (data.get("whole_thread") or {}).get("dropped") or {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+    return dropped if isinstance(dropped, dict) else {}
+
+
+def _count_left(result: RestoreResult, dropped: dict, label: str) -> None:
+    """Counts in `result.left` the comments of `dropped` ({comment id: a check's recorded reason}) that stay out, under
+    `label` with the reason in plain words in place of {reason}."""
+    for why in dropped.values():
+        result.left[label.format(reason=REASON.get(why, why))] += 1
 
 
 def _newer(thread: Thread, old: Thread, raw: dict, old_raw: dict) -> str | None:

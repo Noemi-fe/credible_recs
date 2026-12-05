@@ -39,7 +39,19 @@ writer's request (the library's writer_removals.json, none yet: record each one 
 anything newer in the library than the backup, and a second run changes nothing. `restore-words` is no route: it reads
 each comment on Reddit again, the very re-check her rule ends. What the same run took out of the 122 threads read on
 demand that day stays out, since no backup holds them: 13 comments with a reason recorded (8 edited, 5 unreadable
-twice).
+twice). So do 3,200 comments the checks took out before 30 Nov 2026 (722 found edited, 2,478 not verified in time,
+which from 25 Oct to 30 Nov also meant unreadable twice): neither the 1 Dec backup nor the frozen library of 30 Nov
+holds their words. The command counts both, by reason. Under her rule they could come back only from an older saved
+copy, never from a read on Reddit (DECISIONS.md, 5 Dec 2026, the review of the restore, lists the copies that may hold
+them).
+
+Deploy only from a checkout that holds ae12341 (the integration-1206 merge, where deploy.sh stopped running
+`apply-checks`) and this restore: in practice main's checkout once both are merged, since data/library lives only
+there. Main at 991fc4b, like every commit before ae12341, still fetches the bucket's verification record and runs
+`apply-checks` before bundling. A deploy from there would take the 2,691 comments' words and 4,156 items out again by
+the same verdicts, and its site's live checker would hide their quotes anyway. Should that happen, run
+`restore-from-backup` again from the 1 Dec backup: it puts back every comment that backup holds whole and changes
+nothing on a second run.
 
 ## What lives where
 

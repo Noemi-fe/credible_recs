@@ -315,6 +315,46 @@ def test_a_comment_whose_items_would_check_otherwise_stays_out_and_the_rest_come
     assert {m.comment_id for m in check.kept} >= {"s1kept"} and not check.rejected_care
 
 
+def test_comments_a_check_took_out_before_the_backup_stay_out_and_are_counted_by_reason(tmp_path):
+    """Review of the restore, 5 Dec 2026: a backup holds no words for a comment a check took out before it was made (on
+    main's library, 3,200 found edited or not verified in time before 30 Nov 2026). Such a comment can't come back from
+    it, and the run counts it by the reason recorded, so a report can't read as if every drop came back."""
+    root, backup = checked_library(tmp_path)
+    for kind in ("threads", "extracted"):  # the checks had run before this backup was made
+        shutil.copy(root / kind / f"{TID}.json", backup / kind / f"{TID}.json")
+    before = files(root)
+    result = restore_from_backup(root, backup)
+    assert files(root) == before and not result.changed_threads and not result.comments
+    assert dict(result.left) == {"the backup holds no words for them either (dropped before it, found edited)": 1,
+                                 "the backup holds no words for them either (dropped before it, unreadable twice)": 1}
+    said = restore_backup.report(result)
+    assert ("comments not put back, the backup holds no words for them either (dropped before it, found edited): 1"
+            in said)
+
+
+def test_comments_a_check_took_out_in_a_thread_the_backup_doesnt_hold_are_counted_by_reason(tmp_path):
+    """The threads read on demand on 1 Dec 2026 came after the backup: what the checks took out of them stays out
+    (13 comments on main's library), and the run counts it, by the reason recorded."""
+    root, backup = checked_library(tmp_path)
+    for kind in ("threads", "extracted"):
+        (backup / kind / f"{TID}.json").unlink()
+    result = restore_from_backup(root, backup)
+    assert result.not_in_backup == [TID] and not result.changed_threads
+    assert dict(result.left) == {"in threads the backup doesn't hold (found edited)": 1,
+                                 "in threads the backup doesn't hold (unreadable twice)": 1}
+
+
+def test_comments_a_check_took_out_in_a_thread_newer_in_the_library_are_counted_by_reason(tmp_path):
+    root, backup = checked_library(tmp_path)
+    data = json.loads((root / "threads" / f"{TID}.json").read_text(encoding="utf-8"))
+    data["checked_live_at"] = "2026-12-03T10:00:00Z"  # read on Reddit again after the backup
+    (root / "threads" / f"{TID}.json").write_text(json.dumps(data), encoding="utf-8")
+    result = restore_from_backup(root, backup)
+    assert result.newer == {TID: "read again"}
+    assert dict(result.left) == {"in threads newer in the library than the backup (found edited)": 1,
+                                 "in threads newer in the library than the backup (unreadable twice)": 1}
+
+
 # --- The command ---
 
 def test_the_command_prints_ids_and_counts_only_and_reads_nothing_on_reddit(tmp_path, monkeypatch, capsys):
@@ -356,3 +396,20 @@ def test_the_module_never_imports_a_reddit_reader():
     source = open(restore_backup.__file__, encoding="utf-8").read()
     assert not [name for name in ("live_check", "parse_reddit", "bright_data", "arctic_shift", "requests", "urllib",
                                   "socket") if f"import {name}" in source or f"from engine.{name}" in source]
+
+
+# --- The notes ---
+
+def test_deploy_md_says_where_the_next_deploy_must_come_from_and_what_stays_out():
+    """Review of the restore, 5 Dec 2026: main at 991fc4b still runs apply-checks with the bucket's record before
+    bundling, so a deploy from it would take out again what the restore put back. DEPLOY.md says the next deploy comes
+    from a checkout holding ae12341 (the integration merge), the way back if it doesn't, and what no backup here
+    holds."""
+    from pathlib import Path
+
+    deploy_md = (Path(restore_backup.__file__).resolve().parents[1] / "deploy" / "cloudrun" / "DEPLOY.md").read_text(
+        encoding="utf-8")
+    top = " ".join(deploy_md.split("## What lives where", 1)[0].split())
+    assert "ae12341" in top and "991fc4b" in top and "would take the 2,691 comments" in top
+    assert "run `restore-from-backup` again from the 1 Dec backup" in top
+    assert "3,200 comments" in top and "722 found edited" in top and "2,478 not verified in time" in top

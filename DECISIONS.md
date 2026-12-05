@@ -5223,3 +5223,32 @@ out. The extraction is written before the thread, so a run stopped between the t
   with a reason recorded (8 edited, 5 unreadable twice; one found removed there can't be told from the read's own
   stubs); the old restore-words and the live-check code stay, unreachable, for the clean-up
   after Show HN. Tests: engine/tests/test_restore_from_backup.py (22, made-up text).
+
+## 5 Dec 2026, the review of the restore: where the next deploy comes from, and what no backup here holds (Claude, the builder; branch restore-backup; not pushed, merged or deployed)
+
+- Finding 1, real: main at 991fc4b still fetches the bucket's verification record and runs `apply-checks` before
+  bundling (deploy.sh's library step); the block went in ae12341, on the integration line this branch sits on. A deploy
+  from main before the merge would take the 2,691 comments' words and 4,156 items out again by the same verdicts, and
+  main's site, with its live checker on (LIVE_CHECK_REQUIRED True), would hide their quotes anyway. So the next deploy
+  comes from a checkout holding ae12341 and this restore: in practice main's checkout once both are merged, since
+  data/library lives only there. Should a deploy from main come first, run `restore-from-backup` again from the 1 Dec
+  backup. DEPLOY.md and deploy.sh's comment say so, and a test reads DEPLOY.md for it.
+- Finding 2, real in part: the restore put back all that the 1 Dec backup holds, but 3,200 comments the checks took
+  out before 30 Nov 2026 stay out (722 found edited, 2,478 not verified in time, which from 25 Oct to 30 Nov also meant
+  unreadable twice), each already without its words in the frozen library of 30 Nov, besides the 13 in the threads read
+  on demand. The command now counts every comment with a check's reason recorded that stays out, by where and why (the
+  backup holds no words for it either, its thread isn't in the backup, its thread is newer in the library). Its dry run
+  on main's library (5 Dec 2026, no file written): 722 and 2,478, 8 and 5, nothing to put back. Not quite true, though,
+  that no local copy holds their words. Where they may still be (none was used):
+  - data/eval/library_snapshot (12 Oct 2026, before slimming, 378 threads, untracked): the words of 468 of the 3,200
+    (408 not verified in time, 60 found edited) in 125 threads. In 343 of them the snapshot is the same read as the
+    library's thread (every kept comment's words equal), and 311 of those have the same extraction instructions.
+  - the two pre-slimming library backups moved to ~/.Trash/credible-recs-deletion-rule-2026-10-24 on 24 Oct 2026
+    (CLAUDE.md), if the Trash hasn't been emptied (it can't be listed from here).
+  - with Noemi's sign-in: earlier Cloud Run images (each deploy baked the library in) and the private Hugging Face
+    dataset's history (the Space's library until 12 Oct 2026).
+  - not a source: .cache/live_check holds the embed page's reads (Reddit's text when read, formatting gone, an edited
+    comment's new words), not the saved comment.
+  `restore-from-backup` can't use any of them as they are (it compares slimmed threads; a whole copy reads as slimmed
+  again). Bringing them back from such a copy reads nothing on Reddit, so her rule allows it; whether to build it is
+  Noemi's call. Tests: engine/tests/test_restore_from_backup.py (26, made-up text).
