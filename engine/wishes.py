@@ -15,8 +15,9 @@ otherwise is left out. A wish the kind's own
 name holds ("cast iron" in a cast iron skillet answer) is checked the same loose way and never said back: the title
 says it.
 
-Chosen by Claude within her rule (the E5 brief, 1 Dec 2026), reported to Noemi; the wording visitors see is PROPOSED
-(CP/e5/visible-changes.md). A few makers whose every product of a kind has a wish, as their own pages say (all of
+Chosen by Claude within her rule (the E5 brief, 1 Dec 2026), reported to Noemi; the wording visitors see was approved
+by Noemi on 2 Dec 2026 (3a to 3d: the wish line, the title as asked, the reading notice, no question where a product is
+named). A few makers whose every product of a kind has a wish, as their own pages say (all of
 Icebreaker's and Smartwool's clothing is merino, every Hydro Flask bottle is stainless steel), count as its name saying
 so: MAKERS below, short on purpose.
 """
@@ -496,10 +497,10 @@ def line_matches(wishes: Iterable[Wish], line: str) -> bool:
     return matches(wishes, [line], [], [])
 
 
-# --- What the answer says (PROPOSED wording, CP/e5/visible-changes.md) ---
+# --- What the answer says (wording approved by Noemi, 3a of 2 Dec 2026) ---
 
 WISH_NONE = "None of the {products} we’ve read about so far is confirmed as {wishes}, so none is shown."
-# With matching "Also worth a look" items but no pick (E5b, 1 Dec 2026; PROPOSED): never "none is confirmed".
+# With matching "Also worth a look" items but no pick (E5b, 1 Dec 2026; approved 2 Dec 2026): never "none is confirmed".
 WISH_NONE_PICKED = "None of the {wished} we’ve read about so far has enough evidence to be a pick yet."
 WISH_ARE = {1: "The pick is {wishes}.", 2: "Both picks are {wishes}.", 3: "All three picks are {wishes}."}
 WISH_MEANING_MET = {1: "The pick meets that.", 2: "Both picks meet that.", 3: "All three picks meet that."}

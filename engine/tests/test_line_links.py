@@ -133,7 +133,10 @@ def test_within_the_budget_a_line_says_its_from_price_is(tmp_path):
     # Changed on purpose 1 Dec 2026 (E1b): a titled pick's budget note never quotes the line's "From" price, and says the
     # model's price was not checked against the budget.
     assert line.price.budget_status == "unknown"
-    assert line.price.budget_note == wording.BUDGET_NOT_CHECKED.format(max="£100", why=wording.BUDGET_WHY_UNKNOWN)
+    # Changed on purpose 5 Dec 2026 (Noemi's yes, 2 Dec 2026): under a named model, "no price for this model checked
+    # yet" (it said "no price checked yet").
+    assert line.price.budget_note == wording.BUDGET_NOT_CHECKED.format(max="£100",
+                                                                       why=wording.BUDGET_WHY_MODEL_UNKNOWN)
 
 
 def test_a_line_whose_from_price_is_over_the_budget_is_still_left_out(tmp_path):

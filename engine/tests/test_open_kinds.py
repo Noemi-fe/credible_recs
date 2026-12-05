@@ -455,7 +455,9 @@ def test_a_thin_answer_to_a_wish_is_read_whatever_its_kind_holds(tmp_path):
 
     google = FakeGoogle()
     outcome = site(tmp_path, google).after_answer(answered("cork yoga mat for hot yoga", own=30, picks=0))
-    assert outcome.state["state"] == "reading" and "about cork yoga mats so far" in outcome.state["message"]
+    # Changed on purpose 5 Dec 2026 (Noemi's yes to 2a): queued as a re-read here (30 threads, the wished ones not
+    # counted by this stand-in), it gets a re-read's own words, which name the product as wished all the same.
+    assert outcome.state["state"] == "reading" and "about cork yoga mats," in outcome.state["message"]
     [entry] = the_queue(google).waiting()
     assert (entry.product_type, entry.wishes, entry.had, entry.thin) == ("yoga mat", ["cork"], 0, True)
     other = FakeGoogle()

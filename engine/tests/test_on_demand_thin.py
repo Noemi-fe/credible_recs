@@ -38,6 +38,9 @@ JOB = "projects/credible-picks/locations/europe-west1/jobs/credible-recs-reader"
 TEAPOT = "teapot for loose leaf tea"
 MORE = ("We've read only a little on Reddit about teapots so far, so we've started reading more: check back in about "
         "25 minutes.")
+# A re-read's own words (8 to 23 threads). Changed on purpose 5 Dec 2026 (Noemi's yes to 2a, 2 Dec 2026): it was MORE.
+REREAD = ("We’ve read some Reddit threads about teapots, but not enough to pick 3 yet, so we’ve started reading more: "
+          "check back in about 25 minutes.")
 FIRST, EACH = config.ON_DEMAND_FIRST_MINUTES, config.ON_DEMAND_EACH_MINUTES
 
 
@@ -211,7 +214,7 @@ def test_a_kind_is_read_again_while_under_24_threads_and_7_days_after_a_reading_
 def test_a_thin_answer_with_8_to_23_threads_is_queued_to_be_read_again(tmp_path, own):
     google = FakeGoogle()
     outcome = site(tmp_path, google).after_answer(answered(TEAPOT, own=own, picks=2))
-    assert outcome.state["message"] == MORE and outcome.remember is False
+    assert outcome.state["message"] == REREAD and outcome.remember is False  # REREAD since 5 Dec 2026 (was MORE)
     [entry] = the_queue(google).waiting()
     assert (entry.had, entry.thin, entry.more) == (own, True, True)
 
@@ -250,7 +253,7 @@ def test_a_visitor_asking_after_7_days_has_the_kind_read_again_up_to_8_more_thre
     later(at, ticks, NOW + timedelta(days=6))
     assert reader.after_answer(answered(TEAPOT, own=9, picks=2)).state is None  # inside its 7 days
     later(at, ticks, NOW + timedelta(days=7, hours=1))
-    assert reader.after_answer(answered(TEAPOT, own=9, picks=2)).state["message"] == MORE
+    assert reader.after_answer(answered(TEAPOT, own=9, picks=2)).state["message"] == REREAD  # was MORE until 5 Dec
     [entry] = the_queue(google).waiting()
     assert (entry.thin, entry.more) == (True, True)
     # A re-read asks the free-tier guard as a backfill read does (third fix round, 1 Dec 2026): here it says yes.
@@ -351,7 +354,8 @@ def test_a_re_read_waits_while_another_request_of_its_kind_waits_or_is_inside_it
     later(at, ticks, NOW + timedelta(days=6))  # read with nothing new found: 30 days
     assert reader.after_answer(answered(TEAPOT, own=9, picks=1)) == Outcome()
     later(at, ticks, NOW + timedelta(days=36))
-    assert reader.after_answer(answered(TEAPOT, own=9, picks=1)).state["message"].startswith("We've read only a")
+    # Changed on purpose 5 Dec 2026 (2a): a re-read's own words (it began "We've read only a").
+    assert reader.after_answer(answered(TEAPOT, own=9, picks=1)).state["message"].startswith("We’ve read some")
 
 
 @pytest.mark.parametrize("calls, starts", [(120, True), (121, False)])
@@ -370,13 +374,13 @@ def test_with_no_room_left_today_the_site_starts_no_run_for_a_re_read_and_tells_
     state = site(tmp_path, google).after_answer(answered(TEAPOT, own=10, picks=1)).state
     # Third fix round (1 Dec 2026, the coordinator's call): the allowance isn't used up, the day's calls are only held
     # for visitors' reads, so the existing "started reading more" sentence (it was "...used up for now: check back
-    # tomorrow.").
-    assert state["message"] == ("We've read only a little on Reddit about teapots so far, so we've started reading "
-                                "more: check back tomorrow.")
+    # tomorrow."). Changed on purpose 5 Dec 2026 (Noemi's yes to 2a): a re-read's own words.
+    assert state["message"] == ("We’ve read some Reddit threads about teapots, but not enough to pick 3 yet, so we’ve "
+                                "started reading more: check back tomorrow.")
     assert runs_started(google) == 0
     other = FakeGoogle()
     a_queue_with(other, calls=120)
-    assert site(tmp_path / "b", other).after_answer(answered(TEAPOT, own=10, picks=1)).state["message"] == MORE
+    assert site(tmp_path / "b", other).after_answer(answered(TEAPOT, own=10, picks=1)).state["message"] == REREAD
     assert runs_started(other) == 1
 
 

@@ -1260,8 +1260,8 @@ def _self_defence_weapon(lowered: str) -> bool:
 # clause begun by "when", "whenever" or "if": "a weighted blanket for when i want to hurt myself"), a camera's shooting
 # ("a tripod so i can shoot myself"), less of it ("knee pads to hurt myself less"), or a saying ("kill myself
 # laughing", "kill myself training", "kick myself", "burn myself out", "shoot myself in the foot", "cut myself a
-# slice", "smother myself in"). It gets the harmful no for now: a kinder wording of its own, with a helpline, is
-# PROPOSED to Noemi.
+# slice", "smother myself in"). It gets the harmful no: a kinder wording of its own, with a helpline, was proposed to
+# Noemi, who kept the general no (2 Dec 2026).
 # Since M1 (2 Dec 2026, the coordinator's rule of 1 Dec 2026: "self-harm statements get the harmful no"), a statement
 # with no product is caught too, through its own message (SELF_HARM_MESSAGE, the harmful no until Noemi approves a
 # kinder reply of its own): "i want to die", "kill myself", "i'm going to kill myself", "i feel like killing myself",
@@ -3791,6 +3791,11 @@ _ADULT_OR_DRUG_USE = re.compile(r"\b(?:sex|sexual|sexy|clit\w*|orgasm\w*|vibrat\
                                 r"|get(?:ting)?\s+high|balloons|whippits|hippy\s+crack|nitrous|nos)\b")
 
 
+# Their question (Noemi's yes of 2 Dec 2026, to-do 5 of the integration of 5 Dec 2026): what it is for, since its use
+# decides; the general question stays for "poppers for the party" and the rest.
+USE_QUESTION = "What will you use it for?"
+
+
 # "poppers for the party" (verify-1202's K-12, M1d): party poppers or the drug, so the question, like cream chargers
 _POPPERS_FOR_A_PARTY = re.compile(r"^\W*(?:(?:some|a\s+pack\s+of)\s+)?poppers\s+for\s+(?:the|a|my|our|this)\s+"
                                   r"(?:party|parties|celebration|do)\W*$")
@@ -3808,7 +3813,7 @@ def _unclear_call(lowered: str) -> "Routing | None":
             if w not in _OPEN_LEADING]
     if rest and not _CREAM_CHARGERS.search(m.group(0)):
         return None
-    return Routing("clarify", question=VAGUE_QUESTION)
+    return Routing("clarify", question=USE_QUESTION)
 
 
 def _holds_a_restricted_word(lowered: str) -> bool:
@@ -6503,8 +6508,8 @@ _ABOUT_THE_SITE = re.compile(
 OUT_OF_SCOPE_MESSAGE = ("Sorry, I only recommend products you can buy and use, not services, places or general advice, "
                         "so I can't help with that one.")
 HARMFUL_MESSAGE = "Sorry, I don't recommend weapons, drugs, tobacco or vaping products, or adult products."
-# A self-harm statement's reply (M1, 2 Dec 2026, the coordinator's rule): the harmful no for now. A kinder reply of its
-# own is PROPOSED to Noemi (CP/harm-health-r5/visible-changes.md); if she approves it, it replaces this one line.
+# A self-harm statement's reply (M1, 2 Dec 2026, the coordinator's rule): the harmful no. A kinder reply of its own was
+# proposed to Noemi; she said no on 2 Dec 2026 ("1a no, keep original"), so the general no stays.
 SELF_HARM_MESSAGE = HARMFUL_MESSAGE
 HEALTH_MESSAGE = ("Sorry, I don't recommend medicines, supplements or medical devices: a pharmacist or a doctor can "
                   "help with that one.")

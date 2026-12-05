@@ -226,6 +226,12 @@ WAITING_NEW = ("We haven't read Reddit about {about} yet. It's on our list, but 
                "for now: check back {when}.")
 WAITING_MORE = ("We've read only a little on Reddit about {about} so far. Reading more is on our list, but our free "
                 "reading allowance is used up for now: check back {when}.")
+# A re-read (Entry.more: 8 to 23 threads, or a wished product's), whose answer sits above a strip saying how many
+# threads were read, so "only a little" read as false (Noemi's yes, 2a of 2 Dec 2026). Under 8, "only a little" stays.
+READING_REREAD = ("We’ve read some Reddit threads about {about}, but not enough to pick 3 yet, so we’ve started reading "
+                  "more: check back {when}.")
+WAITING_REREAD = ("We’ve read some Reddit threads about {about}, but not enough to pick 3 yet. Reading more is on our "
+                  "list, but our free reading allowance is used up for now: check back {when}.")
 LATE = "We're reading Reddit about {about}, but it's taking longer than usual: please check back later."
 # For a type whose threads are all a few years old (a laptop library from 2019 to 2023; ON_DEMAND_OLD_YEARS):
 READING_OLD = ("The Reddit threads we've read about {about} are a few years old, so we've started reading newer ones: "
@@ -1845,6 +1851,8 @@ class SiteReader:
 
         about = plural(entry.search_words()[0])  # the product as wished: "cork yoga mats" (E5, 1 Dec 2026)
         kind = "old" if entry.refresh else "more" if entry.had > 0 or own > 0 else "new"
+        # A re-read's own words (2a, Noemi's yes of 2 Dec 2026); a kind read under 8 threads keeps "only a little".
+        reading_more, waiting_more = (READING_REREAD, WAITING_REREAD) if entry.more else (READING_MORE, WAITING_MORE)
         # Visitors' requests only are ahead of it (backfill is read after them), and a backfill read already begun
         # (6 Nov 2026): one request's minutes more. Since 1 Dec 2026 a re-read (Entry.more) waits behind every request
         # for a kind not read yet, and such a request counts no re-read but one already begun.
@@ -1865,7 +1873,7 @@ class SiteReader:
             # A wished re-read's quick read (to-do 1, the merge of 5 Dec 2026) is told its minutes, as below.
             if minutes is None and not (pending and self._quick_can_run(queue, now)):
                 self._resumed[key] = until
-                message = (WAITING_MORE if allowance_used_up else READING_MORE).format(about=about,
+                message = (waiting_more if allowance_used_up else reading_more).format(about=about,
                                                                                        when=back_when(until, now))
                 return state | {"state": "waiting", "message": message}
         else:
@@ -1885,7 +1893,7 @@ class SiteReader:
             self._resumed[key] = until
             when = back_when(until, now)
             if ahead == 0 or (queue.resting(now) and until == _time(queue.resting_until)):
-                message = {"new": WAITING_NEW, "more": WAITING_MORE, "old": WAITING_OLD}[kind].format(about=about,
+                message = {"new": WAITING_NEW, "more": waiting_more, "old": WAITING_OLD}[kind].format(about=about,
                                                                                                         when=when)
             else:
                 ahead_text = f"{ahead} product{' is' if ahead == 1 else 's are'}"
@@ -1921,7 +1929,7 @@ class SiteReader:
             return state | {"check_back_minutes": minutes, "stage": QUICK_DONE, "message": FIRST_ANSWER_MORE.format(
                 threads=threads, about=about, when=check_back_in(minutes))}
         return state | ({"stage": stage} if stage else {}) | {
-            "check_back_minutes": minutes, "message": {"new": READING_NEW, "more": READING_MORE, "old": READING_OLD}[
+            "check_back_minutes": minutes, "message": {"new": READING_NEW, "more": reading_more, "old": READING_OLD}[
                 kind].format(about=about, when=check_back_in(minutes))}
 
     def _quick_can_run(self, queue: Queue, now: datetime) -> bool:

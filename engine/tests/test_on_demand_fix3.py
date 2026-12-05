@@ -52,7 +52,7 @@ from engine.tests.test_on_demand_backfill import PRODUCT_SECONDS, FakeGuard, wit
 from engine.tests.test_on_demand_backfill import run as guarded
 from engine.tests.test_on_demand_job import (NAME, QUEUE, THREADS, bucket, more_teapots, queued, run, the_bundle,
                                              the_queue)
-from engine.tests.test_on_demand_thin import MORE, a_queue_with, answered, gadget, later, queue_thin, site
+from engine.tests.test_on_demand_thin import REREAD as MORE, a_queue_with, answered, gadget, later, queue_thin, site
 
 TEAPOT = "teapot for loose leaf tea"
 POURS = "teapot that pours well"
@@ -434,15 +434,17 @@ def test_a_re_reads_threads_left_waiting_wait_behind_the_reading_of_a_kind_not_r
 
 # --- 6. What a re-read's visitor is told ---
 
+# A re-read's own words. Changed on purpose 5 Dec 2026 (Noemi's yes to 2a, 2 Dec 2026): READING_MORE and WAITING_MORE
+# were its sentences, and MORE (imported as the re-read's, test_on_demand_thin.REREAD) was the first.
 def more_told(when: str) -> str:
-    return on_demand.READING_MORE.format(about="teapots", when=when)
+    return on_demand.READING_REREAD.format(about="teapots", when=when)
 
 
 HELD = more_told("tomorrow")  # the existing sentence, reused for a re-read held for visitors' reads
 
 
 def used_up(when: str) -> str:
-    return on_demand.WAITING_MORE.format(about="teapots", when=when)
+    return on_demand.WAITING_REREAD.format(about="teapots", when=when)
 
 
 def told_now(tmp_path, google, at=NOW) -> dict:
@@ -563,7 +565,8 @@ def test_an_answer_short_only_because_reddit_couldnt_be_read_starts_no_paid_read
     assert (NAME, QUEUE) not in google.objects
     # Once Reddit reads again, a kind that is really thin is still read.
     told = reader.after_answer(answered(TEAPOT, own=10, picks=1)).state
-    assert told["message"].startswith("We've read only a little on Reddit about teapots so far")
+    # Changed on purpose 5 Dec 2026 (2a): a re-read's own words (it began "We've read only a little").
+    assert told["message"].startswith("We’ve read some Reddit threads about teapots")
     assert runs_started(google) == 1
 
 

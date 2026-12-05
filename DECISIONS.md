@@ -4997,3 +4997,20 @@ services that collect public Reddit posts, and we keep only the comments our ans
 the slow-answer line "Your answer is taking a few more seconds than usual.", the quiet line "Still working on your
 answer…", and web.py's CHECKING and CHECKING_LATER without the checks on Reddit. README.md l.43 still promises the
 48-hour check: left for her word (no other wording change was asked for).
+
+To-do 5, her wording answers of 2 Dec 2026 ("1a no, keep original, for everuthing else okay with your
+reccomendations"), each where its code already was:
+- 1a, no: a self-harm statement keeps the general no; query.py's notes say so (they had said a kinder reply was
+  PROPOSED). 1b, yes, but not built: module 1 reads "a weighted blanket for when i want to hurt myself" as no
+  self-harm statement and marks nothing on the request, so a note above the answer has nothing to hang on.
+- 2a, yes: a re-read (Entry.more, 8 to 23 threads or a wished product's) is told "We’ve read some Reddit threads about
+  {about}, but not enough to pick 3 yet, ..." in its two forms (started, and allowance used up); under 8 threads "only
+  a little" stays, and so do E10's quick-read sentences (PROPOSED, not part of her answer).
+- 2b, yes: the How page's privacy note says which products are noted and for how long (the numbers from config).
+  2c: the existing sentence stays, as recommended.
+- 3a to 3d, yes: E5's wording (engine/wishes.py's lines, the title as asked, the reading notice, no question where a
+  product is named) loses its PROPOSED marker; nothing else changes.
+- "no price for this model checked yet", yes: answer.BUDGET_WHY_MODEL_UNKNOWN, under a named model only (a titled
+  pick whose line's "From" price is hidden); "no price checked yet" stays elsewhere.
+- "What will you use it for?", yes: query.USE_QUESTION for M1b-safety's unclear names said alone (magic wand, wand
+  massager, stash box, cream chargers); "poppers for the party" keeps the general question.

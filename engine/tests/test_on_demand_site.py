@@ -338,7 +338,8 @@ def test_switched_off_an_unread_product_gets_the_no_threads_message_and_no_readi
     assert status == 200 and "on_demand" not in data and data["answer"]["picks"] == []
     assert data["answer"]["message"] == NO_THREADS.format(products="teapots")
     how = web.handle_request("/how", library)[2].decode("utf-8")
-    assert "Products we haven't read about yet" not in how  # the privacy section's note is only for when it is on
+    # The privacy section's note is only for when it is on. Its words changed on purpose 5 Dec 2026 (Noemi's yes to 2b).
+    assert "Products we haven’t read enough about yet" not in how
 
 
 # --- What the site counts as the library's own (4 Nov 2026, from Noemi's report about "blush") ---

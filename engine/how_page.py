@@ -183,12 +183,17 @@ NOT_IN_UK_EXAMPLE_DAY = "15 Oct 2026"
 # in the feedback box under the answer (engine/templates/how.html), so no address is on the page.
 
 # On-demand reading (14 Oct 2026; wording decided by Claude): on the live site, a request about a product we haven't
-# read about yet is noted for the reading job (engine/on_demand.py). The page says so only where it happens.
-ON_DEMAND_NOTE = ("<li><strong>Products we haven't read about yet.</strong> When you ask about one, we note the kind of "
-                  "product and up to {words} words of what you asked for, nothing else: never your request as typed, "
-                  "and nothing about you. A reading job uses the note to find Reddit threads about it, and it is kept "
-                  "so the same product isn't read again within a month.</li>")
-ON_DEMAND_EXCEPT = ", and the short note about a product we haven't read about yet"
+# read about yet is noted for the reading job (engine/on_demand.py). The page says so only where it happens. Since 5 Dec
+# 2026 (Noemi's yes, 2b of 2 Dec 2026) it says which products are noted and how long a note keeps them from being read
+# again, as the code does: ON_DEMAND_THIN_MOST_THREADS, and a week (ON_DEMAND_THIN_AGAIN_DAYS) while thin.
+ON_DEMAND_NOTE = ("<li><strong>Products we haven’t read enough about yet.</strong> When you ask about one, we note the "
+                  "kind of product and up to {words} words of what you asked for, nothing else: never your request as "
+                  "typed, and nothing about you. That is a product we’ve read little or nothing about, one whose "
+                  "threads are a few years old, or one whose answer shows fewer than {picks} picks while we’ve saved "
+                  "fewer than {threads} threads about it. A reading job uses the note to find Reddit threads about it, "
+                  "and it is kept so the same product isn’t read again within a month, or within a week while its "
+                  "answers show fewer than {picks} picks and its last reading found new threads.</li>")
+ON_DEMAND_EXCEPT = ", and the short note about a product we haven’t read enough about yet"
 
 # Noemi's upvote rule (14 Oct 2026; wording decided by Claude): explained under the picks rule only while it is on
 # (config.UPVOTE_COUNTS_MORE), in the words of its variant: for any product (A), or only for one short of the bar (B, C,
@@ -278,7 +283,9 @@ def page(metrics_path: Path = METRICS_FILE, counter: str = "", public: bool = Fa
         "visit_counting": VISITS_COUNTED if counter else VISITS_NOT_COUNTED,
         "public_site": PUBLIC_SITE if public else "",
         "request_logs": REQUEST_LOGS.format(days=REQUEST_LOG_DAYS) if public else "",
-        "on_demand_note": ON_DEMAND_NOTE.format(words=_config_span("ON_DEMAND_NEED_WORDS")) if on_demand else "",
+        "on_demand_note": ON_DEMAND_NOTE.format(
+            words=_config_span("ON_DEMAND_NEED_WORDS"), picks=_config_span("PICKS_SHOWN"),
+            threads=_config_span("ON_DEMAND_THIN_MOST_THREADS")) if on_demand else "",
         "on_demand_except": html.escape(ON_DEMAND_EXCEPT) if on_demand else "",
         "counter_script": counter,
     }

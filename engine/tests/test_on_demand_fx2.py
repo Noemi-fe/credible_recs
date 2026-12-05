@@ -50,7 +50,8 @@ def test_a_re_read_whose_threads_backfills_guard_rest_holds_is_told_when_the_res
     at, ticks = [TOMORROW + timedelta(minutes=10)], Ticks()
     reader = site(tmp_path, google, now=lambda: at[0], clock=ticks)
     told = reader.after_answer(answered(TEAPOT, own=10, picks=1)).state
-    expected = on_demand.WAITING_MORE.format(about="teapots", when=on_demand.back_when(until, at[0]))
+    # Changed on purpose 5 Dec 2026 (Noemi's yes to 2a): a re-read's own words (WAITING_MORE until then).
+    expected = on_demand.WAITING_REREAD.format(about="teapots", when=on_demand.back_when(until, at[0]))
     assert (told["state"], told["message"], told["check_back_minutes"]) == ("waiting", expected, None)
     later(at, ticks, TOMORROW + timedelta(hours=3))
     ticks.now += 3 * 3600

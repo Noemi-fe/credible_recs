@@ -267,6 +267,7 @@ PRICE_LINK_TEXT = "see it at the shop"
 BUDGET_WITHIN = "Within your budget (up to {max})."
 BUDGET_NOT_CHECKED = "Not checked against your budget (up to {max}): {why}."
 BUDGET_WHY_UNKNOWN = "no price checked yet"
+BUDGET_WHY_MODEL_UNKNOWN = "no price for this model checked yet"  # under a named model (Noemi's yes, 2 Dec 2026)
 BUDGET_WHY_CURRENCY = "its price is in {currency}"
 BUDGET_WHY_OLD = "its price was checked over {days} days ago, so it may have changed"
 CURRENCY_SIGNS = {"GBP": "£", "EUR": "€", "USD": "$"}
@@ -695,7 +696,7 @@ class Answer:
     title: str = ""  # the answer's title, as shown ("Top picks: salicylic acid products")
     # What the answer did with the words that define the product the request names (E5, 1 Dec 2026, Noemi's rule: "I'm
     # meaning exactly leather wallet"), in one line under the title ("All three picks are leather."); None when the
-    # request names none (engine/wishes.py; PROPOSED wording).
+    # request names none (engine/wishes.py; wording approved by Noemi, 3a of 2 Dec 2026).
     wish_note: str | None = None
 
 
@@ -4176,7 +4177,7 @@ def _without_from_price(price: ShownPrice) -> ShownPrice:
     note, status = price.budget_note, price.budget_status
     if note and note.startswith("From "):
         most = re.search(r"up to (.+?)\)\.$", note)
-        note = BUDGET_NOT_CHECKED.format(max=most.group(1) if most else "", why=BUDGET_WHY_UNKNOWN)
+        note = BUDGET_NOT_CHECKED.format(max=most.group(1) if most else "", why=BUDGET_WHY_MODEL_UNKNOWN)
         status = "unknown"
     return ShownPrice(PRICE_SEE_TODAYS.format(shop=price.shop), None, price.currency, price.shop, None, None, status, note)
 

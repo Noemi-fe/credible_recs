@@ -44,10 +44,11 @@ def test_the_privacy_section_says_what_on_demand_reading_keeps_only_where_it_hap
     from engine.tests.test_how_page import text_of, write
 
     words = text_of(how_page.page(write(tmp_path), public=True, on_demand=True))
-    assert "Products we haven't read about yet." in words and "never your request as typed" in words
+    # Changed on purpose 5 Dec 2026 (Noemi's yes to 2b, 2 Dec 2026): "Products we haven't read about yet."
+    assert "Products we haven’t read enough about yet." in words and "never your request as typed" in words
     # Changed on purpose 16 Oct 2026 (Noemi's decision 5): the sentence says what is true of IP addresses too (was "Your
     # searches aren't saved by us, except ...").
     assert "we don't save your searches, except the request you send with feedback, and the short note" in words
     plain = text_of(how_page.page(write(tmp_path)))
-    assert "Products we haven't read about yet." not in plain
+    assert "Products we haven’t read enough about yet." not in plain
     assert "we don't save your searches, except the request you send with feedback." in plain

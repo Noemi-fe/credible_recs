@@ -214,3 +214,66 @@ def test_the_sites_words_for_programs_no_longer_speak_of_checks_on_reddit():
     assert web.CHECKING == ("checking", "Your answer is still being worked out. Please ask again in {seconds} seconds.")
     assert web.CHECKING_LATER == ("checking", "Your answer couldn’t be finished in time. Please ask again in "
                                               "{seconds} seconds.")
+
+
+# --- To-do 5: her wording answers of 2 Dec 2026 ("for everuthing else okay with your reccomendations") ---
+
+def test_a_re_read_is_told_some_threads_were_read_but_not_enough_to_pick_3(tmp_path):
+    # 2a, yes: a re-read (8 to 23 threads) had "We've read only a little", above a strip saying how many threads were read.
+    google = FakeGoogle()
+    a_queue_with(google, calls=121)
+    state = site(tmp_path, google).after_answer(answered(TEAPOT, own=10, picks=1)).state
+    assert state["message"] == ("We’ve read some Reddit threads about teapots, but not enough to pick 3 yet, so we’ve "
+                                "started reading more: check back tomorrow.")
+    assert on_demand.WAITING_REREAD.format(about="phones", when="tomorrow") == (
+        "We’ve read some Reddit threads about phones, but not enough to pick 3 yet. Reading more is on our list, but "
+        "our free reading allowance is used up for now: check back tomorrow.")
+
+
+def test_a_kind_read_under_8_threads_is_still_told_we_have_read_only_a_little(tmp_path):
+    google = FakeGoogle()
+    state = site(tmp_path, google).after_answer(answered(TEAPOT, own=5, picks=0)).state
+    assert state["message"].startswith("We've read only a little on Reddit about teapots so far")
+
+
+def test_the_privacy_note_says_which_products_are_noted_for_reading(tmp_path):
+    # 2b, yes: the note says what the code does (a product read little or not at all, one whose threads are old, one
+    # whose answer is thin while under ON_DEMAND_THIN_MOST_THREADS threads; kept a month, or a week while thin).
+    from engine import how_page
+    from engine.tests.test_how_page import text_of, write
+
+    words = text_of(how_page.page(write(tmp_path), public=True, on_demand=True))
+    assert config.PICKS_SHOWN == 3 and config.ON_DEMAND_THIN_MOST_THREADS == 24
+    assert config.ON_DEMAND_THIN_AGAIN_DAYS == 7  # "within a week"
+    assert ("Products we haven’t read enough about yet. When you ask about one, we note the kind of product and up to "
+            f"{config.ON_DEMAND_NEED_WORDS} words of what you asked for, nothing else: never your request as typed, and "
+            "nothing about you. That is a product we’ve read little or nothing about, one whose threads are a few years "
+            "old, or one whose answer shows fewer than 3 picks while we’ve saved fewer than 24 threads about it. A "
+            "reading job uses the note to find Reddit threads about it, and it is kept so the same product isn’t read "
+            "again within a month, or within a week while its answers show fewer than 3 picks and its last reading "
+            "found new threads.") in words
+    assert "and the short note about a product we haven’t read enough about yet" in words
+
+
+def test_a_named_models_budget_note_says_no_price_for_this_model_was_checked():
+    # "no price for this model checked yet", yes: under a named model only; elsewhere "no price checked yet" stays.
+    from engine import answer
+
+    assert answer.BUDGET_WHY_MODEL_UNKNOWN == "no price for this model checked yet"
+    assert answer.BUDGET_WHY_UNKNOWN == "no price checked yet"
+    line = answer.ShownPrice("From £25 at Made-up Cookshop, checked 14 Oct 2026", 25.0, "GBP", "Made-up Cookshop",
+                             "https://shop.example/knives", "2026-10-14", "within",
+                             "From £25, within your budget (up to £100).", True)
+    shown = answer._without_from_price(line)
+    assert shown.budget_note == "Not checked against your budget (up to £100): no price for this model checked yet."
+
+
+def test_an_unclear_name_alone_is_asked_what_it_is_for():
+    # "What will you use it for?", yes, for M1b-safety's unclear names; "poppers for the party" keeps the general one.
+    from engine.query import VAGUE_QUESTION
+
+    for request in ("magic wand", "a wand massager", "a stash box", "cream chargers", "cream chargers for my siphon"):
+        found = parse_query(request, model=None)
+        assert (found.status, found.question) == ("clarify", "What will you use it for?"), request
+    assert parse_query("poppers for the party", model=None).question == VAGUE_QUESTION
+    assert parse_query("a wand massager for my back", model=None).status == "ok"
