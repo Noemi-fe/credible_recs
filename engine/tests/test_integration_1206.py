@@ -7,14 +7,18 @@ and E10's `follow` (POST /api/reading) hands `_state`'s answer to the page. A pa
 Every text is made up; every service is a stand-in: no test reaches the network.
 """
 
+import types
 from datetime import timedelta
 
-from engine import on_demand
+from engine import config, on_demand
+from engine.on_demand import QueueStore, entry_for, kind_read_lately, quick_wanted, type_taken
+from engine.pipeline import wished_threads
+from engine.query import parse_query
 from engine.tests.fake_google import FakeGoogle
 from engine.tests.on_demand_fakes import NOW, Ticks
 from engine.tests.test_on_demand_fix3 import TEAPOT
 from engine.tests.test_on_demand_fx2 import at_the_line, tried_once
-from engine.tests.test_on_demand_job import the_queue
+from engine.tests.test_on_demand_job import bucket, the_queue
 from engine.tests.test_on_demand_thin import a_queue_with, answered, later, site
 
 
@@ -32,3 +36,107 @@ def test_a_page_following_a_re_read_that_made_way_is_told_unknown(tmp_path):
     assert entry.note == on_demand.MADE_WAY_NOTE
     later(at, ticks, NOW + timedelta(minutes=3))
     assert reader.follow(TEAPOT) == {"state": "unknown"}
+
+
+# --- To-do 1: finding 23, the thin rule keyed on the wish (integration 1206) ---
+#
+# A request that names wishes ("leather wallet", "bamboo cutting board") is judged by the wished product's own threads,
+# the kind's threads whose titles show every wish (engine.wishes.thread_about), and a request with none by the kind's.
+
+def answered_wished(request: str, own: int, wished: int, picks: int):
+    """What the pipeline hands the site, with the wished product's threads counted apart from the kind's."""
+    answer = types.SimpleNamespace(needs_more_threads=picks < config.PICKS_SHOWN)
+    return types.SimpleNamespace(query=parse_query(request), threads_available=own, own_threads_available=own,
+                                 own_thread_ids=[f"k{n}" for n in range(own)], wished_threads_available=wished,
+                                 wished_thread_ids=[f"k{n}" for n in range(wished)], newest_own_thread=None,
+                                 answer=answer)
+
+
+def titled(*titles: str) -> list:
+    return [types.SimpleNamespace(title=title) for title in titles]
+
+
+def test_the_wished_threads_are_the_kinds_threads_whose_titles_show_the_wish():
+    threads = titled("Looking for a slim leather wallet", "Best wallet for travel", "Faux leather wallet any good?",
+                     "Full grain leather bifold, worth it?")
+    assert [t.title for t in wished_threads(threads, parse_query("leather wallet"))] == [
+        "Looking for a slim leather wallet", "Full grain leather bifold, worth it?"]
+    assert wished_threads(threads, parse_query("wallet")) == threads  # no wishes: every thread of the kind
+
+
+def test_a_bamboo_cutting_board_at_28_threads_and_1_pick_queues_one_entry(tmp_path):
+    google = FakeGoogle()
+    reader = site(tmp_path, google)
+    told = reader.after_answer(answered_wished("bamboo cutting board", own=28, wished=3, picks=1))
+    assert told.state is not None
+    [entry] = the_queue(google).entries
+    # Judged by its 3 bamboo threads: a kind barely read (not a re-read of 28), its `had` the wish's own.
+    assert (entry.product_type, entry.wishes, entry.had, entry.more) == ("cutting board", ["bamboo"], 3, False)
+
+
+def test_a_leather_wallet_is_judged_by_its_leather_wallet_threads_and_a_wallet_by_all_wallets():
+    now = NOW
+    # A full answer (3 picks) over 30 wallet threads, only 4 of them about leather wallets: the leather wallet is read.
+    assert on_demand.wants_reading(answered_wished("leather wallet", own=30, wished=4, picks=3), now)
+    assert not on_demand.wants_reading(answered_wished("wallet", own=30, wished=30, picks=3), now)
+    # A thin answer over 30 wallet threads, 12 about leather wallets: a re-read of the wish (12 at least 8), whose `had`
+    # is the wish's 12.
+    assert on_demand.wants_reading(answered_wished("leather wallet", own=30, wished=12, picks=1), now)
+    assert not on_demand.wants_reading(answered_wished("wallet", own=30, wished=30, picks=1), now)
+
+
+def test_a_wished_re_read_counts_its_own_threads(tmp_path):
+    google = FakeGoogle()
+    reader = site(tmp_path, google)
+    reader.after_answer(answered_wished("leather wallet", own=30, wished=12, picks=1))
+    [entry] = the_queue(google).entries
+    assert (entry.wishes, entry.had, entry.more) == (["leather"], 12, True)
+
+
+def test_another_wish_of_the_kind_holds_neither_the_site_nor_backfill():
+    plain = entry_for(parse_query("wallet"), had=30, thin=True, more=True)
+    leather = entry_for(parse_query("leather wallet"), had=12, thin=True, more=True)
+    queue = on_demand.Queue(entries=[plain])
+    assert not kind_read_lately(queue, leather, NOW) and not type_taken(queue, leather, NOW)
+    other_leather = entry_for(parse_query("leather wallet slim"), had=12, thin=True, more=True)
+    queue = on_demand.Queue(entries=[other_leather])
+    assert other_leather.key != leather.key and other_leather.wishes == leather.wishes
+    assert kind_read_lately(queue, leather, NOW) and type_taken(queue, leather, NOW)
+
+
+def test_a_leather_wallet_re_read_is_queued_while_a_plain_wallet_waits(tmp_path):
+    google = FakeGoogle()
+    plain = entry_for(parse_query("wallet"), had=30, thin=True, more=True)
+    QueueStore(bucket(google)).change(lambda queue: queue.add(plain) and None)
+    reader = site(tmp_path, google)
+    reader.after_answer(answered_wished("leather wallet", own=30, wished=12, picks=1))
+    assert sorted(e.wishes for e in the_queue(google).entries) == [[], ["leather"]]
+
+
+def test_a_wish_queued_as_a_re_read_gets_its_quick_read_and_a_plain_re_read_does_not():
+    # The coordinator's call of 2 Dec 2026 (E10's open question): unread products are read in the same visit.
+    leather = entry_for(parse_query("leather wallet"), had=12, thin=True, more=True)
+    plain = entry_for(parse_query("wallet"), had=12, thin=True, more=True)
+    assert quick_wanted(leather) == {"stage": on_demand.QUICK_WANTED}
+    assert quick_wanted(plain) is None
+
+
+def test_a_wished_re_read_whose_quick_read_began_never_leaves_its_threads_without_a_request():
+    # Making way, one a run's quick read touched is marked read (its threads are closed by the job), never let go.
+    leather = entry_for(parse_query("leather wallet"), had=12, thin=True, more=True)
+    leather.quick = {"stage": on_demand.QUICK_DONE, "tries": 1, "found": 3}
+    queue = on_demand.Queue(entries=[leather])
+    queue.make_way(leather, NOW)
+    assert queue.entries == [leather] and leather.note == on_demand.MADE_WAY_NOTE and leather.read_at is not None
+
+
+def test_a_page_waiting_for_a_wished_re_reads_quick_read_is_told_its_minutes(tmp_path):
+    google = FakeGoogle()
+    at, ticks = [NOW], Ticks()
+    reader = site(tmp_path, google, now=lambda: at[0], clock=ticks)
+    reader.after_answer(answered_wished("leather wallet", own=30, wished=12, picks=1))
+    later(at, ticks, NOW + timedelta(seconds=30))
+    told = reader.follow("leather wallet")
+    assert told.get("stage") in ("starting", "in_line") and told["check_back_minutes"] == config.QUICK_READ_MINUTES
+    [entry] = the_queue(google).entries
+    assert entry.quick == {"stage": on_demand.QUICK_WANTED}

@@ -371,6 +371,11 @@ class PipelineResult:
     # a request is queued with only the threads baked into the image as the library's (SiteReader.after_answer).
     own_thread_ids: list[str] = field(default_factory=list)
     newest_own_thread: datetime | None = None
+    # Of those, the wished product's own (finding 23, the merge of 5 Dec 2026; wished_threads): for "leather wallet" the
+    # wallet threads whose titles show leather. On-demand reading's thin rule counts these when the request names
+    # wishes (engine.on_demand.threads_counted), the kind's otherwise. With no wishes they are the kind's own.
+    wished_threads_available: int = 0
+    wished_thread_ids: list[str] = field(default_factory=list)
     # Of the usable threads, how many talk about one of the request's needs in their title or post (26 Oct 2026, the
     # reading builder; _threads_about_needs): the threads module 2's need-led order puts first. None when there is no
     # need to read by (the request names none, or is ingredient-led), and for a type too small to be popular.
@@ -648,6 +653,9 @@ def _answer(query: ParsedQuery, library_dir: Path, max_threads: int, profiles, p
     own = [t for t in usable if not titled_as_another_type(t.title, query, t.community)]
     result.own_threads_available = len(own)
     result.own_thread_ids = [t.id for t in own]
+    wished = wished_threads(own, query)
+    result.wished_threads_available = len(wished)
+    result.wished_thread_ids = [t.id for t in wished]
     result.threads_about_needs = _threads_about_needs(usable, query)
     result.newest_own_thread = max((t.created_at for t in own), default=None)
     threads = usable[:max_threads]
@@ -1205,6 +1213,18 @@ def _threads_about_another_type(checked: dict[str, CheckResult], threads: list[T
         elif titled_as_another_type(thread.title, query, thread.community):
             found.add(thread.id)
     return found
+
+
+def wished_threads(own: list, query: ParsedQuery) -> list:
+    """The kind's own threads about the product as wished (finding 23, the merge of 5 Dec 2026, E5's interface): those
+    whose titles show every wish the request names (engine.wishes.thread_about: "faux leather" counts against leather,
+    a title silent on it doesn't count). A request naming no wishes keeps every one: they are the kind's."""
+    if not getattr(query, "wishes", None):
+        return list(own)
+    from engine.wishes import request_wishes, thread_about  # here: module 1's, read only for a request with wishes
+
+    wishes = request_wishes(query.text, query.product_type)
+    return [t for t in own if thread_about(wishes, t.title)]
 
 
 def _about_the_request(thread: Thread, query: ParsedQuery) -> bool:

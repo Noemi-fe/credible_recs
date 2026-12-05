@@ -4928,3 +4928,36 @@ Ryobi and DeWalt); everyday 300, demo 99 and the end-state 60 are otherwise iden
   M1f's run (109 of 300 with 3 picks of the right kind, 3 confidently wrong; the 99: 92 with 3 picks, 3 questions);
   eval/end_state.py: every row as M1f's run; routing eval 103/104 and 67/67 on the first 67; module 1 keeps 7.39 MB
   more than main (22.55 MB against 15.16 MB; limit 7.5 MB). eval/run_eval.py not run (it spends Reddit embed reads).
+
+## 5 Dec 2026, integration-1206: five finished branches as one for the deploy after Show HN's week starts (Claude, the integration builder; not pushed, merged or deployed)
+
+Noemi's rules of 2 Dec 2026, in her words, which outrank the rest of this round:
+- "as long as a comment was posted, doesn't matter if it was deleted later. it gave a recc when it existed and we should
+  post it regardless, so stop with these useless checks about things we already checked". No re-checks of what was
+  already checked: a comment that recommended a product when it was posted keeps counting and showing, even if it was
+  later deleted, removed or edited, or Reddit can't be read.
+- "if someone wants to purchase a stool and a belt let them": no more work on how the site reads requests (module 1):
+  no safety or reading rounds; module 1's files change only for her approved wording.
+- 80/20: do what moves her end state most and keep the rest lean.
+
+Merged, in this order, on 108ef61: e1a-refresh (b59d3b1), buy-box (f51229d), library-in-place (c73d674),
+ondemand-8020 (2287855), module1-merge (2399c02). Each merge's conflicts and how they were settled are in its commit
+message; the two that needed a choice:
+- engine/on_demand.py (FX2 and E10 both changed the queue): FX2's structure for the told waits, with E10's quick read
+  worked out first and told after; E10's helper asks the visitors' guard where FX2 asked it inline, FX2's conditions
+  kept. FX2's `_state` gives None for a re-read that made way, which E10's `follow` handed to the web page: the page is
+  told "unknown" now and stops asking.
+- engine/answer.py: buy-box and PW each added a `_without_from_price`; PW's is `_note_without_from_price` now.
+
+To-do 1, finding 23 (the thin rule keyed on the wish):
+- engine/pipeline.py counts the wished product's own threads beside the kind's (`wished_threads_available`: the kind's
+  own threads whose titles show every wish, engine.wishes.thread_about). on_demand.threads_counted gives the thin rule
+  the wished count when the request names wishes and the kind's otherwise: wants_reading, after_answer's `more` and
+  `had` use it. "leather wallet" is judged by its leather-wallet threads, "wallet" by all wallets.
+- kind_read_lately and type_taken compare the wishes too: a plain wallet's reading never holds a leather wallet's.
+- E5's rule stays (a thin answer to a request with wishes is read whatever it counts, her approved 3c), and its `had`
+  0 only when a result doesn't say how many wished threads there are.
+- The coordinator's call of 2 Dec 2026 (E10's open question): a product as wished queued as a re-read gets its quick
+  read as a kind not read yet does. Her rule is that unread products are read in the same visit; the free-tier guard
+  still decides. A re-read whose quick read a run began counts as touched when it makes way, so its threads are never
+  left without a request.

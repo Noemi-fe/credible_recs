@@ -467,11 +467,19 @@ def quick_due(entry: Entry) -> bool:
             and isinstance(entry.quick, dict) and entry.quick.get("stage") == QUICK_WANTED)
 
 
+def quick_touched(entry: Entry) -> bool:
+    """Whether a run began the request's quick read (E10's "tries"), so it may hold threads in the bundle (the merge of
+    5 Dec 2026, for a wished re-read making way)."""
+    return isinstance(entry.quick, dict) and bool(entry.quick.get("tries"))
+
+
 def quick_wanted(entry: Entry) -> dict | None:
     """The mark the site gives a request it queues (E10, QUICK_READ_ON): a quick first read for a kind not read yet
     (never a re-read of a thin kind, Entry.more, nor newer threads for an old library, Entry.refresh: those have an
-    answer already); None for the others."""
-    if not QUICK_READ_ON or entry.backfill or entry.more or entry.refresh:
+    answer already); None for the others. A product as wished queued as a re-read (its kind's threads counted are its
+    own: finding 23) gets its quick read as a kind not read yet does (the coordinator's call of 2 Dec 2026, E10's open
+    question: unread products are read in the same visit, her rule; the free-tier guard still decides)."""
+    if not QUICK_READ_ON or entry.backfill or (entry.more and not entry.wishes) or entry.refresh:
         return None
     return {"stage": QUICK_WANTED}
 
@@ -558,8 +566,9 @@ class Queue:
         hold threads its try read, which the queue can't see: it is marked read with them (MADE_WAY_NOTE), so the job
         reads no more of it, closes it once they are extracted, and lets it go as below when it has none
         (_finish_complete; FX2, 1 Dec 2026: taken off the queue, its threads would go on with no request to close).
-        One never touched is let go (let_go)."""
-        if entry.tries or entry.started_at is not None:
+        One never touched is let go (let_go). A quick read a run began counts as touched (the merge of 5 Dec 2026: a
+        wished re-read gets one, and its threads must never be left without a request)."""
+        if entry.tries or entry.started_at is not None or quick_touched(entry):
             entry.read_at, entry.note = now.isoformat(), MADE_WAY_NOTE
             return
         self.let_go(entry, now)
@@ -1019,7 +1028,17 @@ def spared_for_unread_comments(result, now: datetime, min_threads: int = ON_DEMA
         return False
     short = bool(getattr(getattr(result, "answer", None), "needs_more_threads", False))
     unknown = (getattr(result, "live_dropped", None) or {}).get("unknown")
-    return short and bool(unknown) and result.own_threads_available < ON_DEMAND_THIN_MOST_THREADS
+    return short and bool(unknown) and threads_counted(result)[0] < ON_DEMAND_THIN_MOST_THREADS
+
+
+def threads_counted(result) -> tuple[int, list[str] | None]:
+    """The threads the thin rule counts, and their ids (finding 23, the merge of 5 Dec 2026): for a request that names
+    wishes the wished product's own (PipelineResult.wished_threads_available: "leather wallet" is judged by its
+    leather-wallet threads), for any other the kind's ("wallet" by every wallet's). A result made before the field
+    existed counts the kind's."""
+    if getattr(result.query, "wishes", None) and hasattr(result, "wished_threads_available"):
+        return result.wished_threads_available, getattr(result, "wished_thread_ids", None)
+    return result.own_threads_available, getattr(result, "own_thread_ids", None)
 
 
 def wants_reading(result, now: datetime, min_threads: int = ON_DEMAND_MIN_THREADS) -> bool:
@@ -1027,12 +1046,13 @@ def wants_reading(result, now: datetime, min_threads: int = ON_DEMAND_MIN_THREAD
     counts too (third fix round, 1 Dec 2026, the review's finding 18): module 1 understood its kind, and the kind holds
     fewer than `min_threads` threads, its newest is old (threads_are_old), or the answer is thin (answer_is_thin) while
     the kind holds fewer than ON_DEMAND_THIN_MOST_THREADS, or whatever it holds when the request names wishes (E5, 1 Dec
-    2026: the kind's threads say little of the wished product's). Whether it is then queued depends on the queue: a
+    2026: the kind's threads say little of the wished product's). For a request that names wishes the threads counted
+    are the wished product's own (threads_counted, finding 23). Whether it is then queued depends on the queue: a
     kind read lately waits out its hold, a full line takes no one more."""
     query = result.query
     if query.status != "ok" or not query.product_type:
         return False
-    own = result.own_threads_available
+    own, _ = threads_counted(result)  # the wished product's own when it names wishes (finding 23)
     if own < min_threads or threads_are_old(query.product_type, result.newest_own_thread, now):
         return True
     return answer_is_thin(result) and (own < ON_DEMAND_THIN_MOST_THREADS or bool(getattr(query, "wishes", None)))
@@ -1196,7 +1216,7 @@ def place_for(queue: Queue, more: bool, now: datetime) -> bool:
     while len(queue.visitors_waiting()) >= ON_DEMAND_MAX_WAITING:
         # Only one never touched frees its place now: one a run touched is marked read and holds it until its threads
         # are in (Queue.make_way, FX2).
-        way = [e for e in queue.rereads_not_begun(now) if not e.tries and e.started_at is None]
+        way = [e for e in queue.rereads_not_begun(now) if not e.tries and e.started_at is None and not quick_touched(e)]
         if not way:
             return False
         queue.make_way(way[-1], now)
@@ -1296,12 +1316,13 @@ def type_taken(queue: Queue, entry: Entry, now: datetime) -> bool:
     included) waits, or was read in the last ON_DEMAND_READ_AGAIN_DAYS, or its readings failed lately
     (Entry.backfill_rests): backfill leaves that type alone. For a visitors' kind the daily pre-check finds thin
     (Entry.thin, visitors_thin_kinds: 1 Dec 2026), a reading that added threads holds it ON_DEMAND_THIN_AGAIN_DAYS
-    (Entry.thin_due), as the site holds a visitor's thin answer."""
+    (Entry.thin_due), as the site holds a visitor's thin answer. Another product as wished of the type is another
+    product (finding 23, the merge of 5 Dec 2026): its readings hold none of this one's."""
     def lately(other: Entry) -> bool:
         return not (other.thin_due(now) if entry.thin else other.due_again(now))
 
     return any(other is not entry and other.category == entry.category
-               and other.product_type == entry.product_type
+               and other.product_type == entry.product_type and other.wishes == entry.wishes  # finding 23 (5 Dec 2026)
                and (other.status == "waiting" or lately(other) or other.backfill_rests(now))
                for other in queue.entries)
 
@@ -1323,8 +1344,11 @@ def backfill_in_progress(queue: Queue, now: datetime, rereads: bool = False) -> 
 def kind_read_lately(queue: Queue, entry: Entry, now: datetime) -> bool:
     """Whether another request for the same kind (other need words) waits, or was read inside a thin answer's wait
     (Entry.thin_due): a re-read (Entry.more) isn't queued then (1 Dec 2026), so two readings of a kind are
-    ON_DEMAND_THIN_AGAIN_DAYS apart at least, and ON_DEMAND_READ_AGAIN_DAYS after one that added nothing."""
+    ON_DEMAND_THIN_AGAIN_DAYS apart at least, and ON_DEMAND_READ_AGAIN_DAYS after one that added nothing. The same kind
+    is the same product as wished too (finding 23, the merge of 5 Dec 2026): a plain wallet's reading never holds a
+    leather wallet's, whose threads it doesn't count."""
     return any(other.key != entry.key and (other.category, other.product_type) == (entry.category, entry.product_type)
+               and other.wishes == entry.wishes
                and (other.status == "waiting" or not other.thin_due(now)) for other in queue.entries)
 
 
@@ -1695,7 +1719,8 @@ class SiteReader:
             return Outcome(remember=not spared_for_unread_comments(result, now, self.min_threads))
         # Only the threads about the type count (25 Oct 2026): one titled as another product just names this one in its
         # post. And a fast-moving type whose newest thread is old is read again for newer ones.
-        own = result.own_threads_available
+        # For a request that names wishes, the wished product's own threads (finding 23, the merge of 5 Dec 2026).
+        own, ids = threads_counted(result)
         old = threads_are_old(query.product_type, result.newest_own_thread, now)
         # An answer with fewer than 3 picks (1 Dec 2026, Noemi: "yes on the 8 plus threads (even more if possible)"):
         # its kind is read while it holds fewer than ON_DEMAND_THIN_MIN_THREADS threads, the library's and those read on
@@ -1704,16 +1729,15 @@ class SiteReader:
         thin = answer_is_thin(result)
         # A thin answer to a request that names wishes (E5, 1 Dec 2026, Noemi's rule: no filler, start reading more at
         # once) is read whatever its kind holds (wants_reading): the kind's threads say little of the wished product's
-        # ("cork yoga mat" beside 30 yoga mat threads). Its entry counts none of them (`had` 0), so the job reads it as
-        # a thin kind's.
-        wished = thin and bool(getattr(query, "wishes", None))
+        # ("cork yoga mat" beside 30 yoga mat threads). Its entry counts the wished product's own threads (finding 23,
+        # the merge of 5 Dec 2026), or none of the kind's (`had` 0, E5) when the result doesn't say how many are.
+        wished = thin and bool(getattr(query, "wishes", None)) and not hasattr(result, "wished_threads_available")
         refresh = old and own >= self.min_threads
         more = thin and not refresh and own >= max(self.min_threads, ON_DEMAND_THIN_MIN_THREADS)
         with self._lock:
             # What the job counts as the library's (4 Nov 2026): the threads baked into the image only. The ones this
             # folder holds from the bundle are counted by the job as the bundle's; counted here too, a request with 4
             # threads read on demand counted 8 and was closed as "enough threads about it already", unread.
-            ids = getattr(result, "own_thread_ids", None)
             baked = own if ids is None else sum(1 for tid in ids if tid not in self._written)
             entry = Entry.waiting_for(query, had=0 if wished else baked, refresh=refresh, thin=thin, more=more)
             queue = self._read_queue(ON_DEMAND_QUEUE_FRESH_SECONDS)
@@ -1833,7 +1857,8 @@ class SiteReader:
             # only when the allowance is, and "we've started reading more" when the day's calls are only held for
             # visitors' reads or kinds not read yet are ahead.
             minutes, until, allowance_used_up = reread_wait(queue, key, now)
-            if minutes is None:
+            # A wished re-read's quick read (to-do 1, the merge of 5 Dec 2026) is told its minutes, as below.
+            if minutes is None and not (pending and self._quick_can_run(queue, now)):
                 self._resumed[key] = until
                 message = (WAITING_MORE if allowance_used_up else READING_MORE).format(about=about,
                                                                                        when=back_when(until, now))
