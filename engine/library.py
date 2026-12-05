@@ -118,6 +118,12 @@ Command line:
                                                restore_words: 15 Oct 2026, a formatting slip had taken 7 as edited);
                                                one Reddit shows edited gets its current text and the items still
                                                found in it (Noemi's decision 3 of 15 Oct 2026)
+    python -m engine.library restore-from-backup --backup DIR [--keep-out FILE]... [--dry-run] [--library DIR]
+                                               put back, from a backup's own files and with no read anywhere, what
+                                               the old re-checks took out (engine/restore_backup.py, 5 Dec 2026,
+                                               under Noemi's rule of 2 Dec 2026): comments' saved words and their
+                                               items; never a comment removed at its writer's request (the library's
+                                               writer_removals.json, and FILE), never a thread newer than the backup
 """
 
 import inspect
@@ -894,6 +900,8 @@ def main(
         return _slim_or_apply(command, argv[1:], folder)
     if command == "restore-words":  # this machine's files, and one embed-page read a comment
         return _restore_words(argv[1:], folder)
+    if command == "restore-from-backup":  # this machine's files only: no client, no read anywhere (5 Dec 2026)
+        return _restore_from_backup(argv[1:], folder)
     if command in ("pull-bucket", "forget-baked"):  # on-demand reading's threads (14 Oct 2026): no Parse, no archive
         from engine.on_demand import pull_command  # imported here: on-demand reading saves threads through this module
 
@@ -1036,6 +1044,32 @@ def _restore_words(words: list[str], folder: Path) -> int:
                   f"Reddit's current text, and the {r.items} item(s) still found in it word for word.")
         else:
             print(f"{r.thread_id}:{r.comment_id}: left as it is ({r.outcome}).")
+    return 0
+
+
+def _restore_from_backup(words: list[str], folder: Path) -> int:
+    """`restore-from-backup` (engine/restore_backup.py, 5 Dec 2026): what the old re-checks took out, put back from a
+    backup's files with no read anywhere; ids and counts printed, never anyone's words. The library's own record of the
+    comments removed at their writer's request is always read, with any --keep-out FILE: one that can't be read stops
+    the run before anything is written (exit 1)."""
+    options = _file_options(words, ("--backup", "--library", "--keep-out"))
+    if options is None or "--backup" not in options[1]:
+        print(__doc__)
+        return 2
+    flags, values = options
+    folder = Path(values["--library"][-1]) if "--library" in values else folder
+    from engine.restore_backup import WRITER_REMOVALS, RestoreError, report, restore_from_backup, writer_removals
+
+    try:
+        keep_out = writer_removals([folder / WRITER_REMOVALS, *values.get("--keep-out", [])])
+        result = restore_from_backup(folder, Path(values["--backup"][-1]), dry_run="--dry-run" in flags,
+                                     keep_out=keep_out)
+    except RestoreError as error:
+        print(error)
+        return 1
+    print(f"Writers' removals on record ({WRITER_REMOVALS} and --keep-out), never put back: {len(keep_out):,} "
+          "comment ids.")
+    print(report(result))
     return 0
 
 

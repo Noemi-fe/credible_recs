@@ -5184,3 +5184,42 @@ l.8 still states the 48-hour rule as binding; her rule of 2 Dec 2026 belongs the
 Gate 5, said exactly (finding 16): the lifetime peak is 5.0 MiB under main's, and the peak counter at the soak's end
 20.6 under, but ready (+14.6 MiB), the biggest bundle (+28.6), the soak's highest sampled footprint (1,110.1 against
 1,100.2) and the idle end (+19.1) are higher than main's; the harness's fake checker makes all of them a ceiling.
+
+## 5 Dec 2026, restore-backup: what the old re-checks took out, put back with no Reddit read (Claude, the builder; branch restore-backup from f06128f; not pushed, merged or deployed)
+
+Under Noemi's rule of 2 Dec 2026 (a comment that recommended a product when posted keeps counting), the 1 Dec deploy's
+`apply-checks` had taken out of main's data/library the comments a re-check found edited, removed or unreadable twice.
+New: `python -m engine.library restore-from-backup --backup DIR [--keep-out FILE]... [--dry-run]`
+(engine/restore_backup.py), which reads only the backup's and the library's own files. Per thread it puts back each
+comment the backup keeps whole and the library holds without its saved words for a check's reason (recorded in
+whole_thread.dropped, a "[removed]" or "[deleted]" stub, Reddit's edited text, or "not used" beside such a drop), its
+items, and a reply's item taking its product from it; it works out again the facts a check changed (dropped,
+comment_names, first_seen); each item that comes back must be checked exactly as in the backup, or its comment stays
+out. The extraction is written before the thread, so a run stopped between the two is finished by the next.
+- Writers' removals: the site's route (the How page since 1 Dec 2026) is the feedback box; requests reach Noemi's
+  private feedback dataset and Claude takes the comment out at an upkeep. Nothing recorded those removals, so the
+  command reads the library's own writer_removals.json (ids only, untracked data; a list of "thread:comment", a comment
+  id or {"thread", "comment", "asked_on"}) and never puts one back, nor a reply's item hanging on it; a file it can't
+  read stops it before anything is written. None was recorded, and no library file had changed since the 1 Dec deploy
+  other than by apply-checks (the feedback dataset was not read: no network this round). Record every future removal
+  there.
+- The overlap with newer data: a thread whose library copy differs from the backup in anything a check never changes
+  (its own fields, a comment's id, place, date, score or link, other words with no edit recorded, the whole-thread
+  facts beyond the three, the extraction's version or date) keeps its newer state whole and is named. On 5 Dec: none.
+  Newer passing dates on comments kept all along stay (81,206), and items the library holds that the backup doesn't
+  stay after the backup's.
+- The run on main's data/library (5 Dec 2026, 14:26 UTC; copied first, byte for byte, to
+  /Users/noemi/pj/credible-recs-library-pre-restore-2026-12-05: 5,997 files, every sha256 equal): 2,691 comments in
+  893 threads got their saved words back (2,434 unreadable twice, 130 found edited, 59 removed on Reddit, 10 no
+  longer used, and 58 that held Reddit's edited text), and 4,156 items (3,093 mentions, 635 notes, 355 agreements,
+  73 care tips) across 2,686 comments naming 2,659 products: the integration review's counts exactly. Afterwards the
+  library equals the backup in every thread both hold except the newer passing dates; a second run changed no file;
+  the library loads strictly with no problem (135,617 items kept word for word against the saved comment, was
+  131,299: the 4,156 and 162 replies' items whose source had lost its words). Answers offline (network blocked, no
+  live checker): the non toxic frying pan, standing desk converter, retinol serum for beginners and gentle cleanser for
+  acne show 27, 21, 20 and 27 quotes, as before (an answer's quote places are capped); the standing desk converter
+  and the electric kettle quote one comment that came back, and the leather wallet's picks 2 and 3 swap.
+- Left: what the same deploy took out of the 122 threads read on demand that day, which no backup holds: 13 comments
+  with a reason recorded (8 edited, 5 unreadable twice; one found removed there can't be told from the read's own
+  stubs); the old restore-words and the live-check code stay, unreachable, for the clean-up
+  after Show HN. Tests: engine/tests/test_restore_from_backup.py (22, made-up text).

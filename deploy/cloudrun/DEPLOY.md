@@ -26,14 +26,20 @@ and the live-checks bucket stay: the job lists thin answers for backfill and re-
 Never run `apply-checks`, `check-live` or `restore-words` by hand. The sections below describe the checks as they ran
 until then; the code stays, unreachable, for a clean-up after Show HN.
 
-What `apply-checks` already took out stays out: main's data/library, which deploy.sh bundles, lost 2,633 comments'
-words and 4,156 items on 1 Dec 2026 (its files changed at 15:05 UTC, after that day's backup,
+What `apply-checks` took out is back (5 Dec 2026): main's data/library, which deploy.sh bundles, had lost 2,633
+comments' words and 4,156 items on 1 Dec 2026 (its files changed at 15:05 UTC, after that day's backup,
 /Users/noemi/pj/credible-recs-library-backup-2026-12-01, which still holds them; the dry run of 30 Nov had counted
 2,421 and 3,846). By the reason recorded: 2,434 unreadable twice, 130 edited, 59 removed on Reddit and 10 no longer
-used. So a deploy shows answers without them unless they are put back first, which is Noemi's call. Under her rule
-that needs a restore straight from the backup that reads nothing on Reddit, which doesn't exist yet: `restore-words`
-reads each comment on Reddit again and puts back only those that pass or show edited, the very re-check her rule
-ends, and the 59 removed it never puts back.
+used; 58 more edited comments held Reddit's edited text in place of their saved words. `python -m engine.library
+restore-from-backup --backup DIR` (engine/restore_backup.py) put them all back from that backup's own files on 5 Dec
+2026, reading nothing on Reddit or anywhere else: 2,691 comments' saved words and the 4,156 items, in 893 threads,
+with each thread's facts worked out again. The library as it was before is kept at
+/Users/noemi/pj/credible-recs-library-pre-restore-2026-12-05. The command never puts back a comment removed at its
+writer's request (the library's writer_removals.json, none yet: record each one there when it is taken out) nor
+anything newer in the library than the backup, and a second run changes nothing. `restore-words` is no route: it reads
+each comment on Reddit again, the very re-check her rule ends. What the same run took out of the 122 threads read on
+demand that day stays out, since no backup holds them: 13 comments with a reason recorded (8 edited, 5 unreadable
+twice).
 
 ## What lives where
 
@@ -261,9 +267,9 @@ its record, kept in .cache/verified.json, with `engine.library apply-checks`.
 Never run `restore-words` either (5 Dec 2026). Until then a comment verification dropped could be given its words back
 from a backup made before slimming, but only when Reddit still showed it word for word: the command reads each one
 again on the embed page, the re-check her rule ends, puts back only those that pass (its words, writer and items from
-the backup, today's read as its verification), and never puts back one removed on Reddit. Putting back the comments
-dropped up to 1 Dec 2026 (at the top of this file) needs a restore from the backup that reads nothing on Reddit, which
-doesn't exist yet.
+the backup, today's read as its verification), and never puts back one removed on Reddit. The comments dropped up to
+1 Dec 2026 were put back on 5 Dec 2026 with `restore-from-backup`, which reads nothing on Reddit (at the top of this
+file).
 
 `extract check` names a reply whose product source verification dropped (since 15 Oct 2026): "which was edited on Reddit
 since it was read", or, since 30 Nov 2026, "whose page on Reddit showed no comment twice, at least 7 days apart". A
