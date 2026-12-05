@@ -2631,7 +2631,10 @@ CLOUD_RUN_READER = "credible-recs-reader"
 CLOUD_RUN_SIZES = {CLOUD_RUN_SITE: ("service", 1.0, 3.0), CLOUD_RUN_PRECHECK: ("job", 1.0, 2.0),
                    CLOUD_RUN_READER: ("job", 1.0, 1.0)}
 # How the guard projects the month: what it used so far, plus the days left at the pace of the last FREE_TIER_PACE_DAYS
-# days, at today's sizes. A reading of Cloud Monitoring is kept FREE_TIER_READING_SECONDS, so a run asks at most once
+# days, at today's sizes, plus the read about to start. The reader's days left are never projected past what is left of
+# its month's time (ON_DEMAND_MONTH_SECONDS less the queue's count), plus any seconds Cloud Monitoring billed that the
+# queue never counted, at their own pace so far (the third fix round, 1 Dec 2026: a week's pace of visitors' first
+# 15,000 seconds had projected the month at up to 100.4%; engine/free_tier.py and DEPLOY.md say the same). A reading of Cloud Monitoring is kept FREE_TIER_READING_SECONDS, so a run asks at most once
 # per 10 minutes (Cloud Monitoring's read API: the first million time series returned a month are free per billing
 # account, https://cloud.google.com/stackdriver/pricing, read 6 Nov 2026). The site's month-so-far figures are required
 # once the month is FREE_TIER_MONTH_HOURS old, the pre-check's once it is FREE_TIER_PRECHECK_MONTH_HOURS old: the
