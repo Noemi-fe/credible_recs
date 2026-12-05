@@ -181,6 +181,15 @@ def _size(command: str) -> tuple[float, float]:
             int(memory.group(1)) / (1024 if memory.group(2) == "Mi" else 1))
 
 
+# The site's vCPUs for the Show HN week (7 to 14 Dec 2026, Claude's call; revert with the commit that set it): deploy.sh
+# runs the site on 2 so that Cloud Run's adaptive concurrency tuning, which lowers an instance's concurrency limit each
+# second its CPU is over 90%, never holds visitors outside the app while one answer works (single-threaded Python, one
+# vCPU at most). The guard keeps the site's long-run 1 vCPU (engine/config.py, CLOUD_RUN_SIZES): a floor under Cloud
+# Monitoring's allocation, which counts the second vCPU as it is used (engine/free_tier.py). Reading ahead is off since
+# 5 Dec 2026 (engine/web.py, live is None), so its sums below stay at the long-run size.
+SHOW_HN_SITE_VCPUS = 2.0
+
+
 def _pot(cpu_seconds: float, gib_seconds: float, kind: str) -> tuple[float, float]:
     """Dollars of each part at Tier 1 prices: kind "job" (instance-billed) or "service" (request-billed)."""
     from engine.config import CLOUD_RUN_PRICES
@@ -217,8 +226,10 @@ def test_the_guards_sizes_and_names_are_the_deploys():
     assert re.search(r'SERVICE="\$\{CREDIBLE_RECS_GCP_SERVICE:-([a-z-]+)\}"', script).group(1) == CLOUD_RUN_SITE
     assert re.search(r'JOB="\$\{CREDIBLE_RECS_GCP_JOB:-([a-z-]+)\}"', script).group(1) == CLOUD_RUN_PRECHECK
     assert re.search(r'READER_JOB="\$\{CREDIBLE_RECS_GCP_READER_JOB:-([a-z-]+)\}"', reader).group(1) == CLOUD_RUN_READER
+    site_cpu, site_gib = _size(_command(script, '$GCLOUD run deploy'))
+    assert site_cpu == SHOW_HN_SITE_VCPUS  # the Show HN week; the guard keeps the long-run 1 vCPU (above)
     assert CLOUD_RUN_SIZES == {
-        CLOUD_RUN_SITE: ("service", *_size(_command(script, '$GCLOUD run deploy'))),
+        CLOUD_RUN_SITE: ("service", 1.0, site_gib),
         CLOUD_RUN_PRECHECK: ("job", *_size(_command(script, '$GCLOUD run jobs deploy'))),
         CLOUD_RUN_READER: ("job", *_size(_command(reader, '$GCLOUD run jobs deploy')))}
 
@@ -245,14 +256,16 @@ def test_the_jobs_stay_inside_cloud_runs_free_tier_in_the_longest_month():
     # on the CPU part only 30,372 would (44,160 on memory at 2 GiB), under the 50,000 of before the doubling. The caps
     # can't keep the margin: the free-tier guard (engine/free_tier.py) does, from Cloud Monitoring, before any backfill
     # read and before any visitor read past the first ON_DEMAND_GUARD_FREE_SECONDS (engine/tests/test_free_tier.py).
-    from engine.config import FREE_TIER_DOLLARS, FREE_TIER_SHARE, ON_DEMAND_MONTH_SECONDS
+    from engine.config import (CLOUD_RUN_SITE, CLOUD_RUN_SIZES, FREE_TIER_DOLLARS, FREE_TIER_SHARE,
+                               ON_DEMAND_MONTH_SECONDS)
 
     script = DEPLOY_SH.read_text(encoding="utf-8")
     _, timeout = _precheck_settings(script)
     (cpu, gib), (reader_cpu, reader_gib) = (_size(_command(script, '$GCLOUD run jobs deploy')),
                                             _size(_command(ON_DEMAND_SH.read_text(encoding="utf-8"),
                                                            '$GCLOUD run jobs deploy')))
-    site_cpu, site_gib = _size(_command(script, '$GCLOUD run deploy'))
+    site_gib = _size(_command(script, '$GCLOUD run deploy'))[1]
+    site_cpu = CLOUD_RUN_SIZES[CLOUD_RUN_SITE][1]  # the long-run size: SHOW_HN_SITE_VCPUS above
     precheck_seconds, ahead = 31 * timeout * 60, _read_ahead_seconds()
     precheck = _pot(precheck_seconds * cpu, precheck_seconds * gib, "job")
     read_ahead = {gib_: _pot(ahead * site_cpu, ahead * gib_, "service") for gib_ in (site_gib, 2)}
@@ -353,10 +366,10 @@ def test_the_site_reads_ahead_within_a_third_and_a_bit_of_its_own_free_tier():
     # dollars (the site's 180,000 free vCPU-seconds are the pot's $4.32 at the service price, its 360,000 GiB-seconds its
     # $0.90): $1.50 of CPU (34.7%) and $0.47 of memory at 3 GiB (52.1%; $0.31, 34.7%, at 2 GiB). What is left is shared
     # with the jobs (the test above).
-    from engine.config import FREE_TIER_DOLLARS
+    from engine.config import CLOUD_RUN_SITE, CLOUD_RUN_SIZES, FREE_TIER_DOLLARS
 
     site = _command(DEPLOY_SH.read_text(encoding="utf-8"), '$GCLOUD run deploy')
-    cpu, gib = _size(site)
+    cpu, gib = CLOUD_RUN_SIZES[CLOUD_RUN_SITE][1], _size(site)[1]  # the long-run 1 vCPU: SHOW_HN_SITE_VCPUS above
     seconds = _read_ahead_seconds()
     assert gib == 3
     assert seconds * cpu <= 180_000 * 0.35 and seconds * gib <= 360_000 * 0.55

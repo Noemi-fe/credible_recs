@@ -2624,7 +2624,10 @@ FREE_TIER_SHARE = 0.9
 # The services and jobs the guard knows, by their names in deploy/cloudrun/deploy.sh and on_demand.sh, with their sizes
 # there (kind, vCPUs, GiB): the site at 3 GiB since 6 Nov 2026 (2 GiB to follow, DEPLOY.md, The site's memory), the
 # daily pre-check and the on-demand reader. Anything else on Cloud Run in the project counts by what Cloud Monitoring says
-# it was allocated. engine/tests/test_cloudrun.py checks these against the deploy's own flags.
+# it was allocated. engine/tests/test_cloudrun.py checks these against the deploy's own flags, except the site's vCPUs
+# for the Show HN week: deploy.sh runs the site on 2 vCPUs from 7 to 14 Dec 2026 at most (so that Cloud Run's adaptive
+# concurrency tuning never holds visitors outside the app while one answer uses a whole vCPU), while the guard keeps
+# the long-run 1.0 here as a floor under Cloud Monitoring's allocation, which counts the second vCPU as it is used.
 CLOUD_RUN_SITE = "credible-recs"
 CLOUD_RUN_PRECHECK = "credible-recs-precheck"
 CLOUD_RUN_READER = "credible-recs-reader"
