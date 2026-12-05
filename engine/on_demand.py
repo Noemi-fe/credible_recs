@@ -2096,13 +2096,17 @@ class SiteReader:
         # since the third fix round (1 Dec 2026) one backfill can't read now: re-reads are paid from its share. Nor
         # for a read paid from backfill's share that waits only for Gemini while backfill rests for the guard: its
         # threads wait then (Queue.backfill_held), and the job doesn't count them as waiting for a run.
+        # A wished re-read's quick read (to-do 1) is a visitor's read, not one paid from backfill's share: the job runs it
+        # whatever room re-reads have (_read_until_done, the guard asked for visitors' share), so it starts one for it
+        # too (the review of 5 Dec 2026, finding 1: its page was told "about 5 minutes" and no run came).
         room = rereads_may_start(queue, now)
         held = queue.backfill_held(now)
         if not for_gemini and not [entry for entry in queue.waiting()
                                    if not entry.waits_for_its_try(now)
                                    and not (gemini_rests and entry.read_at is not None)
                                    and not (held and (entry.backfill or entry.more) and entry.read_at is not None)
-                                   and not (entry.more and not entry.backfill and entry.read_at is None and not room)]:
+                                   and not (entry.more and not entry.backfill and entry.read_at is None and not room
+                                            and not (quick_due(entry) and not gemini_rests))]:
             return
         # A visitor waiting on the page for a quick read (E10): started at once, at most every
         # QUICK_READ_START_EVERY_SECONDS (a run that finds nothing to do takes 12 to 58 seconds, from being started to

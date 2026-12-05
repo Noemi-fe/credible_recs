@@ -459,3 +459,29 @@ def test_the_command_line_answers_with_no_live_checker(monkeypatch, capsys):
     monkeypatch.setattr(pipeline, "answer_request", lambda request, **kwargs: seen.update(kwargs) or Result())
     pipeline.main(["leather", "wallet"])
     assert seen["live_checker"] is None
+
+
+# --- The review of the integration (5 Dec 2026): where to-do 1 met FX2's queue and backfill ---
+
+def _resting_backfill(google, why: str) -> None:
+    QueueStore(bucket(google)).change(lambda queue: queue.rest_backfill(NOW + timedelta(days=2), why))
+
+
+@pytest.mark.parametrize("why", ["pace", "guard"])
+def test_a_wished_re_reads_quick_read_starts_the_job_while_re_reads_have_no_room(tmp_path, why):
+    # The review's finding 1: the page told "about 5 minutes", but the site never started the job while re-reads had no
+    # room (backfill resting for its pace, its share or the free-tier guard), so it waited until it gave up. A quick
+    # read is a visitor's read (the coordinator's call of 2 Dec 2026: unread products are read in the same visit), and
+    # the job reads it so, asking the guard for visitors' share: the site starts the job for it too. Its whole re-read
+    # still waits for backfill's room.
+    from engine.tests.test_on_demand_8020 import runs_started
+
+    google = FakeGoogle()
+    _resting_backfill(google, why)
+    at, ticks = [NOW], Ticks()
+    reader = site(tmp_path, google, now=lambda: at[0], clock=ticks)
+    reader.after_answer(answered_wished("leather wallet", own=30, wished=12, picks=1))
+    assert runs_started(google) == 0
+    later(at, ticks, NOW + timedelta(seconds=30))
+    told = reader.follow("leather wallet")
+    assert told["check_back_minutes"] == config.QUICK_READ_MINUTES and runs_started(google) == 1
