@@ -2326,17 +2326,25 @@ ON_DEMAND_THIN_MIN_THREADS = 8
 # while it holds fewer than ON_DEMAND_THIN_MOST_THREADS (her D5's "at least 25 or so": it ends with 24 to 31), and a
 # thin answer's kind is read again ON_DEMAND_THIN_AGAIN_DAYS after a reading that found threads, so a visitor isn't held
 # ON_DEMAND_READ_AGAIN_DAYS (one that found nothing new still waits those). A re-read is never queued while another
-# request of its kind waits or is inside its wait, comes after every visitor's request for a kind under
-# ON_DEMAND_THIN_MIN_THREADS (the job's order, Gemini's, the told waits, a full queue), and starts only while the day's
-# Gemini calls leave room for ON_DEMAND_BACKFILL_VISITOR_REQUESTS visitors' reads, as a backfill read does. The month's
-# time, the day's calls and the free-tier guard's 90% line don't change. PROPOSED.
+# request of its kind waits or is inside its wait, and comes after every visitor's request for a kind under
+# ON_DEMAND_THIN_MIN_THREADS (the job's order, Gemini's, the told waits; a kind not read yet joining a full line takes
+# the place of the newest re-read no run has touched, and so does a waiting backfill a visitor asks for, which stays
+# backfill's when no place can be made: ON_DEMAND_MAX_WAITING). A visitor's re-read is paid from backfill's share
+# (third fix round, 1 Dec 2026, the coordinator's call): it starts only when a backfill read could (backfill_stop, with
+# its ON_DEMAND_BACKFILL_VISITOR_REQUESTS visitors' reads kept and its ON_DEMAND_BACKFILL_BUNDLE_THREADS line, and the
+# free-tier guard's yes with visitors' reservation kept), never while Gemini rests after a busy spell, and its seconds
+# are backfill's. So the month's time, the day's calls and the guard's 90% line don't change: re-reads take places
+# backfill had. A request closed as "enough threads about it already", and a record the live site's code wrote (no
+# "added": its found is taken as what its reading added), hold a thin kind ON_DEMAND_THIN_AGAIN_DAYS too. PROPOSED.
 ON_DEMAND_THIN_MOST_THREADS = 24
 ON_DEMAND_THIN_AGAIN_DAYS = 7
 # What the queue keeps of a request: its product type, category and subreddits (module 1's), and at most this many of its
 # need words (engine.sources.need_words: its own words less the product's name, filler words and numbers), for a
 # need-led choice of threads. Never the request as typed, never a time or an address (Noemi's rule of 11 Oct 2026).
 ON_DEMAND_NEED_WORDS = 3
-# At most this many requests wait at once: more are answered from what the library has, and asked about again later.
+# At most this many visitors' requests wait at once, re-reads included (third fix round, 1 Dec 2026: 20 re-reads and 20
+# kinds not read yet could wait; now a kind not read yet joining a full line takes the place of the newest re-read not
+# begun, engine.on_demand.place_for): more are answered from what the library has, and asked about again later.
 # 20 since 14 Oct 2026 (10 before; the coordinator asked to raise it with the general category, whose types mostly have
 # no threads yet, so most of its requests queue; chosen by Claude, reported to Noemi): about two days of the job's
 # reading within Gemini's free allowance (about 11 products a day, at about 9 calls each: since 25 Oct 2026 the measured
@@ -2429,6 +2437,10 @@ ON_DEMAND_GEMINI_BUSY_RUNS = 3
 # ON_DEMAND_RETRY_DAYS when a visitor asks, and backfill's back-off applies (with rests doubling, the fifth busy run in
 # a row is the first that late, 3 hours 45 minutes in). A day of failure then starts about as many runs as it did
 # before the fix round. PROPOSED.
+# A Gemini that can't be reached at all (a URLError that isn't a timeout: a name that doesn't resolve, a refused
+# connection; third fix round, 1 Dec 2026, open item 2) is waited out the same way at first, but its rests end by
+# ON_DEMAND_GEMINI_BUSY_SPELL_HOURS, when its threads are let go and their requests closed as failed, and from then it
+# doesn't rest (engine.on_demand.gemini_unreachable): counted as busy, a wrong address rested the job for ever.
 ON_DEMAND_GEMINI_BUSY_MAX_REST_MINUTES = 240
 ON_DEMAND_GEMINI_BUSY_SPELL_HOURS = 2
 # The Gemini model the job reads with (the job's settings may name another: CREDIBLE_RECS_ON_DEMAND_MODEL) and the Gemini
@@ -2536,7 +2548,9 @@ ON_DEMAND_QUEUE_FRESH_SECONDS = 60
 # - it stops while the bundle holds ON_DEMAND_BACKFILL_BUNDLE_THREADS threads or more not baked in yet (the bundle's
 #   room, ON_DEMAND_BUNDLE_MAX_THREADS, less every waiting visitor's read);
 # - every backfill read asks the free-tier guard first, about the read and the rest of visitors' reservation this month
-#   together (their first seconds never ask it, and past them their reads would find the room gone).
+#   together (their first seconds never ask it, and past them their reads would find the room gone); since the third
+#   fix round (1 Dec 2026) so does a run's first extraction of backfill's threads, unless its reading asked already;
+# - a visitor's re-read is paid from backfill's share too, under all of these (third fix round, 1 Dec 2026).
 # The site's keep-warm ping looks at most every ON_DEMAND_BACKFILL_EVERY_SECONDS whether one is due, and queues it (no
 # Cloud Scheduler job of its own); the daily pre-check, which lists the thin products, may queue one too. A guard that
 # says no, or can't read Cloud Monitoring, rests backfill for ON_DEMAND_GUARD_BACKFILL_REST_HOURS and, past visitors'
@@ -2567,8 +2581,9 @@ ON_DEMAND_BACKFILL_CANDIDATES = 200
 ON_DEMAND_BACKFILL_EVERY_SECONDS = 3600
 ON_DEMAND_GUARD_REST_HOURS = 6
 ON_DEMAND_GUARD_BACKFILL_REST_HOURS = 24
-# Backfill's order (1 Dec 2026, WS-3, PLAN 2.2): first the kinds visitors asked about whose records show fewer than
-# ON_DEMAND_READ_THREADS threads, then the everyday 300's thin kinds (engine/data/backfill_priority.json: kind names and
+# Backfill's order (1 Dec 2026, WS-3, PLAN 2.2): first the kinds visitors asked about with fewer than
+# ON_DEMAND_READ_THREADS threads (counted with the most of their records and the daily pre-check's count, as the
+# re-reads below), then the everyday 300's thin kinds (engine/data/backfill_priority.json: kind names and
 # need words only) with fewer, each counted with the threads it already has (its reads, or the daily pre-check's count
 # of the library's: fix round, 1 Dec 2026), then the daily plan's thin list, as before; never a kind read or waiting in
 # the last ON_DEMAND_READ_AGAIN_DAYS. The kinds visitors asked about follow the rule for thin answers (1 Dec 2026, "even

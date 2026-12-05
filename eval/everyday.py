@@ -24,8 +24,12 @@ What it prints: the outcome table; the causes of the requests without 3 picks, a
 understood, b: understood as the wrong or too broad a kind, c: no threads about the kind, d: threads but too little
 evidence, e: out of scope by design); the 3-pick answers that are right and the confidently wrong ones (3 picks for a
 kind other than the expected one, listed by request so a builder can check Claude's label). "Not read yet" is worked
-out, not observed: a request understood by module 1 with fewer than ON_DEMAND_MIN_THREADS threads about its kind (or
-an old fast-moving kind) and no picks is one the live site would queue for reading.
+out, not observed: a request with no picks that the live site would queue for reading, by the site's own rule
+(engine.on_demand.wants_reading): understood by module 1, with fewer than ON_DEMAND_MIN_THREADS threads about its kind,
+an old fast-moving kind, or, since 1 Dec 2026, fewer than 3 picks while its kind holds fewer than
+ON_DEMAND_THIN_MOST_THREADS (the site then says it has read only a little about the kind and has started reading more).
+Until the third fix round of 1 Dec 2026 this tool counted only the first two, and labelled such thin answers "no picks
+though threads exist". on_demand_would_queue is the same rule for every answer, with picks or without.
 """
 
 import argparse
@@ -164,8 +168,9 @@ def load_requests(path: Path) -> list[dict]:
 
 def answer_one(request: str, library: Path, profiles, now: datetime) -> dict:
     """The fields of one answer the tool counts, as the website would show it (live checks off)."""
-    from engine.config import ON_DEMAND_MIN_THREADS
-    from engine.on_demand import threads_are_old
+    from dataclasses import replace
+
+    from engine.on_demand import wants_reading
     from engine.pipeline import answer_request
     from engine.web import answer_json
 
@@ -173,12 +178,10 @@ def answer_one(request: str, library: Path, profiles, now: datetime) -> dict:
     data = answer_json(result)
     query, answer = data["query"], data["answer"] or {}
     picks = answer.get("picks") or []
-    try:
-        old = threads_are_old(query["product_type"], result.newest_own_thread, now) if query["product_type"] else False
-    except Exception:
-        old = False
-    queued = bool(query["status"] == "ok" and query["product_type"]
-                  and (result.own_threads_available < ON_DEMAND_MIN_THREADS or old))
+    try:  # the site's rule (third fix round, 1 Dec 2026): it reads for thin answers too
+        queued = wants_reading(result, now)
+    except Exception:  # as before: a newest thread whose date can't be compared counts as not old
+        queued = wants_reading(replace(result, newest_own_thread=None), now)
     return dict(status=query["status"], engine_type=query["product_type"], engine_department=query["department"],
                 n_picks=len(picks), picks=[p["name"] for p in picks], threads_used=len(result.threads_used),
                 threads_available=result.threads_available, own_threads=result.own_threads_available,

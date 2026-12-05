@@ -436,13 +436,22 @@ paid run every 20 minutes or so, each trying one thread: about 72 a day with a v
 timeline (the site's ping and the job, a 500 spell, a visitor at the start) a day of failure now starts 5 runs where
 814ed08 started 2 and the first fix round 24, and with a visitor every 3 hours 17 where 814ed08 started 16 and the first
 fix round 75.
+A Gemini that can't be reached at all (the third fix round of 1 Dec 2026, open item 2: an error that isn't a timeout,
+such as a name that doesn't resolve or a refused connection) is waited out as a busy spell at first, so a short network
+fault loses no thread, but its rests end by the spell's 2 hours (15, 30, 60, then 15 minutes), when every thread
+waiting for it is let go and its request closed as failed, read again after a day. From then it doesn't rest: a
+request read while it still can't be reached closes as failed at its first failed call, and the job's notes say to
+look at the reader's network and Gemini's address. Until then it counted as busy: with a wrong address the job rested
+4 hours after each run for ever, each request waiting out the next rest, and the queue stayed "busy" all along.
 Its runs read for at most 92,000 seconds a month since 6 Nov 2026 (50,000 before; then the queue rests until
 08:00 UTC on the 1st, Google's billing month, below), which at 21 minutes a request is 73 requests a month (39 before;
 about twice that at the 11 minutes a request actually took on 25 Oct 2026) and is what limits the reading, within the free-tier guard (below); it makes at most 450 Gemini calls a day, at most 10 a minute (18 a day with Gemini 3.8 Flash, whose
 free allowance is 20 a day and 5 a minute, as Google's own 429 answer says; 100 until 25 Oct 2026): Flash-Lite's is 500
 a day and 15 a minute, and a request takes up to 30 calls (about 15 until 1 Dec 2026), so Gemini's calls alone could read
 15 requests a day (30 until then); none more that
-day after Gemini's daily 429 (until 8 am UTC, when the allowance is surely back); at most 20 requests wait at once (10 until
+day after Gemini's daily 429 (until 8 am UTC, when the allowance is surely back); at most 20 visitors' requests
+wait at once in all, re-reads included (since the third fix round of 1 Dec 2026: Thin answers keep being read,
+below; 10 until
 14 Oct 2026: with the general category most requests queue; 20 is about two days of the job's reading, and the
 sums below don't change, since the job's time and Gemini calls have caps of their own); a request
 whose archive search fails is tried again an hour later and set aside for a day after 3 tries (a backfill read cut short
@@ -451,9 +460,11 @@ backfill reads were cut short and closed with 0 to 5 threads), and backfill leav
 each such reading in a row, 1, 2, 4, 8, 16, then 30 days (the fix round of 1 Dec 2026: the kind came back each day,
 first in backfill's order, though a visitor asking again is queued after a day); a product read once is read again
 only after 30 days, if
-its library is still thin then; and while the bundle holds 500 threads not baked in yet it reads no new request, resting a
-day at a time until a deploy takes them in (config ON_DEMAND_BUNDLE_MAX_THREADS, 300 until 1 Dec 2026: sized by the
-memory of the site and both jobs with the library's 500 largest threads as the bundle, Costs below).
+its library is still thin then (7 days for an answer with fewer than 3 picks after a reading that added threads, since
+1 Dec 2026: Thin answers keep being read, below); and while the bundle holds 500 threads not baked in yet it reads no
+new request, resting a day at a time until a deploy takes them in (config ON_DEMAND_BUNDLE_MAX_THREADS, 300 until
+1 Dec 2026: sized by the memory of the site and both jobs with the library's 500 largest threads as the bundle, Costs
+below).
 
 **What counts and what visitors are told** (25 Oct 2026, from the review of 16 Oct 2026, R1, R2 and R7; wording
 PROPOSED). The bar of 6 threads counts only the threads about the type, never those titled as another type, and a
@@ -471,6 +482,63 @@ because 15 a day beside the 1st of next month would not be true). The wording of
 (D5 (a), PROPOSED until Noemi approves it before the deploy).
 A free-tier guard's no (below) is told like the month's time running out: "our free reading allowance is used
 up for now".
+
+**Thin answers keep being read** (1 Dec 2026, Noemi: "yes on the 8 plus threads (even more if possible)"; config
+ON_DEMAND_THIN_MIN_THREADS, her 8, and ON_DEMAND_THIN_MOST_THREADS and ON_DEMAND_THIN_AGAIN_DAYS, PROPOSED). An answer
+that shows fewer than 3 picks is queued while its kind holds fewer than 8 threads (the library's and those read on
+demand), whatever the bar of 6 says, and the job reads it until the kind holds 8. Until then a kind with 6 threads or
+more was never queued, however thin its answer (after WS-4's reading: tablet, gaming headset, fan, gym bags, weight
+bench). Still thin at 8 or more, it is read again, up to 8 more threads a read, while it holds fewer than 24 (her D5's
+"at least 25 or so"; a read that starts at 23 can end at 31): a re-read. A thin answer's kind may be read again 7 days
+after a reading that added threads, so a visitor isn't held 30 days; after one that added nothing it still waits 30.
+A re-read is never queued while another request of its kind waits or is inside those days, and it comes after every
+visitor's request that isn't a re-read: in the job's order, in Gemini's and in the told waits (an unread kind's wait
+never counts a re-read waiting, only one under way, one place as a backfill read under way is). At most 20 visitors'
+requests wait in all (the third fix round of 1 Dec 2026, the coordinator's call: 20 re-reads and 20 kinds not read yet
+could wait before): a re-read joins only while a place is free, and a kind not read yet joining a full line takes the
+place of the newest re-read no run has touched, which goes back to its record, due again at once. A waiting backfill a
+visitor asks for becomes the visitor's request only when it has a place by the same rules (and, as a re-read, under the
+bundle line); otherwise it stays backfill's and the visitor gets the library's answer (FX2, 1 Dec 2026).
+Since that round a visitor's re-read is paid from backfill's share, as backfill's own re-reads are (until then it was
+a visitor's read, counted in visitors' seconds, the first 15,000 that never ask the guard included). It starts only
+when a backfill read could: within the month's time, backfill's share and its pace, while the day's Gemini calls leave
+room for 10 visitors' reads (counting the calls its threads waiting for Gemini will take), under backfill's 340-thread
+bundle line, never while Gemini rests after a busy spell, and with the guard's yes, visitors' reservation kept. Its
+seconds are backfill's, a no rests backfill only, never visitors' reading, and its threads waiting for Gemini wait
+while backfill rests for the guard: its visitor is then told the rest's end, "...our free reading allowance is used up
+for now: check back ..." (FX2, 1 Dec 2026; it was told "about 25 minutes", then "taking longer than usual"). A kind not read yet is read from the archive before re-reads' and backfill's
+threads waiting for Gemini are extracted. At backfill's bundle line no re-read is queued and one waiting not begun
+makes way, with no line: only a deploy lowers the bundle, so no wait could be told. "Not begun" means no run holding
+the queue now has started it and none of its threads wait for Gemini (FX2, 1 Dec 2026): a re-read whose earlier try was
+cut short makes way too, marked read with what that try read, so it is closed once those threads are extracted, or let
+go like any re-read that made way when it read none. Its threads are never left with no request.
+Visitors are told in the existing words, and never anything false (the third fix round). A re-read not begun is told
+the day it is really read, at the rate that will really happen (engine.on_demand.reread_wait), never in the in-line
+sentence, whose "about 15 a day" isn't its rate: for example "We've read only a little on Reddit about tablets so far,
+so we've started reading more: check back in about 25 minutes." (or "tomorrow", or a date). "Reading more is on our
+list, but our free reading allowance is used up for now: check back ..." only when it is: the day's calls can't read
+one more, or the month's time, backfill's share, its pace or the guard stops it. A re-read already under way is told
+the wait of a read begun, and "taking longer than usual" never follows a "check back tomorrow" that was right.
+A request closed as "enough threads about it already" (another of its kind had just been read) holds its kind 7 days,
+as the reading that brought the threads does, and so does every record written before this deploy: it has no
+"added", so its found is taken as what its reading added (migrated on load: one that found nothing new still waits
+30 days). An answer short only because Reddit couldn't be read during the live check starts no paid read at 6 threads
+or more: its threads are there, and once Reddit reads again a kind that is really thin is read. Such an answer isn't
+remembered either (FX2, 1 Dec 2026), so the next ask decides again. Until the merge adds WS-1's bound (a comment
+unknown for 48 hours counts as gone), a comment Reddit's embed page never reads keeps sparing its kind. While its reading
+waits a thin answer isn't remembered by the site, like any answer whose reading waits: each ask works it out again,
+and in a rush (engine/web.py: BUSY_MAX_WAITING visitors already waiting) it can be refused "busy". On the frozen
+library that is demo #37 (sleeping bag) and 14 of the everyday 300's answers, until their kinds are read.
+Deploy while `python -m engine.on_demand status` shows no lease: a run still on the old image reads a re-read as an
+ordinary request.
+The month's 92,000 seconds, the day's 450 calls and the guard's 90% line don't change: re-reads take places backfill
+had, a visitor's too. The simulated month (engine/tests/test_on_demand_8020.py) reads 66 kinds with or without them,
+at the same hours and the same projection (76.8% of the CPU part at its highest, 68.1% of memory); with the five kinds
+above it reads each three times, to 30 or 31 threads, and with all 22 of the everyday 300's thin kinds at 6 to 23
+threads it reads every one to 24 threads or more, 54 of its 66 reads. The reviewers' harsher month (60 thin kinds asked
+every 3 days, two bursts of 20 new kinds, a 2-day Gemini outage, Arctic Shift busy half the time) is projected at 79.0%
+at its highest, with the reader's projection held to its month's time (the guard, below), where every variant, with
+re-reads or without, reached 95% to 100.4% before; it ends near 76.5% either way.
 
 **Doubled, with backfill and a free-tier guard** (6 Nov 2026; Noemi, 5 Nov: "You can double (do it with random products
 if people don't research any), but make sure my claude usage for this week and in general stays under control", then
@@ -498,7 +566,15 @@ below), so the month's 92,000 seconds were chosen to keep 10% of each part in ha
 - The guard reads, with the job's own service account (deploy.sh grants it roles/monitoring.viewer, read only), what
   Cloud Run has used this month and in the last 7 days from Cloud Monitoring (billable instance time and the CPU and
   memory allocated, by service and job), prices it at Tier 1, adds the days left at the last 7 days' pace at today's
-  sizes and the read about to start, and says yes only while each part's projection stays under 90%. Anything it can't
+  sizes and the read about to start, and says yes only while each part's projection stays under 90%. The reader's days
+  left are never projected past what is left of its month's 92,000 seconds, plus any seconds Cloud Monitoring billed
+  that the queue never counted, at their own pace so far (the third fix round of 1 Dec 2026: the reviewers' harsh month
+  spent visitors' first 15,000 seconds in about a day, and at that week's pace the guard projected up to 100.4% and
+  said no to visitors for up to 19.5 days in a month that ended near 76.5%). Since that round a run's extraction asks it
+  too, as reading does: before a run's first extraction of backfill's threads (a visitor's re-read's among them) or of
+  visitors' threads past their first 15,000 seconds, unless the run's reading asked already (runs started only for
+  threads waiting for Gemini never asked, and the reviewers' worst month of them billed 22,680 seconds, 24.7% of the
+  month's). Anything it can't
   read or can't trust (no token, an HTTP error, a missing series or one without points, a service in some of the three
   metrics only, an unknown unit, a value that isn't a number of 0 or more) is a no. A no, or a reading that failed,
   rests reading past visitors' first 15,000 seconds for 6 hours (never past the month's end at 08:00 UTC on the 1st) and
@@ -508,12 +584,15 @@ below), so the month's 92,000 seconds were chosen to keep 10% of each part in ha
   free million time series a month. The site's month series is required once the month is 6 hours old, the pre-check's
   once it is 22 hours old (it runs at 4 am UK time, before the cut, so its first run in a month is on the 2nd).
 - Backfill: when no visitor's request waits, the job reads a product nobody asked for. Since 1 Dec 2026 (WS-3 of the
-  80/20 round) it picks, in this order: the kinds visitors asked about whose records show fewer than 8 threads (fewest
-  first), then the everyday 300's thin kinds (engine/data/backfill_priority.json: 58 kind names with their need words,
-  nothing else) with fewer than 8, each counted with the threads it already has (what its reads found, or the
-  library's own as the daily pre-check counts them; the fix round of 1 Dec 2026: counted from 0 each time, a kind came
-  back every month unless one read found 8), then, as before, the products whose answer the daily pre-check found thin
-  (fewer than 3 picks; it lists them in the queue) in an order seeded by the day; never one read in the last 30 days,
+  80/20 round) it picks, in this order: the kinds visitors asked about with fewer than 8 threads, then (Thin answers
+  keep being read, above) those the daily pre-check still finds thin with fewer than 24, each group fewest first and
+  each kind counted with the most of its records and the pre-check's count, then the everyday 300's thin kinds
+  (engine/data/backfill_priority.json: 58 kind names with their need words, nothing else) with fewer than 8, each
+  counted with the threads it already has (what its reads found, or the library's own as the daily pre-check counts
+  them; the fix round of 1 Dec 2026: counted from 0 each time, a kind came back every month unless one read found 8),
+  then, as before, the products whose answer the daily pre-check found thin
+  (fewer than 3 picks; it lists them in the queue) in an order seeded by the day; never one read in the last 30 days
+  (7 days after a reading that added threads for a visitors' kind the pre-check still finds thin, since 1 Dec 2026),
   nor one whose readings failed in a row lately (1 to 30 days, above).
   The keep-warm ping looks at most hourly whether one is due and queues it (the pre-check may queue one
   too): no new Cloud Scheduler job. Visitors always come first: a visitor's request is read before any backfill, a
@@ -525,8 +604,10 @@ below), so the month's 92,000 seconds were chosen to keep 10% of each part in ha
   whole run still fits), paced evenly (never more than its share of the days gone), only while the day's Gemini calls
   leave room for 10 visitors' requests of up to 30 calls (20 of about 15 until 1 Dec 2026), never while the bundle
   holds 340 threads or more not baked in (the bundle's limit less every waiting visitor's read; 150 until 1 Dec 2026),
-  never a type a visitor waits for or had read in the last 30 days, from Arctic Shift only, and only after the guard's
-  yes. A backfill read takes up to 8 threads within 30 calls, as a visitor's does. The guard is asked about the read
+  never a type a visitor waits for or had read in the last 30 days (7 after a reading that added threads, for a
+  visitors' kind still thin, above), from Arctic Shift only, and only after the guard's yes (a visitor's re-read is
+  paid from this share too since the third fix round of 1 Dec 2026, above). A backfill read takes up
+  to 8 threads within 30 calls, as a visitor's does. The guard is asked about the read
   together with what is left of visitors' reservation this month (their first 15,000 seconds never ask it, and past
   them their reads would find the room gone): backfill only reads in a month with room for both. Its threads go
   through every usual check (each quote word for word, and live on Reddit before it is shown), and the job's report

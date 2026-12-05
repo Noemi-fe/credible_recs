@@ -29,6 +29,7 @@ from engine.tests.fake_google import FakeGoogle
 from engine.tests.on_demand_fakes import NOW, FakeArchive, FakeGemini, Ticks, archive, gemini
 from engine.tests.test_on_demand_8020 import many_teapots, runs_started
 from engine.tests.test_on_demand_backfill import FakeGuard, made_up, with_candidates
+from engine.tests.test_on_demand_backfill import run as guarded
 from engine.tests.test_on_demand_job import NAME, bucket, queued, run, the_library, the_queue
 from engine.tests.test_on_demand_trigger import mixed_library
 from engine.tests.test_pipeline import REQUEST
@@ -252,7 +253,8 @@ def test_a_visitor_asking_after_7_days_has_the_kind_read_again_up_to_8_more_thre
     assert reader.after_answer(answered(TEAPOT, own=9, picks=2)).state["message"] == MORE
     [entry] = the_queue(google).waiting()
     assert (entry.thin, entry.more) == (True, True)
-    report = run(tmp_path / "again", google, FakeArchive(threads=every), now=at[0])
+    # A re-read asks the free-tier guard as a backfill read does (third fix round, 1 Dec 2026): here it says yes.
+    report = guarded(tmp_path / "again", google, FakeGuard(yes=True), FakeArchive(threads=every), now=at[0])
     # Up to 8 more: the first reading's 3, still in the bundle, are neither read again nor counted in this reading.
     assert report.threads_read == 8
     [entry] = the_queue(google).entries
@@ -265,7 +267,7 @@ def test_a_re_read_that_finds_nothing_new_waits_30_days(tmp_path):
     run(tmp_path, google)  # the archive's 3 threads
     at = NOW + timedelta(days=8)
     queue_thin(google, had=9, more=True)
-    report = run(tmp_path / "again", google, now=at)  # the same 3: nothing new
+    report = guarded(tmp_path / "again", google, FakeGuard(yes=True), now=at)  # the same 3: nothing new
     [entry] = the_queue(google).entries
     assert report.threads_read == 0 and (entry.status, entry.found, entry.added) == ("done", 3, 0)
     assert not entry.thin_due(at + timedelta(days=29)) and entry.thin_due(at + timedelta(days=30))
@@ -275,7 +277,7 @@ def test_a_re_read_that_finds_nothing_new_waits_30_days(tmp_path):
 def test_the_job_closes_a_re_read_once_its_kind_holds_24(tmp_path, had, read):
     google = FakeGoogle()
     queue_thin(google, had=had, more=True)
-    assert run(tmp_path, google).threads_read == read
+    assert guarded(tmp_path, google, FakeGuard(yes=True)).threads_read == read  # the guard: a re-read asks it
     assert (the_queue(google).entries[0].note == "enough threads about it already") is (read == 0)
 
 
@@ -283,7 +285,7 @@ def test_a_re_read_is_read_after_every_visitors_kind_not_read_yet(tmp_path):
     google = FakeGoogle()
     queue_thin(google, had=10, more=True)  # queued first
     queued(google, "electric kettle that lasts")
-    report = run(tmp_path, google)
+    report = guarded(tmp_path, google, FakeGuard(yes=True))  # a re-read asks the guard (third fix round)
     assert report.requests_read == ["electric kettle", "teapot"]
     kettle, teapot = sorted(the_queue(google).entries, key=lambda e: e.product_type)
     assert kettle.started_at is None and teapot.started_at == NOW.isoformat()  # a re-read begun counts in waits
@@ -327,7 +329,10 @@ def test_a_full_queue_still_takes_a_new_kind_and_a_re_read_only_while_a_place_is
     reader = site(tmp_path, google)
     assert reader.after_answer(answered("electric kettle", own=9, picks=1)) == Outcome(remember=False)
     assert reader.after_answer(answered(TEAPOT, own=0, picks=0)).state is not None
-    assert len(the_queue(google).waiting()) == most + 1 and the_queue(google).waiting()[-1].product_type == "teapot"
+    # 20 in all since the third fix round (1 Dec 2026; it was 21): the re-read, not begun, made way for the teapot.
+    queue = the_queue(google)
+    assert len(queue.waiting()) == most and queue.waiting()[-1].product_type == "teapot"
+    assert queue.find(gadget(most - 1).key) is None
 
 
 def test_a_re_read_waits_while_another_request_of_its_kind_waits_or_is_inside_its_wait(tmp_path):
@@ -354,7 +359,7 @@ def test_a_re_read_starts_only_while_the_days_calls_leave_room_for_10_visitors_r
     google = FakeGoogle()
     queue_thin(google, had=10, more=True)
     QueueStore(bucket(google)).change(lambda queue: queue.usage_now(NOW).update(gemini_calls=calls))
-    report = run(tmp_path, google)
+    report = guarded(tmp_path, google, FakeGuard(yes=True))  # a re-read asks the guard (third fix round)
     assert (report.threads_read == 3) is starts
     assert (the_queue(google).entries[0].status == "done") is starts
 
@@ -363,8 +368,11 @@ def test_with_no_room_left_today_the_site_starts_no_run_for_a_re_read_and_tells_
     google = FakeGoogle()
     a_queue_with(google, calls=121)
     state = site(tmp_path, google).after_answer(answered(TEAPOT, own=10, picks=1)).state
-    assert state["message"] == ("We've read only a little on Reddit about teapots so far. Reading more is on our list, "
-                                "but our free reading allowance is used up for now: check back tomorrow.")
+    # Third fix round (1 Dec 2026, the coordinator's call): the allowance isn't used up, the day's calls are only held
+    # for visitors' reads, so the existing "started reading more" sentence (it was "...used up for now: check back
+    # tomorrow.").
+    assert state["message"] == ("We've read only a little on Reddit about teapots so far, so we've started reading "
+                                "more: check back tomorrow.")
     assert runs_started(google) == 0
     other = FakeGoogle()
     a_queue_with(other, calls=120)
@@ -478,9 +486,9 @@ def test_a_backfill_re_read_of_a_visitors_kind_reads_up_to_8_more_threads(tmp_pa
     due = on_demand.backfill_due(the_queue(google), at)
     assert (due.product_type, due.more, due.had) == ("teapot", True, 9)
     QueueStore(bucket(google)).change(lambda queue: queue.add(due) and None)
-    report = on_demand.run_job(bucket(google), the_library(tmp_path), archive(tmp_path / "b", FakeArchive(threads=every)),
-                               gemini(FakeGemini()), now=lambda: at, clock=Ticks(), work_dir=tmp_path / "work-b",
-                               guard=FakeGuard(yes=True))
+    report = on_demand.run_job(bucket(google), the_library(tmp_path),
+                               archive(tmp_path / "b", FakeArchive(threads=every)), gemini(FakeGemini()),
+                               now=lambda: at, clock=Ticks(), work_dir=tmp_path / "work-b", guard=FakeGuard(yes=True))
     [record] = the_queue(google).entries
     assert report.threads_read == 8 and report.backfill and report.backfill[0]["product_type"] == "teapot"
     assert (record.status, record.had, record.found, record.added, record.asked) == ("done", 9, 8, 8, True)
