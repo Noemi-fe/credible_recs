@@ -58,11 +58,11 @@ const LABELS = {
   steps: [
     ["Reads the threads", "Saved Reddit threads from the communities that talk about these products in depth."],
     ["Weighs every voice", "Who wrote it, whether they've used it, whether they mention its flaws: credible voices count more than loud ones."],
-    ["Checks every quote", "Word for word against its comment, and again on Reddit in the 48 hours before it's shown, so a comment found deleted or edited is never quoted."],
+    ["Checks every quote", "Word for word against its comment."],  // 5 Dec 2026: no re-checks (approved)
   ],
   loading: "Reading saved Reddit threads and checking every quote word for word…",
-  loadingSlow: "Still working: a quote not checked lately is read again on Reddit before it's shown, which can take a few more seconds.",
-  checking: "Checking the quotes on Reddit…",  // 1 Dec 2026 (F1), PROPOSED: an answer still being worked out
+  loadingSlow: "Your answer is taking a few more seconds than usual.",  // 5 Dec 2026, PROPOSED
+  checking: "Still working on your answer…",  // 1 Dec 2026 (F1), 5 Dec 2026 PROPOSED: an answer still being worked out
   done: "Done.",  // read out by screen readers only, when an answer has been drawn
   clarifyHeading: "One question first",
   clarifyHint: "Add the answer to your request and search again.",

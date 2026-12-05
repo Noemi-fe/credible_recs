@@ -4989,3 +4989,11 @@ To-do 3, the re-checks taken off (her first rule above):
   notes, 355 agreements, 73 care) over 2,686 comments in 893 threads: 4,080 gone outright, 76 mentions rewritten. The
   lost mentions name 2,659 distinct products (2,600 in the gone ones). 58 more comments kept their words with
   different text. Putting them back is her call (restore-words, by hand only).
+
+To-do 4, the wording that goes with it (old and new in the round's visible-changes list): the home page's third step
+says "Word for word against its comment." and the How page's threads section "We read the threads through third-party
+services that collect public Reddit posts, and we keep only the comments our answers use.", its quotes sentence ending
+"checked word for word against it." (approved, "how page ok", 2 Dec 2026). PROPOSED, for her yes with the deploy ask:
+the slow-answer line "Your answer is taking a few more seconds than usual.", the quiet line "Still working on your
+answer…", and web.py's CHECKING and CHECKING_LATER without the checks on Reddit. README.md l.43 still promises the
+48-hour check: left for her word (no other wording change was asked for).

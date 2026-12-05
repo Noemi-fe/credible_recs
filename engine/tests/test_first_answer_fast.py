@@ -522,9 +522,10 @@ def test_the_page_has_a_quiet_line_for_an_answer_still_being_checked_and_says_wh
     lines = page_script().splitlines()
     at = next(n for n, line in enumerate(lines) if re.match(r'\s*checking: "', line))
     wording = re.match(r'\s*checking: "(.*?)"', lines[at]).group(1)
-    assert wording == "Checking the quotes on Reddit\u2026"
+    # Changed on purpose 5 Dec 2026 (no re-checks, Noemi's rule of 2 Dec 2026): it was "Checking the quotes on Reddit…".
+    assert wording == "Still working on your answer\u2026"
     nearby = " ".join(lines[at:at + 2])
-    assert "1 Dec 2026" in nearby and "PROPOSED" in nearby
+    assert "5 Dec 2026" in nearby and "PROPOSED" in nearby
     assert not re.search("[\u2014\u2013;]", wording)  # the page's voice: no dashes, no semicolons
 
 

@@ -185,3 +185,32 @@ def test_the_site_starts_with_no_live_checker_and_no_reading_ahead(tmp_path, mon
 
 def test_answers_use_every_extracted_thread_whatever_its_last_live_check():
     assert config.LIVE_CHECK_REQUIRED is False
+
+
+# --- To-do 4: the wording that goes with taking the re-checks off ---
+
+def page_label(key: str) -> str:
+    from engine import web
+
+    html = web.search_page(web.Site(public=True, hosts=("demo.example",))).decode("utf-8")
+    import re
+
+    found = re.search(rf'^\s*{key}: "(.*?)",', html, re.MULTILINE)
+    assert found, key
+    return found.group(1)
+
+
+def test_the_page_says_a_slow_answer_is_taking_a_few_more_seconds_without_a_check_on_reddit():
+    # PROPOSED 5 Dec 2026, for her yes with the deploy ask: it had said a quote not checked lately is read again on
+    # Reddit before it's shown.
+    assert page_label("loadingSlow") == "Your answer is taking a few more seconds than usual."
+    assert page_label("checking") == "Still working on your answer…"
+
+
+def test_the_sites_words_for_programs_no_longer_speak_of_checks_on_reddit():
+    # PROPOSED 5 Dec 2026 (words for programs): the answer still being worked out, and one that couldn't be finished.
+    from engine import web
+
+    assert web.CHECKING == ("checking", "Your answer is still being worked out. Please ask again in {seconds} seconds.")
+    assert web.CHECKING_LATER == ("checking", "Your answer couldn’t be finished in time. Please ask again in "
+                                              "{seconds} seconds.")

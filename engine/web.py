@@ -497,14 +497,14 @@ TOO_MANY = ("too_many_requests", "Too many requests in a short time. Please try 
 # Added 3 Nov 2026 (the load fix before the Show HN): the public site's answer to a visitor it has no room for just now.
 BUSY = ("busy", "The site is busy answering other visitors just now. Please try again in {seconds} seconds.")
 # The public site's reply when the answer isn't ready by its reply time (1 Dec 2026, F1): it goes on being worked out.
-# Words for programs; the page shows its own (PROPOSED).
-CHECKING = ("checking", "Your answer is still being worked out and its quotes checked on Reddit. Please ask again in "
-                        "{seconds} seconds.")
+# Words for programs; the page shows its own (PROPOSED). 5 Dec 2026 (no re-checks; PROPOSED): it had said "... and its
+# quotes checked on Reddit".
+CHECKING = ("checking", "Your answer is still being worked out. Please ask again in {seconds} seconds.")
 # The same code with a 503 when the answer ended without its picks all checked (another visitor waited for the turn, or
 # Reddit's allowance was spent): nothing goes on for it, so it is asked again later, after BUSY_RETRY_AFTER_SECONDS.
-# Words for programs (1 Dec 2026, F1; PROPOSED).
-CHECKING_LATER = ("checking", "Your answer's quotes couldn't all be checked on Reddit in time. Please ask again in "
-                              "{seconds} seconds.")
+# Words for programs (1 Dec 2026, F1; PROPOSED). 5 Dec 2026 (no re-checks; PROPOSED): it had said "Your answer's
+# quotes couldn't all be checked on Reddit in time."
+CHECKING_LATER = ("checking", "Your answer couldn’t be finished in time. Please ask again in {seconds} seconds.")
 # Asking for an answer (Noemi's decision 5 of 16 Oct 2026): the request comes in a POST's JSON body, never in the address,
 # so no log of addresses (Google Cloud Run keeps one for 30 days) holds what people type. The feedback's checks, in
 # words about the request. Every message goes through str.format (_error), so a brace that is a word is doubled.

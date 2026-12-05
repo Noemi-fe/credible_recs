@@ -268,7 +268,9 @@ def test_the_decided_values_on_the_page_equal_configs(tmp_path, monkeypatch):
                  # LIBRARY_VERIFY_DAYS (was: whole threads every LIBRARY_REFRESH_DAYS), and a shown quote's check is
                  # from the last CACHE_MAX_AGE_HOURS. Changed again 30 Nov 2026 (Noemi's decision 1, the 80/20 round):
                  # no kept comment is read again on a schedule or goes for age, so LIBRARY_VERIFY_DAYS is off the page.
-                 "CACHE_MAX_AGE_HOURS", "QUOTE_MAX_WORDS", "EXTRACT_MAX_COMMENTS", "NEW_ACCOUNT_DAYS",
+                 # Changed on purpose 5 Dec 2026 (Noemi's rule of 2 Dec 2026, no re-checks; her yes, "how page ok"):
+                 # no quote is read again on Reddit, so CACHE_MAX_AGE_HOURS is off the page.
+                 "QUOTE_MAX_WORDS", "EXTRACT_MAX_COMMENTS", "NEW_ACCOUNT_DAYS",
                  "ESTABLISHED_ACCOUNT_YEARS", "VOICE_RECENT_YEARS", "PRICE_MAX_AGE_DAYS", "MIN_QUOTES_PER_PICK",
                  "QUOTES_PER_PICK"):
         assert name in shown, name
@@ -417,24 +419,29 @@ def test_on_the_public_site_the_page_names_firebase_hosting_and_what_google_says
 
 # --- What the page says about checks and availability (16 Oct 2026, the website review) ---
 
-def test_quotes_are_said_to_be_checked_ahead_within_the_48_hours_not_just_before(tmp_path, monkeypatch):
+def test_quotes_are_no_longer_said_to_be_read_again_on_reddit_before_they_are_shown(tmp_path, monkeypatch):
+    # Changed on purpose 5 Dec 2026 (Noemi's rule of 2 Dec 2026, no re-checks; her yes, "how page ok", 2 Dec 2026): the
+    # page had said a quote's comment is read again on Reddit within CACHE_MAX_AGE_HOURS before it is shown, usually
+    # ahead of time, and an answer shown for a day at most. No quote is read again now.
     html = get_how(tmp_path, monkeypatch)
     words = text_of(html)
     assert "just before" not in words.lower()
-    assert 'data-config="CACHE_MAX_AGE_HOURS"' in html and "usually ahead of time" in words
-    assert f"only uses checks from the last {config.CACHE_MAX_AGE_HOURS} hours" in words
-    # A remembered answer is made again after a day (web.ANSWER_KEEP_HOURS), and the page says so.
-    assert web.ANSWER_KEEP_HOURS == 24 and "shown for a day at most" in words
+    assert 'data-config="CACHE_MAX_AGE_HOURS"' not in html and "usually ahead of time" not in words
+    assert "We read the threads through third-party services that collect public Reddit posts, and we keep only the " \
+           "comments our answers use." in words
 
 
-def test_each_kept_comment_is_said_to_be_checked_again_whenever_an_answer_is_about_to_show_it(tmp_path, monkeypatch):
+def test_kept_comments_are_said_to_be_checked_word_for_word_and_never_read_again(tmp_path, monkeypatch):
     # Until 30 Nov 2026 the page said each kept comment is read again at least every LIBRARY_VERIFY_DAYS days; since
     # then (Noemi's decision 1, the 80/20 round) none is read again on a schedule, and none goes for age.
     # Changed on purpose 1 Dec 2026 (Noemi: the 30 Nov sentence was too technical): the same promise in plain words.
     html = get_how(tmp_path, monkeypatch)
     words = text_of(html)
     assert 'data-config="LIBRARY_VERIFY_DAYS"' not in html and 'data-config="LIBRARY_REFRESH_DAYS"' not in html
-    assert "check each one on Reddit again before showing it" in words
+    # Changed on purpose again 5 Dec 2026 (no re-checks, her yes of 2 Dec 2026): no kept comment is checked again, so
+    # the page no longer says so (it said "check each one on Reddit again before showing it").
+    assert "check each one on Reddit again" not in words and "again on Reddit" not in words
+    assert "each with a link to its comment and checked word for word against it." in words
     assert "at least every" not in words and "saved threads are read again" not in words
 
 
@@ -465,12 +472,12 @@ def test_the_ingredient_requirement_is_explained(tmp_path, monkeypatch):
     assert "leave-on" in words and "rinse-off" in words
 
 
-def test_a_remembered_answer_is_said_to_be_shown_only_while_its_checks_are_under_48_hours_old(tmp_path, monkeypatch):
-    # 17 Oct 2026 (the converge round, item 1): a remembered answer is kept until its oldest shown quote's check turns
-    # 48 hours old, and never past web.ANSWER_KEEP_HOURS (web._keep_seconds); the page says both.
+def test_a_remembered_answer_is_no_longer_said_to_hang_on_its_checks(tmp_path, monkeypatch):
+    # 17 Oct 2026 (the converge round, item 1): a remembered answer was kept until its oldest shown quote's check turned
+    # 48 hours old, and the page said so. Changed on purpose 5 Dec 2026 (Noemi's rule of 2 Dec 2026, no re-checks; her
+    # yes, "how page ok", 2 Dec 2026): no quote is checked on Reddit, so the page says nothing of a check's age.
     words = text_of(get_how(tmp_path, monkeypatch))
-    assert (f"shown for a day at most, and only while every check it shows is under {config.CACHE_MAX_AGE_HOURS} "
-            f"hours old") in words
+    assert "every check it shows" not in words and f"under {config.CACHE_MAX_AGE_HOURS} hours old" not in words
 
 
 # --- How a pick's "best for" label is chosen (26 Oct 2026, the bestfor builder) ---

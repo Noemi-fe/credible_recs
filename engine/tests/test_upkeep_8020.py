@@ -433,15 +433,18 @@ THREADS = re.compile(r'<section class="step" aria-labelledby="threads">(.*?)</se
 VOICES = re.compile(r'<section class="step" aria-labelledby="voices">(.*?)</section>', re.DOTALL)
 
 
-def test_the_how_page_says_a_kept_comment_is_checked_whenever_an_answer_is_about_to_show_it(tmp_path, monkeypatch):
+def test_the_how_page_says_only_the_comments_answers_use_are_kept(tmp_path, monkeypatch):
     # Changed on purpose 1 Dec 2026 (Noemi: the 30 Nov sentence was "way too detailed", too technical to share, so it
     # says what a visitor can trust in one plain sentence; her yes to this wording the same day). The rules it no
     # longer spells out (a page unreadable twice, an edited comment keeping only what it still says) are unchanged in
     # the code and in DECISIONS.md.
     html = get_how(tmp_path, monkeypatch)
     words = text_of(THREADS.search(html).group(1))
-    assert ("We keep only the comments our answers use and check each one on Reddit again before showing it, so we "
-            "never quote words that have since been deleted, removed or edited away.") in words
+    # Changed on purpose again 5 Dec 2026 (Noemi's rule of 2 Dec 2026, no re-checks; her yes, "how page ok", 2 Dec
+    # 2026): no kept comment is checked again, so the threads section says only where they come from and what is kept.
+    assert ("We read the threads through third-party services that collect public Reddit posts, and we keep only the "
+            "comments our answers use.") in words
+    assert "check each one on Reddit again" not in words and "edited away" not in words
     assert "whenever an answer is about to show it" not in words and "twice at least" not in words
     assert "at least every" not in words and "couldn't check in that time" not in words
     assert 'data-config="LIBRARY_VERIFY_DAYS"' not in html

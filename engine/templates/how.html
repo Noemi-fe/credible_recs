@@ -40,6 +40,11 @@
   code); a writer asks to have a comment taken out through the feedback box under the answer ("no, ask them to put
   their request in the feedback section"), so no email address is on the page; and the line on offline test answers
   is gone. The test questions' WAITING line and the writers' profile sentence stay as approved.
+  5 Dec 2026 (Noemi's rule of 2 Dec 2026, no re-checks; her yes to this wording, "how page ok", 2 Dec 2026): the
+  threads section says only that we read the threads through third-party services and keep only the comments our
+  answers use (it had said we read each quoted comment again on Reddit before showing it, and kept checking each
+  kept one), and a pick's quotes are checked word for word against their comment (it had said "again on Reddit,
+  as above").
 -->
 {{search_page_style}}
 <style>
@@ -118,11 +123,7 @@ h3.group { font-size: 12.5px; font-weight: 650; text-transform: uppercase; lette
   <h2 id="threads">Where the threads come from</h2>
   <p>Every answer comes from Reddit threads we saved ahead of time, from communities where people talk about these things in depth:</p>
   {{communities}}
-  <p>We read the threads through third-party services that collect public Reddit posts. People can delete or change what they wrote, so we keep checking:</p>
-  <ul>
-    <li>Before a quote is shown, we read that comment again on Reddit itself, usually ahead of time: an answer only uses checks from the last {{config:CACHE_MAX_AGE_HOURS}} hours, and is shown for a day at most, and only while every check it shows is under {{config:CACHE_MAX_AGE_HOURS}} hours old; then it is made again, with fresh checks. If the comment was deleted, removed or edited so the quote isn't there any more, or if Reddit can't be reached to check it, the quote is never shown, and that comment's opinion no longer counts.</li>
-    <li>We keep only the comments our answers use and check each one on Reddit again before showing it, so we never quote words that have since been deleted, removed or edited away.</li>
-  </ul>
+  <p>We read the threads through third-party services that collect public Reddit posts, and we keep only the comments our answers use.</p>
   <p>If you wrote a comment we quote and would like it taken out, tell us in the feedback box under the answer and we’ll remove it.</p>
 </section>
 
@@ -183,7 +184,7 @@ h3.group { font-size: 12.5px; font-weight: 650; text-transform: uppercase; lette
   </ul>{{upvote_rule}}{{need_rule}}
   <p>The {{config:PICKS_SHOWN}} products with the highest scores are shown. If fewer have enough evidence, we show fewer and say so: we'd rather say "not enough evidence yet" than guess.</p>
   <p>When credible voices clearly prefer one kind of product (at least {{config:KIND_LEAD_RATIO}} times the support of the next kind, say Japanese chef knives over German ones), products of that kind get a bonus of {{config:KIND_BONUS}}.</p>
-  <p>Each pick shows {{config:MIN_QUOTES_PER_PICK}} to {{config:QUOTES_PER_PICK}} quotes from the people who back it, each with a link to its comment and checked word for word again on Reddit, as above.</p>
+  <p>Each pick shows {{config:MIN_QUOTES_PER_PICK}} to {{config:QUOTES_PER_PICK}} quotes from the people who back it, each with a link to its comment and checked word for word against it.</p>
   <p>When we've looked a product up, its card links to its own page, its maker's or a big UK shop's, with the day we checked, such as “{{page_link_example}}”, and may show a small image from its maker's page. We never link to a search: a product we haven't looked up yet has no link.</p>
   <p>Products with {{config:WORTH_A_LOOK_CREDIBLE}} credible recommendations from at least {{config:WORTH_A_LOOK_MIN_THREADS}} different threads aren't picks, but up to {{config:WORTH_A_LOOK_SHOWN}} of them are shown apart, under “{{worth_heading}}”, marked as less supported than the picks, each with its own checked quotes. A product that meets the bar but ranks below the top {{config:PICKS_SHOWN}} is listed there first, marked “{{meets_bar}}”, within those {{config:WORTH_A_LOOK_SHOWN}} places.</p>{{standout_rule}}
   <p>Some picks have a one-line summary of what their credible voices say, after “{{summary_label}}”. It is in our words, never a quote: an AI writes it ahead of time from the comments, and code checks it before it's shown. Every comment it draws on must be one of that product's credible voices in this answer, checked word for word like a quote; every number in it must be written in those comments; and it must mention a downside when credible voices warned against the product. A summary that fails a check isn't shown.</p>
