@@ -1,11 +1,11 @@
 {
-  "measured_on": "2026-12-01",
+  "measured_on": "2026-12-05",
   "metrics": {
     "quote_verification": {
       "value": 1.0,
       "target": 1.0,
-      "count": 250,
-      "out_of": 250,
+      "count": 248,
+      "out_of": 248,
       "threads": null
     },
     "extraction_precision": {
@@ -119,7 +119,7 @@
     "with_all_picks": 10,
     "with_a_pick": 10,
     "picks_wanted": 3,
-    "quotes_shown": 250,
+    "quotes_shown": 248,
     "unverified_quotes_shown": 0,
     "threads_waiting_live_check": 0
   }
