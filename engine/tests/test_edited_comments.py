@@ -344,16 +344,16 @@ def test_apply_checks_takes_the_bundles_reads_of_the_last_48_hours(tmp_path, cap
     assert "edited on Reddit: 1 kept Reddit's current text" in out and ZOJI not in out and "Edit:" not in out
 
 
-def test_the_deploy_fetches_the_sites_reads_next_to_the_record_and_deletes_them_after():
+def test_the_deploy_no_longer_fetches_the_sites_reads_nor_applies_them():
+    # Changed on purpose 5 Dec 2026 (Noemi's rule of 2 Dec 2026: "as long as a comment was posted, doesn't matter if it
+    # was deleted later"; the integration-1206 merge): the deploy fetched the site's reads next to the record, applied
+    # them (apply-checks) and deleted the copy after. It does none of that now; apply-checks stays in engine.library,
+    # run by hand only.
     from engine.tests.test_cloudrun import DEPLOY_SH
 
     script = DEPLOY_SH.read_text(encoding="utf-8")
-    fetch = script.index('$GCLOUD storage cp "gs://$BUCKET/live_check/bundle.json" "$READS"')
-    apply = script.index("-m engine.library apply-checks --ledger")
-    assert fetch < apply < script.index('rm -rf "$READS_DIR"\n') < script.index("-m deploy.cloudrun.make_context")
-    assert script.count("$BUNDLE_READS") >= 2  # with the record, or without it
-    # The copy holds comments' words: it goes even when a step fails.
-    assert script.index("trap 'rm -rf \"$READS_DIR\"' EXIT") < fetch
+    assert "gs://$BUCKET/live_check/bundle.json" not in script and "-m engine.library apply-checks" not in script
+    assert "$READS_DIR" not in script and "$BUNDLE_READS" not in script
 
 
 # --- restore-words: the backup's items, under the same rule ---

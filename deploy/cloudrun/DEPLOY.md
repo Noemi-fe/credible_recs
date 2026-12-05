@@ -14,6 +14,18 @@ Since 14 Oct 2026 (the free-tier redesign, "Who reads ahead" below) the site doe
 comments each time the keep-warm ping asks it, and the daily pre-check job only works out what to read and leaves the
 site a plan: a job is billed for its whole run, and two thirds of the old daily run went on waiting for Reddit.
 
+**Since 5 Dec 2026 (Noemi's rule of 2 Dec 2026, the integration-1206 merge): no re-checks.** In her words: "as long as
+a comment was posted, doesn't matter if it was deleted later. it gave a recc when it existed and we should post it
+regardless, so stop with these useless checks about things we already checked". So the site runs with no live checker
+(engine/web.py main leaves it None) and config.LIVE_CHECK_REQUIRED is False: no quote is read again on Reddit before
+it is shown, nothing is read ahead, no thread waits for a live check (the 14-day rule is off), and deploy.sh no longer
+applies the verification record (no `apply-checks`: the next deploy would have taken 2,421 comments' words and 3,846
+items out of the library for good) and deploys the pre-check with its Bright Data verification off. Every quote is
+still checked word for word against its saved comment, at extraction, as the library loads and as each answer is
+written. The daily `--plan` job, its schedule and the live-checks bucket stay: the job lists thin answers for backfill
+and re-checks the product pages weekly (E1b). Never run `apply-checks`, `check-live` or `restore-words` by hand. The
+sections below describe the checks as they ran until then; the code stays, unreachable, for a clean-up after Show HN.
+
 ## What lives where
 
 - **The image** (the code and the saved library of Reddit threads; the open model too until 30 Nov 2026): private, in
@@ -178,8 +190,9 @@ It deploys on-demand reading on unless told off (on again by default since 25 Oc
 key's secret isn't there yet (below; the site deploys anyway and never says it has started reading), and the pre-check's
 Bright Data verification off if the Bright Data
 key's isn't (the job deploys anyway), makes sure both buckets exist with their rules,
-brings the threads read on demand into data/library, applies the pre-check's verification record to the
-library, bundles the current commit with the library, builds the private
+brings the threads read on demand into data/library (until 5 Dec 2026 it then applied the pre-check's verification
+record to the library: no more, Noemi's rule of 2 Dec 2026, above), bundles the current commit with the library,
+builds the private
 image and deploys the site, releases Firebase Hosting again (since 3 Nov 2026, so its CDN lets go of the home page and
 the How page it keeps; below), then points the pre-check job and the reading job at the same image, makes sure the daily
 schedule exists, lets the on-demand bucket go of the threads the image now holds, and prints the address. Safe to run
@@ -198,7 +211,10 @@ mentions. Since then (Noemi's decision, the 80/20 round) there is no blanket re-
 is checked whenever an answer is about to show it (the 48-hour check, read ahead for the quotes answers show), and it
 loses its words only when a check finds it deleted or removed, keeps only what it still says when one finds it edited,
 and goes when its page is unreadable twice a week apart (engine/verify.py). It is never dropped for not being re-read.
-The library is baked into the image, and the checks happen in the cloud, so the two meet at each deploy:
+The library is baked into the image, and the checks happen in the cloud, so the two met at each deploy until 5 Dec
+2026. Since then (Noemi's rule of 2 Dec 2026, at the top of this file) none of the two steps below runs: the site makes
+no checks, the record is never applied, and a kept comment keeps its words and its mentions whatever happened to it on
+Reddit later. As it was:
 
 1. the site's checks (its reads ahead and its checks as answers are made) go into the bucket's bundle, and every day
    the pre-check job records what each said about a kept comment in `live_check/verified.json` (until 30 Nov 2026 the
@@ -220,15 +236,16 @@ The library is baked into the image, and the checks happen in the cloud, so the 
    comments found edited for the site to read again every 40 hours, like answers' comments, until a deploy applies
    them (`live_check/plan.json`'s "edited").
 
-So deploy every couple of weeks: the image keeps what the last deploy applied, and a comment the checks find deleted is
-dropped from the image at the next deploy (until then answers never show it: every quote shown is checked live within 48
+Until 5 Dec 2026: deploy every couple of weeks: the image keeps what the last deploy applied, and a comment the checks
+find deleted is dropped from the image at the next deploy (until then answers never show it: every quote shown is checked live within 48
 hours). Since 30 Nov 2026 nothing goes for age, so this is no hard deadline: a deploy that comes later only drops later
 what the checks found. After a data round, once the new threads' extractions are final, slim them (`python -m
 engine.library slim`; `--dry-run` first says what it would do): a thread not slimmed yet stays whole and under the
 whole-thread rules (read again monthly through Bright Data, its text removed at 37 days if not).
 
-To read kept comments again by hand (none is read for its own sake since 30 Nov 2026, but one can be): run it on this
-computer (without --plan it reads Reddit itself, at Reddit's pace) with a verification budget, then apply its record (it
+Not since 5 Dec 2026 (Noemi's rule of 2 Dec 2026): never read kept comments again or apply a record by hand. Until
+then, to read kept comments again by hand (none is read for its own sake since 30 Nov 2026, but one can be): run it on
+this computer (without --plan it reads Reddit itself, at Reddit's pace) with a verification budget, then apply its record (it
 is kept in .cache/verified.json):
 
     .venv/bin/python -m engine.precheck --limit 0 --verify 2000
@@ -291,15 +308,17 @@ The project number is `NUMBER` below (`gcloud projects describe credible-picks -
 
        CREDIBLE_RECS_ON_DEMAND_BUCKET=credible-picks-on-demand .venv/bin/python -m engine.library pull-bucket
 
-   Then the verification record applied to the library (13 Oct 2026), before it is bundled, with the site's reads of
-   the last 48 hours (15 Oct 2026: the text a comment found edited keeps):
+   Until 5 Dec 2026, then the verification record applied to the library (13 Oct 2026), before it is bundled, with the
+   site's reads of the last 48 hours (15 Oct 2026: the text a comment found edited keeps). Not any more (Noemi's rule
+   of 2 Dec 2026, at the top of this file): deploy.sh fetches neither file and runs no `apply-checks`; never run these
+   by hand:
 
        gcloud storage cp gs://credible-picks-live-checks/live_check/verified.json <a temporary folder>/verified.json
        gcloud storage cp gs://credible-picks-live-checks/live_check/bundle.json <a temporary folder>/bundle.json
        .venv/bin/python -m engine.library apply-checks --ledger <folder>/verified.json --bundle <folder>/bundle.json
 
    (with no record there yet, `apply-checks --bundle <file>` alone; with no bundle, without `--bundle`), then the
-   temporary folder deleted. Then the site, as before, with `CREDIBLE_RECS_LIVE_CACHE_BUCKET=credible-picks-live-checks`,
+   temporary folder deleted. Then the site, with `CREDIBLE_RECS_LIVE_CACHE_BUCKET=credible-picks-live-checks`,
    `CREDIBLE_RECS_ON_DEMAND_BUCKET=credible-picks-on-demand` and
    `CREDIBLE_RECS_ON_DEMAND_JOB=projects/credible-picks/locations/europe-west1/jobs/credible-recs-reader` in its settings
    (`gcloud run deploy credible-recs --source <bundle> ...`).
@@ -657,7 +676,9 @@ When the key changes: the same command with `gcloud secrets versions add bright-
 --data-file=-` after the pipe. deploy.sh never makes or reads it: it only checks it is there, and when it isn't, it
 deploys the job with its Bright Data verification off (`CREDIBLE_RECS_PRECHECK_BRIGHT_DATA=off`, no secret given to the
 job, no access granted) and says so in one line (14 Oct 2026: a missing key never stops a deploy); each run's report
-then says the step is off. Secret Manager's free tier covers it (6 secret versions and 10,000 reads a month: the job
+then says the step is off. Since 5 Dec 2026 (Noemi's rule of 2 Dec 2026, no re-checks) the step is off whether the key
+is there or not, with the same one line: running deploy.sh with `CREDIBLE_RECS_PRECHECK_BRIGHT_DATA=on` is the way
+back. Secret Manager's free tier covers it (6 secret versions and 10,000 reads a month: the job
 reads it once a run).
 
 ## Firebase Hosting and the domain

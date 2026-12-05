@@ -2336,11 +2336,14 @@ def main(argv: list[str]) -> int:
     from engine.pipeline import cached_profiles
 
     profiles = cached_profiles()
-    live = site_live_checker(public)
-    if getattr(live, "bucket", None) is not None:  # the live site: it reads ahead (engine/read_ahead.py)
-        from engine.read_ahead import ReadAhead
-
-        read_ahead = ReadAhead(live)
+    # No live checker since 5 Dec 2026 (Noemi's rule of 2 Dec 2026: "as long as a comment was posted, doesn't matter if
+    # it was deleted later ... stop with these useless checks about things we already checked"; the integration-1206
+    # merge): `live` stays None, which every use of it guards on. So no quote is read again on Reddit before it is
+    # shown, no answer waits for such a read (no _TimedChecker, no "checking" reply for checks), nothing is read ahead
+    # (no ReadAhead, no bundle loaded as the server gets ready), and answers are remembered whole for the flat
+    # ANSWER_KEEP_HOURS. config.LIVE_CHECK_REQUIRED is False with it, so no thread waits for a check either.
+    # site_live_checker and engine/read_ahead.py stay, unreachable, for the clean-up after Show HN.
+    live = None
     from engine.on_demand import site_reader_from_env
 
     try:

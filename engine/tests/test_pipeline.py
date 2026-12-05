@@ -959,8 +959,11 @@ def test_every_shown_quote_is_checked_live_and_a_deleted_one_never_shows(tmp_pat
     assert unverified_claims(after.answer, after.bodies) == []
 
 
-def test_with_the_live_check_threads_are_not_held_back_for_their_age(tmp_path):
+def test_with_the_live_check_threads_are_not_held_back_for_their_age(tmp_path, monkeypatch):
     # Each shown quote is checked against Reddit itself, so a thread's last full re-read doesn't matter for showing it.
+    # Changed on purpose 5 Dec 2026 (Noemi's rule of 2 Dec 2026, no re-checks): config.LIVE_CHECK_REQUIRED is False on
+    # the site now, so this test of the 14-day rule turns it on first; the rule stays in the code.
+    monkeypatch.setattr(pipeline, "LIVE_CHECK_REQUIRED", True)
     from datetime import date
 
     lib = library(tmp_path)

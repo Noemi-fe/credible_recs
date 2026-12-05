@@ -98,7 +98,10 @@ def test_the_decided_values():
     # Changed on purpose 10 Oct 2026 (Noemi asked for a Bright Data tool so the library never gets stuck): "auto" tries
     # the archive first, as decided on 9 Oct, and turns to Bright Data only when Arctic Shift fails.
     assert (LIBRARY_READER, LIVE_CHECK_SHOWN_DAYS, LIVE_CHECK_ALL_DAYS) == ("auto", 14, 30)
-    assert LIVE_CHECK_REQUIRED is True and ARCHIVE_TEXT_RETENTION is True
+    # Changed on purpose 5 Dec 2026 (Noemi's rule of 2 Dec 2026, no re-checks of what was already checked; the
+    # integration-1206 merge): with no live checker on the site, the 14-day rule must be off too, or it would hide about
+    # 94% of the kept comments.
+    assert LIVE_CHECK_REQUIRED is False and ARCHIVE_TEXT_RETENTION is True
     assert ARCHIVE_TEXT_KEPT_DAYS == LIVE_CHECK_ALL_DAYS + 7 and LIVE_CHECK_CREDIT_RESERVE == 20
 
 
@@ -406,6 +409,14 @@ def test_an_archive_read_error_is_reported_on_the_command_line(tmp_path, capsys)
 TODAY = date(2026, 10, 9)
 
 
+@pytest.fixture
+def rule_on(monkeypatch):
+    """The 14-day rule turned on. Changed on purpose 5 Dec 2026 (Noemi's rule of 2 Dec 2026, no re-checks; the
+    integration-1206 merge): config.LIVE_CHECK_REQUIRED is False on the site now, but the rule stays in the code until
+    the clean-up after Show HN, so the tests of the rule itself turn it on and check it as before."""
+    monkeypatch.setattr(pipeline, "LIVE_CHECK_REQUIRED", True)
+
+
 def restamp(root: Path, thread_id: str, **fields) -> None:
     """Changes fields of a saved thread file (its provenance, its collected_at)."""
     path = root / "threads" / f"{thread_id}.json"
@@ -414,7 +425,7 @@ def restamp(root: Path, thread_id: str, **fields) -> None:
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
-def test_threads_read_through_parse_count_as_checked_live_when_collected(tmp_path):
+def test_threads_read_through_parse_count_as_checked_live_when_collected(tmp_path, rule_on):
     lib = kettle_library(tmp_path)  # collected on 6 Oct 2026, as older files: no provenance
     on_day_14 = answer_request(REQUEST, library_dir=lib, prices=[], today=date(2026, 10, 20))
     assert sorted(on_day_14.threads_used) == ["1kett01", "1kett02"] and on_day_14.waiting_live_check == []
@@ -423,7 +434,7 @@ def test_threads_read_through_parse_count_as_checked_live_when_collected(tmp_pat
     assert on_day_15.answer.picks == []  # nothing quoted from them: the honest "not enough evidence" answer
 
 
-def test_todays_library_stays_usable_until_14_days_after_it_was_read(tmp_path):
+def test_todays_library_stays_usable_until_14_days_after_it_was_read(tmp_path, rule_on):
     lib = kettle_library(tmp_path)
     restamp(lib, "1kett01", collected_at="2026-10-07T15:18:53Z")
     restamp(lib, "1kett02", collected_at="2026-10-09T15:26:28Z")
@@ -432,7 +443,7 @@ def test_todays_library_stays_usable_until_14_days_after_it_was_read(tmp_path):
     assert answer_request(REQUEST, library_dir=lib, prices=[], today=date(2026, 10, 24)).threads_used == []
 
 
-def test_an_archive_thread_waits_for_its_live_check(tmp_path):
+def test_an_archive_thread_waits_for_its_live_check(tmp_path, rule_on):
     lib = kettle_library(tmp_path)
     restamp(lib, "1kett01", read_from="arctic_shift")
     result = answer_request(REQUEST, library_dir=lib, prices=[], today=TODAY)
@@ -446,7 +457,9 @@ def test_a_thread_waiting_for_its_live_check_takes_no_reading_slot(tmp_path):
     lib = kettle_library(tmp_path)
     restamp(lib, "1kett01", read_from="arctic_shift")
     result = answer_request(REQUEST, library_dir=lib, max_threads=1, prices=[], today=TODAY)
-    assert result.threads_used == ["1kett02"]
+    # Changed on purpose 5 Dec 2026 (Noemi's rule of 2 Dec 2026, no re-checks; LIVE_CHECK_REQUIRED is False): no thread
+    # waits for a live check any more, so the archive thread takes the reading slot, and the wider reading the other.
+    assert result.threads_used == ["1kett01", "1kett02"] and result.waiting_live_check == []
 
 
 def test_the_requirement_can_be_switched_off_for_an_experiment(tmp_path, monkeypatch):
@@ -458,7 +471,7 @@ def test_the_requirement_can_be_switched_off_for_an_experiment(tmp_path, monkeyp
     assert sorted(answer_request(REQUEST, library_dir=lib, prices=[], today=TODAY).threads_used) == ["1kett01", "1kett02"]
 
 
-def test_gold_threads_are_exempt(tmp_path, monkeypatch):
+def test_gold_threads_are_exempt(tmp_path, monkeypatch, rule_on):
     lib = kettle_library(tmp_path)
     late = date(2027, 1, 1)
     restamp(lib, "1kett01", read_from="gold")
@@ -467,7 +480,7 @@ def test_gold_threads_are_exempt(tmp_path, monkeypatch):
     assert sorted(answer_request(REQUEST, library_dir=lib, prices=[], today=late).threads_used) == ["1kett01", "1kett02"]
 
 
-def test_without_a_day_given_the_pipeline_uses_todays_date(tmp_path, monkeypatch):
+def test_without_a_day_given_the_pipeline_uses_todays_date(tmp_path, monkeypatch, rule_on):
     lib = kettle_library(tmp_path)
     monkeypatch.setattr(pipeline, "_today", lambda: date(2026, 12, 1))
     assert answer_request(REQUEST, library_dir=lib, prices=[]).threads_used == []
@@ -491,7 +504,7 @@ def test_the_threads_behind_the_blind_test_answers_include_those_waiting_for_a_c
     assert threads_behind_answers(questions, lib) == {"1kett01", "1kett02"}
 
 
-def test_the_end_to_end_score_counts_threads_waiting_for_a_live_check(tmp_path):
+def test_the_end_to_end_score_counts_threads_waiting_for_a_live_check(tmp_path, rule_on):
     lib = kettle_library(tmp_path)
     restamp(lib, "1kett01", read_from="arctic_shift")
     [result] = score_questions(questions_file(tmp_path, [REQUEST]), lib)

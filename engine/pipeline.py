@@ -79,7 +79,8 @@ Every step is a module of its own; this file only passes each one's output to th
   `today`: a thread read on 7 Oct is quoted up to and including 21 Oct. Threads waiting for a live check are listed
   on the result (waiting_live_check) and, like threads not extracted yet, take no reading slot.
   `python -m engine.library check-live` reads them again. Gold-set threads (read_from "gold", or the pipeline pointed
-  at data/gold) are exempt. LIVE_CHECK_REQUIRED = False turns the rule off, for an experiment only.
+  at data/gold) are exempt. LIVE_CHECK_REQUIRED = False turns the rule off: off on the site since 5 Dec 2026
+  (Noemi's rule of 2 Dec 2026: a comment posted gave its recommendation, deleted later or not).
 - active ingredients (13 Oct 2026; engine/ingredients.py): when the request names one ("salicylic acid for acne",
   "salicylic acid cleanser"), right after the facts step a product is kept only with evidence it contains it: its facts
   entry's formula lists it among its actives (from the maker's page), or, with no formula, the name it is shown under
@@ -621,8 +622,8 @@ def _answer(query: ParsedQuery, library_dir: Path, max_threads: int, profiles, p
     named in skipped_files.
     `product_pages`: the products' own pages and makers' images (engine/product_pages.py); None reads
     data/product_pages.json.
-    `live_check_required`: None follows LIVE_CHECK_REQUIRED (on). False uses every thread whatever its last live
-    check: only to see what answers would quote once every thread is checked (engine.slice_eval.threads_behind_answers).
+    `live_check_required`: None follows LIVE_CHECK_REQUIRED (off since 5 Dec 2026). False uses every thread whatever
+    its last live check (engine.slice_eval.threads_behind_answers); True turns the 14-day rule on.
     `live_checker` (engine.live_check.LiveChecker): every quote about to be shown is checked against the comment on
     Reddit itself; a comment deleted, removed or edited since we saved it is dropped, its votes no longer count, and
     the answer is written again without it, until every quote it shows has passed. With it, a thread's age no longer

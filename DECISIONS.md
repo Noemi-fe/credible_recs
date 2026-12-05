@@ -4966,3 +4966,26 @@ To-do 2, finding 24: the daily pre-check lists at most 200 thin kinds in the que
 kinds visitors asked about first (in the plan's order), then the rest, before the cut. Cut in module 1's order, a
 visitors' kind past the 200th was never found thin, so it was never re-read, and every kind E5 made came last.
 DEPLOY.md's backfill bullet says so.
+
+To-do 3, the re-checks taken off (her first rule above):
+- engine/config.py: LIVE_CHECK_REQUIRED is False, so an answer counts every extracted thread whatever its last live
+  check (the 14-day rule is off). engine/web.py's main() builds no live checker and no reading ahead (`live` stays
+  None), so no shown quote is read again on Reddit before it is shown and the keep-warm ping reads nothing.
+- deploy/cloudrun/deploy.sh: a deploy no longer fetches the site's reads (live_check/bundle.json, verified.json) nor
+  runs `engine.library apply-checks`, which had taken a comment's words and items out of the library for good when a
+  read found it deleted, removed or edited. The pre-check's Bright Data verification is off by default
+  (CREDIBLE_RECS_PRECHECK_BRIGHT_DATA=on asks for it back). The daily `--plan` job, its scheduler and the live-checks
+  bucket stay: the backfill and buy-box's weekly page re-check use them. DEPLOY.md says what changed and why.
+- Left in place, unreachable, for a clean-up after Show HN: engine/live_check.py, pipeline._check_live, verify.py,
+  read_ahead.py, how_page.py's WAITING (printed only above 0), ARCHIVE_TEXT_RETENTION, the on-demand 37-day let-go
+  and the profile refresh loop. The tests of the 14-day rule itself turn it on for themselves (dated notes).
+- eval/run_eval.py's numbers change: it answers on the library without a live checker, so with the rule off the
+  threads the 14-day rule held back (42 to 56 by the earlier runs, by the frozen library's dates) count again; the
+  end-to-end and module 2 sections may pick and quote from them. The run at the end of this round says by how much.
+- Counted, nothing changed (to-do 3g, ids only): of the 2,882 threads in both main's data/library and the backup of
+  1 Dec 2026 (/Users/noemi/pj/credible-recs-library-backup-2026-12-01; none only in the backup, 122 only in main),
+  2,633 comments had their words in the backup and none in main (2,574 kept only as their shape, "not_kept", 59
+  "removed"), 2,618 of them losing items too. 4,156 items the backup has are missing in main (3,093 mentions, 635
+  notes, 355 agreements, 73 care) over 2,686 comments in 893 threads: 4,080 gone outright, 76 mentions rewritten. The
+  lost mentions name 2,659 distinct products (2,600 in the gone ones). 58 more comments kept their words with
+  different text. Putting them back is her call (restore-words, by hand only).

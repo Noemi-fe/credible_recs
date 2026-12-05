@@ -762,7 +762,13 @@ LIVE_CHECK_ALL_DAYS = 30
 LIVE_CHECK_CREDIT_RESERVE = 20
 # Decided: answers require the live check. False (for an experiment only) lets answers use every thread whatever its
 # last live check; the blind test must always run with True, so it can never show a quote that may have been deleted.
-LIVE_CHECK_REQUIRED = True
+# Off since 5 Dec 2026 (Noemi's rule of 2 Dec 2026: "as long as a comment was posted, doesn't matter if it was deleted
+# later. it gave a recc when it existed and we should post it regardless, so stop with these useless checks about
+# things we already checked"; the integration-1206 merge): the site runs with no live checker (engine/web.py main), and
+# with this True and no checker the 14-day rule would come back and hide about 94% of the kept comments (5,161 of
+# 83,973 stamped within 24 days on 30 Nov 2026). Every extracted thread is used, every quote still checked word for
+# word against its saved comment.
+LIVE_CHECK_REQUIRED = False
 # Retention (decided): an archive-read thread not checked live within LIVE_CHECK_ALL_DAYS + 7 days has its comments'
 # text (and its post's text) removed from the library, keeping only ids, titles and dates so it can be read again.
 # PROPOSED: the 7 days of grace, so one missed monthly run doesn't empty threads straight away. False turns it off.

@@ -16,7 +16,7 @@ from engine.extract import Extraction, check_extraction
 from engine.live_check import LiveChecker, _entry_name, embed_url
 from engine.models import Thread
 from engine.slim import slim_library
-from engine.tests.test_live_checks import FakeLiveParse
+from engine.tests.test_live_checks import FakeLiveParse, rule_on  # noqa: F401 (rule_on: a fixture)
 from engine.tests.test_slim import (AGREE, CARE, COPY, KEPT, NOTE, REPLY, TID, ZOJI, a_library, extraction_dict,
                                     other_thread, whole_thread_dict)
 from engine.verify import Ledger, LedgerEntry, apply_checks, outcome, record_saved_checks, verification_quotes
@@ -260,7 +260,9 @@ def test_the_checks_of_the_last_48_hours_are_read_into_the_ledger(tmp_path):
 
 # --- The 14-day rule, comment by comment ---
 
-def test_without_a_live_check_answers_use_only_kept_comments_verified_within_14_days(tmp_path):
+def test_without_a_live_check_answers_use_only_kept_comments_verified_within_14_days(tmp_path, rule_on):
+    # Changed on purpose 5 Dec 2026 (Noemi's rule of 2 Dec 2026, no re-checks): the rule is off on the site
+    # (config.LIVE_CHECK_REQUIRED False) but stays in the code, so this test of the rule turns it on (rule_on).
     # Answers quote only text checked live on Reddit in the last 14 days (Noemi, 9 Oct 2026). A whole thread counts from
     # its last live check; a slimmed one, comment by comment. (With the live checker on, as on the site, every quote
     # shown is checked within 48 hours anyway, so the rule is off there, for whole and slimmed threads alike.)
@@ -286,7 +288,8 @@ def test_without_a_live_check_answers_use_only_kept_comments_verified_within_14_
     assert ranked(stamped) == ["Zojirushi kettle"]  # its reply's product came from an unverified comment
 
 
-def test_a_slimmed_thread_keeping_no_comment_counts_from_its_own_live_read(tmp_path):
+def test_a_slimmed_thread_keeping_no_comment_counts_from_its_own_live_read(tmp_path, rule_on):
+    # Changed on purpose 5 Dec 2026: the rule turned on for its own test, as above (rule_on).
     # Found comparing the whole and slimmed library with the rule on: a thread whose extraction points to no comment
     # keeps none, and has nothing to verify; it takes a reading slot as long as the whole thread would.
     from datetime import date

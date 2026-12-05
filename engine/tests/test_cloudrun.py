@@ -389,14 +389,14 @@ def test_the_bright_data_records_stay_well_inside_its_free_tier():
     assert 31 * PRECHECK_BRIGHT_DATA_RECORDS == 930 <= BRIGHT_DATA_MONTHLY_RECORDS / 5
 
 
-def test_the_kept_comments_reads_are_applied_to_the_library_before_it_is_bundled():
-    # Noemi, 13 Oct 2026 ("Keep only comments we use"): the image holds the library, so the pre-check's record of its
-    # reads of the kept comments (in the bucket, next to the bundle) is applied before the bundle is made.
+def test_the_kept_comments_reads_are_never_applied_to_the_library_at_a_deploy():
+    # Changed on purpose 5 Dec 2026 (Noemi's rule of 2 Dec 2026: "as long as a comment was posted, doesn't matter if it
+    # was deleted later"; the integration-1206 merge). It was applied before the bundle was made since 13 Oct 2026, and
+    # would have taken 2,421 comments' words and 3,846 items out of the library for good: deploy.sh no longer fetches
+    # the record or the site's reads, and never runs apply-checks.
     script = DEPLOY_SH.read_text(encoding="utf-8")
-    fetch = script.index('$GCLOUD storage cp "gs://$BUCKET/live_check/verified.json"')
-    apply = script.index("-m engine.library apply-checks --ledger")
-    assert fetch < apply < script.index("-m deploy.cloudrun.make_context")
-    assert script.count("-m engine.library apply-checks") == 2  # with the record, or this machine's checks alone
+    assert "live_check/verified.json" not in script and "live_check/bundle.json\"" not in script
+    assert "-m engine.library apply-checks" not in script and "-m engine.library check-live" not in script
 
 
 def test_the_pre_check_runs_once_a_day_at_night_uk_time():
@@ -550,9 +550,14 @@ def test_the_job_may_read_the_bright_data_key_which_the_script_never_reads_or_ma
     assert script.index("\nprecheck_secret ") < script.index("-m deploy.cloudrun.make_context")
 
 
-def _precheck_secret(tmp_path: Path, there: bool) -> tuple[list[str], str]:
+_BRIGHT_DATA_OFF = ("The pre-check's Bright Data verification is off (Noemi's rule of 2 Dec 2026: no re-checks of "
+                    "comments already checked; deploy/cloudrun/DEPLOY.md).\n")
+
+
+def _precheck_secret(tmp_path: Path, there: bool, asked_on: bool = False) -> tuple[list[str], str]:
     """deploy.sh's precheck_secret run on its own, with a made-up gcloud whose `secrets describe` finds the secret or
-    not (nothing reaches Google): what it set, and what it said."""
+    not (nothing reaches Google): what it set, and what it said. `asked_on`: deploy.sh run with
+    CREDIBLE_RECS_PRECHECK_BRIGHT_DATA=on (the way back, 5 Dec 2026)."""
     import subprocess
 
     script = DEPLOY_SH.read_text(encoding="utf-8")
@@ -561,7 +566,9 @@ def _precheck_secret(tmp_path: Path, there: bool) -> tuple[list[str], str]:
     gcloud = tmp_path / "gcloud"
     gcloud.write_text(f"#!/bin/sh\nexit {0 if there else 1}\n", encoding="utf-8")
     gcloud.chmod(0o755)
-    shell = (f"set -eu\nGCLOUD={gcloud}\nPROJECT=made-up\n{function}"
+    shell = (f"set -eu\nGCLOUD={gcloud}\nPROJECT=made-up\n"
+             f"{'CREDIBLE_RECS_PRECHECK_BRIGHT_DATA=on' if asked_on else 'unset CREDIBLE_RECS_PRECHECK_BRIGHT_DATA'}\n"
+             f"{function}"
              'precheck_secret\necho "$PRECHECK_BRIGHT_DATA"\necho "$PRECHECK_SECRETS"\n')
     done = subprocess.run(["sh", "-c", shell], capture_output=True, text=True, check=True)
     return done.stdout.splitlines(), done.stderr
@@ -569,11 +576,19 @@ def _precheck_secret(tmp_path: Path, there: bool) -> tuple[list[str], str]:
 
 def test_a_missing_bright_data_key_turns_the_step_off_says_so_once_and_never_stops_the_deploy(tmp_path):
     # 14 Oct 2026 (the orchestrator): as on-demand reading's on_demand_secret, a missing key must never stop a deploy.
-    assert _precheck_secret(tmp_path, there=True) == (["on", "--set-secrets=BRIGHT_DATA_API_KEY=bright-data-key:latest"], "")
+    # Changed on purpose 5 Dec 2026 (Noemi's rule of 2 Dec 2026, no re-checks; the integration-1206 merge): the
+    # pre-check's Bright Data verification of kept comments is off, the key there or not, and the job gets no secret.
+    assert _precheck_secret(tmp_path, there=True) == (["off", "--clear-secrets"], _BRIGHT_DATA_OFF)
     (state, secrets), said = _precheck_secret(tmp_path, there=False)
     assert (state, secrets) == ("off", "--clear-secrets")  # no secret the job would fail to find
-    assert len(said.splitlines()) == 1 and "bright-data-key" in said and "off" in said
+    assert said == _BRIGHT_DATA_OFF
     assert "exit 1" not in DEPLOY_SH.read_text(encoding="utf-8")
+    # The way back, when someone runs deploy.sh asking for it: on with the key, off with one line without it.
+    assert _precheck_secret(tmp_path, there=True, asked_on=True) == (
+        ["on", "--set-secrets=BRIGHT_DATA_API_KEY=bright-data-key:latest"], "")
+    (state, secrets), said = _precheck_secret(tmp_path, there=False, asked_on=True)
+    assert (state, secrets) == ("off", "--clear-secrets")
+    assert len(said.splitlines()) == 1 and "bright-data-key" in said and "off" in said
 
 
 def test_the_image_cleanup_comes_after_every_job_runs_the_new_image():

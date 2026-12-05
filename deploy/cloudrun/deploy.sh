@@ -5,7 +5,9 @@
 # free-tier redesign) the job works out what to read and leaves the site a plan there (live_check/plan.json; worked
 # out every other day since 30 Nov 2026, kept as it is on the day between);
 # the site reads ahead at Cloud Scheduler's keep-warm ping (engine/read_ahead.py) and writes what it read to the
-# bucket's bundle (live_check/bundle.json, at most hourly). Run from the repository's root after committing:
+# bucket's bundle (live_check/bundle.json, at most hourly). Since 5 Dec 2026 (Noemi's rule of 2 Dec 2026, no re-checks)
+# the site neither checks quotes live nor reads ahead, and a deploy applies no reads to the library; the job and its
+# plan stay (DEPLOY.md). Run from the repository's root after committing:
 #     sh deploy/cloudrun/deploy.sh
 # It bundles the current commit with the saved library (deploy/cloudrun/make_context.py), has Cloud Build turn it into
 # a private image, and deploys it: public site, one server at most, none when idle (the free tier). A new server gets
@@ -57,8 +59,15 @@ HOSTS="$HOSTS,${SITE_DOMAINS}"
 # that verification off (PRECHECK_BRIGHT_DATA, which the job reads as CREDIBLE_RECS_PRECHECK_BRIGHT_DATA, and no secret
 # given to it), and one line says so: a missing key never stops a deploy (14 Oct 2026, as on-demand reading's Gemini
 # key, on_demand_secret).
+# Off since 5 Dec 2026 (Noemi's rule of 2 Dec 2026: no re-checks of comments already checked; the integration-1206
+# merge): it re-read kept comments only to keep or drop them. Running this script with
+# CREDIBLE_RECS_PRECHECK_BRIGHT_DATA=on is the way back, as before.
 precheck_secret() {
-    if $GCLOUD secrets describe bright-data-key --project "$PROJECT" >/dev/null 2>&1; then
+    if [ "${CREDIBLE_RECS_PRECHECK_BRIGHT_DATA:-off}" != on ]; then
+        PRECHECK_BRIGHT_DATA=off
+        PRECHECK_SECRETS="--clear-secrets"
+        echo "The pre-check's Bright Data verification is off (Noemi's rule of 2 Dec 2026: no re-checks of comments already checked; deploy/cloudrun/DEPLOY.md)." >&2
+    elif $GCLOUD secrets describe bright-data-key --project "$PROJECT" >/dev/null 2>&1; then
         PRECHECK_BRIGHT_DATA=on
         PRECHECK_SECRETS="--set-secrets=BRIGHT_DATA_API_KEY=bright-data-key:latest"
     else
@@ -107,36 +116,13 @@ if [ "$ON_DEMAND" = on ]; then
     CREDIBLE_RECS_ON_DEMAND_BUCKET="$ON_DEMAND_BUCKET" GCLOUD="$GCLOUD" .venv/bin/python -m engine.library pull-bucket \
         || echo "The threads read on demand weren't pulled: the site still loads them from the bucket." >&2
 fi
-#    Then the library as the daily pre-check last verified it (Noemi, 13 Oct 2026: "Keep only comments we use"): the job
-#    reads the comments the slimmed threads keep on Reddit's embed page and records each read (when, and what it said:
-#    ids, dates and outcomes, no words) in the bucket's live_check/verified.json. Applied here, before bundling, so the
-#    image built next reflects it: each passing comment gets its date, and one found deleted, removed or edited, or
-#    unreadable twice a week apart, loses its words and its mentions (engine/verify.py). Since 30 Nov 2026 (Noemi's
-#    decision 1) none goes for not being re-read: there is no 30-day deadline, and the record holds what the checks
-#    before quotes are shown found. With no record yet, this machine's checks of the last 48 hours are applied alone. A
-#    library not slimmed yet is left as it is.
-#    Since 15 Oct 2026 (Noemi's decision 3: a comment found edited keeps Reddit's current text and the items still found
-#    in it word for word) the site's reads of the last 48 hours come too, the bucket's live_check/bundle.json (what
-#    Reddit's embed page showed of each comment read, for 48 hours at most): its text is what such a comment keeps.
-#    One more call to the bucket a deploy; the copy is in the same temporary folder as the record, deleted once applied,
-#    and on the way out should a step fail (it holds comments' words: never left behind).
-READS_DIR="$(mktemp -d)"
-trap 'rm -rf "$READS_DIR"' EXIT
-RECORD="$READS_DIR/verified.json"
-READS="$READS_DIR/bundle.json"
-if $GCLOUD storage cp "gs://$BUCKET/live_check/bundle.json" "$READS" --project "$PROJECT" --quiet 2>/dev/null; then
-    BUNDLE_READS="--bundle $READS"
-else
-    BUNDLE_READS=""
-    echo "No bundle of the site's reads in gs://$BUCKET: a comment found edited loses its words, as before." >&2
-fi
-if $GCLOUD storage cp "gs://$BUCKET/live_check/verified.json" "$RECORD" --project "$PROJECT" --quiet 2>/dev/null; then
-    .venv/bin/python -m engine.library apply-checks --ledger "$RECORD" $BUNDLE_READS
-else
-    echo "No verification record in gs://$BUCKET yet (the pre-check hasn't run): this machine's checks only." >&2
-    .venv/bin/python -m engine.library apply-checks $BUNDLE_READS
-fi
-rm -rf "$READS_DIR"
+#    Then the library as it is (5 Dec 2026, Noemi's rule of 2 Dec 2026: "as long as a comment was posted, doesn't
+#    matter if it was deleted later. it gave a recc when it existed and we should post it regardless"; the
+#    integration-1206 merge). From 13 Oct to 1 Dec 2026 this step fetched the pre-check's record of the kept comments'
+#    reads and the site's reads of the last 48 hours from the bucket and ran `engine.library apply-checks`, which took
+#    the words and the mentions of every comment found deleted, removed, edited or unreadable twice out of the library
+#    for good. That block is gone: the next deploy would have removed 2,421 comments' words and 3,846 items (the dry run
+#    of 30 Nov 2026). Never run apply-checks, check-live or restore-words by hand either (deploy/cloudrun/DEPLOY.md).
 BUNDLE="$(mktemp -d)/bundle"
 .venv/bin/python -m deploy.cloudrun.make_context "$BUNDLE"
 #    The weekly re-check of the stored product pages (E1b, 1 Dec 2026): the daily job keeps what it found in the bucket's
@@ -182,7 +168,9 @@ rm -rf "$(dirname "$BUNDLE")"
 #    2,748 threads peaked at 913 MB on Noemi's computer (1,410 MB before the change). The job's own peak on Cloud Run
 #    was 1.47 GiB of its 3 at most since 16 Oct 2026 (1.35 GiB on 4 Nov), which is 73.5% of 2 GiB before the saving, so
 #    2 GiB is inside the 80% ceiling (deploy/cloudrun/DEPLOY.md, The site's memory). Its GiB-seconds fall by a third.
-#    Its one secret is the Bright Data key, which the account it runs as may read (when the secret is there).
+#    Its one secret is the Bright Data key, which the account it runs as may read (when the secret is there). Since
+#    5 Dec 2026 (Noemi's rule of 2 Dec 2026, no re-checks) its Bright Data step is off (precheck_secret) and the job gets
+#    no secret; the job still runs daily: it lists thin answers for backfill and re-checks product pages weekly (E1b).
 if [ "$PRECHECK_BRIGHT_DATA" = on ]; then
     $GCLOUD secrets add-iam-policy-binding bright-data-key --project "$PROJECT" \
         --member "serviceAccount:$RUNNER" --role roles/secretmanager.secretAccessor >/dev/null

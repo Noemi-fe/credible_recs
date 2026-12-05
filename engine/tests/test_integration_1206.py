@@ -158,3 +158,30 @@ def test_a_visitors_kind_placed_201st_in_the_pre_checks_thin_list_is_still_liste
     assert candidates[0]["product_type"] == "teapot"  # the visitors' kinds first, then the plan's order
     assert [c["product_type"] for c in candidates[1:]] == [e.product_type for e in made_up[:-1]]
     assert (queued.product_type, queued.more, queued.thin, queued.had) == ("teapot", True, True, 10)
+
+
+# --- To-do 3: the re-checks removed (Noemi's rule of 2 Dec 2026: "as long as a comment was posted, doesn't matter if it
+# was deleted later") ---
+
+def test_the_site_starts_with_no_live_checker_and_no_reading_ahead(tmp_path, monkeypatch):
+    from engine import feedback, pipeline, web
+
+    def never(*args, **kwargs):
+        raise AssertionError("the site must not build a live checker")
+
+    monkeypatch.setattr(web, "site_live_checker", never)
+    monkeypatch.setattr(web, "serve", lambda *args, **kwargs: None)
+    monkeypatch.setattr(web, "site_from_env", lambda environ, public: (web.Site(public=True, hosts=("demo.example",)),
+                                                                        []))
+    monkeypatch.setattr(feedback, "store_from_env", lambda: types.SimpleNamespace(describe=lambda: "made up"))
+    monkeypatch.setattr(pipeline, "cached_profiles", lambda: None)
+    for name in ("profiles", "live", "store", "on_demand", "read_ahead"):
+        monkeypatch.setattr(web, name, None)
+    monkeypatch.delenv("CREDIBLE_RECS_ON_DEMAND_BUCKET", raising=False)
+    (tmp_path / "threads").mkdir()
+    assert web.main(["--public", "--library", str(tmp_path)]) == 0
+    assert web.live is None and web.read_ahead is None
+
+
+def test_answers_use_every_extracted_thread_whatever_its_last_live_check():
+    assert config.LIVE_CHECK_REQUIRED is False
