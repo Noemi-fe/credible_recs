@@ -18,8 +18,8 @@ from engine.tests.fake_google import FakeGoogle
 from engine.tests.on_demand_fakes import NOW, Ticks
 from engine.tests.test_on_demand_fix3 import TEAPOT
 from engine.tests.test_on_demand_fx2 import at_the_line, tried_once
-from engine.tests.test_on_demand_job import bucket, the_queue
-from engine.tests.test_on_demand_thin import a_queue_with, answered, later, site
+from engine.tests.test_on_demand_job import NAME, bucket, the_queue
+from engine.tests.test_on_demand_thin import a_queue_with, answered, later, priority, site, visitors_kind  # noqa: F401
 
 
 def test_a_page_following_a_re_read_that_made_way_is_told_unknown(tmp_path):
@@ -140,3 +140,21 @@ def test_a_page_waiting_for_a_wished_re_reads_quick_read_is_told_its_minutes(tmp
     assert told.get("stage") in ("starting", "in_line") and told["check_back_minutes"] == config.QUICK_READ_MINUTES
     [entry] = the_queue(google).entries
     assert entry.quick == {"stage": on_demand.QUICK_WANTED}
+
+
+# --- To-do 2: finding 24, the pre-check's 200 thin kinds put the visitors' kinds first ---
+
+def test_a_visitors_kind_placed_201st_in_the_pre_checks_thin_list_is_still_listed_and_re_read(priority):
+    google = FakeGoogle()
+    teapot = visitors_kind(TEAPOT, had=6, found=4, days_ago=8)  # a visitor's kind, 10 threads, read 8 days ago
+    a_queue_with(google, teapot)
+    made_up = [on_demand.Entry(key=f"kitchen/made-up thing {n}/", category="kitchen", product_type=f"made-up thing {n}",
+                               subreddits=["BuyItForLife"], had=3, backfill=True)
+               for n in range(config.ON_DEMAND_BACKFILL_CANDIDATES)]
+    thin = [*made_up, on_demand.Entry.waiting_for(parse_query("teapot"), had=10, backfill=True)]  # the teapot 201st
+    queued = on_demand.precheck_backfill({on_demand.BUCKET_VAR: NAME}, thin, NOW, bucket=bucket(google))
+    candidates = the_queue(google).backfill["candidates"]
+    assert len(candidates) == config.ON_DEMAND_BACKFILL_CANDIDATES
+    assert candidates[0]["product_type"] == "teapot"  # the visitors' kinds first, then the plan's order
+    assert [c["product_type"] for c in candidates[1:]] == [e.product_type for e in made_up[:-1]]
+    assert (queued.product_type, queued.more, queued.thin, queued.had) == ("teapot", True, True, 10)

@@ -1355,18 +1355,23 @@ def kind_read_lately(queue: Queue, entry: Entry, now: datetime) -> bool:
 def precheck_backfill(environ, entries: list[Entry], now: datetime, bucket: Bucket | None = None) -> Entry | None:
     """For the daily pre-check, with CREDIBLE_RECS_ON_DEMAND_BUCKET set: lists the thin products it found in the queue
     (one entry per product type, at most ON_DEMAND_BACKFILL_CANDIDATES), and queues one when it is due (backfill_due);
-    the site's keep-warm ping starts the job. The entry queued, or None. `bucket` can be a fake (the tests)."""
+    the site's keep-warm ping starts the job. The entry queued, or None. `bucket` can be a fake (the tests). The kinds
+    visitors asked about (an entry of theirs in the queue) are listed first, in the plan's order, then the rest, before
+    the list is cut (finding 24, the merge of 5 Dec 2026: cut in module 1's order, a visitors' kind past the 200th was
+    never found thin, so never re-read, and every kind E5 made came last)."""
     name = (environ.get(BUCKET_VAR) or "").strip()
     if not name:
         return None
     listed: dict[tuple[str, str], Entry] = {}
     for entry in entries:
         listed.setdefault((entry.category, entry.product_type), entry)
-    candidates = [{name_: getattr(_as_backfill(entry), name_) for name_ in _BACKFILL_FIELDS}
-                  for entry in list(listed.values())[:ON_DEMAND_BACKFILL_CANDIDATES]]
     queued: dict = {}
 
     def edit(queue: Queue):
+        asked = {(entry.category, entry.product_type) for entry in queue.entries if entry.visitors()}
+        first = sorted(listed.values(), key=lambda entry: (entry.category, entry.product_type) not in asked)  # stable
+        candidates = [{name_: getattr(_as_backfill(entry), name_) for name_ in _BACKFILL_FIELDS}
+                      for entry in first[:ON_DEMAND_BACKFILL_CANDIDATES]]
         queue.backfill = {"day": now.date().isoformat(), "candidates": candidates}
         entry = backfill_due(queue, now)
         queued["entry"] = None if entry is None else queue.add(entry)

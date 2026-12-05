@@ -4961,3 +4961,8 @@ To-do 1, finding 23 (the thin rule keyed on the wish):
   read as a kind not read yet does. Her rule is that unread products are read in the same visit; the free-tier guard
   still decides. A re-read whose quick read a run began counts as touched when it makes way, so its threads are never
   left without a request.
+
+To-do 2, finding 24: the daily pre-check lists at most 200 thin kinds in the queue for backfill; it now lists the
+kinds visitors asked about first (in the plan's order), then the rest, before the cut. Cut in module 1's order, a
+visitors' kind past the 200th was never found thin, so it was never re-read, and every kind E5 made came last.
+DEPLOY.md's backfill bullet says so.

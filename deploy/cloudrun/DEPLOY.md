@@ -591,7 +591,9 @@ below), so the month's 92,000 seconds were chosen to keep 10% of each part in ha
   counted with the threads it already has (what its reads found, or the library's own as the daily pre-check counts
   them; the fix round of 1 Dec 2026: counted from 0 each time, a kind came back every month unless one read found 8),
   then, as before, the products whose answer the daily pre-check found thin
-  (fewer than 3 picks; it lists them in the queue) in an order seeded by the day; never one read in the last 30 days
+  (fewer than 3 picks; it lists them in the queue, at most 200, the kinds visitors asked about first since the
+  merge of 5 Dec 2026, finding 24: cut in module 1's order before, a visitors' kind past the 200th was never found
+  thin, so never re-read) in an order seeded by the day; never one read in the last 30 days
   (7 days after a reading that added threads for a visitors' kind the pre-check still finds thin, since 1 Dec 2026),
   nor one whose readings failed in a row lately (1 to 30 days, above).
   The keep-warm ping looks at most hourly whether one is due and queues it (the pre-check may queue one
