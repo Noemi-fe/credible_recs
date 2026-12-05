@@ -392,8 +392,8 @@ def test_the_bright_data_records_stay_well_inside_its_free_tier():
 def test_the_kept_comments_reads_are_never_applied_to_the_library_at_a_deploy():
     # Changed on purpose 5 Dec 2026 (Noemi's rule of 2 Dec 2026: "as long as a comment was posted, doesn't matter if it
     # was deleted later"; the integration-1206 merge). It was applied before the bundle was made since 13 Oct 2026, and
-    # would have taken 2,421 comments' words and 3,846 items out of the library for good: deploy.sh no longer fetches
-    # the record or the site's reads, and never runs apply-checks.
+    # had taken 2,633 comments' words and 4,156 items out of main's library for good by 1 Dec 2026: deploy.sh no longer
+    # fetches the record or the site's reads, and never runs apply-checks, so no deploy takes more.
     script = DEPLOY_SH.read_text(encoding="utf-8")
     assert "live_check/verified.json" not in script and "live_check/bundle.json\"" not in script
     assert "-m engine.library apply-checks" not in script and "-m engine.library check-live" not in script

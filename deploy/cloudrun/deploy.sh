@@ -121,8 +121,12 @@ fi
 #    integration-1206 merge). From 13 Oct to 1 Dec 2026 this step fetched the pre-check's record of the kept comments'
 #    reads and the site's reads of the last 48 hours from the bucket and ran `engine.library apply-checks`, which took
 #    the words and the mentions of every comment found deleted, removed, edited or unreadable twice out of the library
-#    for good. That block is gone: the next deploy would have removed 2,421 comments' words and 3,846 items (the dry run
-#    of 30 Nov 2026). Never run apply-checks, check-live or restore-words by hand either (deploy/cloudrun/DEPLOY.md).
+#    for good. That block is gone, so no deploy drops more. What it dropped stays dropped: main's data/library, which
+#    this step bundles, lost 2,633 comments' words and 4,156 items on 1 Dec 2026 (its files changed at 15:05 UTC, after
+#    that day's backup, which still holds them; the dry run of 30 Nov had counted 2,421 and 3,846). Putting them back
+#    is Noemi's call, and needs a restore from the backup that reads nothing on Reddit, which doesn't exist yet. Never
+#    run apply-checks, check-live or restore-words by hand either (restore-words reads each comment on Reddit again;
+#    deploy/cloudrun/DEPLOY.md).
 BUNDLE="$(mktemp -d)/bundle"
 .venv/bin/python -m deploy.cloudrun.make_context "$BUNDLE"
 #    The weekly re-check of the stored product pages (E1b, 1 Dec 2026): the daily job keeps what it found in the bucket's

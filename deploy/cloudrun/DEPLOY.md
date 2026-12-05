@@ -19,12 +19,21 @@ a comment was posted, doesn't matter if it was deleted later. it gave a recc whe
 regardless, so stop with these useless checks about things we already checked". So the site runs with no live checker
 (engine/web.py main leaves it None) and config.LIVE_CHECK_REQUIRED is False: no quote is read again on Reddit before
 it is shown, nothing is read ahead, no thread waits for a live check (the 14-day rule is off), and deploy.sh no longer
-applies the verification record (no `apply-checks`: the next deploy would have taken 2,421 comments' words and 3,846
-items out of the library for good) and deploys the pre-check with its Bright Data verification off. Every quote is
-still checked word for word against its saved comment, at extraction, as the library loads and as each answer is
-written. The daily `--plan` job, its schedule and the live-checks bucket stay: the job lists thin answers for backfill
-and re-checks the product pages weekly (E1b). Never run `apply-checks`, `check-live` or `restore-words` by hand. The
-sections below describe the checks as they ran until then; the code stays, unreachable, for a clean-up after Show HN.
+applies the verification record (no `apply-checks`, so no deploy takes more comments' words out of the library) and
+deploys the pre-check with its Bright Data verification off. Every quote is still checked word for word against its
+saved comment, at extraction, as the library loads and as each answer is written. The daily `--plan` job, its schedule
+and the live-checks bucket stay: the job lists thin answers for backfill and re-checks the product pages weekly (E1b).
+Never run `apply-checks`, `check-live` or `restore-words` by hand. The sections below describe the checks as they ran
+until then; the code stays, unreachable, for a clean-up after Show HN.
+
+What `apply-checks` already took out stays out: main's data/library, which deploy.sh bundles, lost 2,633 comments'
+words and 4,156 items on 1 Dec 2026 (its files changed at 15:05 UTC, after that day's backup,
+/Users/noemi/pj/credible-recs-library-backup-2026-12-01, which still holds them; the dry run of 30 Nov had counted
+2,421 and 3,846). By the reason recorded: 2,434 unreadable twice, 130 edited, 59 removed on Reddit and 10 no longer
+used. So a deploy shows answers without them unless they are put back first, which is Noemi's call. Under her rule
+that needs a restore straight from the backup that reads nothing on Reddit, which doesn't exist yet: `restore-words`
+reads each comment on Reddit again and puts back only those that pass or show edited, the very re-check her rule
+ends, and the 59 removed it never puts back.
 
 ## What lives where
 
