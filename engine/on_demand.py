@@ -1104,14 +1104,19 @@ def next_gemini_reset(now: datetime) -> datetime:
 # threads, those the daily pre-check still finds thin are read again while under ON_DEMAND_THIN_MOST_THREADS, before the
 # everyday 300's, and a kind it finds thin is read again ON_DEMAND_THIN_AGAIN_DAYS after a reading that added threads.
 
-_BACKFILL_FIELDS = ("key", "category", "product_type", "subreddits", "needs", "ingredient_led", "had")
+# A visitor's product as wished is backfilled as that product (the review of 5 Dec 2026, finding 3): its department,
+# wishes and whether its kind is made from the request's own words (E5) go with it, so a "leather watch strap" is
+# never read as a plain watch strap, and a leather wallet and a wallet are two products, as finding 23 has them.
+_BACKFILL_FIELDS = ("key", "category", "product_type", "subreddits", "needs", "ingredient_led", "had", "department",
+                    "wishes", "open_kind")
 
 
 def _as_backfill(entry: Entry) -> Entry:
     """A fresh waiting backfill entry for the same product and need words."""
     return Entry(key=entry.key, category=entry.category, product_type=entry.product_type,
                  subreddits=list(entry.subreddits), needs=list(entry.needs), ingredient_led=entry.ingredient_led,
-                 had=entry.had, backfill=True)
+                 had=entry.had, backfill=True, department=entry.department, wishes=list(entry.wishes),
+                 open_kind=entry.open_kind)
 
 
 def visitors_reservation(queue: Queue, now: datetime) -> float:
@@ -1301,16 +1306,17 @@ def visitors_thin_kinds(queue: Queue, listed: list[Entry] | None = None) -> list
     ON_DEMAND_READ_THREADS, fewest first; then (1 Dec 2026, Noemi's "even more if possible") those the pre-check still
     finds thin with fewer than ON_DEMAND_THIN_MOST_THREADS, fewest first, as re-reads (Entry.more). A kind the
     pre-check finds thin is marked so (Entry.thin): backfill may read it again ON_DEMAND_THIN_AGAIN_DAYS after a reading
-    that added threads (type_taken), as the site queues a visitor's thin answer."""
-    counted: dict[tuple[str, str], int] = {}
+    that added threads (type_taken), as the site queues a visitor's thin answer. A product as wished is a kind of its own
+    (the review of 5 Dec 2026, finding 3: a leather wallet and a wallet, as finding 23 counts them)."""
+    counted: dict[tuple[str, str, tuple[str, ...]], int] = {}
     for other in backfill_candidates(queue) if listed is None else listed:
-        kind = (other.category, other.product_type)
+        kind = (other.category, other.product_type, tuple(other.wishes))
         counted[kind] = max(counted.get(kind, 0), other.had)
-    best: dict[tuple[str, str], Entry] = {}
+    best: dict[tuple[str, str, tuple[str, ...]], Entry] = {}
     for entry in queue.entries:
         if entry.status != "done" or not entry.visitors():
             continue
-        kind = (entry.category, entry.product_type)
+        kind = (entry.category, entry.product_type, tuple(entry.wishes))
         if kind not in best or entry.had + entry.found > best[kind].had + best[kind].found:
             best[kind] = entry
     under, more = [], []
@@ -1376,9 +1382,9 @@ def precheck_backfill(environ, entries: list[Entry], now: datetime, bucket: Buck
     name = (environ.get(BUCKET_VAR) or "").strip()
     if not name:
         return None
-    listed: dict[tuple[str, str], Entry] = {}
-    for entry in entries:
-        listed.setdefault((entry.category, entry.product_type), entry)
+    listed: dict[tuple[str, str, tuple[str, ...]], Entry] = {}
+    for entry in entries:  # a product as wished is listed as a kind of its own (the review of 5 Dec 2026, finding 3)
+        listed.setdefault((entry.category, entry.product_type, tuple(entry.wishes)), entry)
     queued: dict = {}
 
     def edit(queue: Queue):

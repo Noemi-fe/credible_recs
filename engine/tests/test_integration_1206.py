@@ -14,7 +14,7 @@ from datetime import timedelta
 import pytest
 
 from engine import config, on_demand
-from engine.on_demand import QueueStore, entry_for, kind_read_lately, quick_wanted, type_taken
+from engine.on_demand import Entry, QueueStore, entry_for, kind_read_lately, quick_wanted, type_taken
 from engine.pipeline import wished_threads
 from engine.query import parse_query
 from engine.tests.fake_google import FakeGoogle
@@ -541,3 +541,26 @@ def test_a_plain_teapots_reading_in_the_bundle_never_closes_a_glass_teapot_unrea
     report = run(tmp_path, google)
     [entry] = [e for e in the_queue(google).entries if e.wishes == ["glass"]]
     assert entry.note != on_demand.ENOUGH_NOTE and report.threads_read > 0
+
+
+def test_a_visitors_wished_kind_is_backfilled_as_the_product_they_asked_for(tmp_path):
+    # The review's finding 3: backfill read a visitor's "leather watch strap" as a plain watch strap, with no department
+    # and no wishes, and a leather wallet and a wallet as one kind.
+    strap = Entry.waiting_for(parse_query("leather watch strap", model=None), had=2, thin=True)
+    again = on_demand._as_backfill(strap)
+    assert again.backfill and (again.department, again.wishes, again.open_kind) == (
+        strap.department, ["leather"], strap.open_kind)
+    assert again.search_words()[0] == "leather watch strap"
+    records = []
+    for text in ("leather wallet", "wallet"):
+        record = Entry.waiting_for(parse_query(text), had=2, thin=True)
+        record.status, record.done_at, record.found = "done", (NOW - timedelta(days=40)).isoformat(), 1
+        records.append(record)
+    kinds = on_demand.visitors_thin_kinds(on_demand.Queue(entries=records), listed=[])
+    assert sorted((k.product_type, k.wishes, k.department) for k in kinds) == [
+        ("wallet", [], records[1].department), ("wallet", ["leather"], records[0].department)]
+    google = FakeGoogle()
+    thin = [Entry.waiting_for(parse_query(text), had=3, backfill=True) for text in ("leather wallet", "wallet")]
+    on_demand.precheck_backfill({on_demand.BUCKET_VAR: NAME}, thin, NOW, bucket=bucket(google))
+    listed = the_queue(google).backfill["candidates"]
+    assert sorted((c["product_type"], c["wishes"]) for c in listed) == [("wallet", []), ("wallet", ["leather"])]
