@@ -340,3 +340,17 @@ def test_hexclad_is_not_confirmed_non_toxic_since_most_of_its_reviews_are_of_its
     kept, cautions, _ = pipeline._suited_to_request([pan], query, facts, result)
     assert result.unconfirmed.get(pan.key, 0) > 0
     assert "most reviews here are of its earlier PTFE-coated pans" in cautions[pan.key]
+
+
+# --- To-do 11: a price line with no amount links its page ---
+
+def test_a_price_line_with_no_amount_links_its_page_so_see_todays_price_is_never_a_dead_end(tmp_path):
+    # A named model's "See today’s price at Victorinox" (no amount, E1b) comes with the range page's address; the web page
+    # had drawn it as words only, where the Markdown linked it (E1c).
+    from engine.tests.test_web_public import function_body, page_text
+
+    body = function_body(page_text(tmp_path), "function priceLines(price)")
+    no_amount = body[body.index("price.amount === null"):body.index(" : el(")]
+    assert 'class: "fact price muted"' in no_amount
+    assert 'price.text, link && " · ", link' in no_amount  # the same link, its words and check as a priced line's
+    assert "const shop = shopUrl(price.url);" in body  # https only, no name or password in it

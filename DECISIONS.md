@@ -5031,3 +5031,7 @@ HexClad entry no longer says pfas_free. Its maker's pages call today's coating P
 its earlier PTFE-coated pans, so a "non toxic" or PFAS-free request no longer counts it as confirmed, and the answer
 does not show it as matching. Its other facts (non_stick, induction) and its shown note (Noemi's (k) of 19 Oct 2026)
 stay. This partly reverses (k)'s "facts stay PFAS-free". The tests that pinned it changed with dated notes.
+
+To-do 11: the web page's price line with no amount (a named model's "See today’s price at <maker>") links the page the
+answer gives it (the line's range page, E1c), as the Markdown answer already did, through the same check as a priced
+line's link and with the same words ("see it at the shop"). Before, the web page showed it as words only.

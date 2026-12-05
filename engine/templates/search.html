@@ -1173,7 +1173,7 @@ details[open] > summary .icon { transform: rotate(180deg); }
   }
 
   /** The price line: amount, shop and date with a link to the shop's page, or "Price not checked yet"; then how it
-      meets the budget, if the request has one. */
+      meets the budget, if the request has one. A line with no amount links its page too (5 Dec 2026). */
   function priceLines(price) {
     // A product not sold in the UK has no price line (its availability line says so; 19 Oct 2026), only its budget note.
     if (!price.text && !price.budget_note) return [];
@@ -1182,7 +1182,7 @@ details[open] > summary .icon { transform: rotate(180deg); }
     const link = shop && el("a", { href: shop, target: "_blank", rel: "noopener noreferrer" },
       WORDING.price_link_text, el("span", { class: "visually-hidden" }, " " + LABELS.shopNewTab));
     const line = price.amount === null
-      ? el("p", { class: "fact price muted" }, icon("tag"), el("span", {}, price.text))
+      ? el("p", { class: "fact price muted" }, icon("tag"), el("span", {}, price.text, link && " · ", link))
       : el("p", { class: "fact price" }, icon("tag"), el("span", {}, el("strong", {}, WORDING.price_label + ": "), price.text, link && " · ", link));
     return [line, price.budget_note && el("p", { class: price.budget_status === "within" ? "budget within" : "budget" }, price.budget_note)];
   }
