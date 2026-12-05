@@ -507,3 +507,37 @@ def test_a_wished_re_reads_quick_read_is_told_some_threads_were_read_not_only_a_
     few = site(tmp_path / "few", FakeGoogle(), now=lambda: at[0], clock=ticks)
     few.after_answer(answered_wished("leather wallet", own=30, wished=4, picks=1))
     assert few.follow("leather wallet")["message"].startswith("We’ve read only a little on Reddit about leather wallets")
+
+
+def _bundle_titled(titles, read_for: str, product_type: str) -> on_demand.Bundle:
+    return on_demand.Bundle(threads={f"1pot{n:03d}": on_demand.Item(
+        thread=json.dumps({"title": title}), extraction="{}", entry=read_for, product_type=product_type,
+        added_at=NOW.isoformat()) for n, title in enumerate(titles)})
+
+
+def test_the_job_counts_a_wished_requests_bundle_threads_by_their_titles():
+    # The review's finding 2: the job's "enough threads already" counted every thread of the kind another request's
+    # reading had put in the bundle, so a leather wallet waiting behind a plain wallet's reading was closed unread.
+    plain = entry_for(parse_query("wallet"), had=2, thin=True)
+    leather = entry_for(parse_query("leather wallet"), had=3, thin=True)
+    assert not on_demand._holds_enough(leather, _bundle_titled([f"Best wallet for travel ({n})" for n in range(8)],
+                                                                plain.key, "wallet"))
+    assert on_demand._holds_enough(leather, _bundle_titled([f"Leather wallet worth it? ({n})" for n in range(8)],
+                                                            plain.key, "wallet"))
+    travel = entry_for(parse_query("wallet for travel"), had=3, thin=True)  # no wishes: every wallet thread counts
+    assert on_demand._holds_enough(travel, _bundle_titled([f"Best wallet for travel ({n})" for n in range(8)],
+                                                           plain.key, "wallet"))
+
+
+def test_a_plain_teapots_reading_in_the_bundle_never_closes_a_glass_teapot_unread(tmp_path):
+    from engine.on_demand import BundleStore
+    from engine.tests.test_on_demand_job import queued, run
+
+    google = FakeGoogle()
+    plain = entry_for(parse_query("teapot"), had=0)
+    filler = _bundle_titled([f"Which teapot lasts for years? ({n})" for n in range(8)], plain.key, "teapot").threads
+    BundleStore(bucket(google)).change(lambda bundle: bundle.threads.update(filler))
+    queued(google, "glass teapot", had=3)
+    report = run(tmp_path, google)
+    [entry] = [e for e in the_queue(google).entries if e.wishes == ["glass"]]
+    assert entry.note != on_demand.ENOUGH_NOTE and report.threads_read > 0

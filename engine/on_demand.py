@@ -3220,11 +3220,14 @@ def _holds_enough(entry: Entry, bundle: Bundle) -> bool:
     and found 0. A backfill (6 Nov 2026) is for an answer with fewer than 3 picks, whatever its threads, and a
     fast-moving kind whose threads are old wants newer ones: they are read all the same. A visitor's thin answer
     (1 Dec 2026) is read until its kind holds ON_DEMAND_THIN_MIN_THREADS, whatever the bar, and a re-read until it holds
-    ON_DEMAND_THIN_MOST_THREADS (closed so before the free-tier guard is asked: _read_until_done)."""
+    ON_DEMAND_THIN_MOST_THREADS (closed so before the free-tier guard is asked: _read_until_done). A request that names
+    wishes counts only the bundle's threads about the product as wished, as its `had` counts the library's (the review
+    of 5 Dec 2026, finding 2: a plain wallet's reading closed a leather wallet waiting behind it, unread)."""
     if entry.refresh or entry.backfill:
         return False
-    extracted = [tid for tid in bundle.extracted(entry.product_type)
-                 if tid not in REMOVED_THREADS and bundle.threads[tid].entry != entry.key]
+    extracted = _wished_in_bundle(entry, [tid for tid in bundle.extracted(entry.product_type)
+                                          if tid not in REMOVED_THREADS and bundle.threads[tid].entry != entry.key],
+                                  bundle)
     if entry.more:
         enough = ON_DEMAND_THIN_MOST_THREADS
     elif entry.thin:
@@ -3232,6 +3235,31 @@ def _holds_enough(entry: Entry, bundle: Bundle) -> bool:
     else:
         enough = ON_DEMAND_MIN_THREADS
     return entry.had + len(extracted) >= enough
+
+
+def _wished_in_bundle(entry: Entry, ids: list[str], bundle: Bundle) -> list[str]:
+    """Of the bundle's threads `ids`, those about the product as the entry wishes it: every thread for a request that
+    names no wishes; else those whose titles show every wish (engine.wishes.thread_about, as the site counts the
+    library's: pipeline.wished_threads, finding 23). The wishes are read again from the wished product's name ("leather
+    wallet"), then as a part it comes with ("water bottle with a straw lid"); a name module 1 no longer reads a wish in
+    counts every thread, as before the merge of 5 Dec 2026. A thread whose title can't be read doesn't count."""
+    if not entry.wishes:
+        return ids
+    from engine.wishes import request_wishes, thread_about  # here: module 1's, read only for a request with wishes
+
+    wishes = (request_wishes(" ".join([*entry.wishes, entry.product_type]), entry.product_type)
+              or request_wishes(f"{entry.product_type} with a {' and '.join(entry.wishes)}", entry.product_type))
+    if not wishes:
+        return ids
+    about = []
+    for tid in ids:
+        try:
+            title = json.loads(bundle.threads[tid].thread).get("title")
+        except (ValueError, TypeError, AttributeError):
+            continue
+        if isinstance(title, str) and thread_about(wishes, title):
+            about.append(tid)
+    return about
 
 
 def _tries(entry: Entry) -> int:
