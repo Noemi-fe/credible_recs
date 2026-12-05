@@ -205,6 +205,14 @@ READING_QUICK_MORE = ("We’ve read only a little on Reddit about {about} so far
                       "answer should be ready here in about {minutes}.")
 READING_QUICK_MORE_IN_LINE = ("We’ve read only a little on Reddit about {about} so far. {ahead_text} being read "
                               "first, so a fuller answer should be ready here in about {minutes}.")
+# A re-read's quick read (Entry.more: a wished product's, to-do 1 of the merge of 5 Dec 2026), whose first sentence was
+# 2a's: approved 2a's words, then the quick read's as above (the review of 5 Dec 2026, findings 4 and 11: "only a
+# little" over a strip of 8 or more threads read was what 2a took away). PROPOSED, for her yes with E10's.
+READING_QUICK_REREAD = ("We’ve read some Reddit threads about {about}, but not enough to pick 3 yet, so we’re reading "
+                        "more now. A fuller answer should be ready here in about {minutes}.")
+READING_QUICK_REREAD_IN_LINE = ("We’ve read some Reddit threads about {about}, but not enough to pick 3 yet. "
+                                "{ahead_text} being read first, so a fuller answer should be ready here in about "
+                                "{minutes}.")
 FIRST_ANSWER_MORE = ("We’ve just read {threads} about {about} for this answer, and we’re reading more in the "
                      "background: check back {when} for a fuller answer.")
 QUICK_THREADS = ("1 Reddit thread", "{n} Reddit threads")  # FIRST_ANSWER_MORE's {threads}: one, or more
@@ -1911,7 +1919,8 @@ class SiteReader:
             quick_minutes = QUICK_READ_MINUTES + QUICK_READ_EACH_MINUTES * place
             told = QUICK_MINUTES.format(n=quick_minutes)
             alone, in_line = (READING_QUICK, READING_QUICK_IN_LINE) if kind == "new" else \
-                (READING_QUICK_MORE, READING_QUICK_MORE_IN_LINE)
+                (READING_QUICK_REREAD, READING_QUICK_REREAD_IN_LINE) if entry.more else \
+                (READING_QUICK_MORE, READING_QUICK_MORE_IN_LINE)  # a re-read keeps 2a's words (review, 5 Dec 2026)
             message = in_line.format(
                 about=about, minutes=told, ahead_text=f"{place} other request{' is' if place == 1 else 's are'}") \
                 if place else alone.format(about=about, minutes=told)

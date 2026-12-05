@@ -485,3 +485,25 @@ def test_a_wished_re_reads_quick_read_starts_the_job_while_re_reads_have_no_room
     later(at, ticks, NOW + timedelta(seconds=30))
     told = reader.follow("leather wallet")
     assert told["check_back_minutes"] == config.QUICK_READ_MINUTES and runs_started(google) == 1
+
+
+def test_a_wished_re_reads_quick_read_is_told_some_threads_were_read_not_only_a_little(tmp_path):
+    # The review's findings 4 and 11: first told the approved 2a sentence, the page then said E10's "We’ve read only a
+    # little", over a strip of 12 threads read. A re-read's quick read keeps 2a's words (PROPOSED 5 Dec 2026, for her
+    # yes with E10's); under 8 threads "only a little" stays.
+    google = FakeGoogle()
+    at, ticks = [NOW], Ticks()
+    reader = site(tmp_path, google, now=lambda: at[0], clock=ticks)
+    first = reader.after_answer(answered_wished("leather wallet", own=30, wished=12, picks=1)).state["message"]
+    assert first.startswith("We’ve read some Reddit threads about leather wallets, but not enough to pick 3 yet, so ")
+    later(at, ticks, NOW + timedelta(seconds=30))
+    assert reader.follow("leather wallet")["message"] == (
+        "We’ve read some Reddit threads about leather wallets, but not enough to pick 3 yet, so we’re reading more now. "
+        "A fuller answer should be ready here in about 5 minutes.")
+    assert on_demand.READING_QUICK_REREAD_IN_LINE.format(about="phones", ahead_text="1 other request is",
+                                                         minutes="7 minutes") == (
+        "We’ve read some Reddit threads about phones, but not enough to pick 3 yet. 1 other request is being read "
+        "first, so a fuller answer should be ready here in about 7 minutes.")
+    few = site(tmp_path / "few", FakeGoogle(), now=lambda: at[0], clock=ticks)
+    few.after_answer(answered_wished("leather wallet", own=30, wished=4, picks=1))
+    assert few.follow("leather wallet")["message"].startswith("We’ve read only a little on Reddit about leather wallets")
