@@ -18,6 +18,7 @@ import re
 import pytest
 
 from engine import answer as wording
+from engine import config
 from engine.answer import answer_to_dict, masked, render_markdown, unverified_claims, write_answer
 from engine.care_tips import CareTip, CareTips, is_repair, similar_tips
 from engine.rank import rank_products
@@ -180,9 +181,13 @@ def test_the_page_ignores_an_answer_that_arrives_after_a_newer_search_started():
     assert searching.index("if (mine !== latest") < searching.index("showOnly(...shown)")
 
 
-def test_the_share_line_counts_as_the_mixed_opinions_line_does():
+def test_the_share_line_counts_as_the_mixed_opinions_line_does(monkeypatch):
     # A brand pick also shows warnings about its own products under it: the share line and the mixed-opinions line
     # count the same writers, so the two never give different numbers.
+    # Changed on purpose 5 Dec 2026 (the pick-lines branch, the coordinator's call for Noemi to veto): a range's card
+    # now shows only the warnings its ranking counts (config.RANGE_CARD_OWN_WARNINGS, engine/tests/test_pick_lines.py).
+    # The switch off keeps the card this test was written for, so it is tested with the switch off.
+    monkeypatch.setattr(config, "RANGE_CARD_OWN_WARNINGS", False)
     praise = mentions(4, "Acme pans")
     own = [mention("Acme pans", "t1", stance="warn", voice="medium", quote=f"Acme pans chipped, writer {n}.")
            for n in range(2)]

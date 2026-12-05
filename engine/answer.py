@@ -133,7 +133,7 @@ from engine import best_for
 from engine import config  # the upvote rule's settings, read as the answer is written (14 Oct 2026)
 from engine import wishes as wish_rules  # what defines the product a request names (E5, 1 Dec 2026)
 from engine.best_for import Label
-from engine.brand_lines import BrandLine, is_source_page
+from engine.brand_lines import BrandLine, find_brand_line, is_source_page
 from engine.care_tips import CareTip, CareTips, is_left_out, similar_tips, tips_by_agreement
 from engine.current_models import CurrentModel
 from engine.config import (
@@ -181,6 +181,9 @@ from engine.links import is_direct_page, is_linkable
 from engine.models import Thread
 from engine.product_pages import ProductPage
 from engine.needs import LASTING, Need, needs_met, said_not_to_help
+from engine.pick_lines import (
+    PickCounts, PickLineInputs, ShownDescription, ShownWhy, any_model_note, describe, why_lines, writer_line,
+)
 from engine.sources import _stem as _need_stem
 from engine.prices import PriceCheck
 from engine.credibility import _SECONDHAND_REASON, _proof_of_use, GENERIC_NAME_WORDS
@@ -464,6 +467,10 @@ class ShownQuote:
     comment_id: str
     url: str  # the link to the comment
     badges: tuple[str, ...]  # why this voice counts: "3 years of use", "expert flair"
+    # Who is speaking (5 Dec 2026, the pick lines, PROPOSED: engine.pick_lines.writer_line), on a pick's quotes and
+    # downsides only: "High-credibility voice. Has used it for 3 years. Active on Reddit since 2014." None elsewhere,
+    # and with config.PICK_LINES off. Words about the quote, not the quote: two quotes are the same without it.
+    writer_line: str | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -617,6 +624,12 @@ class Pick:
     # The current model of a fast-moving tech product whose reviewed model a newer one has replaced (26 Oct 2026); None
     # otherwise, and whenever it could not be checked.
     current_model: ShownCurrentModel | None = None
+    # The pick lines (5 Dec 2026, PROPOSED; engine/pick_lines.py), each None with config.PICK_LINES off or its facts
+    # missing: what it is, above "In short" (needs the pipeline's lists: write_answer's `pick_lines`); why it is ahead of
+    # the next pick, in the box of counts; and, on a range whose card names no model, which models credible voices name.
+    description: ShownDescription | None = None
+    why: ShownWhy | None = None
+    any_model_note: str | None = None
 
 
 @dataclass
@@ -736,8 +749,16 @@ def write_answer(ranking: RankingResult, bodies: Mapping[str, str], product_type
                  today: date | None = None,
                  leading: "Mapping[str, LeadingModel] | None" = None,
                  current: "Mapping[str, CurrentModel] | None" = None,
-                 product_notes: Mapping[str, list[str]] | None = None) -> Answer:
+                 product_notes: Mapping[str, list[str]] | None = None,
+                 pick_lines: PickLineInputs | None = None) -> Answer:
     """The answer for one request, from its ranking and the current text of its comments ({comment id: body}).
+
+    The pick lines (5 Dec 2026, PROPOSED, engine/pick_lines.py; config.PICK_LINES): each pick says why it is ahead of
+    the next (Pick.why) and who each of its quoted writers is (ShownQuote.writer_line), from its own counts and
+    mentions; with `pick_lines` (the pipeline's lists: which products are whole ranges, their facts entries, their own
+    types, the brand-lines list and a range's models), also what it is (Pick.description) and, on a range whose card
+    names no model, which models credible voices name (Pick.any_model_note). Without them those two are left out:
+    whether a pick is one product or a range is the pipeline's to say.
 
     `product_notes` is each product's checked notes ({product key: [note]}, engine.product_notes; they are among its
     `cautions` too): a Skip item shows them, and no other caution (Noemi's decision 1 of 6 Nov 2026: a note shows
@@ -753,7 +774,9 @@ def write_answer(ranking: RankingResult, bodies: Mapping[str, str], product_type
     from `model_prices` ({product key: price line}) when there is one: shown only, never a reason to leave the brand
     out. `asks` is what the request asks
     for (engine.product_facts.request_asks): a quote saying the opposite is shown last. `more_downsides` ({pick key:
-    credible warnings}) are warnings about a pick's own brand or line, shown under it after its own. `unsuited_kinds`
+    credible warnings}) are warnings about a pick's own brand or line, shown under it after its own, except while
+    config.RANGE_CARD_OWN_WARNINGS is on (since 5 Dec 2026, the coordinator's call): a range's card then counts and
+    shows the warnings its ranking counts, so its meter, share line and why line agree. `unsuited_kinds`
     are the keys of kinds that give no "Look for" (engine.pipeline._unsuited_kinds). `needs` (the needs a comment can
     talk about, engine.needs.judged_needs, since 15 Oct 2026): among equally clear quotes, those talking about them come
     first. `request` is the request as typed: the product it
@@ -809,21 +832,23 @@ def write_answer(ranking: RankingResult, bodies: Mapping[str, str], product_type
     evidence = _WishEvidence(prices, pages, ranges, models, leading, product_notes,
                              _facts_confirmed(ranking, asks, product_type) if wished else {})
     unwished = {p.key for p in ranking.products if wished and not wish_rules.matches(wished, *evidence(p.key, p.name))}
+    lines_on = config.PICK_LINES  # the pick lines (5 Dec 2026): a pick's quotes and downsides say who is speaking
     for product in ranking.qualifying:
         if len(picks) == PICKS_SHOWN:
             break
         if product.key in unwished:
             continue
-        quotes = _pick_quotes(product, check, asks, needs, product_type)
+        quotes = _pick_quotes(product, check, asks, needs, product_type, writers=lines_on)
         if len(quotes) >= MIN_QUOTES_PER_PICK:
             price = shown_price(prices.get(product.key), region)
             availability = shown_availability(prices.get(product.key), price.url, region)
             own = care.get(product.key)
             tips = _care_tips(CareTips(own.own, []) if own else None, check)
             notes = [CAUTION.format(reason=reason) for reason in cautions.get(product.key, [])]
+            # A range's card counts the warnings its ranking counts (5 Dec 2026, the coordinator's call).
+            more = [] if config.RANGE_CARD_OWN_WARNINGS else (more_downsides or {}).get(product.key, [])
             picks.append(_pick(len(picks) + 1, product, quotes, check, ranking, price, tips, availability, notes,
-                               (more_downsides or {}).get(product.key, []), needs, said,
-                               (brand_downsides or {}).get(product.key)))
+                               more, needs, said, (brand_downsides or {}).get(product.key), writers=lines_on))
             picks[-1].model = models.get(product.key)
             picks[-1].model_price = (model_prices or {}).get(product.key)
             picks[-1].summary = _summary(product, _summary_of(product, summaries), check)
@@ -870,12 +895,14 @@ def write_answer(ranking: RankingResult, bodies: Mapping[str, str], product_type
     for pick in picks:  # last, so the line's name is what every rule above read (26 Oct 2026)
         if (lead := (leading or {}).get(pick.product_key)) is not None:
             _titled_by_its_model(pick, lead, check, prices, pages, asks, needs, product_type, region,
-                                 ranges.get(pick.product_key))
+                                 ranges.get(pick.product_key), writers=lines_on)
     # "Best for" (26 Oct 2026, the bestfor builder), after the titles (the orchestrator's merge, 26 Oct 2026): a pick titled
     # by its model shows the model's own price, and the price label judges the prices shown.
     _label_picks(picks, ranking, needs, asks, request, region, today)
     for shown in [*picks, *worth]:  # the current model of a replaced one (26 Oct 2026)
         shown.current_model = shown_current_model((current or {}).get(shown.product_key))
+    if lines_on:  # last, so each line reads the card as shown: its title, its model, its counts (5 Dec 2026)
+        _with_pick_lines(picks, ranking, needs, said, product_type, ranges, pages, pick_lines)
     return Answer(
         category=ranking.category,
         product_type=product_type,
@@ -1029,7 +1056,8 @@ class LeadingModel:
 
 def _titled_by_its_model(pick: Pick, lead: LeadingModel, check: "_QuoteCheck", prices: Mapping[str, PriceCheck],
                          pages: Mapping[str, ProductPage], asks: tuple[str, ...], needs: tuple[Need, ...],
-                         product_type: str | None, region: str, entry: BrandLine | None = None) -> None:
+                         product_type: str | None, region: str, entry: BrandLine | None = None,
+                         writers: bool = False) -> None:
     """Titles a brand-line pick by its leading model, in place (Noemi's decision 3 of 26 Oct 2026: model names instead of
     lines). Only what is shown changes: the pick stays the line's (its key, score, reason, support, voices, downsides),
     and `line_note` says how many credible voices are about the model and how many about the line in general, so the
@@ -1048,7 +1076,7 @@ def _titled_by_its_model(pick: Pick, lead: LeadingModel, check: "_QuoteCheck", p
         pick.summary = replace(pick.summary, about=line)
     pick.line_note = config.BRAND_MODEL_TITLE_NOTE.format(line=line, model_voices=voices,
                                                           line_voices=pick.voices.get("recommend", 0))
-    own = _pick_quotes(model, check, asks, needs, product_type)[:config.BRAND_MODEL_QUOTES_FIRST]
+    own = _pick_quotes(model, check, asks, needs, product_type, writers=writers)[:config.BRAND_MODEL_QUOTES_FIRST]
     first = {quote.comment_id for quote in own}
     quotes = own + [quote for quote in pick.quotes if quote.comment_id not in first]
     # Those naming the model first, the model's own before the line's, as the answer's quotes name what they back.
@@ -1360,8 +1388,10 @@ class _QuoteCheck:
         # no quote is chosen for (_with_a_need_quote); set by write_answer.
         self.hidden_needs: frozenset[str] = frozenset()
 
-    def first(self, items: Iterable[ScoredMention | KindNote | CareTip], limit: int) -> list[ShownQuote]:
-        """The first `limit` items whose quote passes the check, as quotes to show."""
+    def first(self, items: Iterable[ScoredMention | KindNote | CareTip], limit: int,
+              writers: bool = False) -> list[ShownQuote]:
+        """The first `limit` items whose quote passes the check, as quotes to show; with `writers` (a pick's quotes and
+        downsides, the pick lines on), each with its writer's line, from the very mention shown."""
         shown: list[ShownQuote] = []
         for item in items:
             if len(shown) == limit:
@@ -1376,7 +1406,9 @@ class _QuoteCheck:
                 kept = _without_asking(text, getattr(item, "stance", None), _item_names(item))
                 if kept is None or (kept != text and not verify_quote(body, kept)):
                     continue
-                shown.append(ShownQuote(kept, item.comment_id, item.comment_url, _badges(item)))
+                writer = (writer_line(item.voice, item.evidence, _badges(item), item.active_since, item.stance == "warn")
+                          if writers and isinstance(item, ScoredMention) else None)
+                shown.append(ShownQuote(kept, item.comment_id, item.comment_url, _badges(item), writer))
         return shown
 
 
@@ -2601,7 +2633,7 @@ def _given_away(ranking: RankingResult, bodies: Mapping[str, str],
 
 
 def _with_a_need_quote(quotes: list[ShownQuote], candidates: list[ScoredMention], check: "_QuoteCheck",
-                       needs: tuple[Need, ...]) -> list[ShownQuote]:
+                       needs: tuple[Need, ...], writers: bool = False) -> list[ShownQuote]:
     """A pick's quotes with one about the request's needs (_fits_a_need) in the last place, when none of them is and
     one of `candidates` (quotes that say something about it, no filler, in _naming_first's order) is (5 Nov 2026, part
     4, the shopper review: a foundation pick for oily skin, two of its voices about oily skin, showed none). The first
@@ -2626,7 +2658,7 @@ def _with_a_need_quote(quotes: list[ShownQuote], candidates: list[ScoredMention]
         return (bool(_whole_needs(said, _phrase_heads(needs))) and bool(set(said) & set(m.needs))
                 and not any(_names_product(m.quote, name, m.category, written) for name, written in others))
 
-    extra = check.first([m for m in candidates if m.comment_id not in shown and about_the_need(m)], 1)
+    extra = check.first([m for m in candidates if m.comment_id not in shown and about_the_need(m)], 1, writers)
     if not extra:
         return quotes
     return (quotes[:QUOTES_PER_PICK - 1] if len(quotes) >= QUOTES_PER_PICK else quotes) + extra
@@ -2805,7 +2837,7 @@ def _an_old_version(text: str, own_words: list[str], product_type: str | None = 
 
 
 def _pick_quotes(product: ProductScore, check: _QuoteCheck, asks: tuple[str, ...],
-                 needs: tuple[Need, ...], product_type: str | None = None) -> list[ShownQuote]:
+                 needs: tuple[Need, ...], product_type: str | None = None, writers: bool = False) -> list[ShownQuote]:
     """Up to QUOTES_PER_PICK verified quotes for a pick, in _naming_first's order, each widened to stand on its own where
     its comment allows (_standing), and a bare mention to the view or advice before it (_with_a_view). Quotes that say
     something about it come first; a bare mention or a garbled quote (_garbled), a quote that says nothing about it
@@ -2831,19 +2863,20 @@ def _pick_quotes(product: ProductScore, check: _QuoteCheck, asks: tuple[str, ...
         return (_bare_mention(m) or _garbled(m.quote) or _about_another_product(m)
                 or _about_a_shade(m, needs, product_type))
 
-    quotes = check.first([m for m in standing if _says_something(m) and not filler(m)], QUOTES_PER_PICK)
-    quotes = _with_a_need_quote(quotes, [m for m in standing if _says_something(m) and not filler(m)], check, needs)
+    quotes = check.first([m for m in standing if _says_something(m) and not filler(m)], QUOTES_PER_PICK, writers)
+    quotes = _with_a_need_quote(quotes, [m for m in standing if _says_something(m) and not filler(m)], check, needs,
+                                writers)
     for rest in ([m for m in standing if _says_something(m) and filler(m)],
                  [m for m in standing if not _says_something(m)],
                  [m for m in ordered if m.comment_id in leaning and m.comment_id not in undercut],
                  [m for m in ordered if m.comment_id in undercut]):
         if len(quotes) < MIN_QUOTES_PER_PICK:
-            quotes += check.first(rest, MIN_QUOTES_PER_PICK - len(quotes))
+            quotes += check.first(rest, MIN_QUOTES_PER_PICK - len(quotes), writers)
     return quotes
 
 
 def _warning_quotes(groups: Iterable[Iterable[ScoredMention]], check: _QuoteCheck, limit: int,
-                    needs: tuple[Need, ...] = (), leaning_too: bool = True) -> list[ShownQuote]:
+                    needs: tuple[Need, ...] = (), leaning_too: bool = True, writers: bool = False) -> list[ShownQuote]:
     """Up to `limit` verified warning quotes (a pick's downsides, a skipped product's quotes): each group in turn, in
     _naming_first's order, widened where that makes them stand (_standing). A quote that still leans on the thread is
     shown only when no other is: a pick's downsides are never hidden. Since 5 Nov 2026 (the shopper review: a skipped
@@ -2854,22 +2887,23 @@ def _warning_quotes(groups: Iterable[Iterable[ScoredMention]], check: _QuoteChec
         mentions, group_leaning = _standing(group, check.widen, _names_its_product)
         ordered += _naming_first(mentions, needs=needs, leaning=group_leaning, named_in=check.named_in)
         leaning |= group_leaning
-    shown = check.first([m for m in ordered if m.comment_id not in leaning], limit)
-    return shown or (check.first([m for m in ordered if m.comment_id in leaning], 1) if leaning_too else [])
+    shown = check.first([m for m in ordered if m.comment_id not in leaning], limit, writers)
+    return shown or (check.first([m for m in ordered if m.comment_id in leaning], 1, writers) if leaning_too else [])
 
 
 def _pick(rank: int, product: ProductScore, quotes: list[ShownQuote], check: _QuoteCheck, ranking: RankingResult,
           price: ShownPrice, care: list[ShownCareTip], availability: ShownAvailability = NOT_CHECKED,
           cautions: list[str] | None = None, more_downsides: list[ScoredMention] = (),
           needs: tuple[Need, ...] = (), said: "_SaidNeeds | None" = None,
-          brand: tuple[str, list[ScoredMention]] | None = None) -> Pick:
+          brand: tuple[str, list[ScoredMention]] | None = None, writers: bool = False) -> Pick:
     """One pick. `more_downsides`: credible warnings about the products of a brand line pick, its own (the pipeline's
-    _fold_brand_skips, 10 Oct 2026). `brand`: (the name of a specific pick's brand's line, the line's credible warnings),
-    shown after its own and counted apart (17 Oct 2026; DOWNSIDES_SHARE_BRAND). `needs`: warnings that talk about them
-    come first among equally clear ones ("when my bonavita broke" for a kettle that should last). `said`: how its reason
-    names them (_said_needs)."""
+    _fold_brand_skips, 10 Oct 2026; since 5 Dec 2026 none while config.RANGE_CARD_OWN_WARNINGS is on: write_answer).
+    `brand`: (the name of a specific pick's brand's line, the line's credible warnings), shown after its own and counted
+    apart (17 Oct 2026; DOWNSIDES_SHARE_BRAND). `needs`: warnings that talk about them come first among equally clear
+    ones ("when my bonavita broke" for a kettle that should last). `said`: how its reason names them (_said_needs).
+    `writers`: each downside shown with its writer's line (the pick lines, 5 Dec 2026)."""
     warnings = product.credible_warnings
-    downsides = _warning_quotes((warnings, more_downsides), check, DOWNSIDES_PER_PICK, needs)
+    downsides = _warning_quotes((warnings, more_downsides), check, DOWNSIDES_PER_PICK, needs, writers=writers)
     said = said or _said_needs(needs)
     line_name, line_warnings = brand if brand else (None, [])
     own_writers = _warned(product, more_downsides)
@@ -2878,7 +2912,7 @@ def _pick(rank: int, product: ProductScore, quotes: list[ShownQuote], check: _Qu
     if line_warnings and len(downsides) < DOWNSIDES_PER_PICK:
         shown = {q.comment_id for q in downsides}
         downsides += _warning_quotes(([m for m in line_warnings if m.comment_id not in shown],), check,
-                                     DOWNSIDES_PER_PICK - len(downsides), needs)
+                                     DOWNSIDES_PER_PICK - len(downsides), needs, writers=writers)
     return Pick(
         rank=rank,
         product_key=product.key,
@@ -2921,6 +2955,52 @@ def _voices(product: ProductScore, more_downsides: Iterable[ScoredMention] = (),
     if twice and product.counted_twice:
         voices["twice"] = len(product.counted_twice)
     return voices
+
+
+def _with_pick_lines(picks: list[Pick], ranking: RankingResult, needs: tuple[Need, ...], said: "_SaidNeeds",
+                     product_type: str | None, ranges: Mapping[str, BrandLine], pages: Mapping[str, ProductPage],
+                     inputs: PickLineInputs | None) -> None:
+    """The pick lines of the picks as shown (5 Dec 2026, PROPOSED; engine/pick_lines.py), in place. Every number is the
+    card's own: the why line counts the credible voices, threads, high-credibility voices and warnings its meter does
+    (Pick.voices), the long-term use and the voices about what was asked its reason line does (_reason, _needs_counted),
+    and the ranking's own request-fit keys. What it is reads the card's own facts entry (the one its cautions come
+    from), its researched page and, for a range, its range page when the card links it; the facts entry's own note then
+    stands under it and leaves the cautions. The any-model note is for a range whose card names no model. Without the
+    pipeline's lists (`inputs`), only the why lines: the rest would be guesses."""
+    by_key = {product.key: product for product in ranking.products}
+    order = tuple(need.name for need in needs)
+    every = [m.needs for product in ranking.products for m in product.mentions]
+    counts = []
+    for pick in picks:
+        product = by_key[pick.product_key]
+        recommendations = product.credible_recommendations
+        n, words = _needs_counted(recommendations, every, ranking.category, order, said.labels, said.hidden,
+                                  said.heads, said.given_away)
+        counts.append(PickCounts(
+            key=pick.product_key, name=pick.name, rank=pick.rank, unconfirmed=product.unconfirmed,
+            features=tuple(product.features_praised), voices=pick.voices.get("recommend", 0),
+            threads=pick.voices.get("threads", 0), high=pick.voices.get("high", 0),
+            long_term=sum(m.evidence == "long-term use" for m in recommendations), need=n, needs=words or None,
+            warnings=pick.voices.get("warn", 0)))
+    for pick, why in zip(picks, why_lines(counts)):
+        pick.why = why
+    if inputs is None:
+        return
+    for pick in picks:
+        key = pick.product_key
+        kind = inputs.types.get(key, product_type)
+        is_line = key in inputs.lines
+        entry = ranges.get(key) if is_line else None
+        brand = (find_brand_line([pick.name], ranking.category, kind, inputs.brand_lines, of_a_product=True)
+                 if not is_line and kind else None)
+        pick.description = describe(pick.name, kind, is_line=is_line, model=pick.model, line=pick.line,
+                                    facts=inputs.facts.get(key), page=pages.get(key),
+                                    range_entry=entry if shown_range(entry) is not None else None, brand_entry=brand,
+                                    caution=CAUTION)
+        if pick.description is not None and pick.description.note:  # shown once, under the facts it qualifies
+            pick.cautions = [caution for caution in pick.cautions if caution != pick.description.note]
+        if is_line and not pick.model and not pick.line and inputs.models is not None:
+            pick.any_model_note = any_model_note(pick.name, kind, inputs.models(ranking, key))
 
 
 def _warned(product: ProductScore, more_downsides: Iterable[ScoredMention] = ()) -> set[str]:
@@ -3143,19 +3223,30 @@ def _needs_clause(recommendations: list[ScoredMention], every_list: list[tuple[s
     Since part 4 of the same day a need its writer gives to another product (`given_away`: {comment id: needs},
     _given_away) isn't counted for this one; module 6's count of need voices, a score, is as it was.
     """
+    n, listed = _needs_counted(recommendations, every_list, category, order, shown, hidden, heads, given_away)
+    return REASON_NEEDS.format(n=n, needs=listed) if n else ""
+
+
+def _needs_counted(recommendations: list[ScoredMention], every_list: list[tuple[str, ...]],
+                   category: str | None = None, order: tuple[str, ...] = (), shown: Mapping[str, str] | None = None,
+                   hidden: Collection[str] = (), heads: Mapping[str, str] | None = None,
+                   given_away: Mapping[str, frozenset[str]] | None = None) -> tuple[int, str]:
+    """_needs_clause's numbers: how many credible recommendations talk about the request's needs, and those needs as it
+    names them ("sensitive skin or dry skin"); (0, "") when none does. The pick lines' why line (5 Dec 2026) reads the
+    same two, so it never counts otherwise than the reason line."""
     given_away = given_away or {}
     fitting = [kept for m in recommendations
                for needs in [tuple(n for n in _needs_not_said(m) if n not in given_away.get(m.comment_id, ()))]
                if (kept := tuple(need for need in _whole_needs(needs, heads or {}) if need not in hidden))]
     if not fitting:
-        return ""
+        return 0, ""
     mine = {need for needs in fitting for need in needs}
     ordered = [need for need in order if need in mine]
     ordered += [need for need in _in_request_order(fitting + every_list) if need in mine and need not in ordered]
     labels = NEED_LABELS | NEED_LABELS_BY_CATEGORY.get(category or "", {}) | dict(shown or {})
     named = list(dict.fromkeys(labels.get(need, need) for need in ordered))
     listed = NEEDS_JOIN.join(named[:-1]) + NEEDS_JOIN_LAST + named[-1] if len(named) > 1 else named[0]
-    return REASON_NEEDS.format(n=len(fitting), needs=listed)
+    return len(fitting), listed
 
 
 def _needs_not_said(mention: ScoredMention) -> tuple[str, ...]:
@@ -4480,8 +4571,11 @@ def _render_pick(pick: Pick) -> list[str]:
     elif pick.model:
         price = f" ({pick.model_price})" if pick.model_price else ""
         lines += [BRAND_PICK_MODEL.format(model=pick.model) + price, ""]
+    lines += [pick.any_model_note, ""] if pick.any_model_note else []  # the pick lines (5 Dec 2026)
+    lines += _render_description(pick.description)
     lines += _render_summary(pick.summary)
     lines += [pick.reason, "", f"**{SUPPORT_LABEL}:** {pick.support}", ""]
+    lines += [pick.why.text, ""] if pick.why else []
     lines += _render_price(pick.price) + _render_availability(pick.availability) + _render_range(pick.range)
     lines += _render_link(pick.link) + _render_current_model(pick.current_model)
     lines += [pick.prescription, ""] if pick.prescription else []
@@ -4504,6 +4598,15 @@ def _render_pick(pick: Pick) -> list[str]:
     # The score breakdown is off the card since 12 Oct 2026 (Noemi: too technical, and it doesn't build trust); the
     # JSON keeps it (answer_to_dict) and the how-we-score page explains the scoring.
     return lines
+
+
+def _render_description(shown: ShownDescription | None) -> list[str]:
+    """What a pick is (the pick lines, 5 Dec 2026), where its words come from in italics, and its facts entry's own note
+    under it; nothing without one."""
+    if shown is None:
+        return []
+    note = f" _({shown.source_note})_" if shown.source_note else ""
+    return [f"{shown.text}{note}", ""] + ([shown.note, ""] if shown.note else [])
 
 
 def _render_summary(summary: ShownSummary | None) -> list[str]:
@@ -4586,7 +4689,8 @@ def _one_line(text: str) -> str:
 
 def _render_quote_block(quote: ShownQuote) -> list[str]:
     credit = " · ".join(quote.badges + (f"[{LINK_TEXT}]({quote.url})",))
-    return [f'> "{masked(_one_line(quote.text))}"', f"> — {credit}", ""]
+    writer = [f"> {quote.writer_line}"] if quote.writer_line else []  # who is speaking (the pick lines, 5 Dec 2026)
+    return [f'> "{masked(_one_line(quote.text))}"', f"> — {credit}", *writer, ""]
 
 
 def _same_words(a: str, b: str) -> bool:

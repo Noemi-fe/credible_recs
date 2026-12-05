@@ -3896,3 +3896,15 @@ QUICK_READ_EACH_MINUTES = 2  # PROPOSED
 QUICK_READ_POLL_SECONDS = 3  # PROPOSED
 QUICK_READ_STATUS_FRESH_SECONDS = 2  # PROPOSED
 RATE_LIMIT_READING = 400  # PROPOSED
+
+# --- Module 7, the four pick lines (5 Dec 2026, the pick-lines branch; built from the mock of 5 Dec 2026) ---
+# What each pick is, why it is ahead of the next pick, who each quoted writer is and, on a range that names no model,
+# which of its models credible voices name (engine/pick_lines.py). Their wording is PROPOSED until Noemi says yes; False
+# turns all four off at once, and the answer, the page and the Markdown are then as they were.
+PICK_LINES = True  # PROPOSED
+# A brand range's card counts the warnings its ranking counts (the coordinator's call of 5 Dec 2026, Noemi's to veto):
+# its meter's "warned against it", its share line, its mixed-opinions line and its Known downsides use the range's own
+# credible warnings, so they always agree with its why line. False puts back the warnings about the brand's other
+# products and a folded skip-list range of the brand (engine.pipeline._fold_brand_skips' first value) on the card, as
+# from 10 Oct 2026: on main 24 of the end state's 112 picks then counted more warnings than their ranking did.
+RANGE_CARD_OWN_WARNINGS = True  # PROPOSED

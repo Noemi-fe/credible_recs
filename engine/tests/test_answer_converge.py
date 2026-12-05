@@ -75,9 +75,13 @@ def test_with_no_warning_of_its_own_the_line_says_so():
     assert pick.disagreement is None  # no credible voice warned against the pick itself
 
 
-def test_a_brand_line_picks_own_products_warnings_stay_its_own():
+def test_a_brand_line_picks_own_products_warnings_stay_its_own(monkeypatch):
     # The other way round (10 Oct 2026, night): a brand line pick speaks for its specific products, so their warnings
     # are its own and the share line counts them, as before.
+    # Changed on purpose 5 Dec 2026 (the pick-lines branch, the coordinator's call for Noemi to veto): a range's card
+    # now shows only the warnings its ranking counts (config.RANGE_CARD_OWN_WARNINGS, engine/tests/test_pick_lines.py).
+    # The switch off keeps the card this test was written for, so it is tested with the switch off.
+    monkeypatch.setattr(config, "RANGE_CARD_OWN_WARNINGS", False)
     praise = mentions(4, "Acme pans")
     own = [mention("Acme pans", "t1", stance="warn", voice="medium", quote=f"Acme pans chipped, writer {n}.")
            for n in range(2)]

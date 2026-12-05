@@ -168,13 +168,17 @@ def test_the_json_has_the_documented_shape(tmp_path):
     # Changed on purpose 26 Oct 2026 (the names builder; Noemi's decision 3): a pick also has its "line" and "line_note"
     # when a model titles its line (null otherwise), and its "current_model" (null unless a newer model replaced the one
     # reviewed): engine/tests/test_model_titles.py, engine/tests/test_current_models.py.
+    # Changed on purpose 5 Dec 2026 (the pick-lines branch, built from the mock of 5 Dec 2026): each pick also has its
+    # "description" (what it is), "why" (why it is ahead) and "any_model_note", each null when it has none, and each of
+    # its quotes and downsides its "writer_line" (who is speaking): engine/tests/test_pick_lines.py.
     assert set(data["answer"]["picks"][0]) == {"rank", "product_key", "name", "reason", "support", "quotes",
                                                "downsides", "disagreement", "score", "breakdown", "price",
                                                "availability", "care", "cautions", "model", "model_price",
                                                "downsides_share", "summary", "voices", "form", "range",
                                                "prescription", "link", "image", "brand_downsides", "best_for",
-                                               "line", "line_note", "current_model"}
-    assert set(data["answer"]["picks"][0]["quotes"][0]) == {"text", "comment_id", "url", "badges"}
+                                               "line", "line_note", "current_model", "description", "why",
+                                               "any_model_note"}
+    assert set(data["answer"]["picks"][0]["quotes"][0]) == {"text", "comment_id", "url", "badges", "writer_line"}
     assert set(data["answer"]["picks"][0]["price"]) == {"text", "amount", "currency", "shop", "url", "checked_on",
                                                         "budget_status", "budget_note", "from_price"}
 

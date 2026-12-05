@@ -738,11 +738,15 @@ def bodum_library(tmp_path):
     }, community="BuyItForLife")
 
 
-def test_a_brand_pick_shows_the_warnings_about_its_own_products(tmp_path):
+def test_a_brand_pick_shows_the_warnings_about_its_own_products(tmp_path, monkeypatch):
     # Found reading b09, 10 Oct 2026 (night): "Hario Mini (their coffee grinders)" was a pick, and a credible warning
     # about the Hario Mini Mill, one of its own grinders with too few warnings for the skip list, was shown nowhere.
     # A brand or line pick speaks for its products, so their credible warnings go under its Known downsides, after
     # its own; a product shown as a pick or listed under Skip these keeps its warnings to itself.
+    # Changed on purpose 5 Dec 2026 (the pick-lines branch, the coordinator's call for Noemi to veto): a range's card
+    # now shows only the warnings its ranking counts (config.RANGE_CARD_OWN_WARNINGS, engine/tests/test_pick_lines.py).
+    # The switch off keeps the card this test was written for, so it is tested with the switch off.
+    monkeypatch.setattr(config, "RANGE_CARD_OWN_WARNINGS", False)
     result = answer_request("electric kettle that lasts", library_dir=bodum_library(tmp_path), prices=[],
                             product_facts=[], today=TODAY)
     bodum = next(pick for pick in result.answer.picks if pick.name.startswith("Bodum"))
