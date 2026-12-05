@@ -472,15 +472,17 @@ def test_the_how_page_says_where_a_writers_account_age_and_karma_come_from(tmp_p
             "once and keep that reading, with its date.") in words
 
 
-def test_the_readme_says_a_quote_is_shown_only_with_a_passing_check_from_the_last_48_hours():
-    # Changed on purpose 30 Nov 2026 (the branch's review): a check through Bright Data counts as well as one on the
-    # embed page (live_check.keep_check), and a quote goes once a check finds its comment gone or edited so the quote
-    # isn't there (a comment deleted after its last pass can still be quoted until that pass is 48 hours old).
+def test_the_readme_says_a_quote_is_shown_only_when_found_word_for_word_in_its_saved_comment():
+    # Changed on purpose 5 Dec 2026 (Noemi's rule of 2 Dec 2026, no re-checks; the review of integration-1206, PROPOSED
+    # for her yes with the deploy ask): it said "A quote is shown only with a passing check of its comment on Reddit
+    # from the last 48 hours (...), so once a check finds the comment deleted or removed, or edited so the quote is
+    # gone, the quote is never shown.", no longer true once the site has no live check.
     text = " ".join((REPO / "README.md").read_text(encoding="utf-8").split())
-    assert ("A quote is shown only with a passing check of its comment on Reddit from the last 48 hours (Reddit’s embed "
-            "page, or a read through Bright Data when the embed page can’t show the comment), so once a check finds "
-            "the comment deleted or removed, or edited so the quote is gone, the quote is never shown.") in text
-    assert "at least every 30 days" not in text
+    assert ("A quote is shown only when it is found word for word in its comment as saved when the thread was read, "
+            "with a link to that comment on Reddit. A comment that recommended a product when it was posted keeps "
+            "counting even if it was later deleted or edited, so quotes aren’t checked on Reddit again before they are "
+            "shown.") in text
+    assert "at least every 30 days" not in text and "48 hours" not in text
 
 
 # --- The deploy ---

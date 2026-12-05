@@ -185,11 +185,14 @@ def test_the_how_page_keeps_the_unreadable_twice_rule_out_of_its_plain_sentence(
     assert "and we keep only the comments our answers use." in words
 
 
-def test_the_readme_counts_bright_datas_checks_and_claims_no_more_than_the_checks_do():
+def test_the_readme_claims_no_more_than_the_checks_do():
+    # Changed on purpose 5 Dec 2026 (Noemi's rule of 2 Dec 2026, no re-checks; the review of integration-1206): the
+    # sentence named Bright Data's checks and the 48 hours of the live check, which the site no longer runs. It now
+    # claims the word-for-word check against the saved comment, which every answer still makes, and nothing more.
     text = " ".join((REPO / "README.md").read_text(encoding="utf-8").split())
     sentence = text[text.index("A quote is shown only"):]
     sentence = sentence[:sentence.index(".") + 1]
-    assert "Bright Data" in sentence and "48 hours" in sentence and "once a check finds" in sentence
+    assert "word for word" in sentence and "as saved" in sentence and "48 hours" not in sentence
     assert "own embed page from the last 48 hours" not in text and "is never quoted" not in text
 
 
