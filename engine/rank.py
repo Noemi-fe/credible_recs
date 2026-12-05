@@ -195,6 +195,10 @@ class ScoredMention:
     # own words about this product talk about ("sensitive skin", "quiet"; engine.best_for.topics_in), which a pick's
     # "best for" label counts. Empty for every other mention, and for a writer who talks about none. Not in the score.
     topics: tuple[str, ...] = ()
+    # The year its writer has been active on Reddit since (5 Dec 2026, the pick lines' "who is speaking"): the year of
+    # their account's date as module 5 reads it (engine.models.Author.account_created_at, their first comment or post in
+    # the archive, the date the account-age chip counts from). None when unknown. Not in the score.
+    active_since: int | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "badges", tuple(self.badges))  # a list given by the pipeline is fine too

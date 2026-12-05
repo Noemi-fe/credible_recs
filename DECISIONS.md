@@ -5252,3 +5252,72 @@ out. The extraction is written before the thread, so a run stopped between the t
   `restore-from-backup` can't use any of them as they are (it compares slimmed threads; a whole copy reads as slimmed
   again). Bringing them back from such a copy reads nothing on Reddit, so her rule allows it; whether to build it is
   Noemi's call. Tests: engine/tests/test_restore_from_backup.py (26, made-up text).
+
+## 5 Dec 2026, pick-lines: the four pick lines from the mock (Claude, a builder; not pushed, merged or deployed)
+
+Built from the mock of 5 Dec 2026 (approved for building) on the branch pick-lines, from integration-1206 (f06128f).
+Every new sentence is PROPOSED until Noemi says yes: the old and new words are in the scratchpad's
+cp-8020/int/visible-changes.md, items 19 to 24 (copied to credible-recs-notes/cp-8020-copy-2026-12-05/int/).
+- engine/pick_lines.py words the four lines from what the card already shows, with no model call and no fetch:
+  (1) what it is, above "In short", with its source line and its facts entry's own note under the facts (moved there
+  from the card's other notes); (2) why it is ahead of the next pick, in the box of counts, from the meter's counts,
+  the reason's long-term and need counts and the ranking's must-haves, in the ranking's own order; (3) who is
+  speaking, under each of a pick's quotes and downsides, from the mention shown (its voice, use, the year the
+  account-age chip counts from, the karma chip and at most two other chips); (4) on a range whose card names no model,
+  any current model and the models credible voices name most (of the three named most, those named by at least 2),
+  counted as the range's leading model is (pipeline._line_models shares _leading_models's counting). A line whose
+  facts are missing is left out.
+- engine/answer.py adds Pick.description, Pick.why, Pick.any_model_note and ShownQuote.writer_line (left out of
+  quote equality); the pipeline passes its lists (PickLineInputs: which products are ranges, their facts entries, their
+  own types, the brand-lines list and the models counter). The page draws them in the card's own styles (no violet
+  marker) and the Markdown answer has them too. ScoredMention.active_since carries the year.
+- One switch, config.PICK_LINES (on, PROPOSED), turns all four off: the card is then as before.
+- The coordinator's two calls, Noemi's to veto: the account-age chip reads "account {years} years old when they wrote
+  this, ..." (credibility.py, both forms), and config.RANGE_CARD_OWN_WARNINGS (on): a range's card counts and shows
+  only the warnings its ranking counts, so its meter, share line, mixed-opinions line, list and why line agree. Its
+  cost: the warnings about the brand's other products that the card took since 10 Oct 2026 (the Hario Mini case) now
+  show on no card, and 22 range cards that had only those now say "No credible voice in these threads warned against
+  it." Off restores the old card in one line. Four tests that pinned the old card run with the switch off, with dated
+  notes; three JSON-shape tests take the new fields, with dated notes.
+- Measured offline as gate 2 ran them (frozen library of 30 Nov; 158 requests, 367 cards): the 99's rows and the end
+  state's outcomes unchanged; the same picks, order, worth-a-look, skip, names, reasons, quotes, prices and summaries;
+  only range cards change their warnings (69 of 192 cards, 139 fewer warnings, 39 downside quotes no longer shown); the
+  meter equals the ranking's count on 367 of 367 cards (298 before). The page grows 542 bytes (90 left of 124 KiB).
+
+## 5 Dec 2026 (later), pick-lines: the review's fixes (Claude, a builder; not pushed, merged or deployed)
+
+Two reviews of the four pick lines found 13 problems. Fixed on the same branch, test first; every new sentence is still
+PROPOSED (visible-changes.md, items 19 to 24, updated):
+- The warnings call is off by default (config.RANGE_CARD_OWN_WARNINGS = False): with it on, a range card hid credible
+  warnings about its own models and its why line turned that into "fewer credible warnings (none to 1)" (the Chicco
+  pushchair range: 6 warnings, 5 from high-credibility voices, shown nowhere). Its cost was wider than first reported:
+  a skip-list range folded under a pick of its brand (Philips under Sonicare, Darn Tough ankle socks under Darn
+  Tough) also lost its "Skip these" entry, so its warnings showed nowhere at all. Off, the card is as on main from 10
+  Oct 2026, and the why line still matches the meter: it reads the meter's own count (Pick.voices["warn"]), so the
+  earlier note that the why line would then count fewer warnings than the meter was wrong. The switch stays for Noemi.
+- The account-age chip's "when they wrote this" has its own switch (config.ACCOUNT_AGE_WHEN_WRITTEN, on): PICK_LINES
+  never covered it, so "the card is then as before" was not true of the chip.
+- Any model: _line_models now marks each model known or not by the card's own rule (_a_known_model) and whether its
+  name gives one model; it counts the models of every range in result.line_keys, also one a facts entry under its
+  brand's name made no longer loose (Vanicream, GreenPan, Caraway had read "name no model" uncounted). The note names
+  the model credible voices name most only when it leads every other model, has at least 2 voices, is known and reads
+  as a model's name; says "do not agree" only when two or more models share the most voices; says "name no model" when
+  none is named; otherwise stops after "Any current {brand} {kind}.". The three-model cut and the "The models ... are"
+  form are gone (a model tied with the one named had been left out: the Lenovo laptops).
+- What it is: only kinds that come in pairs read "A pair of" (pick_lines.PAIR_KINDS); another kind whose plural is
+  itself is named as it is ("Bed sheets from ..."). A range titled by its model builds its kind the same way ("A pair
+  of headphones from Bose QuietComfort, ..." had read "A headphones"). "The model credible voices recommend most is the
+  {model}" shows only when the card's model leads all the range's models and names one model (model_leads): Brooks
+  "Adrenaline/Glycerine", Red Wing, Sonicare and Victorinox now read "..., not one model.", as their card's model was
+  the most recommended we know, not the most recommended.
+- Why it is ahead: "Against that" also says the threads and the long-term use the pick trails on.
+- Tests added for the forms that had none (placed after with both praised, fewest warnings, most high-credibility
+  voices, "Established on Reddit" with and without well-received comments, a range described from a product page or
+  from facts alone, "It also has" after what was asked for). Ten existing pick-lines tests changed on purpose, with
+  dated notes: three why lines ("Against that"), five any-model tests (the three-model test is replaced by the tie
+  test, as its cut was the bug) and the two warnings tests, which now set the switch on. The four tests that pin the
+  old range card got a one-line note that the switch is now off by default.
+- Measured offline as before (frozen library of 30 Nov; 158 requests, 367 cards): picks, order, worth-a-look, skip,
+  names, reasons, support lines, quotes, downsides, prices, cautions, meters, share and mixed-opinions lines all equal
+  f06128f's. Any model on 165 ranges: 1 names a model (Vanicream's Moisturizing Cream, 12), 59 "do not agree", 13 "name
+  no model", 92 the first sentence alone (the builder's tip: 53 named models, every one refused by the card's rule).

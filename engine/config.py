@@ -3896,3 +3896,25 @@ QUICK_READ_EACH_MINUTES = 2  # PROPOSED
 QUICK_READ_POLL_SECONDS = 3  # PROPOSED
 QUICK_READ_STATUS_FRESH_SECONDS = 2  # PROPOSED
 RATE_LIMIT_READING = 400  # PROPOSED
+
+# --- Module 7, the four pick lines (5 Dec 2026, the pick-lines branch; built from the mock of 5 Dec 2026) ---
+# What each pick is, why it is ahead of the next pick, who each quoted writer is and, on a range that names no model,
+# which of its models credible voices name (engine/pick_lines.py). Their wording is PROPOSED until Noemi says yes; False
+# turns all four off at once. The account-age chip's words have their own switch, ACCOUNT_AGE_WHEN_WRITTEN, below:
+# with both off, the answer, the page and the Markdown are as they were.
+PICK_LINES = True  # PROPOSED
+# A brand range's card counts only the warnings its ranking counts (the coordinator's call of 5 Dec 2026, Noemi's to
+# decide): its meter's "warned against it", its share line, its mixed-opinions line and its Known downsides then use
+# the range's own credible warnings. Off since the review of 5 Dec 2026 (evening), so the card is as from 10 Oct 2026:
+# it keeps the warnings about the brand's other products and those of a folded skip-list range of the brand
+# (engine.pipeline._fold_brand_skips' first value), and its why line counts what its meter counts. On, those warnings
+# show on no card and in no "Skip these" entry: 69 of 192 range cards in 158 requests lost 139 warnings, 22 of them
+# then said "No credible voice in these threads warned against it." (a pushchair range whose backers' own models drew
+# 6 credible warnings), and a skip-list range folded under a pick of its brand (a toothbrush maker under its own
+# toothbrush range, an ankle-sock range under its brand's socks) vanished with its warnings.
+RANGE_CARD_OWN_WARNINGS = False  # PROPOSED
+# The account-age chip says the age was the account's when the comment was written ("account 9 years old when they
+# wrote this, ..."), beside the writer line's calendar year "Active on Reddit since 2014" (the coordinator's call of 5
+# Dec 2026, Noemi's to veto; engine.credibility._established). False gives back "account 9 years old, ...". Its own
+# switch since the review of 5 Dec 2026: PICK_LINES never covered it.
+ACCOUNT_AGE_WHEN_WRITTEN = True  # PROPOSED

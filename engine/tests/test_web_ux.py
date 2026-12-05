@@ -9,7 +9,7 @@ Every text is made up. No test reaches the network.
 import dataclasses
 import re
 
-from engine import web
+from engine import config, web
 from engine.answer import DOWNSIDES_SHARE, write_answer
 from engine.pipeline import answer_request
 from engine.rank import rank_products
@@ -45,9 +45,14 @@ def test_each_pick_says_its_credible_voices_as_numbers_that_match_its_words(tmp_
         assert voices["warn"] == 0 and pick["downsides"] == [] and pick["downsides_share"] is None
 
 
-def test_the_meters_warnings_are_the_share_lines_writers_with_the_brands_own_included():
+def test_the_meters_warnings_are_the_share_lines_writers_with_the_brands_own_included(monkeypatch):
     # A brand pick shows warnings about its own products under it too (the share line counts them): the meter counts the
     # same writers, so the bar and the words never give different numbers.
+    # Changed on purpose 5 Dec 2026 (the pick-lines branch, the coordinator's call for Noemi to veto): a range's card
+    # now shows only the warnings its ranking counts (config.RANGE_CARD_OWN_WARNINGS, engine/tests/test_pick_lines.py).
+    # The switch off keeps the card this test was written for, so it is tested with the switch off.
+    # Since the review of 5 Dec 2026 the switch is off by default; it stays set off here so this card is pinned.
+    monkeypatch.setattr(config, "RANGE_CARD_OWN_WARNINGS", False)
     praise = mentions(4, "Acme pans")
     own = [mention("Acme pans", "t1", stance="warn", voice="medium", quote=f"Acme pans chipped, writer {n}.")
            for n in range(2)]

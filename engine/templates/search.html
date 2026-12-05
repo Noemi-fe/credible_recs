@@ -471,6 +471,7 @@ button { font: inherit; color: inherit; }
 .card-title { min-width: 0; }
 .card-head h3 { margin: 6px 0 0; font: 600 clamp(22px, 3vw, 27px)/1.2 var(--serif); letter-spacing: -.01em; overflow-wrap: anywhere; }
 .model { margin: 6px 0 0; font-size: 14.5px; color: var(--muted); }
+.what { margin: 0; }
 /* A pick's "best for" label (26 Oct 2026, the bestfor builder): what its credible voices clearly lean towards, with the
    numbers it rests on in plain sight (a tooltip would not show on a phone). */
 .best-for { margin: 8px 0 0; }
@@ -1165,7 +1166,8 @@ details[open] > summary .icon { transform: rotate(180deg); }
     const badges = quote.badges.length > 0 && el("ul", { class: "badges", "aria-label": LABELS.badges },
       ...quote.badges.map((badge) => el("li", {}, badge)));
     return el("figure", { class: "quote" }, el("blockquote", {}, masked(quote.text)),
-      el("figcaption", {}, where && el("span", { class: "community" }, where), badges, link));
+      el("figcaption", {}, where && el("span", { class: "community" }, where), badges, link),
+      quote.writer_line && el("span", { class: "summary-note" }, quote.writer_line));
   }
 
   function quoteList(quotes, extraClass) {
@@ -1322,6 +1324,12 @@ details[open] > summary .icon { transform: rotate(180deg); }
       el("span", { class: "summary-note" }, WORDING.summary_note));
   }
 
+  // What it is, its source and its facts' note (5 Dec 2026).
+  function whatLines(d) {
+    return d ? [el("p", { class: "what" }, d.text, d.source_note && el("span", { class: "summary-note" }, d.source_note)),
+      ...cautionLines(d.note && [d.note])] : [];
+  }
+
   /** The credibility meter (13 Oct 2026): a bar of the credible voices for and against, with their numbers in words
       beside it, so colour never carries them alone. Its numbers are the API's "voices", the same writers the answer's
       reason, support line and share line count; "twice" (only with Noemi's upvote rule on, 14 Oct 2026) how many of
@@ -1347,6 +1355,7 @@ details[open] > summary .icon { transform: rotate(180deg); }
       trustMeter(item.voices),
       el("p", { class: "reason" }, item.reason),
       item.support ? el("p", { class: "support" }, el("strong", {}, WORDING.support_label + ": "), item.support) : null,
+      item.why && el("p", {}, item.why.text),
       sayNoDownsides && !item.downsides.length ? withIcon("check", el("p", { class: "no-downsides" }, WORDING.no_downsides)) : null);
   }
 
@@ -1383,10 +1392,12 @@ details[open] > summary .icon { transform: rotate(180deg); }
           // A pick titled by its line's leading model has its note in the box of counts (trustBox), where it says whose
           // they are; otherwise the line's most named model, when it has one.
           !pick.line_note && pick.model ? el("p", { class: "model" }, WORDING.brand_model.replace("{model}", pick.model)
-            + (pick.model_price ? " (" + pick.model_price + ")" : "")) : null),
+            + (pick.model_price ? " (" + pick.model_price + ")" : "")) : null,
+          pick.any_model_note && el("p", { class: "model" }, pick.any_model_note)),
         productImage(pick.image)),
       el("div", { class: "card-body" },
         el("div", { class: "card-main" },
+          ...whatLines(pick.description),
           summaryLine(pick.summary),
           trustBox(pick, true),
           ...priceLines(pick.price), availabilityLine(pick.availability), rangeLine(pick.range), pageLine(pick.link), currentModelLine(pick.current_model),

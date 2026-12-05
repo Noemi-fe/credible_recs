@@ -118,6 +118,13 @@ The JSON for /api/answer (200):
                 {"category", "product_type",
                  "picks": [{"rank", "product_key", "name", "reason", "support",
                             "quotes": [{"text", "comment_id", "url", "badges": [...]}],   2 or 3, all verified
+                                       (and "writer_line": "High-credibility voice. ...", who is speaking, on a pick's
+                                       quotes and downsides; null elsewhere: the pick lines, 5 Dec 2026)
+                            "description": {"text", "source", "checked_on", "source_note", "note"},   what it is, the
+                                       first line of the card (5 Dec 2026, engine/pick_lines.py), or null
+                            "why": {"text", "versus"},         why it is ahead of the next pick ("versus" its
+                                                               product_key, null on the last), or null
+                            "any_model_note": "Any current ...",   under a range that names no model, or null
                             "downsides": [same shape as quotes], "disagreement": "..." | null,
                             "score", "breakdown": {every number behind the score (engine.rank.ScoreBreakdown)},
                             "price": {"text",                  "£120 at <shop>, checked 9 Oct 2026" or

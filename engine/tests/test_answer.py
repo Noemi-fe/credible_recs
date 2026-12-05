@@ -353,7 +353,9 @@ def test_the_answer_turns_into_json():
     first = data["picks"][0]
     assert first["name"] == "Tojiro DP Gyuto"
     assert first["breakdown"]["kind_bonus"] > 0
-    assert set(first["quotes"][0]) == {"text", "comment_id", "url", "badges"}
+    # Changed on purpose 5 Dec 2026 (the pick-lines branch): a quote also says who is speaking, "writer_line"
+    # (engine/tests/test_pick_lines.py).
+    assert set(first["quotes"][0]) == {"text", "comment_id", "url", "badges", "writer_line"}
 
 
 def test_the_answer_holds_no_quote_except_the_verified_ones():
@@ -1041,7 +1043,9 @@ def test_the_care_tips_turn_into_json():
     data = json.loads(json.dumps(answer_to_dict(answer)))
     care = data["picks"][0]["care"]
     assert set(care[0]) == {"tip", "quote"} and care[0]["tip"] == "Hand wash only."
-    assert set(care[0]["quote"]) == {"text", "comment_id", "url", "badges"}
+    # Changed on purpose 5 Dec 2026 (the pick-lines branch): every quote has its "writer_line", null on a care tip's.
+    assert set(care[0]["quote"]) == {"text", "comment_id", "url", "badges", "writer_line"}
+    assert care[0]["quote"]["writer_line"] is None
     assert data["picks"][1]["care"] == []
     assert [item["tip"] for item in data["care_note"]] == ["Hone it weekly."]
 
