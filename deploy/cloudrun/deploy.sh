@@ -178,9 +178,10 @@ fi
 IMAGE="$($GCLOUD run services describe "$SERVICE" --region "$REGION" --project "$PROJECT" --format='value(spec.template.spec.containers[0].image)')"
 #    Since 30 Nov 2026 (Claude's call, the 80/20 round) the job works the plan out every other day (config.
 #    READ_AHEAD_PLAN_DAYS), and on the day between keeps it as it is, writing it back with the verification record so
-#    the bucket's 2-day rule never removes them; its Bright Data step still runs every day (engine/precheck.py,
-#    plan_due and keep_plan_run). A plan written before this deploy is worked out again at the next run, since the
-#    library and the code may have changed: the job is told when it was deployed (CREDIBLE_RECS_DEPLOYED_AT, in UTC).
+#    the bucket's 2-day rule never removes them; its Bright Data step, when on (off since 5 Dec 2026), runs every day
+#    (engine/precheck.py, plan_due and keep_plan_run). A plan written before this deploy is worked out again at the
+#    next run, since the library and the code may have changed: the job is told when it was deployed
+#    (CREDIBLE_RECS_DEPLOYED_AT, in UTC).
 DEPLOYED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 $GCLOUD run jobs deploy "$JOB" --project "$PROJECT" --region "$REGION" --image "$IMAGE" \
     --command python --args=-m,engine.precheck,--plan,--minutes,${PRECHECK_MINUTES} \

@@ -65,8 +65,9 @@ sections below describe the checks as they ran until then; the code stays, unrea
   clock changes, was written before the last deploy, CREDIBLE_RECS_DEPLOYED_AT, or isn't there). On the day between it
   works nothing out: it records the site's reads of the last 48 hours in the verification record and writes the record
   and the plan back as they are, the kept comments found edited listed afresh, so the bucket's 2-day rule never removes
-  them (engine.precheck.keep_plan_run); its Bright Data step (below) still runs every day, on the plan's own links,
-  since a check through Bright Data lasts 48 hours and is read again after 40 (config.PRECHECK_BRIGHT_DATA_FRESH_HOURS,
+  them (engine.precheck.keep_plan_run); its Bright Data step (below; off since 5 Dec 2026, at the top of this file)
+  runs every day when on, on the plan's own links, since a check through Bright Data lasts 48 hours and is read again
+  after 40 (config.PRECHECK_BRIGHT_DATA_FRESH_HOURS,
   which assumes a run a day), and its records are capped a run. The list of thin answers it gives on-demand reading's
   backfill (below) stays as the last plan run left it on the day between: the keep-warm ping queues from it as before,
   and a product read on demand that day has its quotes checked as its answers are made until the next plan lists them.
