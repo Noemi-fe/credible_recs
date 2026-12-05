@@ -136,9 +136,10 @@ Two more steps happen only when the name is shown to a shopper (engine/pipeline.
 
 import re
 import threading
+import time
 from array import array
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from functools import cache, lru_cache
 
@@ -149,7 +150,8 @@ from engine.config import (
 from engine.extract import CheckResult
 from engine.memo import Table, register
 from engine.match_products import (
-    DEFAULT_ALIASES, KIND_WORDS, PACK_SIZE, Aliases, _features, candidate_pairs, comparable, forget_names,
+    AND, DEFAULT_ALIASES, KIND_WORDS, PACK_SIZE, Aliases, _cannot_match, _could_be_in, _features, _runs, _slip_keys,
+    candidate_pairs, comparable, forget_names,
     held_back_word, join_split_words, known_aliases, match_candidates_and_open, normalize_name, own_words, plain_words,
     product_words, same_words, same_words_looked_at, spell_out, written_alike,
 )
@@ -314,10 +316,17 @@ class NameIndex:
     Kept small since 15 Oct 2026 (the live site ran out of memory at 2 GiB): with ~1,950 threads the index held 3.6
     million candidate links and 3.55 million pairs the quick look leaves, as sets of names, about 470 MB. Now each name
     is a number, its candidates an array of numbers, and a byte for each says whether the quick look leaves the pair
-    with this name first (about 25 MB). A request's pairs are read from them (among): the same as before."""
+    with this name first (about 25 MB). A request's pairs are read from them (among): the same as before.
+
+    Grows and shrinks in place since 1 Dec 2026 (F2, library-in-place): the live site made the whole index again each
+    time its library changed, about two minutes for the general category. Whether the quick look leaves a pair depends
+    on the two names alone, so a name that comes in only needs its pairs with the names already here and the other new
+    ones (_pairs_with), and a name that goes only takes its links with it. Each name counts its references (`change`):
+    one name can be held by several threads, or be a name of its own and the base of another, and it goes with the last.
+    The pairs are those a fresh index of the same names makes, in every category (engine/tests/test_library_in_place.py)."""
 
     def __init__(self, names: Iterable[Words]):
-        self._names = sorted(set(names))
+        self._names: list[Words | None] = sorted(set(names))  # a name let go leaves a None, its place kept for the next
         self._number = {name: n for n, name in enumerate(self._names)}
         self._links = [array("I") for _ in self._names]  # each name's candidates, by number
         self._ways = [bytearray() for _ in self._names]  # for each, whether the quick look leaves (this name, it)
@@ -326,6 +335,10 @@ class NameIndex:
             self._ways[i].append(forth)
             self._links[j].append(i)
             self._ways[j].append(back)
+        # How many things hold each name, one each to start with (hold_as). A name goes when its last holder lets go.
+        self._refs = array("I", [1] * len(self._names))
+        self._free: list[int] = []  # places let go, taken again by the next names to come in
+        self._changing = threading.RLock()  # a change and a request's reading of the pairs never overlap
 
     @property
     def candidates(self) -> Mapping[Words, set[Words]]:
@@ -336,22 +349,88 @@ class NameIndex:
         """match_candidates_and_open(names), from the index: the candidates among `names`, and the pairs among them,
         in order, the quick look leaves (all a request's grouping asks about); None when a name isn't in the index (a
         type the open model named has bases of its own)."""
-        number = self._number
-        if not all(name in number for name in names):
-            return None
-        wanted = {number[name]: name for name in names}
-        candidates: dict[Words, set[Words]] = {}
-        open_pairs: set[tuple[Words, Words]] = set()
-        for name in dict.fromkeys(names):
-            n, found = number[name], set()
-            for other_number, way in zip(self._links[n], self._ways[n]):
-                other = wanted.get(other_number)
-                if other is not None:
-                    found.add(other)
-                    if way:
-                        open_pairs.add((name, other))
-            candidates[name] = found
-        return candidates, open_pairs
+        with self._changing:
+            number = self._number
+            if not all(name in number for name in names):
+                return None
+            wanted = {number[name]: name for name in names}
+            candidates: dict[Words, set[Words]] = {}
+            open_pairs: set[tuple[Words, Words]] = set()
+            for name in dict.fromkeys(names):
+                n, found = number[name], set()
+                for other_number, way in zip(self._links[n], self._ways[n]):
+                    other = wanted.get(other_number)
+                    if other is not None:
+                        found.add(other)
+                        if way:
+                            open_pairs.add((name, other))
+                candidates[name] = found
+            return candidates, open_pairs
+
+    def hold_as(self, counts: Mapping[Words, int]) -> None:
+        """Says how many things hold each name ({name: how many}, every name of the index's), where a name made of
+        names held by several (a name of its own and the base of others) counts each."""
+        with self._changing:
+            for name, count in counts.items():
+                self._refs[self._number[name]] = count
+
+    def change(self, add: Mapping[Words, int], drop: Mapping[Words, int]) -> tuple[int, int]:
+        """Takes `add`'s references to names and lets go of `drop`'s ({name: how many}): a name with none left goes (with
+        its links), a name met for the first time comes in with its pairs. (How many names came in, how many went.)
+        Refused with a ValueError, and nothing changed, when a name would be left with fewer than none."""
+        with self._changing:
+            net: dict[Words, int] = defaultdict(int)
+            for name, count in add.items():
+                net[name] += count
+            for name, count in drop.items():
+                net[name] -= count
+            left: dict[Words, int] = {}
+            for name, change in net.items():
+                if change:
+                    n = self._number.get(name)
+                    left[name] = (self._refs[n] if n is not None else 0) + change
+                    if left[name] < 0:
+                        raise ValueError(f"the name index holds {name!r} fewer times than it was asked to let go of")
+            gone = [name for name, count in left.items() if count == 0 and name in self._number]
+            born = [name for name, count in left.items() if count > 0 and name not in self._number]
+            for name, count in left.items():
+                if count > 0 and name in self._number:
+                    self._refs[self._number[name]] = count
+            for name in gone:
+                self._let_go(name)
+            if born:
+                places = [self._take_place(name, left[name]) for name in born]
+                for i, j, forth, back in _pairs_with(self._names, places):
+                    self._links[i].append(j)
+                    self._ways[i].append(forth)
+                    self._links[j].append(i)
+                    self._ways[j].append(back)
+            return len(born), len(gone)
+
+    def _take_place(self, name: Words, refs: int) -> int:
+        if self._free:
+            n = self._free.pop()
+            self._names[n], self._refs[n] = name, refs
+        else:
+            n = len(self._names)
+            self._names.append(name)
+            self._links.append(array("I"))
+            self._ways.append(bytearray())
+            self._refs.append(refs)
+        self._number[name] = n
+        return n
+
+    def _let_go(self, name: Words) -> None:
+        n = self._number.pop(name)
+        for other, way in zip(self._links[n], self._ways[n]):  # every link is held by both of its names
+            links, ways = self._links[other], self._ways[other]
+            k = links.index(n)
+            links[k], ways[k] = links[-1], ways[-1]  # the order of a name's candidates never matters
+            links.pop()
+            ways.pop()
+        self._links[n], self._ways[n] = array("I"), bytearray()
+        self._names[n], self._refs[n] = None, 0
+        self._free.append(n)
 
 
 class _Candidates(Mapping):
@@ -362,16 +441,145 @@ class _Candidates(Mapping):
 
     def __getitem__(self, name: Words) -> set[Words]:
         index = self._index
-        return {index._names[n] for n in index._links[index._number[name]]}
+        with index._changing:
+            return {index._names[n] for n in index._links[index._number[name]]}
 
     def __iter__(self):
-        return iter(self._index._names)
+        with self._index._changing:
+            return iter(list(self._index._number))
 
     def __len__(self) -> int:
-        return len(self._index._names)
+        return len(self._index._number)
 
     def __contains__(self, name) -> bool:
         return name in self._index._number
+
+
+def _pairs_with(names: list[Words | None], new: list[int]) -> Iterator[tuple[int, int, bool, bool]]:
+    """Each pair of one of the names at the places `new` in `names` (a place let go holds None) with any other name that
+    the quick look leaves one way round or both, once: (a new name's place, the other's, whether the quick look leaves
+    the first before the second, and the second before the first). What candidate_pairs (engine.match_products) finds
+    among all names, for the pairs with a name that has just come in, and no more of the library looked at than its
+    words: the words of the new names, and for each the places of the names that hold it, are the only lists made.
+
+    A pair is found from its shorter name's side (candidate_pairs' docstring), so a new name's pairs come from two sides.
+    One: the names the new name could be found in, as candidate_pairs works them out for the name. Two: the names that
+    could be found in the new name, which candidate_pairs finds from their own side; here from what any such name's
+    first list needs of the new name (its first word, as written or with a slip, or a run of its words written as one),
+    over every name's first word. Both are more than the pairs; the quick look then settles each, both ways round, so
+    the pairs are exactly those it leaves."""
+    features = {i: _features(names[i]) for i in new}
+    wanted_words: set[str] = set()  # the words whose names are listed
+    wanted_start: set[tuple[str, int]] = set()  # the (first letter, length) of a slip of a first word
+    wanted_length: set[tuple[str, int]] = set()  # the same, of any word
+    in_new_names: set[str] = set()
+    for i in new:
+        f = features[i]
+        in_new_names.update(names[i])
+        for k, word in enumerate(dict.fromkeys(f.without_and if f.has_and else names[i])):
+            wanted_words.add(word)
+            (wanted_start if k == 0 and not f.has_and else wanted_length).update(_slip_keys(word))
+        wanted_words |= f.runs
+    by_word: dict[str, set[int]] = defaultdict(set)
+    by_length: dict[tuple[str, int], set[int]] = defaultdict(set)
+    by_start: dict[tuple[str, int], set[int]] = defaultdict(set)
+    first_word: dict[str, list[int]] = defaultdict(list)  # a first word -> the names whose first list is of it
+    first_words: dict[tuple[str, int], set[str]] = defaultdict(set)  # a first word's letter and length -> those words
+    by_run: dict[str, list[int]] = defaultdict(list)  # a word of a new name -> the names with a run written as it
+    nothing_to_tell_by: list[int] = []  # an "and" alone: every name is one of its candidates
+    for j, name in enumerate(names):
+        if name is None:
+            continue
+        bare = tuple(w for w in name if w != AND) if AND in name else name
+        for word in name:
+            if word in wanted_words:
+                by_word[word].add(j)
+            key = (word[:1], len(word))
+            if key in wanted_length:
+                by_length[key].add(j)
+        for word in {*name[:1], *bare[:1]}:
+            key = (word[:1], len(word))
+            if key in wanted_start:
+                by_start[key].add(j)
+        if not bare:
+            nothing_to_tell_by.append(j)
+        else:
+            first_word[bare[0]].append(j)
+            first_words[(bare[0][:1], len(bare[0]))].add(bare[0])
+        if len(name) > 1:
+            for run in _runs(name):
+                if run in in_new_names:
+                    by_run[run].append(j)
+    done: set[int] = set()
+    for i in new:
+        name, f = names[i], features[i]
+        words = list(dict.fromkeys(f.without_and if f.has_and else name))
+        if not words:
+            found: set[int] = {j for j, other in enumerate(names) if other is not None}
+        else:
+            lists = sorted((_could_be_in(word, k == 0 and not f.has_and, by_word, by_start, by_length)
+                            for k, word in enumerate(words)), key=lambda parts: sum(map(len, parts)))
+            found = set().union(*lists[0])
+            for parts in lists[1:]:
+                found = {j for j in found if any(j in part for part in parts)}
+            for run in f.runs:
+                found |= by_word.get(run, set())
+        found.update(nothing_to_tell_by)
+        for word in set(name):
+            found.update(first_word.get(word, ()))
+            found.update(by_run.get(word, ()))
+        keys = {(w[:1], len(w)) for w in name}
+        for letter, size in keys:  # a first word that could be a slip of one of the new name's words
+            for near in (size - 1, size, size + 1):
+                for head in first_words.get((letter, near), ()):
+                    if not keys.isdisjoint(_slip_keys(head)):
+                        found.update(first_word[head])
+        found.discard(i)
+        found -= done
+        for j in sorted(found):
+            other = names[j]
+            forth, back = not _cannot_match(name, other), not _cannot_match(other, name)
+            if forth or back:
+                yield i, j, forth, back
+        done.add(i)
+
+
+# PROPOSED (F2, 1 Dec 2026): a category's index is made again, not changed in place, when the names coming in and going out
+# (the names and their bases) are more than this share of the names it holds. Measured on the frozen library of 30 Nov 2026,
+# the general category (35,600 names and bases), on Noemi's computer: made whole, 36 s (14.5 s for the bases, 21.6 s for the
+# pairs); changed in place, each name that comes in costs 5 to 9 ms (141 names in 1.3 s, 907 in 5.2 s, 2,500 in 13.5 s,
+# 6,710 in 35.7 s: 19% of the names) and each name that goes about 2 ms. So in place wins up to about a fifth of the
+# category's names; 12% keeps it well ahead (about 23 s against 36 s), and past it the index is made again when next
+# asked: the certain way, which is also what the first answer after a start does.
+NAME_INDEX_REBUILD_SHARE = 0.12
+# A change of this many names and bases or fewer is made in place whatever the category's size (a small category's share
+# is a few names, and in place costs about a second on the largest).
+NAME_INDEX_ALWAYS_IN_PLACE = 300
+
+
+@dataclass(frozen=True)
+class NamesWork:
+    """What a change to a LibraryNameIndex took (LibraryNameIndex.update)."""
+
+    names_in: int  # names that came into the indexes made (a base counts with the names it comes from)
+    names_out: int
+    categories: tuple[str, ...]  # the categories whose index was made, and changed
+    seconds: float
+
+
+def _type_key(pair: tuple[str | None, int]) -> tuple[bool, str]:
+    return pair[0] is not None, pair[0] or ""
+
+
+def _freeze(counts: Mapping[str | None, int], pool: dict | None = None) -> tuple[tuple[str | None, int], ...]:
+    """A name's mentions by the type the AI gave them (lowercase; None for no type), as a tuple in a fixed order."""
+    pairs = tuple(sorted(counts.items(), key=_type_key))
+    return tuple(pool.setdefault(pair, pair) for pair in pairs) if pool is not None else pairs
+
+
+def _type_of(mention: ProductMention) -> str | None:
+    """The type the AI gave a mention, as _ai_type and _module_one_type read it: lowercase, None for none."""
+    return mention.product_type.strip().lower() if mention.product_type else None
 
 
 def library_name_index(mentions: Iterable[ProductMention],
@@ -381,22 +589,35 @@ def library_name_index(mentions: Iterable[ProductMention],
     of the taxonomy (engine/data/product_types.json) of the name's own category (14 Oct 2026: its base in all 351 of
     the taxonomy's types had made the index seven times slower). A request of a taxonomy type grouping the names of
     another category works their pairs out itself (NameIndex.among: a base not in the index), as for a type the open
-    model named. Each category's NameIndex is made when a grouping first asks for it (LibraryNameIndex)."""
-    from engine.query import FIRST_PRODUCT_TYPES, PRODUCT_TYPES  # here: engine.query's own imports reach this module's
+    model named. Each category's NameIndex is made when a grouping first asks for it (LibraryNameIndex).
+
+    It also keeps, for each name, how many of its mentions the AI gave each type, so that threads coming in and going out
+    change it in place (LibraryNameIndex.update) and what the library names of each brand's products can be read from it
+    (library_ranges_from)."""
+    from engine.query import FIRST_PRODUCT_TYPES, PRODUCT_TYPES  # here: engine.query's own imports reach this module
 
     aliases = known_aliases() if aliases is None else aliases
-    names: dict[str, set[Words]] = defaultdict(set)
+    counts: dict[str, dict[Words, dict[str | None, int]]] = defaultdict(dict)
+    in_threads: Counter = Counter()
     pool: dict[str, str] = {}  # one string a word, shared by the names of this index (sys.intern would keep them for ever)
     for m in mentions:
+        in_threads[m.thread_id] += 1
         words = tuple(pool.setdefault(w, w) for w in product_words(m.product, aliases.get(m.category, {})))
         if words:
-            names[m.category].add(words)
+            kinds = counts[m.category].setdefault(words, {})
+            kind = _type_of(m)
+            kinds[kind] = kinds.get(kind, 0) + 1
     first = [(_type_words(p.name), _type_phrases(p.name)) for p in FIRST_PRODUCT_TYPES]
     more: dict[str, list[tuple[frozenset[str], tuple[Words, ...]]]] = defaultdict(list)
     for p in PRODUCT_TYPES[len(FIRST_PRODUCT_TYPES):]:
         more[p.category].append((_type_words(p.name), _type_phrases(p.name)))
     forget_names()  # 5 Nov 2026: the words worked out of every name here are not needed again (match_products.forget_names)
-    return LibraryNameIndex(dict(names), {category: first + more[category] for category in names})
+    pairs: dict = {}  # the same pair, and the same tuple of pairs, one object for every name that has it
+    entries: dict = {}
+    names = {category: {words: entries.setdefault(entry := _freeze(kinds, pairs), entry) for words, kinds in own.items()}
+             for category, own in counts.items()}
+    return LibraryNameIndex(names, {category: first + more[category] for category in names}, aliases,
+                            lambda category: first + more[category], in_threads)
 
 
 class LibraryNameIndex(Mapping):
@@ -404,33 +625,230 @@ class LibraryNameIndex(Mapping):
     of its names asks for it, and kept (15 Oct 2026: made all at once, on the first answer whatever it asked, it was most
     of getting ready on the live site, two thirds of it the general category's ~22,000 names and bases). A grouping
     holding even a few of a category's names makes that category's (a skincare answer whose threads name a general
-    product makes the general one). A category with no names has none (get gives None)."""
+    product makes the general one). A category with no names has none (get gives None).
 
-    def __init__(self, names: dict[str, set[Words]], types: dict[str, list[tuple[frozenset[str], tuple[Words, ...]]]]):
-        self._names = names  # {category: its names}
+    Since 1 Dec 2026 (F2, library-in-place) it follows the library as threads come in and go out (`update`): the
+    mentions' names are counted, and the NameIndex of a category already made is changed in place (NameIndex.change)
+    rather than made again, a name held once for itself and once for each name it is the base of."""
+
+    def __init__(self, names: dict[str, "set[Words] | dict[Words, tuple]"],
+                 types: dict[str, list[tuple[frozenset[str], tuple[Words, ...]]]], aliases: dict[str, Aliases] | None = None,
+                 types_of=None, in_threads: Counter | None = None):
+        # {category: {a name: its mentions by the AI's type, ((type or None, how many), ...)}}; a set of names counts each
+        # as one mention without a type.
+        self._names = {category: own if isinstance(own, dict) else {words: ((None, 1),) for words in own}
+                       for category, own in names.items()}
         self._types = types  # {category: the types whose bases its index holds}
+        self._types_of = types_of  # a category's types when it has none yet (a category that comes in later)
+        self._aliases = aliases
+        self._in_threads: Counter = Counter() if in_threads is None else in_threads  # thread id -> its mentions held
         self._made: dict[str, NameIndex] = {}
-        self._lock = threading.Lock()
+        self._finders: dict[str, _BasesOf] = {}
+        self._building: dict[str, threading.Lock] = {}  # a category -> the lock of whoever is making its index
+        # What came in and went out of the names of a category whose index is being made, to be put to it when it is made:
+        # [(references taken, references let go of), ...] (`update`).
+        self._waiting: dict[str, list[tuple[Counter, Counter]]] = {}
+        self._lock = threading.RLock()  # held only for a moment at a time, never while an index is made
 
     def __getitem__(self, category: str) -> NameIndex:
         made = self._made.get(category)
         if made is None:
-            own = self._names[category]  # KeyError for a category without names: Mapping.get gives None
-            with self._lock:
+            if category not in self._names:
+                raise KeyError(category)  # a category without names: Mapping.get gives None
+            with self._building_lock(category):  # one asker makes it; the others wait for it, as always
                 made = self._made.get(category)
                 if made is None:
-                    made = self._made[category] = NameIndex(own | _bases(own, self._types[category]))
-                    forget_names()  # 5 Nov 2026: the features of every name of the category are not needed again
+                    made = self._make(category)
         return made
+
+    def _building_lock(self, category: str) -> threading.Lock:
+        with self._lock:
+            return self._building.setdefault(category, threading.Lock())
+
+    def _make(self, category: str) -> NameIndex:
+        """A category's index, made from its names (minutes on the live site for the general category) without the index's
+        lock held: a change that comes meanwhile (`update`, at the keep-warm ping) doesn't wait for it. It is told to
+        `_waiting`, and the index made takes it in before it is shown to anyone (F2, 1 Dec 2026)."""
+        with self._lock:
+            if category not in self._names:
+                raise KeyError(category)
+            own = dict(self._names[category])
+            self._waiting[category] = []
+            finder = self._finder(category)
+        try:
+            held = Counter()
+            for words in own:
+                held[words] += 1
+                for base in finder.of(words):
+                    held[base] += 1
+            made = NameIndex(held)
+            made.hold_as(held)
+            forget_names()  # 5 Nov 2026: the features of every name of the category are not needed again
+            with self._lock:
+                try:
+                    for taking, letting_go in self._waiting.pop(category):
+                        made.change(taking, letting_go)  # what came and went while it was being made
+                    in_step = True
+                except ValueError:  # the counts disagree with the names: made again, from the names as they are now
+                    in_step = False
+                if in_step:
+                    if category not in self._names:
+                        raise KeyError(category)  # its last names went meanwhile: it has none
+                    self._made[category] = made
+                    return made
+        finally:
+            with self._lock:
+                self._waiting.pop(category, None)
+        return self._make(category)
 
     def __contains__(self, category) -> bool:
         return category in self._names
 
     def __iter__(self):
-        return iter(self._names)
+        return iter(list(self._names))
 
     def __len__(self) -> int:
         return len(self._names)
+
+    @property
+    def threads(self) -> dict[str, int]:
+        """{thread id: how many of its mentions the index holds}: what a library's index can be checked against after
+        threads came and went (a thread's mentions are held whether or not their names say anything)."""
+        with self._lock:
+            return {tid: n for tid, n in self._in_threads.items() if n}
+
+    def _finder(self, category: str) -> "_BasesOf":
+        found = self._finders.get(category)
+        if found is None:
+            if category not in self._types:
+                self._types[category] = self._types_of(category)
+            found = self._finders[category] = _BasesOf(self._types[category])
+        return found
+
+    def update(self, added: Iterable[ProductMention], removed: Iterable[ProductMention]) -> NamesWork:
+        """The mentions of threads that came into the library and of those that went out. A name that no mention holds
+        any more goes from its category's index (with the bases only it gave), a new name comes in with its pairs, and
+        a name still held only has its count of mentions changed. A category whose index isn't made yet is made later from
+        what is left. A mention taken out that was never put in is refused (ValueError) with nothing changed: the caller
+        makes the index again."""
+        started = time.perf_counter()
+        pool: dict[str, str] = {}
+        delta: dict[tuple[str, Words], dict[str | None, int]] = {}
+        in_threads: Counter = Counter()
+        for sign, group in ((1, added), (-1, removed)):
+            for m in group:
+                in_threads[m.thread_id] += sign
+                words = tuple(pool.setdefault(w, w) for w in product_words(
+                    m.product, (known_aliases() if self._aliases is None else self._aliases).get(m.category, {})))
+                if words:
+                    kinds = delta.setdefault((m.category, words), {})
+                    kind = _type_of(m)
+                    kinds[kind] = kinds.get(kind, 0) + sign
+        with self._lock:
+            if any(self._in_threads[tid] + change < 0 for tid, change in in_threads.items()):
+                raise ValueError("a mention taken out of the library's names was never put in")
+            changes = []
+            for (category, words), kinds in delta.items():
+                old = self._names.get(category, {}).get(words)
+                merged = dict(old or ())
+                for kind, change in kinds.items():
+                    left = merged.get(kind, 0) + change
+                    if left < 0:
+                        raise ValueError("a mention taken out of the library's names was never put in")
+                    if left:
+                        merged[kind] = left
+                    else:
+                        merged.pop(kind, None)
+                new = _freeze(merged) if merged else None
+                if new != old:
+                    changes.append((category, words, old, new))
+            self._in_threads.update(in_threads)
+            for tid in [tid for tid, n in self._in_threads.items() if n <= 0]:
+                del self._in_threads[tid]
+            taking: dict[str, Counter] = defaultdict(Counter)
+            letting_go: dict[str, Counter] = defaultdict(Counter)
+            for category, words, old, new in changes:
+                own = self._names.setdefault(category, {})
+                if new is None:
+                    del own[words]
+                else:
+                    own[words] = new
+                if (old is None) != (new is None) and (category in self._made or category in self._waiting):
+                    held = taking[category] if old is None else letting_go[category]
+                    held[words] += 1
+                    for base in self._finder(category).of(words):
+                        held[base] += 1
+            came, went, made = 0, 0, []
+            for category in sorted({*taking, *letting_go}):
+                if category in self._waiting and category not in self._made:
+                    self._waiting[category].append((taking[category], letting_go[category]))  # when it has been made
+                    continue
+                held = len(self._made[category]._number)
+                changing = len(taking[category]) + len(letting_go[category])
+                if changing > max(NAME_INDEX_ALWAYS_IN_PLACE, NAME_INDEX_REBUILD_SHARE * held):
+                    del self._made[category]  # most of it is new: made again from what is left, when next asked
+                    continue
+                try:
+                    n_in, n_out = self._made[category].change(taking[category], letting_go[category])
+                except ValueError:  # the counts disagree with the index: it is made again when next asked
+                    self._made.pop(category, None)
+                    continue
+                came, went = came + n_in, went + n_out
+                made.append(category)
+            for category in {category for category, *_ in changes}:
+                if not self._names.get(category):
+                    self._names.pop(category, None)  # a category with no names has none
+                    self._made.pop(category, None)
+                    self._finders.pop(category, None)
+            if made:
+                forget_names()  # as when an index is made: the words and features of the names asked about
+            return NamesWork(came, went, tuple(made), time.perf_counter() - started)
+
+
+def library_ranges_from(index: LibraryNameIndex) -> "LibraryRanges":
+    """The LibraryRanges library_ranges makes of the mentions an index counts: each name of two or more words with the one
+    of module 1's types most of its mentions are of, and every name with the type the AI gave most of its mentions, in
+    the order library_ranges makes them (categories and names sorted), since a name is asked in that order. Made from
+    the counts the index keeps in place, so a library that follows its threads need not read every mention again."""
+    names: dict[str, dict[str, list[tuple[Words, str]]]] = defaultdict(lambda: defaultdict(list))
+    every: dict[str, dict[Words, str | None]] = defaultdict(dict)
+    with index._lock:
+        for category in sorted(index._names):
+            for words, kinds in sorted(index._names[category].items()):
+                every[category][words] = _ai_type_of(kinds)
+                own = _module_one_type_of(kinds) if len(words) > 1 else None
+                if own is not None:
+                    names[category][words[0]].append((words, own))
+    return LibraryRanges({category: dict(firsts) for category, firsts in names.items()}, dict(every))
+
+
+class _BasesOf:
+    """A category's types, tabled so that one name's bases can be asked at a time (_bases asks them all)."""
+
+    def __init__(self, types: list[tuple[frozenset[str], tuple[Words, ...]]]):
+        self._types = types
+        self._holding: dict[str, list[int]] = defaultdict(list)  # a type's word -> the types it is a word of
+        self._by_start: dict[tuple[str, int], set[str]] = defaultdict(set)  # (first letter, length) -> the types' words
+        self._with_phrases = []
+        for number, (type_words, phrases) in enumerate(types):
+            for word in type_words:
+                self._holding[word].append(number)
+                self._by_start[(word[:1], len(word))].add(word)
+            if phrases:
+                self._with_phrases.append(number)
+
+    def of(self, words: Words) -> set[Words]:
+        """The bases of one name (_bases)."""
+        last = words[-1]
+        alike = {word for size in (len(last) - 1, len(last), len(last) + 1)
+                 for word in self._by_start.get((last[:1], size), ())
+                 if word == last or written_alike([last], [word])}
+        found: set[Words] = set()
+        for number in sorted({n for word in alike for n in self._holding[word]} | set(self._with_phrases)):
+            type_words, phrases = self._types[number]
+            if base := _without_type_words(words, type_words, phrases):
+                found.add(base)
+        return found
 
 
 def _bases(names: Iterable[Words], types: list[tuple[frozenset[str], tuple[Words, ...]]]) -> set[Words]:
@@ -440,24 +858,10 @@ def _bases(names: Iterable[Words], types: list[tuple[frozenset[str], tuple[Words
     type's words, as written or with a spelling slip (_is_type_word: a slip keeps the first letter and the length within
     one), or when the type has synonyms (_type_phrases: a few), which may end it: so those types alone are asked, and
     the bases are exactly those of asking every type."""
-    holding: dict[str, list[int]] = defaultdict(list)  # a type's word -> the types it is a word of
-    by_start: dict[tuple[str, int], set[str]] = defaultdict(set)  # (first letter, length) -> the types' words
-    with_phrases = []
-    for number, (type_words, phrases) in enumerate(types):
-        for word in type_words:
-            holding[word].append(number)
-            by_start[(word[:1], len(word))].add(word)
-        if phrases:
-            with_phrases.append(number)
+    finder = _BasesOf(types)
     found: set[Words] = set()
     for words in names:
-        last = words[-1]
-        alike = {word for size in (len(last) - 1, len(last), len(last) + 1) for word in by_start.get((last[:1], size), ())
-                 if word == last or written_alike([last], [word])}
-        for number in sorted({n for word in alike for n in holding[word]} | set(with_phrases)):
-            type_words, phrases = types[number]
-            if base := _without_type_words(words, type_words, phrases):
-                found.add(base)
+        found |= finder.of(words)
     return found
 
 
@@ -1078,6 +1482,28 @@ def _module_one_type(mentions: list[ProductMention]) -> str | None:
     names and keywords: "pimple patch" is a spot treatment), or None with none, a tie or another type."""
     types = Counter(_module_one_types().get(t, t) for m in mentions if m.product_type
                     for t in [m.product_type.strip().lower()])
+    if not types:
+        return None
+    (top, n), *rest = types.most_common()
+    return top if top in _module_one_types() and not (rest and rest[0][1] == n) else None
+
+
+def _ai_type_of(kinds: Iterable[tuple[str | None, int]]) -> str | None:
+    """_ai_type of a name's mentions counted by the type the AI gave them ((type or None, how many), as
+    LibraryNameIndex keeps them): the same answer, from the counts."""
+    types = Counter({kind: n for kind, n in kinds if kind is not None})
+    if not types:
+        return None
+    (top, n), *rest = types.most_common()
+    return None if rest and rest[0][1] == n else top
+
+
+def _module_one_type_of(kinds: Iterable[tuple[str | None, int]]) -> str | None:
+    """_module_one_type of a name's mentions counted by their type: the same answer, from the counts."""
+    types: Counter = Counter()
+    for kind, n in kinds:
+        if kind is not None:
+            types[_module_one_types().get(kind, kind)] += n
     if not types:
         return None
     (top, n), *rest = types.most_common()

@@ -43,7 +43,12 @@ def test_the_page_sends_the_request_in_a_post_body_never_in_an_address(tmp_path)
     assert "/api/answer?" not in script and "?q=" not in re.sub(r"/\*.*?\*/|//[^\n]*", "", script, flags=re.DOTALL)
     # Every call the page makes goes to a fixed address of this site, with nothing added to it.
     calls = re.findall(r"fetch\(([^,)]*)", script)
-    assert sorted(set(calls)) == ['"/api/answer"', '"/api/feedback"']
+    # Changed on purpose 1 Dec 2026 (E10 read-while-you-wait): a third fixed address, how a reading goes while its
+    # visitor waits, asked with the request in a POST body as the answer is. Was: ['"/api/answer"', '"/api/feedback"'].
+    assert sorted(set(calls)) == ['"/api/answer"', '"/api/feedback"', '"/api/reading"']
+    following = re.search(r'fetch\("/api/reading", \{(.*?)\}\);', script, re.DOTALL).group(1)
+    assert 'method: "POST"' in following and '"Content-Type": "application/json"' in following
+    assert "body: JSON.stringify({ request })" in following
     asking = re.search(r'fetch\("/api/answer", \{(.*?)\}\);', script, re.DOTALL).group(1)
     assert 'method: "POST"' in asking and '"Content-Type": "application/json"' in asking
     # Changed on purpose 25 Oct 2026 (Noemi, 24 Oct: the region choice, "never sent anywhere except with the request"): the

@@ -2747,6 +2747,47 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   the live check "in our offline tests" is off the page (her call). The test questions' WAITING line, the writers'
   profile sentence and the README sentence stay as she approved them. Tests: four pinned assertions moved to the decided
   wording, each marked "Changed on purpose 1 Dec 2026", and one new test that the offline-tests line is gone.
+- 1 Dec 2026 (Claude, the F1 builder, branch first-answer-fast from main 991fc4b; Claude's technical calls, the visible
+  ones PROPOSED for Noemi; not pushed, not merged, not deployed): no visitor of the public site waits past the deadline
+  or sees an error page (before the Show HN of 8 Dec). What took the 122 s of 1 Dec (a visitor's "leather wallet" on the
+  live site, Firebase Hosting's error page at 60 s): the engine's own work on the site's one processor. It was the first
+  answer after the live library changed, and such an answer rebuilds, for its category, module 4's index of every product
+  name in the library and the pairs of them that could be one product (engine.group_products.LibraryNameIndex, kept with
+  the library and lost whenever the library cache reads the library again: threads read on demand coming in or going).
+  A wallet is in the general category, the biggest part of it. Replayed on Noemi's Mac (frozen library, no network, no
+  profiler), the same first answer took 47.3 s, 36.2 s of it the general category's index (the bases of 8,673 names,
+  then the pairs among 35,465 names), the chef knife after it 10.1 s (the kitchen category's, 4.3 s), and the wallet
+  asked again 0.7 s. Reddit's part was small: its 58 reads were all made and kept (asked again, 58 checks, none put off,
+  1.9 s), and Reddit had room for them (the pings either side read their 48 without stopping to keep reads for
+  visitors). Not reading ahead (no ping ran during it) and not a lock: Cloud Run held the next ping 56 s and a chef
+  knife answer 26 s while it ran, as it does when the processor is busy. The instance had run since before 29 Nov (no
+  restart), and the answers' memory forgetting a product type (the 65th) leaves the index alone. ANSWER_DEADLINE_SECONDS only stopped new Reddit reads, so nothing cut the work and the
+  reply waited for it. Five mechanisms, each with tests written first: (1) every visitor's read is bounded by the time the
+  answer has left (engine/live_check.py back_within and give_up; a read not back goes on by itself and keeps its check);
+  (2) the public site replies within ANSWER_DEADLINE_SECONDS + ANSWER_REPLY_SLACK_SECONDS (45 + 5 s) of the request
+  whatever the engine takes: the fresh answer is worked out on a thread of its own that holds the answers' turn, and the
+  visitor gets it if it is ready by then, else 202 "checking" with Retry-After CHECKING_RETRY_SECONDS (5); the same
+  request asked meanwhile waits for that answer; (3) an answer whose picks couldn't all be checked by the deadline goes
+  on checking them, up to ANSWER_FINISH_SECONDS (120) from the request, only while no other visitor waits for a turn,
+  and is remembered for the next try; one that ended without them is 503 "checking" with Retry-After 20, never "busy";
+  (4) the search page asks again by itself after the Retry-After, for up to 3 minutes, also after Hosting's or Cloud
+  Run's own error page, with a quiet "Checking the quotes on Reddit…" line (PROPOSED), then the notices it showed
+  before; (5) reading ahead starts no read while a visitor's answer is worked out (LiveChecker.answering); the share
+  PROPOSED: visitors keep 100 of Reddit's 200 reads at all times (READ_AHEAD_KEEP unchanged) and all of them during
+  their answers. A quote still needs a passing check from the last 48 hours; no scoring, module 1 or live check pace
+  changed. New values, PROPOSED: ANSWER_REPLY_SLACK_SECONDS 5, CHECKING_RETRY_SECONDS 5, ANSWER_FINISH_SECONDS 120.
+  Visible wording old and new: the builder's visible-changes list (the quiet line; the API's two "checking" sentences).
+  Tests: 36 new in engine/tests/test_first_answer_fast.py, including the acceptance test (the slowest fakes, three
+  visitors at once over HTTP, every reply by the deadline and its slack); four in engine/tests/test_web_busy.py moved to
+  the new behaviour ("busy" became "checking", and the picks are checked after the deadline while nobody waits), each
+  saying so. Whole suite under the heavy lock at 7b8ca1e: 7,624 passed, 3 skipped, 3 failed (the known failures of
+  test_on_demand_end_to_end and test_on_demand_precheck, and test_end_state_eval's default results path, which fails only
+  in a worktree whose data/eval is a link). Everyday 300 and the 99 demo requests on the frozen library identical to the
+  gate run of 0837f29. One
+  diagnostic request to the live site (of the three allowed): a warm kitchen scale, 0.84 s. Not done, outside this
+  branch's files: the first answer after a library change still takes about two minutes on the live site, and every other
+  fresh answer waits for it meanwhile (others are told "busy" after 20 s in the queue); suggested: build the name index
+  at the ping that takes threads in, or keep it across a reload, and log a line when threads come in or go.
 
 ## 30 Nov 2026, WS-1 understand-8020: module 1 understands loose requests (Claude; not pushed, merged or deployed)
 - Noemi's answers of 30 Nov carried out (D4: the open model stays off on the site; D8: "we are not a pharmacist"); the
@@ -3402,3 +3443,272 @@ Dated, oldest first (moved from CLAUDE.md's Open items on 18 Oct 2026). Noemi's 
   (1) A price checked more than 45 days before the answer's day is not shown (config.PRICE_SHOWN_MAX_AGE_DAYS, PROPOSED; exactly 45 still shows): PriceCheck.stale (engine/prices.py), and the line says "See today’s price at <shop>" (engine.answer.PRICE_SEE_TODAYS) with no amount and no date. The price still counts for budget checks. (2) A pick titled by its model never shows its line's "From" price: same wording, no link (the page was read for the cheapest product), and a budget note that quoted "From" says the model's price was not checked. A line titled by its own name, or one that only lists a most named model, keeps its "From" (Claude's reading of "named model": the title; the stricter reading is two lines). A hidden "From" price never keeps its page as the pick's link (the first E0 run showed that inflating direct pages from 34% to 65%). (3) engine.links.is_direct_page refuses affiliate-tagged addresses (credibility.AFFILIATE_LINK_MARKERS); price entries with one fail to load, the importer refuses one. None of the 2,305 stored entries had one. (4) The weekly re-check: engine.maker_pages.recheck_step, called by engine.precheck.page_recheck at the start of the daily --plan run when CREDIBLE_RECS_PAGE_RECHECK=on (deploy.sh and DEPLOY.md set it), never in a dry run. Each day it reads the stored pages nothing has read for 7 days, longest unread first, for at most 4 minutes (PAGE_RECHECK_MINUTES), six sites side by side, one request a second to each, robots.txt followed, a refusing site left alone, never Amazon. A page is kept only if it answers, is a product page, still names the product (its own or an also_called name) and is not marked discontinued; gone, redirected away or renamed drops it at once, a site that does not answer drops it at the second miss. Results are in data/page_checks.json (bucket live_check/page_checks.json, rewritten every run because the bucket deletes after 2 days; deploy.sh copies it into the bundle), never in the data files E1a writes. engine.product_pages.usable_pages leaves dead pages out, so the pick falls back to its range page; a page read again after its check wins over the check. Tests: engine/tests/test_buy_box.py (54). Changed on purpose, each to the new value only: five tests in test_line_links.py and test_model_titles.py::test_a_model_with_no_price_of_its_own_keeps_the_lines_from_price (they pinned a titled pick's "From" price). E0 on 6 Dec's clock: stale shown 49 to 0, fresh 13, links and pictures unchanged; everyday.py identical; suite 9,518 passed and the known failure. Not done: eval/run_eval.py; search.html shows the new line as plain text (E9). Nothing was fetched from real sites.
   (5) Review, 2 Dec 2026: a named model with no price of its own, whose line had a "From" price, says "See today’s price at <maker or stockist>" and the price line links to the line's range page (the maker's, or an official stockist's, never an affiliate link, never the page the "From" price was read on); with no range page it has no link. The web page (search.html, WS-1's) still shows that line as plain text: its amount === null branch needs to link price.url.
   (6) A page found dead also loses its picture: the picture comes from the same stored entry as the page, so a pick whose page is dropped falls back to its range page and shows no picture of that product until the entry is researched again (the weekly re-check can bring a dropped page back if it answers again).
+
+## 1 Dec 2026, E10 read-while-you-wait (branch read-while-you-wait; Claude, the builder; not pushed, merged or deployed)
+- Noemi's rule of 1 Dec 2026: when the library holds too little about a request's kind, look for it while the visitor
+  waits and give a sufficient, satisfying answer in the same visit. Built in two steps on integration-8020 (108ef61):
+  step 1 measured a quick first read (def86a4), step 2 puts it ahead of the normal read, with a live view on the page
+  (355b1cb). Every new value (engine/config.py's E10 block) and every new sentence visitors see is PROPOSED (Claude's);
+  the approved sentences are unchanged and show whenever no quick read is under way.
+- Step 1, the measurement (eval/quick_read_measure.py), on 10 kinds the library doesn't hold, across departments, four
+  of them with a material word (leather watch strap, glass straws, glass food storage containers with bamboo lids,
+  wooden balance bike), in a scratch copy of the frozen library: never the live site, the bucket or the hold-out. The
+  quick read measured (engine/quick_read.py): aimed searches (the kind's title words, then the kind's and its first
+  wish's words, in the request's first 2 communities), up to 5 threads within 8 Gemini calls, Gemini in parallel (8 at
+  once, at most 12 starting in a minute; engine/gemini_extract.py), archive calls 1 second apart, a busy search asked
+  again after 30 seconds (the first 6 tries) or 5 (the other 8), every quote checked word for word. It took a median of
+  63 seconds and at worst 104 over the 10 kinds' successful tries (53 and 101 with the 5-second pause), and had its
+  first 4 threads in at a median of 61 and at worst 101. Beside it: the normal read's full search plan alone took 307 to
+  399 seconds (3 kinds), Bright Data's discover 599 to 806 seconds for 13 to 16 records a kind (3 kinds: too slow to
+  wait for), and Gemini one call at a time, 6 seconds apart as the reader goes, would have made the quick read 104
+  seconds at the median and 157 at worst (worked out from the same calls' times, not run).
+- Proposed from it (engine/config.py, E10): the best 4 threads within 12 Gemini calls, at most 14 starting in a minute,
+  so a first read's calls all start inside one minute of the free tier's 15 and never wait for the next (4 threads gave
+  the same picks as 5 for 9 of the 10 kinds, and their calls fit that minute); a busy search asked again after 5 seconds
+  (the 30-second wait rescued 3 of 14 busy searches, 5 seconds 4 of 17) and once more at the end of the round (not
+  measured as such: one search failed and then answered a few minutes later).
+- What limits it: Arctic Shift's search (only 23 of 78 search calls answered: 50 were busy and 5 too many; two kinds
+  failed both tries and were read 4 to 12 minutes later), Gemini's busy answers (one thread waited 64 seconds), and
+  taking the threads in on the site: the library read again (9 seconds on Noemi's computer) and the kind's first answer
+  after it (10 to 44 seconds), which also makes another kind's next answer slow once (30 and 4 seconds). End to end with
+  these, the job's start (12 to 58 seconds) and the page's next look: about 2.5 minutes at the median and 4 at worst.
+  With F1's live figure for the first answer after the library changes (about two minutes for a kind of the general
+  category), about 3.5 at the median and 6 at worst on the live site, so visitors are told about 5 minutes
+  (QUICK_READ_MINUTES; 4 before F1's figure) and 2 more for each quick read ahead.
+- Picks: from 4 or 5 threads, 4 of the 10 kinds get at least one pick and 2 a full top 3 (3 kinds from 3 threads); the
+  normal 8-thread read gave a full top 3 to 1 of the 3 kinds measured with it (jump starter), whose first pick is the
+  quick read's one pick (the same NOCO GB40, named a little differently). Most kinds need more threads than a first read
+  has, so a first answer often says the evidence is thin and the normal read carries on.
+- Cost: a quick read spends no Bright Data records, 5 to 10 Gemini calls (at most 12, counted among the request's 30)
+  and 10 to 16 Arctic Shift calls; the day's 450 Gemini calls still read 15 requests in full, each with its quick read.
+  Step 1 spent 264 Arctic Shift calls, 83 Gemini calls (of the 100 allowed) and 45 Bright Data records (of about 150),
+  through the fetch lock.
+- Step 2 (engine/on_demand.py, engine/web.py's POST /api/reading, the on-demand notice in engine/templates/search.html):
+  when a visitor's page follows a reading, the request is marked for a quick read and the site starts the job at once
+  (at most every 60 seconds). Each run reads marked requests first, a longer read gives way to one between two archive
+  calls, and its threads go into the bundle in one write, counted among the request's 8. The site reads the queue at
+  most every 2 seconds for all the pages waiting and takes the threads in, then says "ready", and the page asks for the
+  answer (twice at most) through F1's loop (first-answer-fast, merged the same day at 8fb65a4): F1's answer job reads
+  the library again with the threads and works the answer out, its visitor told "checking" while it takes longer.
+  Following a reading never reads the library or takes the answers' turn. The page shows the steps (searching, reading N
+  threads, checking every quote, drawing the answer) and stops at a newer search, a free limit or after 15 minutes;
+  "Check again" stays. The same limits as any visitor's read: the month's time, the free-tier guard, Gemini's calls for
+  the day, the bundle's size, the run's time, and no quick read while Gemini rests after a busy spell. Several visitors
+  at once are each told how many quick reads are ahead and about how long; a free limit, no quick read possible or
+  nothing found quickly keep the approved sentences, with when to check back.
+- Tests first, no network: 67 new tests, 75 with their cases (engine/tests/test_quick_read.py, test_parallel_gemini.py,
+  test_quick_read_job.py, test_quick_read_site.py, test_quick_read_web.py, test_quick_read_page.py). Three changed, each
+  only to this round's third call from the page (POST /api/reading) and each checking what it sends: test_web_ux's count
+  of the page's fetches (2 to 3), test_region's (2 to 3; the reading's body holds the request alone, never the region,
+  as Noemi's decision of 24 Oct 2026 has it) and test_request_privacy's list of addresses ("/api/reading" added, asked
+  with the request in a POST body: nothing typed sits in an address, her decision of 16 Oct 2026). Before the merge of
+  F1 the whole suite gave 9,539 passed, 3 skipped, 2 failed (the base's test_the_default_results_path_is_ignored_by_git,
+  and the page budget); after it, both branches' targeted tests gave 974 passed, 1 failed, the whole suite left to the
+  coordinator's integration run. The failure: test_the_page_stays_within_its_size_budget, the page 126,267 bytes against
+  122,880 (F1's branch alone 122,636, integration-8020 with F1 123,492, this round's notice 2,775 more), a decision for
+  the coordinator (raise the budget, or serve the page without the template's comments).
+- Left, proposed: (1) the site's library read again makes the next answer of every kind slow once: take quick reads'
+  threads in at most every so often, or add threads to the loaded library without reading it all again
+  (engine/library_cache.py, not this round's), and clear only the kind's remembered answers (the answer path's); (2) a
+  quick read's searches also find threads about other things that name the kind's word: read only threads whose title
+  names the product or asks for advice (module 2's ranking); (3) Bright Data's discover as a background fallback when
+  Arctic Shift's search stays busy (it needs the key in the reading job: deploy.sh); (4) the page budget above.
+
+## 1 Dec 2026, F2 library-in-place (branch library-in-place, from read-while-you-wait at 4c29753; Claude, the builder; not pushed, merged or deployed)
+
+- Why: F1 traced the live site's 122 s answer of 1 Dec to what a library change cost the next answer, not to Reddit: when
+  threads read on demand came in (or expired) the site read its whole library again and made module 4's name index again
+  for the answer's whole category (the general one: 36 s of a 47 s first answer on Noemi's computer, about two minutes on
+  the live site's one processor), and Cloud Run held every other request, page loads included. E10 changes the library up
+  to twice per request (after the quick read and after the whole read) and Show HN is Tue 8 Dec, so this was the next
+  bottleneck. The site also logged nothing when the library changed.
+- What changed, in plain words. The library is a folder of thread files and extraction files. Before, any change to the
+  folder meant: read all ~2,800 threads again, check every quote of every extraction, forget everything worked out of the
+  library, forget every remembered answer. Now a change that only adds and removes files is applied to what is kept:
+  1. **The name index grows and shrinks in place** (engine/group_products.py: NameIndex.change, _pairs_with, LibraryNameIndex.
+     update). Whether two product names could be one product depends on the two names alone. So a name that comes in is
+     compared with the names already there and the other new ones (no more of the library than its words are looked at: the
+     lists of names holding each of its words, found as candidate_pairs finds them, plus the names that could be found in
+     the new name from their own side), and a name that goes takes its links with it. Each name counts what holds it (a
+     mention of its own, and each name it is the base of: "fellow" is a name and the base of "fellow kettle"), so a name
+     held by several threads leaves with the last. The library's index also keeps, for each name, how many of its mentions
+     the AI gave each type, and what the library names of each brand's products (LibraryRanges) is now made from those counts
+     (library_ranges_from: the same tables, in the same order, as library_ranges makes of every mention), not from every
+     mention read again (that was 3.7 s on the Mac).
+  2. **The loaded library is updated, not reread** (engine/library_cache.py). Each file that came is read on its own, by the
+     same code that reads a whole folder (so a broken file is reported in the same words), each file that went is let go,
+     and the library made is the one a full read gives: the same threads in the same order, the same checked extractions,
+     the same problems in the same order. What the library worked out of itself comes along: its name index and ranges
+     (engine/pipeline.py: _follow_the_library, told by library_cache.on_change), the category's list of readable threads
+     (made again only for the threads that came and went), and each thread's comments read and per-type work (a thread that
+     goes takes its own). The old library object is untouched, so an answer in flight keeps the library it started with.
+  3. **A full read stays**, for what can't be classified: a file edited under its own name (size, date or identity changed),
+     a folder that can't be listed, a thread file with a problem in the library (a comment held by two threads leaves the
+     later thread out of a full read, and which is later can change with a thread coming in), a new thread holding a comment
+     another thread holds, a change of more than IN_PLACE_MOST_OF_THE_LIBRARY (10%, and at least 20 threads) of the
+     library's threads, and any failure while applying a change. Each says why in one log line. A file that came within
+     2 s of the read (the disk dates files in steps, so a rewrite at the same size could look unchanged: why a library read
+     just after a change was never kept) is kept all the same, with its content hashed before it is read and looked at again
+     each time the library is asked for until it is no longer recent; changed content reads the library in full.
+  4. **The site forgets only the remembered answers a change can alter** (engine/web.py: _forget_answers_after_a_change,
+     RememberedAnswers.forget_if), where it forgot every one. At the keep-warm ping (reload_on_demand_if_due), for a page
+     following its reading (_take_in_reading) and in the answer that finds threads just come in, the kept library is
+     brought up to date in place (library_cache.refresh, which never reads in full and waits at most 2 s for the cache) and
+     asked what changed since the answers were last right (changes_since: the threads that came or went, their checked
+     extractions). An answer is kept only when, for every thread whose files came or went: (a) the answer didn't use it;
+     (b) retrieval couldn't offer it to the request: it isn't in the request's category, or the thread's title, post and
+     comments name nothing of the request's product type (sources.relevance is 0, the test that decides which threads are
+     candidates; an ingredient-led request or one without a type takes any thread of its category); (c) none of its mentions
+     is in a category (pipeline._category_of) that a mention of the answer's own threads is in. Rule (c) is the coarse one,
+     on purpose: what the library names of each brand's products is asked by category, and whether a name is generic or a
+     brand's range can turn on a name the answer never shows (a maker written alone elsewhere), so the sure rule is by
+     category, not by name. Answers that never read the library (module 1 asked a question or said no) are kept; anything
+     that can't be told (an answer that isn't JSON, a change that isn't known, the library read in full since, the cache busy
+     for more than 2 s) is forgotten, as it always was. Another library's answers are never touched. Every region follows
+     the same rule.
+  5. **One log line** when threads come in or go: "Library changed in place: 8 thread(s) in, 0 out, 8 with files that came or
+     went (kinds: ...); reading them took 0.07 s, the name index 1.37 s." Kinds are product types, never a title. A library read
+     in full instead says why ("Library not updated in place (a file was edited under its own name): it is read in full.").
+- The lines, from measurements (frozen library of 30 Nov, the general category's 35,600 names and bases, Noemi's computer).
+  Made whole, the index took 36 s (14.5 s for the bases, 21.6 s for the pairs, about 1 ms a name). In place, a name that
+  comes in costs 5 to 9 ms (141 names in 1.3 s, 907 in 5.2 s, 2,500 in 13.5 s, 6,710 in 35.7 s) and one that goes about 2 ms
+  (141 in 0.3 s, 6,710 in 11 s). So in place wins up to about a fifth of the names, and the line is **12% of a category's
+  names changing** (NAME_INDEX_REBUILD_SHARE, PROPOSED; below 300 names (NAME_INDEX_ALWAYS_IN_PLACE) always in place): past
+  it the category's index is dropped and made again when next asked, the certain way. At 12% in place costs about 23 s
+  against 36 s. The library's own line is **10% of its threads, and at least 20** (IN_PLACE_MOST_OF_THE_LIBRARY and
+  IN_PLACE_ALWAYS, PROPOSED): reading a thread costs the same either way (4 ms), so it isn't about reading; it keeps a
+  kept library from drifting far from its files however many changes it has followed (a full read puts every structure back
+  to what a full read gives). The worst-case bundle (the 300 largest threads, 10.9% of 2,748) is read in full, as before.
+- Tests first, no network, none touching data/ (engine/tests/test_library_in_place.py, 53 tests, each watched failing
+  before its code): the index property test (random sequences of threads coming and going over three categories, the
+  in-place index equals a fresh library_name_index in every category: names, bases, pairs, and the ranges' tables in their
+  order), names coming in one at a time and in groups against the quick look looked at both ways round for every pair
+  (with the cases of "soon jung" and "soonjung", an "and", slips, plurals and an "and" alone; three mutations of the
+  candidate lookups were each caught), a name in two threads or both a name and a base staying until the last holder
+  goes, the kept library after each kind of change (a thread in, a thread out, both in any order over forty random
+  ids, an extraction after its thread and before it, broken files) equal to a full read (threads, their order, checked
+  extractions, problems), an extraction before its thread and after it, broken and edited files, a comment held by two
+  threads, recent files, changes told and let go of, answers after a change equal to a full read (kettle, skillet, wallet,
+  a question), no NameIndex made again, the remembered answers (the kind touched is worked out again, the others kept,
+  every region, another library, an unknown change), a busy cache not waited for, and an index being made not holding up
+  a change (the change is put to the index made before anyone sees it).
+- One test changed, and why: engine/tests/test_answers_memory.py::test_a_library_read_again_lets_the_old_one_go_before_
+  reading added a thread to make the library read again; a thread added is exactly what no longer reads it again, so its
+  change became an edited extraction (still read in full) and its last assertion checks that edit. What it tests (the old
+  library and what it worked out are let go before the new one is read) is as it was.
+- Measured, on the frozen library of 30 Nov (2,781 threads), Noemi's computer, no network, rules alone. F1's replay (the
+  library read, the leather wallet and the chef knife answered cold, the wallet again warm), then 8 general threads taken
+  out beforehand put back as threads read on demand are, and the three answered again, at 4c29753 and now:
+  **the leather wallet as the first answer after the change took 56.2 s at 4c29753 and 2.30 s now**,
+  against 0.57 s warm (target: at most 5 s more than warm; it is 1.7 s more). The chef knife after it took 5.9 s and now
+  2.2 s. The same answers in both runs (digests equal). Of the 2.30 s, 1.44 s was the update itself, made inside the answer
+  because this replay has no ping: reading the 8 threads' files 0.07 s and the name index 1.37 s (0.85 s in a second run), where
+  the whole general index was 36 s (14.5 s for the bases, 21.6 s for the pairs) and the library read 11.9 s. On the live site
+  the ping makes the update, so the answer after it pays about 0.9 s on this computer, 0.3 s over a warm one. The live
+  site's one processor is about three times slower: about 4 s of index work at the ping, where the first answer after a
+  change took two minutes. A cold start (library read, first answer) is unchanged: 41 to 48 s.
+- Answers after an update in place equal the answers after a full read, on the frozen library with threads taken out and
+  put back, twice. (a) 8 threads (3 general, 3 kitchen, 2 skincare): of the 300's requests, the 24 the 8 threads touch (a
+  thread of the request's category that retrieval could offer it) plus 20 that they don't in the changed categories and 20 in
+  other categories, 55 in all, worked out before the threads came, then after, and by a library that held them from the
+  start: **the after answers equal the full read's for all 55** (every field of the answer's JSON). 9 answers changed, all
+  among the 24. The site's rule would have kept 13 and forgotten 42, and **none of the 13 kept is an answer that changed**.
+  (b) The 8 general threads of the replay: 70 requests (30 touched): all 70 equal; 10 changed, all among the 30; the rule
+  keeps 11 and forgets 59, none kept changed. The rule is sure, not sharp: 49 of the 59 forgotten had not changed, since
+  rule (c) is by category and the general category is where most mentions are.
+- eval/everyday.py on the frozen library, rules alone (the 300 and the 99): **identical to 4c29753, every outcome, every
+  pick and its order, every cause** (the files differ only in seconds): the 300 give 115 with 3 picks (112 of the right kind,
+  3 confidently wrong), 41 with 1 or 2, 123 not read yet, 5 no picks, 6 questions, 10 polite no, 0 errors; the 99 give 93 with
+  3 picks. eval/run_eval.py's output is identical to 4c29753's line for line (blind test 10 of 10, 250 quotes shown, 0
+  unverified; modules 3 and 5 not measured here: the gold set's threads stay in the main checkout).
+- The whole suite at the last code commit, under the heavy lock: 9,626 passed, 3 skipped, 2 failed: the two known, the git-ignore
+  test that fails only where data/eval is a link (a worktree) and the page's size budget, which the coordinator decides.
+- Memory. The structures are the same size: tracemalloc (Python's own allocations) on the frozen library, the general
+  category's index: retained 68.6 MiB against 68.3 at 4c29753, 200.5 MiB over its start at its peak against 200.0; the
+  library's name counts 9.3 MiB against 9.8 retained (their making peaks 9 MiB higher, 36.3 against 27.3, once, when the
+  library is first asked). The site's memory harness (eval/site_memory: segment A then D, the open model off as on the
+  live site, reading ahead and the bundle's sharing sped up 60 times, the 300 largest threads as the bundle, a soak of 20
+  minutes, the biggest bundle changing again, a typical one replacing it), footprint's lifetime peak in MiB, 4c29753 then
+  now: getting ready 967.6 and 968.5, 8 cold answers at once 969.6 and 976.8, the biggest bundle taken in 1,057.4 and
+  1,027.3, the soak 1,092.7 and 1,085.3, **the bundle changing again (the worst case) 1,131.1 and 1,118.4, 1.1% lower**:
+  the worst case's peak does not rise (the allowance was 2%; one phase's spread between two runs is a few per cent). The
+  levels the site settles at are equal: after getting ready 967.9 and 968.5, after the answers that follow 957.7 and 957.8,
+  idle at the end 1,064.5 and 1,057.9. The 300-thread bundle is 10.9% of the library, past the 10% line, so these runs read
+  the library in full, as before: they measure what the new code keeps (the name counts, the changes' bookkeeping), not the
+  in-place path, whose own work (a postings pass over one category's names, a few thousand sets, freed at once) is far under
+  the bundle's. One figure I could not explain: in the one-process replay, the resident set (ru_maxrss) at the first
+  cold answer read 832 MiB against 726 MiB at 4c29753, and 619 against 599 MiB with every category's index made and
+  collected, while tracemalloc and the harness's footprints show no such rise; I take it for the allocator (the same
+  objects in another order), but I did not prove it.
+- Left, for the coordinator: (1) a thread file re-read under the same id (the job's refresh) is an edited file and reads the
+  library in full, as the brief says; applying it as a thread that goes and one that comes would be a small step on this
+  code (the old thread is kept to take out) and is the next thing to do if the log shows "edited under its own name"; (2) a
+  library holding a thread file with a problem (a malformed file, a comment held by two threads) never updates in place, so
+  none of this runs on the live site until its library has none (each answer prints "Library files left out" when it has
+  some: look for it in the log first); (3)
+  rule (c) of the remembered answers is by category: a rule by the names an answer's own threads hold would keep most of the
+  49 of 59 above, but needs the answer path to record what grouping asked of the library's ranges (F1's files); (4) the
+  ping does the update, so a ping that finds 8 new threads spends about 4 s of the live site's processor on it (the log line
+  says how long); (5) nothing a visitor sees changed, so there is no visible-changes file: the new lines go to the server's log.
+
+
+## 1 Dec 2026, FX1 on library-in-place: the review's six bugs in F1, E10 and F2 (Claude, the builder; not pushed, merged or deployed)
+
+The review of 1 Dec 2026 (sections first-answer and library-in-place) confirmed six bugs where F1's one-answer-at-a-time
+turn, E10's read-while-you-wait and F2's library-in-place meet. Each was fixed with a failing test first, one commit each.
+Nothing visitors read changes in wording; one thing visitors see changes (bug 2).
+
+1. **Visitors following an answer already under way are bounded** (engine/web.py, engine/config.py). A visitor whose
+   request was already being worked out (a follower) was held until their own reply time (50 s) and never counted in the
+   queue, so one slow request asked by many visitors could hold all 8 of Cloud Run's places and stall the pages, the
+   keep-warm ping and every other answer. Now a follower is held ANSWER_FOLLOW_SECONDS at most (10 s, two of the page's
+   tries; PROPOSED) and then told 202 "checking", and followers count with the visitors waiting for a turn against
+   BUSY_MAX_WAITING (4). Past it a follower is told at once: 503 "checking" (the existing words for programs), so the
+   page asks again in 20 s, not 5. Why 20 s: asked every 5 s for the page's 3 minutes, a follower never held would send
+   36 requests, past RATE_LIMIT_ANSWERS (30 in 10 minutes), and the page would show "too many requests". Simulated in
+   process at a tenth of the live site's times (21 visitors asking one request whose answer takes 2 minutes, a page load
+   every half second, another visitor's request): answer requests held at most 5 of the 8 places (8 of 8 before), the
+   followers at most 4, page loads never waited (before: up to 54 s at live scale), every visitor of the crowd got the
+   answer in 6 to 9 tries. With a 175 s answer, 11 of the 21 got it within the page's 3 minutes (all 21 before, by
+   holding every place): the cost of never holding them.
+2. **The page asks again after a first "busy"** (engine/templates/search.html). When a reading was ready and the page
+   asked for its answer while another answer held the turn, a first 503 "busy" was shown as the busy notice in place of
+   the reading's steps, and never asked again (only a busy after a "checking" was). Now a first busy is asked again as
+   "checking" is: after its Retry-After, with the existing quiet line, within the same 3 minutes, then the busy notice.
+   What a visitor sees after a busy first try: the quiet line "Checking the quotes on Reddit…" instead of "Lots of
+   people are asking right now. Please try again in a minute." (until 3 minutes have passed). No new words; the page is
+   7 bytes smaller. Run in JavaScriptCore with a fake fetch and clock: a first busy, then the answer, is drawn at 20 s
+   (8a3afd0: the busy notice at once); busy for ever asks 9 times, then the busy notice at 3 minutes.
+3. **A library updated in place has its own `remembered`** (engine/library_cache.py). The updated library shared the kept
+   one's dict, so an answer still running on the old library stored what it worked out from the old threads (a category's
+   readable threads, a name index or ranges without the new names, a thread's relevance from the thread an id held
+   before) into the new one after the change had been brought along. Now the updated library gets a copy of the dict and
+   of its request work, each taken at once (in C, no switch of threads), and the change is brought along into the copy.
+   What they hold is shared as before; the name index is still changed in place, under its own lock. The ranges entry is
+   safe the same way: an old answer's ranges land in the old library's dict.
+4. **Looks at what other threads add to are made on a copy** (engine/library_cache.py, engine/web.py). A thread going made
+   the update look through the request work while an answer added to it on another thread; the look failed ("dictionary
+   changed size during iteration"), the library was read in full and its name index dropped. The site's look at its
+   answers' footprints had the same flaw and forgot every answer. Both now look through list(...) taken at once and let
+   go with pop(key, None).
+5. **An answer naming an ingredient is worked out again when its category changes** (engine/web.py). For "salicylic acid
+   cleanser" (not ingredient-led, with an ingredient), retrieval also offers a thread of the category that talks about
+   the ingredient, whatever type it names; rule 2 asked only about the type, and the footprint didn't hold the
+   ingredients. The footprint now holds them, and when they are not empty any changed thread of the category alters the
+   answer, as for an ingredient-led request (the brief's rule; a narrower one, retrieval's own ingredient test, would need
+   showing that it is exact). 3 of the everyday 300 name an ingredient without being led by it (all skincare serums).
+6. **The cheap rules first** (engine/web.py). Rule 3 (categories of mentions) and then rule 1 (threads used) run before
+   rule 2 (does a changed thread name the type), and each changed thread is made readable once, not once per type. The
+   rules' answers are unchanged (joined by "or"). On the frozen library, 8 changed general threads against 347 types,
+   for the answers rule 2 still has to ask: 1.50 s to 1.09 s (median threads), 4.10 s to 3.66 s (the largest); an answer
+   rule 3 decides no longer reads the changed threads at all.
+
+One existing test changed to the new decided value: test_library_in_place.py::
+test_what_a_thread_that_goes_took_with_it_is_forgotten allowed the updated library to share the kept one's dict; it now
+asserts each has its own and the kept one is as it was (bug 3).
+
+Measured (frozen library, rules alone, no network): F2's replay with 8 general threads put back, 8a3afd0 then now: the name index 1.28 s and 1.31 s, the leather wallet as the first answer after the change 2.22 s and 2.25 s (the same digests), the process's peak 762 and 709 MiB. F2's answers check: after an update in place, 55 of 55 and 70 of 70 answers equal a full read's; the rule forgot 9 and 10, kept 13 and 11 and none of the kept had changed (as at F2). everyday.py, the 300 and the 99, and run_eval.py: identical to 8a3afd0, every outcome, pick and order. Whole suite at 87b18b3: 9,642 passed, 3 skipped, 2 failed (the two known: the worktree-only git-ignore test, the page budget at 126,260 bytes against 122,880); test_site_memory.py 70 passed. The site's memory harness (segments A and D, model off), footprint's lifetime peak in MiB, two pairs of runs: now first, then 8a3afd0, 1,233.0 against 1,104.7 (+11.6%); 8a3afd0 first, then now, 1,146.8 against 1,126.4 (1.8% lower). In the first pair the new run's soak served 1,432 answers at a median of 2.33 s where the others served 1,538 or 1,539 at 2.17 to 2.18 s (the computer was busier), and 8a3afd0's own two runs differ by 3.8%. Every one of these runs read the library in full (the 300-thread bundle is past the 10% line), a path on which FX1 changes only work that is let go of at once, so I take the first pair for the computer's load and the second, with equal work, for the measure; I did not prove it with a third pair. The in-place path's own peak is the replay's (709 MiB against 762).
+
+Left: (1) ANSWER_FOLLOW_SECONDS (10 s) and the 20 s a follower turned away waits are PROPOSED; (2) an answer that takes close to the page's 3 minutes (175 s in the simulation) now reaches about half of a crowd asking for it, where before it reached all of it by holding every place; (3) not fixed, as before FX1: an answer that started on the library before a change and ends after the ping has forgotten the answers it alters is remembered without being asked about the change (a small step: compare library_cache.serial before and after the answer, and don't remember it when it moved); (4) the narrower ingredient rule of bug 5 (retrieval's own ingredient test) is not done; (5) the page is still over its size budget, as at 8a3afd0 (126,260 bytes against 122,880).
+
+FX1b, 1 Dec 2026 (UTC 23:08), the coordinator's call on the review's finding X-1: followers take at most BUSY_MAX_WAITING - 1 places (never below 0), so a visitor waiting for a turn is always counted in _visitors_waiting and an answer past its deadline gives way (F1's rule), as the finish_by extension and warm_more see it too. Before, followers in all 4 places refused every other visitor "busy" before it was counted, and the answer kept the turn up to ANSWER_FINISH_SECONDS. engine/web.py only (_follow). ANSWER_FOLLOW_SECONDS (10 s) and the 503 "checking" a follower turned away gets (Retry-After 20) are unchanged. Tests: the review's probe added; the FX1 cap test updated to BUSY_MAX_WAITING - 1 (its refused "busy" visitor is now a visitor waiting for a turn, tested separately).

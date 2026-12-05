@@ -68,14 +68,15 @@ def test_the_kept_library_stays_with_its_own_work_and_loses_one_requests(tmp_pat
 
 
 def test_a_library_read_again_lets_the_old_one_go_before_reading(tmp_path, monkeypatch):
-    # A library whose files changed (threads read on demand coming in, say) was read again while the old one, with all
+    # A library whose files changed (a file edited under its own name, say) was read again while the old one, with all
     # it had worked out of itself (its name index, each thread's comments read), was still kept: for a while two
     # libraries in memory. Now the old one is let go, and what it worked out emptied, before the new one is read.
+    # (1 Dec 2026, F2: threads coming in or going out are no longer such a change: they are applied to the kept library in
+    # place, engine/tests/test_library_in_place.py. This test's change became an edit, which is still read in full; the
+    # rest of the test, and what it asserts, is as it was.)
     import gc
     import json
     import weakref
-
-    from engine.tests.test_pipeline import ZOJI_1, comment, kettle_thread
 
     root = settled(library(tmp_path))
     answer_request(REQUEST, library_dir=root)
@@ -84,8 +85,10 @@ def test_a_library_read_again_lets_the_old_one_go_before_reading(tmp_path, monke
     assert remembered
     gone = weakref.ref(old)
     del old
-    thread = kettle_thread("1kett03", [comment("k3aaaa", "1kett03", ZOJI_1.replace("6 years", "7 years"))])
-    (root / "threads" / "1kett03.json").write_text(json.dumps(thread), encoding="utf-8")
+    path = root / "extracted" / "1kett02.json"
+    extraction = json.loads(path.read_text(encoding="utf-8"))
+    extraction["mentions"] = extraction["mentions"][:2]
+    path.write_text(json.dumps(extraction), encoding="utf-8")
     seen, real = [], library_cache._read
 
     def reading(folder):
@@ -96,7 +99,7 @@ def test_a_library_read_again_lets_the_old_one_go_before_reading(tmp_path, monke
     monkeypatch.setattr(library_cache, "_read", reading)
     new = library_cache.loaded(root / "threads")
     assert seen == [(True, 0)]
-    assert "1kett03" in [t.id for t in new.threads]
+    assert len(new.checked["1kett02"].kept) == 2
 
 
 def test_a_type_window_forgets_once_answers_asked_about_its_size_of_types(monkeypatch):

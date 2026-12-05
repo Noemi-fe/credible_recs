@@ -1944,6 +1944,44 @@ BUSY_RETRY_AFTER_SECONDS = 20
 # Hosting's and Cloud Run's own time before the server sees the request, a read already under way at the deadline (about
 # 0.3 s; a hung one stops at the checker's 30 s timeout), re-ranking after a failed check, the last quote check and sending.
 ANSWER_DEADLINE_SECONDS = 45
+# --- F1, the first answer fast (1 Dec 2026, Claude's technical values for the Show HN of 8 Dec; PROPOSED) ---
+# On 1 Dec 2026 a visitor's "leather wallet" took 121.9 s on the live site and Firebase Hosting showed them its own error
+# page at 60 s: the deadline above bounded Reddit's reads, never the engine's own work (a product type whose work the
+# answers' memory didn't hold, worked out on the site's one processor). Now a visitor of the public site is replied to
+# within ANSWER_DEADLINE_SECONDS + ANSWER_REPLY_SLACK_SECONDS of the request coming in, whatever the engine and Reddit
+# do: with the answer when it is ready, else with "checking" (202, with Retry-After), while the answer goes on being
+# worked out and is kept for the visitor's next try (engine/web.py). The slack is the engine's time after Reddit's last
+# read (re-ranking after a failed check, the last quote check, the JSON): 50 s at most, 10 s inside Hosting's 60 for its
+# own time and Cloud Run's before the server sees the request and after it replies. PROPOSED.
+ANSWER_REPLY_SLACK_SECONDS = 5
+# When the page asks again after "checking" (the Retry-After, in seconds): soon, because Cloud Run gives the server its
+# processor only while it answers a request, so the answer under way goes on mostly while the page's next try waits for
+# it. PROPOSED.
+CHECKING_RETRY_SECONDS = 5
+# How long a visitor whose request is already being worked out for someone else (a follower) is held for that answer
+# before being told "checking" (FX1, 1 Dec 2026, the review's first finding): about two of the page's tries. A follower
+# used to be held until their own reply time (50 s) and was never counted in the queue, so one slow request asked by
+# many visitors could hold all 8 of Cloud Run's places. Now followers are also counted with the visitors waiting for a
+# turn, against BUSY_MAX_WAITING: past it a follower is told "checking" at once, so followers and waiting visitors hold
+# at most 4 places with the answer's own visitor a 5th, and 3 are always left for the pages, the keep-warm ping and
+# remembered answers. Holding a follower briefly still lets an answer that is nearly ready reach them without another
+# try; the page asks again after CHECKING_RETRY_SECONDS anyway. A follower told at once is told to ask again after
+# BUSY_RETRY_AFTER_SECONDS (a 503 "checking"), not 5 s: asked every 5 s for the page's 3 minutes, 36 tries would pass
+# RATE_LIMIT_ANSWERS (30 in 10 minutes) and end in "too many requests". PROPOSED.
+ANSWER_FOLLOW_SECONDS = 2 * CHECKING_RETRY_SECONDS
+# How long, from the request coming in, the checks of an answer's picks may go on past the deadline (engine/web.py,
+# _TimedChecker): only while no other visitor waits for a turn (a read waited for past the deadline gives way to one at
+# once), so a quiet site finishes the answer for the visitor's next try, and a busy one is never held up by it. Past
+# this, what is left of the answer is given up (the reads made kept) and the next try starts afresh. 120 s covers the
+# slowest pace Reddit sets (a read every 4 s once its 10 minutes are nearly spent: 18 reads after the deadline) and the
+# page's asking again for up to 3 minutes. PROPOSED.
+ANSWER_FINISH_SECONDS = 120
+# Reading ahead gives way to visitors (no new value): while a visitor's answer is worked out it starts no read
+# (engine.live_check.LiveChecker.answering), and otherwise it stops while Reddit says fewer than READ_AHEAD_KEEP of its 200
+# reads are left in its 10 minutes. So visitors keep 100 of the 200 at all times and all of them while their answers are
+# worked out: the share PROPOSED (READ_AHEAD_KEEP unchanged). 100 less the checker's reserve (10) lets the first 40 of an
+# answer's reads go at once, then one at most every 4 s; the picks' comments are read first, and on 1 Dec 2026 the
+# largest fresh answer seen made 58 checks, extras included.
 
 # --- The pairwise test (Noemi, 20 Oct 2026; engine/pair_test.py, GET /test, POST /api/test-response) ---
 # A short, blind test friends do in about 4 minutes: 6 comparisons of ours against ChatGPT's or Vetted's answer to a
@@ -3760,3 +3798,70 @@ PAGE_RECHECK_DAYS = 7
 PAGE_RECHECK_MINUTES = 4
 PAGE_RECHECK_WORKERS = 6
 PAGE_RECHECK_MISSES = 2
+
+
+# --- E10 read-while-you-wait, PROPOSED (1 Dec 2026; Noemi's rule of 1 Dec 2026: "look for it at the same time ... and
+# provide a sufficient and satisfying answer") ---
+# A quick first read (engine/quick_read.py) for a request whose kind the library holds too little about, ahead of the
+# normal read, so the visitor's page draws a first answer in the same visit. Its searches: the kind's title words, then
+# the kind's and the first QUICK_READ_WISH_WORDS wishes' words, in the request's first QUICK_READ_COMMUNITIES
+# communities, the newest QUICK_READ_POSTS_EACH posts each over the whole history.
+QUICK_READ_COMMUNITIES = 2  # PROPOSED
+QUICK_READ_WISH_WORDS = 1  # PROPOSED
+QUICK_READ_POSTS_EACH = ARCHIVE_POSTS_EACH  # PROPOSED
+QUICK_READ_MIN_COMMENTS = 5  # PROPOSED: as the archive reader's (engine.sources.ArchiveSource)
+# The best QUICK_READ_THREADS threads, whose extractions fit QUICK_READ_CALLS Gemini calls together: inside one minute
+# of the free tier's calls, so a first answer never waits for the next minute.
+QUICK_READ_THREADS = 4  # PROPOSED
+QUICK_READ_CALLS = 12  # PROPOSED
+# Gemini calls at once in a quick read, and the most that start in any 60 seconds: the free tier's 15 a minute for
+# gemini-3.1-flash-lite (read from Gemini's 429 answers, 25 Oct 2026), less one call for the clocks' and the network's
+# differences. A 429 naming a lower per-minute limit lowers it (engine.gemini_extract.minute_limit).
+QUICK_READ_GEMINI_WORKERS = 8  # PROPOSED
+QUICK_READ_GEMINI_PER_MINUTE = 14  # PROPOSED
+# Seconds between a quick read's archive calls (the library's batch reads keep 10: "filling the library is a batch job,
+# so speed doesn't matter"). Arctic Shift's own guide: a normal user making a couple of requests a second has nothing to
+# worry about; a quick read makes about a dozen calls, one at a time.
+QUICK_READ_ARCHIVE_PACE_SECONDS = 1.0  # PROPOSED
+# Step 2 (the reading job and the site): the job reads a waiting visitor's kind quickly first, ahead of every other
+# step (threads of other kinds waiting for Gemini, other reads, backfill), inside the same limits as a visitor's read
+# (the month's time, the free-tier guard past visitors' first seconds, Gemini's calls for the day, the bundle's size,
+# the run's time). A request is marked for one when its visitor's page follows the reading (engine.on_demand.
+# SiteReader.follow, POST /api/reading). Off, every request is read as before and the page only says so.
+QUICK_READ_ON = True  # PROPOSED
+# Meanwhile a longer read (a backfill, the rest of another visitor's 8 threads) gives way to a quick read between two of
+# its archive calls, looking this often whether one waits (one small read of the queue): it is taken up again after,
+# without counting a try, its searches answered by the client's 48-hour cache.
+QUICK_READ_LOOK_SECONDS = 10  # PROPOSED
+# A quick read cut short by a run that stopped (its stage left half way) is tried again by the next run this many
+# times in all; then the request waits for the normal read.
+QUICK_READ_TRIES = 2  # PROPOSED
+# The pause before a busy search's one retry in a quick read (the archive's 422 "Timeout. Maybe slow down a bit"): in
+# step 1's measurement the client's own 30 seconds rescued 3 of 14 such searches and 5 seconds 4 of 17, about the same
+# share for a sixth of the wait. A search still failing is asked once more at the end of the round (engine.quick_read.
+# search).
+QUICK_READ_BUSY_PAUSE_SECONDS = 5  # PROPOSED
+# And Gemini's busy answers in a quick read are asked again after these pauses (the reader's are 15 and 45 seconds:
+# in step 1 one thread's extraction waited 60 seconds of them while the others were done in 32).
+QUICK_READ_GEMINI_BUSY_PAUSES = (5, 15)  # PROPOSED
+# The site starts the job for a quick read at once when no run holds the queue, at most this often (a run that finds
+# nothing to do takes 12 to 58 seconds from being started to its end, a median of 31: the reading job's November
+# logs); every other start stays ON_DEMAND_START_EVERY_SECONDS apart.
+QUICK_READ_START_EVERY_SECONDS = 60  # PROPOSED
+# What a visitor is told a first answer takes, and each quick read ahead of theirs adds. Step 1 (1 Dec 2026): a quick
+# read's searches, reads and extraction took a median of 63 seconds and at worst 104 over 10 kinds (its first 4 threads
+# in at 61 and 101). On top come the job's start (a run with nothing to do takes 12 to 58 seconds), the bundle, the
+# page's next look, and the first answer after the threads come in, worked out by the answer's own job (F1, merged the
+# same day): it reads the library again and makes its kind's retrieval and module 4's name index for its category again
+# (9 seconds, then 10 to 44 on Noemi's computer; F1 measured about two minutes on the live site for a kind of the
+# general category, 47 seconds on Noemi's computer), its visitor told "checking" meanwhile. Reckoned from these, about
+# 3.5 minutes at the median and 6 at worst on the live site: 5 (4 until F1's measurement, from an older live figure of
+# 22 to 50 seconds for that answer). Each quick read ahead is read first, in the same run.
+QUICK_READ_MINUTES = 5  # PROPOSED
+QUICK_READ_EACH_MINUTES = 2  # PROPOSED
+# The page asks how the reading goes this often while a visitor waits; the site reads the queue again for it at most
+# this often (many visitors waiting share one read); and a visitor may ask at most RATE_LIMIT_READING times in
+# RATE_LIMIT_WINDOW_SECONDS (a 4-minute wait is about 80 questions).
+QUICK_READ_POLL_SECONDS = 3  # PROPOSED
+QUICK_READ_STATUS_FRESH_SECONDS = 2  # PROPOSED
+RATE_LIMIT_READING = 400  # PROPOSED

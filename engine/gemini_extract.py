@@ -31,6 +31,12 @@ its version are untouched, so no existing extraction is out of date.
 The free allowance's daily limit (14 Oct 2026, for on-demand reading): a 429 that names Gemini's per-day quota can't
 pass before the day resets (midnight Pacific time), so it is never asked again after a pause (DailyLimitReached), and a
 batch stops there, naming the threads it didn't send, rather than failing each of them in turn.
+
+Calls in parallel (E10 read-while-you-wait, 1 Dec 2026): a client may be asked from several threads at once. Its pace
+holds across them: each call's start is booked under a lock, `min_interval` seconds after the one before and, with
+`per_minute`, never more than that many starts in any 60 seconds (Flash-Lite's free tier allows 15; a 429 naming a lower
+per-minute limit lowers it: minute_limit). extract_threads(workers=N) sends up to N parts at a time, the parts of every
+thread together, and joins each thread's parts in their order, so a thread's extraction is the same as one at a time.
 """
 
 import json
@@ -38,10 +44,13 @@ import os
 import re
 import ssl
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
+from collections import deque
 from collections.abc import Callable, Iterable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -75,13 +84,16 @@ LISTS = ("mentions", "notes", "care", "agreements")
 
 
 class GeminiError(Exception):
-    def __init__(self, message: str, status: int | None = None, busy: bool | None = None):
+    def __init__(self, message: str, status: int | None = None, busy: bool | None = None,
+                 per_minute: int | None = None):
         super().__init__(message)
         self.status = status  # the HTTP status Gemini answered, when it answered one
         # Gemini was busy (BUSY_STATUSES, never the day's allowance) or didn't answer in time, or couldn't be reached:
         # nothing about the thread itself, so the on-demand reader tries it again later without using one of its
         # tries (1 Dec 2026, the fix round of the free reader).
         self.busy = (status in BUSY_STATUSES and not isinstance(self, DailyLimitReached)) if busy is None else busy
+        # The per-minute limit a 429 named (minute_limit), when it named one: the client keeps under it from then on.
+        self.per_minute = per_minute
 
 
 class DailyLimitReached(GeminiError):
@@ -97,6 +109,32 @@ _PER_DAY = re.compile(r"per[ _-]?day", re.IGNORECASE)
 def is_daily_limit(status: int | None, answer: str) -> bool:
     """Whether Gemini's answer (its status and text) says the free allowance for the day is used up."""
     return status == 429 and bool(_PER_DAY.search(answer or ""))
+
+
+_PER_MINUTE = re.compile(r"per[ _-]?minute", re.IGNORECASE)
+
+
+def minute_limit(answer: str) -> int | None:
+    """The per-minute limit a 429's answer names, or None (E10, 1 Dec 2026): its QuotaFailure's quotaValue for a quota
+    of requests whose id is per minute ("GenerateRequestsPerMinutePerProjectPerModel-FreeTier": "15"); a quota of
+    tokens a minute is another measure. A per-day quota is is_daily_limit's."""
+    try:
+        data = json.loads(answer)
+    except (TypeError, ValueError):
+        return None
+    error = data.get("error") if isinstance(data, dict) else None
+    details = error.get("details") if isinstance(error, dict) else None
+    values = []
+    for detail in details if isinstance(details, list) else []:
+        violations = detail.get("violations") if isinstance(detail, dict) else None
+        for violation in violations if isinstance(violations, list) else []:
+            quota = str(violation.get("quotaId") or "") if isinstance(violation, dict) else ""
+            if _PER_MINUTE.search(quota) and "token" not in quota.lower():  # requests, never tokens, a minute
+                try:
+                    values.append(int(violation.get("quotaValue")))
+                except (TypeError, ValueError):
+                    continue
+    return min(values) if values else None
 
 
 def _key_from_env_file() -> str:
@@ -116,53 +154,92 @@ def _post_json(url: str, headers: dict, body: bytes, timeout: float = TIMEOUT) -
         if is_daily_limit(e.code, answer):  # the quota's id can sit past the first 300 characters
             raise DailyLimitReached(f"Gemini answered {e.code}: the free allowance for the day is used up",
                                     status=e.code) from None
-        raise GeminiError(f"Gemini answered {e.code}: {answer[:300]}", status=e.code) from None
+        limit = minute_limit(answer) if e.code == 429 else None  # read from the whole answer, as the daily one is
+        raise GeminiError(f"Gemini answered {e.code}: {answer[:300]}", status=e.code, per_minute=limit) from None
     except (urllib.error.URLError, TimeoutError) as e:
         raise GeminiError(f"couldn't reach Gemini: {e}", busy=True) from None
 
 
 class GeminiClient:
-    """Asks one Gemini model for a JSON answer, at most one call every `min_interval` seconds, each call waiting at
-    most `timeout` seconds for its answer, and a busy model asked again after each of `busy_pauses`. `fetch` and `sleep`
-    are there for the tests, so no test reaches the network."""
+    """Asks one Gemini model for a JSON answer, at most one call every `min_interval` seconds and, with `per_minute`,
+    never more than that many calls starting in any 60 seconds, each call waiting at most `timeout` seconds for its
+    answer, and a busy model asked again after each of `busy_pauses`. Safe to ask from several threads at once (E10,
+    1 Dec 2026): the pace holds across them. `fetch`, `sleep` and `clock` are there for the tests, so no test reaches
+    the network."""
 
     def __init__(self, key: str | None = None, model: str = DEFAULT_MODEL,
                  fetch: Callable[[str, dict, bytes], dict] | None = None, sleep: Callable[[float], None] = time.sleep,
                  min_interval: float = MIN_INTERVAL, thinking: str | None = None, timeout: float = TIMEOUT,
-                 busy_pauses: tuple[float, ...] = BUSY_PAUSES):
+                 busy_pauses: tuple[float, ...] = BUSY_PAUSES, per_minute: int | None = None,
+                 clock: Callable[[], float] | None = None):
         self._key = key
         self.model = model
         self.thinking = thinking  # "low" or "high": how much the model reasons first; None leaves its default
         self.timeout, self.busy_pauses = timeout, tuple(busy_pauses)
         self._fetch = fetch or self._post
         self._sleep = sleep
+        # The module's clock, looked up at each call (as before E10: a test that swaps this module's `time` moves it).
+        self._clock = clock or (lambda: time.monotonic())
         self.min_interval = min_interval
+        self.per_minute = per_minute  # at most this many calls start in any 60 seconds (None: min_interval alone)
         self._last: float | None = None
+        self._lock = threading.Lock()  # books each call's start, so callers on several threads share one pace
+        self._recent: deque[float] = deque()  # the booked starts of the last 60 seconds (per_minute)
         self.calls = 0
+        self.starts: list[float] = []  # when each call was booked to start, on `clock` (a measurement's timeline)
+        self.call_seconds: list[float] = []  # how long each call took, answered or not
         self.schema_refused: str | None = None  # Gemini's 400 to a reply schema, once it has refused one
 
     def _post(self, url: str, headers: dict, body: bytes) -> dict:
         return _post_json(url, headers, body, timeout=self.timeout)
 
+    def _book(self) -> float:
+        """Books the next call's start, under the lock: `min_interval` after the one before, and while `per_minute`
+        calls have started in the 60 seconds before it, 60 seconds after the earliest of them. Counted here, once."""
+        with self._lock:
+            start = self._clock()
+            if self._last is not None:
+                start = max(start, self._last + self.min_interval)
+            if self.per_minute:
+                while self._recent and self._recent[0] <= start - 60:
+                    self._recent.popleft()
+                if len(self._recent) >= self.per_minute:
+                    start = max(start, self._recent[-self.per_minute] + 60)
+                self._recent.append(start)
+            self._last = start
+            self.calls += 1
+            self.starts.append(start)
+            return start
+
     def _ask(self, headers: dict, body: dict) -> dict:
         """One request, at the client's pace, asked again after a pause while the model is busy."""
-        if self._last is not None:
-            wait = self.min_interval - (time.monotonic() - self._last)
+        for pause in (*self.busy_pauses, None):
+            start = self._book()
+            wait = start - self._clock()
             if wait > 0:
                 self._sleep(wait)
-        for pause in (*self.busy_pauses, None):
-            self._last = time.monotonic()
-            self.calls += 1
+            began = time.monotonic()
             try:
-                return self._fetch(API.format(model=self.model), headers, json.dumps(body).encode("utf-8"))
+                answer = self._fetch(API.format(model=self.model), headers, json.dumps(body).encode("utf-8"))
             except GeminiError as e:
+                self._took(began)
                 if isinstance(e, DailyLimitReached):
                     raise
                 if is_daily_limit(e.status, str(e)):  # never asked again after a pause: it can't pass today
                     raise DailyLimitReached(str(e), status=e.status) from None
+                if e.per_minute:  # Gemini named its per-minute limit: never more from now on
+                    with self._lock:
+                        self.per_minute = min(self.per_minute or e.per_minute, e.per_minute)
                 if e.status not in BUSY_STATUSES or pause is None:
                     raise
                 self._sleep(pause)
+                continue
+            self._took(began)
+            return answer
+
+    def _took(self, began: float) -> None:
+        with self._lock:
+            self.call_seconds.append(time.monotonic() - began)
 
     def generate(self, system: str, user: str, schema: dict | None = None) -> str:
         """The model's answer (JSON text) to the instructions `system` and the message `user`. With a `schema` (JSON
@@ -209,12 +286,62 @@ class ExtractReport:
     busy: list[str] = field(default_factory=list)  # of `failed`, those that met a busy or unreachable Gemini (1 Dec)
 
 
+STOPPED = "Gemini's free allowance for the day is used up: the rest wait for tomorrow"
+
+
+def thread_parts(thread, part_comments: int = PART_COMMENTS) -> list[list[str]]:
+    """The comment ids of each part a thread is read in: PART_COMMENTS of the comments the extractor reads at a time,
+    and one part with none for a thread without comments."""
+    shown = shown_comment_ids(thread)
+    return [shown[i:i + part_comments] for i in range(0, len(shown), part_comments)] or [[]]
+
+
+def ask_part(client: GeminiClient, system: str, thread, part: list[str], number: int, parts: int) -> dict:
+    """Gemini's extraction of one part of a thread (render_part, field_rules, extraction_schema), as a JSON object.
+    Raises GeminiError (DailyLimitReached for the day's allowance), or ValueError for an answer that isn't one."""
+    user = (render_part(thread, part, number, parts) + "\n\n" + field_rules(thread, part)
+            + f"\n\nWrite the extraction of these comments of thread {thread.id} as one JSON object, in "
+            "the format of the instructions' Output section, and nothing else.")
+    answer = json.loads(client.generate(system, user, schema=extraction_schema(part)))
+    if not isinstance(answer, dict):
+        raise ValueError("the answer isn't a JSON object")
+    return answer
+
+
+def joined(thread, answers: list[dict], version: str, model: str) -> dict:
+    """A thread's extraction from its parts' answers, in their order, with our bookkeeping fields whatever the model
+    wrote: the thread id, the instructions version followed, when, and "gemini:<model>" as the extractor. Raises
+    ValidationError for one that isn't a valid extraction."""
+    data = {name: [] for name in LISTS}
+    for answer in answers:
+        for name in LISTS:
+            data[name] += answer.get(name) or []
+    data.update(thread_id=thread.id, instructions_version=version, extractor=f"gemini:{model}",
+                extracted_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    Extraction.model_validate(data)
+    return data
+
+
+def failure(report: ExtractReport, thread_id: str, error: Exception) -> None:
+    """Writes down why a thread's extraction failed: Gemini's error (busy or not), or an answer that isn't one."""
+    if isinstance(error, GeminiError):
+        report.failed[thread_id] = str(error)
+        if error.busy:
+            report.busy.append(thread_id)
+    else:  # json.JSONDecodeError is a ValueError, and pydantic's ValidationError one too
+        report.failed[thread_id] = f"not a valid extraction: {str(error).splitlines()[0][:200]}"
+
+
 def extract_threads(threads_dir: Path, out_dir: Path, client: GeminiClient, ids: Iterable[str] | None = None,
-                    instructions: Path = DEFAULT_INSTRUCTIONS, part_comments: int = PART_COMMENTS) -> ExtractReport:
+                    instructions: Path = DEFAULT_INSTRUCTIONS, part_comments: int = PART_COMMENTS,
+                    workers: int = 1) -> ExtractReport:
     """Sends each thread (those in `ids`, or all) to Gemini and writes its extraction under `out_dir`.
 
-    The bookkeeping fields are ours, whatever the model wrote: the thread id, the instructions version followed, when,
-    and "gemini:<model>" as the extractor. An answer that isn't a valid extraction is reported and nothing is written.
+    The bookkeeping fields are ours, whatever the model wrote (joined). An answer that isn't a valid extraction is
+    reported and nothing is written. With `workers` over 1 (E10, 1 Dec 2026), up to that many parts are sent at a time,
+    the parts of every thread together, at the client's pace (its per_minute limit holds across them); each thread is
+    still joined from its parts in their order. At the day's limit no part is sent any more: the threads with a part
+    not answered are named in not_sent, those wholly answered before are written.
     """
     system = Path(instructions).read_text(encoding="utf-8")
     version = current_instructions_version(instructions)
@@ -224,7 +351,8 @@ def extract_threads(threads_dir: Path, out_dir: Path, client: GeminiClient, ids:
     (Path(out_dir) / "threads").mkdir(parents=True, exist_ok=True)
     (Path(out_dir) / "extracted").mkdir(parents=True, exist_ok=True)
     report = ExtractReport()
-    for number, thread_id in enumerate(wanted):
+    sendable = []
+    for thread_id in wanted:
         if thread_id in never:
             report.skipped.append(thread_id)
             continue
@@ -235,40 +363,60 @@ def extract_threads(threads_dir: Path, out_dir: Path, client: GeminiClient, ids:
         if thread.slimmed:  # only the comments answers use are kept (13 Oct 2026): never read for extraction
             report.skipped.append(thread_id)
             continue
-        try:
-            data = {name: [] for name in LISTS}
-            shown = shown_comment_ids(thread)
-            parts = [shown[i:i + part_comments] for i in range(0, len(shown), part_comments)] or [[]]
-            for number, part in enumerate(parts, 1):
-                user = (render_part(thread, part, number, len(parts)) + "\n\n" + field_rules(thread, part)
-                        + f"\n\nWrite the extraction of these comments of thread {thread.id} as one JSON object, in "
-                        "the format of the instructions' Output section, and nothing else.")
-                answer = json.loads(client.generate(system, user, schema=extraction_schema(part)))
-                if not isinstance(answer, dict):
-                    raise ValueError("the answer isn't a JSON object")
-                for name in LISTS:
-                    data[name] += answer.get(name) or []
-            data.update(thread_id=thread.id, instructions_version=version, extractor=f"gemini:{client.model}",
-                        extracted_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))
-            Extraction.model_validate(data)
-        except DailyLimitReached:
-            report.stopped = "Gemini's free allowance for the day is used up: the rest wait for tomorrow"
-            report.not_sent = [tid for tid in wanted[number:] if tid not in never]
-            break
-        except GeminiError as e:
-            report.failed[thread_id] = str(e)
-            if e.busy:
-                report.busy.append(thread_id)
-            continue
-        except (ValueError, ValidationError) as e:  # json.JSONDecodeError is a ValueError
-            report.failed[thread_id] = f"not a valid extraction: {str(e).splitlines()[0][:200]}"
-            continue
+        sendable.append(thread)
+
+    def write(thread, data: dict) -> None:
         link = Path(out_dir) / "threads" / f"{thread.id}.json"
         if not link.exists():
             link.symlink_to((Path(threads_dir) / f"{thread.id}.json").resolve())
         (Path(out_dir) / "extracted" / f"{thread.id}.json").write_text(
             json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         report.written.append(thread.id)
+
+    if workers <= 1:
+        for number, thread in enumerate(sendable):
+            parts = thread_parts(thread, part_comments)
+            try:
+                answers = [ask_part(client, system, thread, part, n, len(parts)) for n, part in enumerate(parts, 1)]
+                data = joined(thread, answers, version, client.model)
+            except DailyLimitReached:
+                report.stopped = STOPPED
+                report.not_sent = [t.id for t in sendable[number:]]
+                break
+            except (GeminiError, ValueError, ValidationError) as e:
+                failure(report, thread.id, e)
+                continue
+            write(thread, data)
+        return report
+
+    stop = threading.Event()  # the day's limit was met: no part is sent any more
+
+    def send(thread, part: list[str], number: int, parts: int) -> dict:
+        if stop.is_set():
+            raise DailyLimitReached(STOPPED)
+        try:
+            return ask_part(client, system, thread, part, number, parts)
+        except DailyLimitReached:
+            stop.set()
+            raise
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = {}
+        for thread in sendable:
+            parts = thread_parts(thread, part_comments)
+            futures[thread.id] = [pool.submit(send, thread, part, n, len(parts)) for n, part in enumerate(parts, 1)]
+        for thread in sendable:
+            try:
+                answers = [future.result() for future in futures[thread.id]]
+                data = joined(thread, answers, version, client.model)
+            except DailyLimitReached:
+                report.stopped = STOPPED
+                report.not_sent.append(thread.id)
+                continue
+            except (GeminiError, ValueError, ValidationError) as e:
+                failure(report, thread.id, e)
+                continue
+            write(thread, data)
     return report
 
 

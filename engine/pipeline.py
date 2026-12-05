@@ -224,7 +224,7 @@ from engine.features import Feature, feature_note, praised_for, request_features
 from engine.group_kinds import PURPOSE_WORDS, KindGroup, KindMention, group_kinds, kinds_of, placements
 from engine.group_products import (
     LibraryRanges, ProductGroup, ProductMention, brand_pick_name, group_of, group_products, library_name_index,
-    library_ranges, maker_spelling, plural, uk_name,
+    library_ranges_from, maker_spelling, plural, uk_name,
 )
 from engine.gold import DEFAULT_GOLD_DIR
 from engine.ingredients import evidence as ingredient_evidence
@@ -233,6 +233,7 @@ from engine.ingredients import (
 )
 from engine.ingredients import shown as shown_ingredients
 from engine.library import DEFAULT_LIBRARY_DIR, checked_live_within
+from engine import library_cache
 from engine.library_cache import loaded as loaded_library
 from engine.match_products import (
     LINE_WORDS, known_aliases, normalize_name, plain_words, product_words, same_product, written_alike,
@@ -1257,7 +1258,9 @@ def _named_as_a_line(name: str) -> bool:
 
 def _name_index(library) -> dict:
     """The pairs of names that could match among all the library's mentions (engine.group_products.library_name_index),
-    worked out on the library's first answer and kept with it (engine.library_cache: gone when it is read again)."""
+    worked out on the library's first answer and kept with it (engine.library_cache: gone when it is read again). Since 1 Dec
+    2026 (F2, library-in-place) it is kept as threads come into the library and go out of it (_follow_the_library), not made
+    again: the first answer after a change no longer pays for a whole category's pairs of names."""
     found = library.remembered.get(_NAME_INDEX)
     if found is None:
         found = library.remembered[_NAME_INDEX] = library_name_index(_product_mentions(library.checked))
@@ -1269,14 +1272,43 @@ _NAME_INDEX = ("name index",)  # where the library keeps it (engine.library_cach
 
 def _library_ranges(library) -> LibraryRanges:
     """What the whole library names of each brand's products, by type (engine.group_products.LibraryRanges; name
-    levels, 14 Oct 2026), worked out on the library's first answer and kept with it, as the name index is."""
+    levels, 14 Oct 2026), worked out on the library's first answer and kept with it, as the name index is. Since 1 Dec 2026
+    (F2) it is made from the counts the name index keeps of each name's mentions by type (library_ranges_from: the same
+    tables as library_ranges makes of the mentions, in the same order), and made again from them after a change: a
+    change in place doesn't read every mention again."""
     found = library.remembered.get(_RANGES)
     if found is None:
-        found = library.remembered[_RANGES] = library_ranges(_product_mentions(library.checked))
+        found = library.remembered[_RANGES] = library_ranges_from(_name_index(library))
     return found
 
 
 _RANGES = ("library ranges",)  # where the library keeps them (engine.library_cache.KeptLibrary.remembered)
+
+
+def _follow_the_library(library, change) -> float | None:
+    """A kept library was updated in place (engine.library_cache.on_change): the name index it worked out of itself is
+    brought along by the mentions of the threads that came and went, instead of being made again (F2, 1 Dec 2026). The
+    library's ranges are made again from the index's counts when next asked. A library that hasn't made its index yet has
+    nothing to bring along. An index that doesn't hold the threads the library holds (a count that disagrees, a mention
+    taken out that was never put in) is let go, and made again when next asked, as before: never guessed at. Answers the
+    seconds the index took, for the log line."""
+    remembered = library.remembered
+    remembered.pop(_RANGES, None)
+    index = remembered.get(_NAME_INDEX)
+    if index is None:
+        return None
+    try:
+        work = index.update(_product_mentions(change.checked_in), _product_mentions(change.checked_out))
+        in_step = index.threads == {tid: len(r.kept) for tid, r in library.checked.items() if r.kept}
+    except ValueError:
+        in_step, work = False, None
+    if not in_step:
+        remembered.pop(_NAME_INDEX, None)
+        return None
+    return work.seconds
+
+
+library_cache.on_change(_follow_the_library)
 
 
 def _product_mentions(checked: dict[str, CheckResult]) -> list[ProductMention]:
