@@ -4386,6 +4386,198 @@
    "checked_on": "2026-12-05",
    "range_page": "https://www.festool.co.uk/products/sanders-and-grinders",
    "note": "From the research findings of 2026-12-05: Maker's UK range page for sanders and grinders; no price on page; no og:image."
+  },
+  {
+   "brand": "Halo",
+   "category": "general",
+   "product_type": "swaddle",
+   "sells": true,
+   "sources": ["https://www.adenandanais.co.uk/collections/sleepsacks", "https://www.adenandanais.co.uk/sitemap.xml", "https://www.adenandanais.co.uk/"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://www.adenandanais.co.uk/collections/sleepsacks",
+   "range_shop": "aden + anais UK",
+   "note": "From the research findings of 2026-12-06: sitemap. HALO's UK site is aden + anais UK (GBP, GB); SleepSack Swaddles collection. Halo's own US site not read. Image is the collection banner."
+  },
+  {
+   "brand": "Popov Leather",
+   "category": "general",
+   "product_type": "wallet",
+   "sells": true,
+   "sources": ["https://www.popovleather.com/collections/leather-wallets", "https://popovleather.com/sitemap.xml", "https://popovleather.com/"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://www.popovleather.com/collections/leather-wallets",
+   "note": "From the research findings of 2026-12-06: sitemap. Store home shows GBP for a UK visitor; leather wallets collection. No price read. Image is collection banner."
+  },
+  {
+   "brand": "Eagle Creek",
+   "category": "general",
+   "product_type": "packing cubes",
+   "sells": true,
+   "sources": ["https://eaglecreek.eu/collections/packing-cubes", "https://eaglecreek.eu/", "https://eaglecreek.eu/sitemap.xml"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://eaglecreek.eu/collections/packing-cubes",
+   "note": "From the research findings of 2026-12-06: sitemap; eaglecreek.eu is the maker's Europe site (Eagle Creek Europe Ltd), shows GBP/GB; packing-cubes range page; no price or image from the range page"
+  },
+  {
+   "brand": "Thrive Causemetics",
+   "category": "general",
+   "product_type": "mascara",
+   "sells": true,
+   "sources": ["https://thrivecausemetics.com/en-gb/collections/mascaras", "https://thrivecausemetics.com/sitemap.xml", "https://thrivecausemetics.com/"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://thrivecausemetics.com/en-gb/collections/mascaras",
+   "note": "From the research findings of 2026-12-06: sitemap. Maker store shows GBP/GB and has an en-gb mascaras collection. No from-price read. | Orchestrator, 6 Dec: the checker's no was a miss: this en-gb collection is a row of the maker's sitemap (store shows GBP/GB); picture left out (a collection banner)."
+  },
+  {
+   "brand": "DT",
+   "category": "general",
+   "product_type": "socks",
+   "sells": true,
+   "sources": ["https://darntough.uk/collections/all-socks", "https://www.darntough.uk/sitemap.xml", "https://www.darntough.uk/", "https://darntough.uk/", "https://darntough.uk/sitemap.xml"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://darntough.uk/collections/all-socks",
+   "range_shop": "Darn Tough UK",
+   "note": "From the research findings of 2026-12-06: sitemap. Maker's UK store, GBP, GB; all-socks collection. No price read. Image is collection banner. | Orchestrator, 6 Dec: the checker's no was a misread (no www. in the address): exactly a row of the maker's UK sitemap (GBP/GB); picture left out (a collection banner)."
+  },
+  {
+   "brand": "Kosas",
+   "category": "general",
+   "product_type": "concealer",
+   "sells": true,
+   "sources": ["https://kosas.com/collections/revealer-concealer", "https://kosas.com/sitemap.xml", "https://kosas.com/"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://kosas.com/collections/revealer-concealer",
+   "note": "From the research findings of 2026-12-06: sitemap. Shopify store, GBP/GB. Collection Revealer Concealer; no price read."
+  },
+  {
+   "brand": "L.L.Bean",
+   "category": "general",
+   "product_type": "slippers",
+   "sells": true,
+   "sources": ["https://global.llbean.com/llb/shop/511913/", "https://global.llbean.com/?country=GB&currency=GBP", "https://global.llbean.com/llb/shop/511913"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://global.llbean.com/llb/shop/511913/",
+   "note": "From the research findings of 2026-12-06: Maker's international store, page shows GBP and free UK shipping over 75 pounds, duties included. Slippers range page; no from price read."
+  },
+  {
+   "brand": "Madewell",
+   "category": "general",
+   "product_type": "jeans",
+   "sells": true,
+   "sources": ["https://www.madewell.com/GB/womens/clothing/jeans/", "https://www.madewell.com/GB/p/NM234/"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://www.madewell.com/GB/womens/clothing/jeans/",
+   "note": "From the research findings of 2026-12-06: UK range page shows pounds; women's jeans range; no from price taken"
+  },
+  {
+   "brand": "Makita",
+   "category": "general",
+   "product_type": "circular saw",
+   "sells": true,
+   "sources": ["https://www.makitauk.com/products/circular-saws", "https://www.makitauk.com/"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://www.makitauk.com/products/circular-saws",
+   "note": "From the research findings of 2026-12-06: maker's UK range page"
+  },
+  {
+   "brand": "Makita",
+   "category": "general",
+   "product_type": "sander",
+   "sells": true,
+   "sources": ["https://www.makitauk.com/products/random-orbit-sanders", "https://www.makitauk.com/"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://www.makitauk.com/products/random-orbit-sanders",
+   "note": "From the research findings of 2026-12-06: Maker's UK site has no single sanders page; its sander ranges are separate (random orbit, orbital, belt). Random orbit range page chosen. No price."
+  },
+  {
+   "brand": "Milani",
+   "category": "general",
+   "product_type": "blush",
+   "sells": true,
+   "sources": ["https://www.milanicosmetics.com/collections/blush", "https://www.milanicosmetics.com/", "https://www.milanicosmetics.com/sitemap.xml"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://www.milanicosmetics.com/collections/blush",
+   "note": "From the research findings of 2026-12-06: sitemap. Milani's UK-pounds Shopify store (GBP/GB); blush collection row. No price or image read."
+  },
+  {
+   "brand": "ONE/SIZE",
+   "category": "general",
+   "product_type": "setting spray",
+   "sells": true,
+   "sources": ["https://www.onesizebeauty.com/collections/setting-spray-and-setting-powders", "https://onesizebeauty.com/sitemap.xml", "https://www.onesizebeauty.com/"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://www.onesizebeauty.com/collections/setting-spray-and-setting-powders",
+   "note": "From the research findings of 2026-12-06: sitemap. Shopify store, GBP/GB. Range page Setting Spray + Powder; no price read."
+  },
+  {
+   "brand": "Patrick Ta",
+   "category": "general",
+   "product_type": "blush",
+   "sells": true,
+   "sources": ["https://patrickta.com/collections/blush", "https://patrickta.com/sitemap.xml", "https://patrickta.com/"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://patrickta.com/collections/blush",
+   "note": "From the research findings of 2026-12-06: sitemap. Shopify store, GBP/GB. Blush collection; no price read; collection has no image."
+  },
+  {
+   "brand": "Petzl",
+   "category": "general",
+   "product_type": "headlamp",
+   "sells": true,
+   "sources": ["https://www.petzl.com/gb/en/sport/products/headlamps"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://www.petzl.com/gb/en/sport/products/headlamps",
+   "note": "From the research findings of 2026-12-06: Maker's UK headlamps range page read; no price; sold via retailers; no usable image."
+  },
+  {
+   "brand": "Portland Leather Goods",
+   "category": "general",
+   "product_type": "handbag",
+   "sells": true,
+   "sources": ["https://www.portlandleathergoods.com/collections/purses-handbags", "https://www.portlandleathergoods.com/sitemap.xml", "https://www.portlandleathergoods.com/"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://www.portlandleathergoods.com/collections/purses-handbags",
+   "note": "From the research findings of 2026-12-06: sitemap. Store is GBP/GB; maker's handbag collection page."
+  },
+  {
+   "brand": "Singer",
+   "category": "general",
+   "product_type": "sewing machine",
+   "sells": true,
+   "sources": ["https://uk.singer.com/collections/singer-sewing-machines", "https://uk.singer.com/sitemap.xml"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://uk.singer.com/collections/singer-sewing-machines",
+   "note": "From the research findings of 2026-12-06: sitemap; Shopify, GBP/GB; Singer sewing machines collection row, no price"
+  },
+  {
+   "brand": "TEMPUR",
+   "category": "general",
+   "product_type": "pillow",
+   "sells": true,
+   "sources": ["https://uk.tempur.com/pillows/"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://uk.tempur.com/pillows/",
+   "note": "From the research findings of 2026-12-06: from price not read; UK range page lists pillows; page has no og:image."
+  },
+  {
+   "brand": "Victoria Beckham",
+   "category": "general",
+   "product_type": "eyeliner",
+   "sells": true,
+   "sources": ["https://victoriabeckhambeauty.com/collections/eyeliner", "https://victoriabeckhambeauty.com/en-gb", "https://victoriabeckhambeauty.com/sitemap.xml"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://victoriabeckhambeauty.com/collections/eyeliner",
+   "note": "From the research findings of 2026-12-06: sitemap. Maker's UK store, GBP/GB; eyeliner collection row. No from-price read."
+  },
+  {
+   "brand": "Worlds Best",
+   "category": "general",
+   "product_type": "cat litter",
+   "sells": true,
+   "sources": ["https://www.worldsbestcatlitter.com/gb/", "https://www.worldsbestcatlitter.com/", "https://www.zooplus.co.uk/shop/cats/cat_litter/worlds_best_cat_litter"],
+   "checked_on": "2026-12-06",
+   "range_page": "https://www.worldsbestcatlitter.com/gb/",
+   "note": "From the research findings of 2026-12-06: Maker has a UK (gb) site; Zooplus UK sells the range. No price (line). Maker image is a generic share picture."
   }
  ]
 }

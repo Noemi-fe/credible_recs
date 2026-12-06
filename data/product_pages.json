@@ -13365,6 +13365,816 @@
    ],
    "checked_on": "2026-12-05",
    "note": "Maker's site prices in USD only, no UK store or UK shipping seen; no UK shop page found by search. Page is its t-shirt range page."
+  },
+  {
+   "product": "Blue Spectra/S1",
+   "category": "general",
+   "product_type": "breast pump",
+   "page": "https://spectrababy.co.uk/products/spectra-s1-hospital-grade-dual-expression-electric-breast-pump",
+   "shop": "Spectra Baby UK",
+   "image": "https://cdn.shopify.com/s/files/1/0222/2882/8232/files/71bbae1Lz_L._AC_SL1500.jpg?v=1795510718",
+   "image_page": "https://spectrababy.co.uk/products/spectra-s1-hospital-grade-dual-expression-electric-breast-pump",
+   "sources": [
+    "https://spectrababy.co.uk/products/spectra-s1-hospital-grade-dual-expression-electric-breast-pump",
+    "https://spectrababy.co.uk/",
+    "https://spectrababy.co.uk/sitemap.xml",
+    "https://spectrababy.co.uk/sitemap_products_1.xml?from=3567729082440&to=16109161021823"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "Product page refused (Shopify's 429). Its address, title (Spectra S1 Double Electric, Portable Breast Pump) and picture are in the maker's sitemap; the maker's UK home page lists it at 159.95 (was 179.95), read 6 Dec 08:14 UTC. Store shows GBP to a UK visitor. Name 'Blue Spectra/S1' read as Spectra S1."
+  },
+  {
+   "product": "Misen Carbon Nonstick",
+   "category": "kitchen",
+   "product_type": "frying pan",
+   "page": "https://misen.com/products/carbon-nonstick-pan-8-inch",
+   "shop": "Misen",
+   "image": "https://cdn.shopify.com/s/files/1/1186/5476/files/Misen2-Web-PDP-CN-FryingPan-8_-Gallery-1_81fac754-5efa-4f2a-a409-a66d746d1110.png?v=1780344978",
+   "image_page": "https://misen.com/products/carbon-nonstick-pan-8-inch",
+   "sources": [
+    "https://misen.com/products/carbon-nonstick-pan-8-inch",
+    "https://misen.com/sitemap.xml",
+    "https://misen.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Store shows GBP/GB so sold to UK. Several sizes (8/10/12 in); smallest 8 in page given. No price read."
+  },
+  {
+   "product": "Coop Home Goods Eden pillow",
+   "category": "general",
+   "product_type": "pillow",
+   "page": "https://coopsleepgoods.com/products/the-eden-pillow",
+   "shop": "Coop Sleep Goods",
+   "image": "https://cdn.shopify.com/s/files/1/2091/7611/files/PDP_EdenPillow_01.png?v=1762197907",
+   "image_page": "https://coopsleepgoods.com/products/the-eden-pillow",
+   "sources": [
+    "https://coopsleepgoods.com/products/the-eden-pillow",
+    "https://coopsleepgoods.com/sitemap.xml",
+    "https://coopsleepgoods.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Maker (now Coop Sleep Goods) is USD/US with no UK store; search found only Desertcart importer for UK. Eden Adjustable Pillow."
+  },
+  {
+   "product": "Red Wing Iron Rangers",
+   "category": "general",
+   "product_type": "boots",
+   "page": "https://www.redwinglondon.com/products/red-wing-iron-ranger-boots-8111",
+   "shop": "Red Wing London",
+   "sources": [
+    "https://www.redwinglondon.com/products/red-wing-iron-ranger-boots-8111",
+    "https://redwinglondon.com/sitemap.xml",
+    "https://redwinglondon.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Red Wing London (UK, GBP/GB) lists Iron Ranger 8111 Amber Harness. Not the maker's own site, so no image; no price read."
+  },
+  {
+   "product": "Verb Ghost Shampoo",
+   "category": "haircare",
+   "product_type": "shampoo",
+   "page": "https://www.verbproducts.com/products/ghost-shampoo",
+   "shop": "Verb",
+   "image": "https://cdn.shopify.com/s/files/1/0045/9790/7545/files/Verb_Ghost_Shampoo_12oz_Packshot_WEB.jpg?v=1777559187",
+   "image_page": "https://www.verbproducts.com/products/ghost-shampoo",
+   "sources": [
+    "https://www.verbproducts.com/products/ghost-shampoo",
+    "https://www.verbproducts.com/sitemap.xml",
+    "https://verbproducts.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Maker is USD/US, no UK store; search found only marketplaces/importers (OnBuy, Desertcart, eBay), no big UK shop."
+  },
+  {
+   "product": "Halo swaddle line",
+   "category": "general",
+   "product_type": "swaddle",
+   "page": "https://www.adenandanais.co.uk/collections/sleepsacks",
+   "shop": "aden + anais UK",
+   "image": "https://cdn.shopify.com/s/files/1/0791/3816/0966/collections/5049_lifestyle_05.jpg?v=1723706903",
+   "image_page": "https://www.adenandanais.co.uk/collections/sleepsacks",
+   "sources": [
+    "https://www.adenandanais.co.uk/collections/sleepsacks",
+    "https://www.adenandanais.co.uk/sitemap.xml",
+    "https://www.adenandanais.co.uk/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. HALO's UK site is aden + anais UK (GBP, GB); SleepSack Swaddles collection. Halo's own US site not read. Image is the collection banner."
+  },
+  {
+   "product": "Popov Leather wallet line",
+   "category": "general",
+   "product_type": "wallet",
+   "page": "https://www.popovleather.com/collections/leather-wallets",
+   "shop": "Popov Leather",
+   "image": "https://cdn.shopify.com/s/files/1/0398/4317/collections/leather-wallets-885082.jpg?v=1692811783",
+   "image_page": "https://www.popovleather.com/collections/leather-wallets",
+   "sources": [
+    "https://www.popovleather.com/collections/leather-wallets",
+    "https://popovleather.com/sitemap.xml",
+    "https://popovleather.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Store home shows GBP for a UK visitor; leather wallets collection. No price read. Image is collection banner."
+  },
+  {
+   "product": "Breeo",
+   "category": "general",
+   "product_type": "fire pit",
+   "page": "https://breeo.com/collections/smokeless-fire-pits",
+   "shop": "Breeo",
+   "sources": [
+    "https://breeo.com/collections/smokeless-fire-pits",
+    "https://breeo.com/",
+    "https://breeo.com/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap; maker store shows USD for a UK visitor, no UK store or UK shipping seen; search found only US shops"
+  },
+  {
+   "product": "Eagle Creek packing cubes line",
+   "category": "general",
+   "product_type": "packing cubes",
+   "page": "https://eaglecreek.eu/collections/packing-cubes",
+   "shop": "Eagle Creek",
+   "sources": [
+    "https://eaglecreek.eu/collections/packing-cubes",
+    "https://eaglecreek.eu/",
+    "https://eaglecreek.eu/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap; eaglecreek.eu is the maker's Europe site (Eagle Creek Europe Ltd), shows GBP/GB; packing-cubes range page; no price or image from the range page"
+  },
+  {
+   "product": "Etude House Soon Jung 5.5 Relief Toner",
+   "category": "skincare",
+   "product_type": "toner",
+   "page": "https://www.justmylook.com/products/etude-house-soonjung-ph-5-5-relief-toner-200ml",
+   "shop": "Just My Look",
+   "sources": [
+    "https://www.justmylook.com/products/etude-house-soonjung-ph-5-5-relief-toner-200ml",
+    "https://www.justmylook.com/",
+    "https://www.justmylook.com/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap; Just My Look sells in GBP to UK, 200ml in its sitemap; page itself not read (refused); maker image generic, none"
+  },
+  {
+   "product": "Thrive Causemetics mascara line",
+   "category": "general",
+   "product_type": "mascara",
+   "page": "https://thrivecausemetics.com/en-gb/collections/mascaras",
+   "shop": "Thrive Causemetics",
+   "sources": [
+    "https://thrivecausemetics.com/en-gb/collections/mascaras",
+    "https://thrivecausemetics.com/sitemap.xml",
+    "https://thrivecausemetics.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Maker store shows GBP/GB and has an en-gb mascaras collection. No from-price read. | Orchestrator, 6 Dec: the checker's no was a miss: this en-gb collection is a row of the maker's sitemap (store shows GBP/GB); picture left out (a collection banner)."
+  },
+  {
+   "product": "DT socks line",
+   "category": "general",
+   "product_type": "socks",
+   "page": "https://darntough.uk/collections/all-socks",
+   "shop": "Darn Tough UK",
+   "sources": [
+    "https://darntough.uk/collections/all-socks",
+    "https://www.darntough.uk/sitemap.xml",
+    "https://www.darntough.uk/",
+    "https://darntough.uk/",
+    "https://darntough.uk/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Maker's UK store, GBP, GB; all-socks collection. No price read. Image is collection banner. | Orchestrator, 6 Dec: the checker's no was a misread (no www. in the address): exactly a row of the maker's UK sitemap (GBP/GB); picture left out (a collection banner)."
+  },
+  {
+   "product": "Kosas concealer line",
+   "category": "general",
+   "product_type": "concealer",
+   "page": "https://kosas.com/collections/revealer-concealer",
+   "shop": "Kosas",
+   "sources": [
+    "https://kosas.com/collections/revealer-concealer",
+    "https://kosas.com/sitemap.xml",
+    "https://kosas.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Shopify store, GBP/GB. Collection Revealer Concealer; no price read."
+  },
+  {
+   "product": "L.L.Bean slippers line",
+   "category": "general",
+   "product_type": "slippers",
+   "page": "https://global.llbean.com/llb/shop/511913/",
+   "shop": "L.L.Bean",
+   "sources": [
+    "https://global.llbean.com/llb/shop/511913/",
+    "https://global.llbean.com/?country=GB&currency=GBP",
+    "https://global.llbean.com/llb/shop/511913"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "Maker's international store, page shows GBP and free UK shipping over 75 pounds, duties included. Slippers range page; no from price read."
+  },
+  {
+   "product": "Lovesac Sactionals",
+   "category": "general",
+   "product_type": "sofa",
+   "page": "https://www.lovesac.com/sactionals",
+   "shop": "Lovesac",
+   "image": "https://www.lovesac.com/media_1daec4d208ae109bd272a67075746a48c8ccc4a7c.jpg?width=1200&format=pjpg&optimize=medium",
+   "image_page": "https://www.lovesac.com/sactionals",
+   "sources": [
+    "https://www.lovesac.com/sactionals"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "US maker site, dollars, no UK store seen; search found no UK seller"
+  },
+  {
+   "product": "MSR Whisperlite",
+   "category": "general",
+   "product_type": "camping stove",
+   "page": "https://www.cotswoldoutdoor.com/p/msr-whisperlite-universal-stove-D3222136.html",
+   "shop": "Cotswold Outdoor",
+   "sources": [
+    "https://www.cotswoldoutdoor.com/p/msr-whisperlite-universal-stove-D3222136.html",
+    "https://www.msrgear.com/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "Whisperlite Universal, in stock; maker site msrgear.com is USD only; International model is older"
+  },
+  {
+   "product": "Made In Stainless Clad Frying Pan",
+   "category": "kitchen",
+   "product_type": "frying pan",
+   "page": "https://www.madeincookware.co.uk/products/stainless-steel-frying-pan",
+   "shop": "Made In",
+   "image": "https://cdn.shopify.com/s/files/1/0642/0719/2239/files/Stainless-Set-FryingPan-3p_002_HIRES_copy.jpg?v=1728153678",
+   "image_page": "https://www.madeincookware.co.uk/products/stainless-steel-frying-pan",
+   "sources": [
+    "https://www.madeincookware.co.uk/products/stainless-steel-frying-pan",
+    "https://www.madeincookware.co.uk/",
+    "https://www.madeincookware.co.uk/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap; UK store GBP; treated as the one pan, not a line; image is a set shot"
+  },
+  {
+   "product": "Madewell jeans line",
+   "category": "general",
+   "product_type": "jeans",
+   "page": "https://www.madewell.com/GB/womens/clothing/jeans/",
+   "shop": "Madewell",
+   "sources": [
+    "https://www.madewell.com/GB/womens/clothing/jeans/",
+    "https://www.madewell.com/GB/p/NM234/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "UK range page shows pounds; women's jeans range; no from price taken"
+  },
+  {
+   "product": "Makita circular saw line",
+   "category": "general",
+   "product_type": "circular saw",
+   "page": "https://www.makitauk.com/products/circular-saws",
+   "shop": "Makita UK",
+   "sources": [
+    "https://www.makitauk.com/products/circular-saws",
+    "https://www.makitauk.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "maker's UK range page"
+  },
+  {
+   "product": "Makita sander line",
+   "category": "general",
+   "product_type": "sander",
+   "page": "https://www.makitauk.com/products/random-orbit-sanders",
+   "shop": "Makita UK",
+   "image": "https://fi.makitamedia.com/images/3_Makita/301_machines/3011_a_GS1/30118_PNG_web/BO6050_C2L0.png",
+   "image_page": "https://www.makitauk.com/products/random-orbit-sanders",
+   "sources": [
+    "https://www.makitauk.com/products/random-orbit-sanders",
+    "https://www.makitauk.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "Maker's UK site has no single sanders page; its sander ranges are separate (random orbit, orbital, belt). Random orbit range page chosen. No price."
+  },
+  {
+   "product": "Milani blush line",
+   "category": "general",
+   "product_type": "blush",
+   "page": "https://www.milanicosmetics.com/collections/blush",
+   "shop": "Milani",
+   "sources": [
+    "https://www.milanicosmetics.com/collections/blush",
+    "https://www.milanicosmetics.com/",
+    "https://www.milanicosmetics.com/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Milani's UK-pounds Shopify store (GBP/GB); blush collection row. No price or image read."
+  },
+  {
+   "product": "Minix neo p3",
+   "category": "general",
+   "product_type": "travel adapter",
+   "page": "https://www.minix.com.hk/products/minix-neo-p3-gan-wall-charger",
+   "shop": "Minix",
+   "image": "https://cdn.shopify.com/s/files/1/0825/6333/4442/files/1_5fb4de0b-df6c-4ca8-b5f8-bb7860c19fd5.jpg?v=1763370581",
+   "image_page": "https://www.minix.com.hk/products/minix-neo-p3-gan-wall-charger",
+   "sources": [
+    "https://www.minix.com.hk/products/minix-neo-p3-gan-wall-charger",
+    "https://www.minix.com.hk/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Maker's store shows USD/US, no UK store seen; search found only an importer (Desertcart UK), no big UK shop. It is a 100W GaN charger with swappable plugs, not a pure travel adapter."
+  },
+  {
+   "product": "Mizon Snail Repair Eye Cream",
+   "category": "skincare",
+   "product_type": "eye cream",
+   "page": "https://www.cocooncenter.co.uk/mizon-snail-repair-eye-cream-15-ml/103782.html",
+   "shop": "Cocooncenter",
+   "sources": [
+    "https://www.cocooncenter.co.uk/mizon-snail-repair-eye-cream-15-ml/103782.html"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "15 ml, GBP, in stock per page. Maker has no UK page found; Notino, Justmylook, Lookfantastic refused. A 25 ml size also exists."
+  },
+  {
+   "product": "Momcozy m5",
+   "category": "general",
+   "product_type": "breast pump",
+   "page": "https://uk.momcozy.com/products/m5-smart-wearable-breast-pump-upgraded-with-app-control",
+   "shop": "Momcozy",
+   "image": "https://cdn.shopify.com/s/files/1/0903/4389/9502/files/1_b8f691a7-6acf-44dc-acbc-ed6bf82e8a9d.jpg?v=1777260833",
+   "image_page": "https://uk.momcozy.com/products/m5-smart-wearable-breast-pump-upgraded-with-app-control",
+   "sources": [
+    "https://uk.momcozy.com/products/m5-smart-wearable-breast-pump-upgraded-with-app-control",
+    "https://uk.momcozy.com/sitemap.xml",
+    "https://uk.momcozy.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Maker's UK store sells in GBP. Also a Quilly Grey UK listing; chose the main M5 Smart page. No price read."
+  },
+  {
+   "product": "MyWeigh KD-8000",
+   "category": "kitchen",
+   "product_type": "kitchen scale",
+   "page": "https://digital-scales-company.co.uk/kitchen-scales/my-weigh-kd8000-professional-bakers-percentage-kitchen-scale-8kg-x-1g",
+   "shop": "Digital Scales Company",
+   "sources": [
+    "https://digital-scales-company.co.uk/kitchen-scales/my-weigh-kd8000-professional-bakers-percentage-kitchen-scale-8kg-x-1g"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "In stock, GBP 35 per page's data. Specialist UK scale shop; Bakerybits refused. Maker page not looked up."
+  },
+  {
+   "product": "NYX Lift and Snatch",
+   "category": "general",
+   "product_type": "brow pencil",
+   "page": "https://www.cultbeauty.co.uk/p/nyx-professional-makeup-lift-and-snatch-brow-tint-pen-3g-various-shades/12906569/",
+   "shop": "Cult Beauty",
+   "sources": [
+    "https://www.cultbeauty.co.uk/p/nyx-professional-makeup-lift-and-snatch-brow-tint-pen-3g-various-shades/12906569/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "It is the Lift & Snatch Brow Tint Pen, 3 g, in stock; list price 11.99 (a lower offer price may show). Maker's NYX UK site and Lookfantastic refused, so no image."
+  },
+  {
+   "product": "Nuud",
+   "category": "general",
+   "product_type": "deodorant",
+   "page": "https://nuudcare.co.uk/products/248",
+   "shop": "Nuud",
+   "image": "https://cdn.shopify.com/s/files/1/0053/0340/2609/files/SKU_THE-STICK.png?v=1776080719&width=600",
+   "image_page": "https://nuudcare.co.uk/products/248",
+   "sources": [
+    "https://nuudcare.co.uk/products/248",
+    "https://nuudcare.co.uk/",
+    "https://nuudcare.co.uk/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap; maker UK store sells in GBP to GB; page is The Stick (45 g), their main product; no price read for it; image: a smaller size of the maker's image (230 KB instead of 668 KB)"
+  },
+  {
+   "product": "ONE/SIZE setting spray line",
+   "category": "general",
+   "product_type": "setting spray",
+   "page": "https://www.onesizebeauty.com/collections/setting-spray-and-setting-powders",
+   "shop": "ONE/SIZE",
+   "image": "https://cdn.shopify.com/s/files/1/0352/4139/4313/collections/collection_3.jpg?v=1704390506",
+   "image_page": "https://www.onesizebeauty.com/collections/setting-spray-and-setting-powders",
+   "sources": [
+    "https://www.onesizebeauty.com/collections/setting-spray-and-setting-powders",
+    "https://onesizebeauty.com/sitemap.xml",
+    "https://www.onesizebeauty.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Shopify store, GBP/GB. Range page Setting Spray + Powder; no price read."
+  },
+  {
+   "product": "Patrick Ta blush line",
+   "category": "general",
+   "product_type": "blush",
+   "page": "https://patrickta.com/collections/blush",
+   "shop": "Patrick Ta",
+   "sources": [
+    "https://patrickta.com/collections/blush",
+    "https://patrickta.com/sitemap.xml",
+    "https://patrickta.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Shopify store, GBP/GB. Blush collection; no price read; collection has no image."
+  },
+  {
+   "product": "Petzl headlamp line",
+   "category": "general",
+   "product_type": "headlamp",
+   "page": "https://www.petzl.com/gb/en/sport/products/headlamps",
+   "shop": "Petzl",
+   "sources": [
+    "https://www.petzl.com/gb/en/sport/products/headlamps"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "Maker's UK headlamps range page read; no price; sold via retailers; no usable image."
+  },
+  {
+   "product": "Platypus GravityWorks 4L",
+   "category": "general",
+   "product_type": "camping water filter",
+   "page": "https://www.purelyoutdoors.co.uk/products/platypus-gravityworks-40l-system.html",
+   "shop": "Purely Outdoors",
+   "sources": [
+    "https://www.purelyoutdoors.co.uk/products/platypus-gravityworks-40l-system.html",
+    "https://cascadedesigns.com/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "UK shop page exists but shows out of stock (listed £75 not recorded as price). Maker (Cascade Designs) store is USD/US only. Other UK shops refused or 404."
+  },
+  {
+   "product": "Portland Leather Goods almost perfect bag",
+   "category": "general",
+   "product_type": "handbag",
+   "page": "https://www.portlandleathergoods.com/collections/almost-perfect-sale",
+   "shop": "Portland Leather Goods",
+   "sources": [
+    "https://www.portlandleathergoods.com/collections/almost-perfect-sale",
+    "https://www.portlandleathergoods.com/sitemap.xml",
+    "https://www.portlandleathergoods.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Store is GBP/GB. 'Almost Perfect' is a range of seconds, many bags; page is the Almost Perfect sale collection."
+  },
+  {
+   "product": "Portland Leather Goods handbag line",
+   "category": "general",
+   "product_type": "handbag",
+   "page": "https://www.portlandleathergoods.com/collections/purses-handbags",
+   "shop": "Portland Leather Goods",
+   "sources": [
+    "https://www.portlandleathergoods.com/collections/purses-handbags",
+    "https://www.portlandleathergoods.com/sitemap.xml",
+    "https://www.portlandleathergoods.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Store is GBP/GB; maker's handbag collection page."
+  },
+  {
+   "product": "Purito Deep Sea Pure Water cream",
+   "category": "skincare",
+   "product_type": "moisturiser",
+   "page": "https://pureseoul.co.uk/products/purito-seoul-deep-sea-pure-water-cream",
+   "shop": "Pure Seoul",
+   "sources": [
+    "https://pureseoul.co.uk/products/purito-seoul-deep-sea-pure-water-cream",
+    "https://pureseoul.co.uk/sitemap.xml",
+    "https://pureseoul.co.uk/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Pure Seoul UK store (GBP) lists it renamed Hydro Wave Deep Sea Cream 50ml. Lookfantastic refused; Beauty Bay page was an empty shell. No maker image/price read."
+  },
+  {
+   "product": "Rep AB-3100",
+   "category": "general",
+   "product_type": "weight bench",
+   "page": "https://repfitness.com/products/ab-3100-adjustable-weight-bench",
+   "shop": "Rep Fitness",
+   "image": "https://cdn.shopify.com/s/files/1/0574/1215/7598/products/AB-3100-MetallicBlack-Thumbnail.jpg?v=1652808144",
+   "image_page": "https://repfitness.com/products/ab-3100-adjustable-weight-bench",
+   "sources": [
+    "https://repfitness.com/products/ab-3100-adjustable-weight-bench",
+    "https://www.repfitness.com/sitemap.xml",
+    "https://uk.repfitness.com/sitemap.xml",
+    "https://www.repfitness.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. US store shows USD; the UK Rep store's sitemap has no AB-3100 (it lists AB-3000 2.0, AB-4100 etc.). Only a search, no big UK shop page found."
+  },
+  {
+   "product": "Ryobi 7.25 brushless",
+   "category": "general",
+   "product_type": "circular saw",
+   "page": "https://uk.ryobitools.eu/power-tools/sawing/cordless-circular-saws/rcs18x1/rcs18x1-0/",
+   "shop": "Ryobi",
+   "image": "https://static.ryobitools.eu/remote.axd/ryobi-media-images.s3.amazonaws.com/hi/RCS18X1-0--Hero_1.jpg?v=8BC47F0E6BA27543C1B007AA0A361BF4",
+   "image_page": "https://uk.ryobitools.eu/power-tools/sawing/cordless-circular-saws/rcs18x1/rcs18x1-0/",
+   "sources": [
+    "https://uk.ryobitools.eu/power-tools/sawing/cordless-circular-saws/rcs18x1/rcs18x1-0/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "Name is ambiguous: taken as the 18V ONE+ HP brushless 184mm (7.25 in) saw, UK model RCS18X1-0 (US PBLCS300). Maker's UK page shows no price or shop; UK shops (Toolstation, Homebase, ITS) list Ryobi 184mm saws per search only. Non-HP RCS18BL-0 also exists."
+  },
+  {
+   "product": "Singer sewing machine line",
+   "category": "general",
+   "product_type": "sewing machine",
+   "page": "https://uk.singer.com/collections/singer-sewing-machines",
+   "shop": "Singer UK",
+   "sources": [
+    "https://uk.singer.com/collections/singer-sewing-machines",
+    "https://uk.singer.com/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap; Shopify, GBP/GB; Singer sewing machines collection row, no price"
+  },
+  {
+   "product": "Solly wrap",
+   "category": "general",
+   "product_type": "baby carrier",
+   "page": "https://sollybaby.com/products/wrap-carrier-spelt",
+   "shop": "Solly Baby",
+   "image": "https://cdn.shopify.com/s/files/1/0218/6894/files/web_spelt_wrap_1.jpg?v=1747903758",
+   "image_page": "https://sollybaby.com/products/wrap-carrier-spelt",
+   "sources": [
+    "https://sollybaby.com/products/wrap-carrier-spelt",
+    "https://sollybaby.com/",
+    "https://sollybaby.com/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap; maker store shows USD/US, no UK store seen; searches found no UK shop page"
+  },
+  {
+   "product": "Solo Stove bonfire",
+   "category": "general",
+   "product_type": "fire pit",
+   "page": "https://www.johnlewis.com/solo-stove-bonfire-2-0-stainless-steel-portable-smokeless-firepit-stand/p111794590",
+   "shop": "John Lewis",
+   "sources": [
+    "https://www.johnlewis.com/solo-stove-bonfire-2-0-stainless-steel-portable-smokeless-firepit-stand/p111794590"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "Bonfire 2.0 with stand, silver, in stock; ash colour out of stock; solostove.co.uk botwalled"
+  },
+  {
+   "product": "Sonos Arc",
+   "category": "general",
+   "product_type": "soundbar",
+   "page": "https://www.sonos.com/en-gb/shop/arc",
+   "shop": "Sonos",
+   "image": "https://media.sonos.com/images/znqtjj88/production/fed3676dd7a408ddb76669f12ae10b128e55ee26-2000x2000.png",
+   "image_page": "https://www.sonos.com/en-gb/shop/arc",
+   "sources": [
+    "https://www.sonos.com/en-gb/shop/arc"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "Arc Gen 1 on Sonos UK; white in stock, black out of stock on read; Arc Ultra is the newer model and sold separately."
+  },
+  {
+   "product": "Sonos Beam",
+   "category": "general",
+   "product_type": "soundbar",
+   "page": "https://www.sonos.com/en-gb/shop/beam",
+   "shop": "Sonos",
+   "sources": [
+    "https://www.sonos.com/en-gb/shop/beam",
+    "https://www.sonos.com/en-gb/shop"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "Beam (Gen 2) in stock; the old beam-gen2 address redirected to the shop page. Beam Ultra is a separate newer model.; image left out: 1.8 MB, over 500 KB, and no smaller size of it on the maker's server"
+  },
+  {
+   "product": "Stila Stay All Day Liquid Liner",
+   "category": "general",
+   "product_type": "eyeliner",
+   "page": "https://stila.co.uk/products/stay-all-day-waterproof-liquid-eye-liner-intense-black",
+   "shop": "Stila",
+   "image": "https://cdn.shopify.com/s/files/1/0137/1902/files/S389010001-IntenseBlack_PRODUCT.jpg?v=1786956880",
+   "image_page": "https://stila.co.uk/products/stay-all-day-waterproof-liquid-eye-liner-intense-black",
+   "sources": [
+    "https://stila.co.uk/products/stay-all-day-waterproof-liquid-eye-liner-intense-black",
+    "https://stila.co.uk/",
+    "https://stila.co.uk/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap; Stila UK shop sells in GBP to GB; Waterproof Liquid Eye Liner (Intense Black) row; price not read."
+  },
+  {
+   "product": "TEMPUR pillow line",
+   "category": "general",
+   "product_type": "pillow",
+   "page": "https://uk.tempur.com/pillows/",
+   "shop": "TEMPUR",
+   "sources": [
+    "https://uk.tempur.com/pillows/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "from price not read; UK range page lists pillows; page has no og:image."
+  },
+  {
+   "product": "Tom Bihn Aeronaut",
+   "category": "general",
+   "product_type": "duffel bag",
+   "page": "https://www.tombihn.com/products/aeronaut-30",
+   "shop": "Tom Bihn",
+   "image": "https://cdn.shopify.com/s/files/1/1089/8530/files/TB0905-WK-Aeronaut30-WildernessBallistic.png?v=1760634711",
+   "image_page": "https://www.tombihn.com/products/aeronaut-30",
+   "sources": [
+    "https://www.tombihn.com/products/aeronaut-30",
+    "https://www.tombihn.com/",
+    "https://www.tombihn.com/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap; Shopify store shows USD for a UK visitor; no UK shop found. Aeronaut 30 chosen (also an Aeronaut 45)."
+  },
+  {
+   "product": "Victoria Beckham eyeliner line",
+   "category": "general",
+   "product_type": "eyeliner",
+   "page": "https://victoriabeckhambeauty.com/collections/eyeliner",
+   "shop": "Victoria Beckham Beauty",
+   "sources": [
+    "https://victoriabeckhambeauty.com/collections/eyeliner",
+    "https://victoriabeckhambeauty.com/en-gb",
+    "https://victoriabeckhambeauty.com/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Maker's UK store, GBP/GB; eyeliner collection row. No from-price read."
+  },
+  {
+   "product": "Worlds Best cat litter line",
+   "category": "general",
+   "product_type": "cat litter",
+   "page": "https://www.worldsbestcatlitter.com/gb/",
+   "shop": "World's Best Cat Litter",
+   "sources": [
+    "https://www.worldsbestcatlitter.com/gb/",
+    "https://www.worldsbestcatlitter.com/",
+    "https://www.zooplus.co.uk/shop/cats/cat_litter/worlds_best_cat_litter"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "Maker has a UK (gb) site; Zooplus UK sells the range. No price (line). Maker image is a generic share picture."
+  },
+  {
+   "product": "XTherm Long",
+   "category": "general",
+   "product_type": "sleeping pad",
+   "page": "https://www.ellis-brigham.com/therm-a-rest-neoair-xtherm-nxt-large-camping-mat-230305947",
+   "shop": "Ellis-Brigham",
+   "image": "https://cdn.shopify.com/s/files/1/0574/0642/3174/files/11633_thermarest_neoair_xtherm_nxt_neptune_regular_angle_award.jpg?v=1724820257",
+   "image_page": "https://cascadedesigns.com/products/neoair-xtherm-nxt-sleeping-pad",
+   "sources": [
+    "https://www.ellis-brigham.com/therm-a-rest-neoair-xtherm-nxt-large-camping-mat-230305947",
+    "https://cascadedesigns.com/products/neoair-xtherm-nxt-sleeping-pad",
+    "https://cascadedesigns.com/sitemap.xml",
+    "https://thermarest.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "Name ambiguous; taken as Therm-a-Rest NeoAir XTherm NXT Large (196 cm, the long size). Ellis-Brigham lists it at 315 but OutOfStock; maker US shop in USD, thermarest.com botwall. Image from maker's US NXT page (regular size picture), sitemap."
+  },
+  {
+   "product": "baby merlins magic sleep suit",
+   "category": "general",
+   "product_type": "baby sleeping bag",
+   "page": "https://www.halosleep.com/products/baby-merlins-magic-sleepsuit-cotton-blue",
+   "shop": "HALO",
+   "image": "https://cdn.shopify.com/s/files/1/0708/2259/2731/files/PXBA-000050_PXBA-000047_Blue_Cotton_Magic_Sleepsuit_carousel_1.jpg?v=1782845864&width=600",
+   "image_page": "https://www.halosleep.com/products/baby-merlins-magic-sleepsuit-cotton-blue",
+   "sources": [
+    "https://www.halosleep.com/products/baby-merlins-magic-sleepsuit-cotton-blue",
+    "https://www.halosleep.com/",
+    "https://www.halosleep.com/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap; HALO store is USD/US, no UK site. Search found only import resellers (Desertcart, Ubuy), no big UK shop.; image: a smaller size of the maker's image (35 KB instead of 833 KB)"
+  },
+  {
+   "product": "Saddleback leather wallet line",
+   "category": "general",
+   "product_type": "wallet",
+   "page": "https://saddlebackleather.com/collections/men-wallets",
+   "shop": "Saddleback Leather",
+   "image": "https://cdn.shopify.com/s/files/1/1081/3371/2158/collections/wa-con-dc6_1_1_1__65793.1592421945_category.jpg?v=1793714742",
+   "image_page": "https://saddlebackleather.com/collections/love-41-all-wallets",
+   "sources": [
+    "https://saddlebackleather.com/collections/men-wallets",
+    "https://saddlebackleather.com/collections/love-41-all-wallets",
+    "https://saddlebackleather.com/sitemap.xml",
+    "https://saddlebackleather.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Shopify store shows USD to a UK visitor, no UK store or UK shipping seen; no UK stockist found in search. Range page is its men's wallets collection; image is from the all-wallets collection."
+  },
+  {
+   "product": "Flex Steel sofa line",
+   "category": "general",
+   "product_type": "sofa",
+   "page": "https://www.flexsteel.com/collections/living-room-sofas",
+   "shop": "Flexsteel",
+   "sources": [
+    "https://www.flexsteel.com/collections/living-room-sofas",
+    "https://www.flexsteel.com/",
+    "https://www.flexsteel.com/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap; maker store shows USD for a UK visitor, no UK store; sold through US authorised retailers; search found no UK stockist"
+  },
+  {
+   "product": "Mockingbird stroller line",
+   "category": "general",
+   "product_type": "stroller",
+   "page": "https://hellomockingbird.com/collections/strollers",
+   "shop": "Mockingbird",
+   "sources": [
+    "https://hellomockingbird.com/collections/strollers",
+    "https://hellomockingbird.com/sitemap.xml",
+    "https://hellomockingbird.com/pages/faq",
+    "https://hellomockingbird.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Maker store is USD/US; its FAQ says it ships to all 50 US states only; search found no UK shop. Home page given as range page (no collection page in sitemap). | Orchestrator, 6 Dec: the checker's correction: the maker's strollers collection, a row of its sitemap (store shows USD/US); picture left out (a collection banner)."
+  },
+  {
+   "product": "Casper pillow line",
+   "category": "general",
+   "product_type": "pillow",
+   "page": "https://casper.com/collections/pillows",
+   "shop": "Casper",
+   "sources": [
+    "https://casper.com/collections/pillows",
+    "https://casper.com/sitemap.xml",
+    "https://casper.com/",
+    "https://www.mattressonline.co.uk/bedding/pillows/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. casper.com is USD/US; it left the UK per search (Which?, unread). MattressOnline pillow page read shows no Casper pillow; only marketplaces in search. Bedding collection used as range page. | Orchestrator, 6 Dec: the checker's correction: the maker's Pillows collection, a row of its sitemap (store shows USD/US); picture left out (a collection banner)."
+  },
+  {
+   "product": "Eley garden hose line",
+   "category": "general",
+   "product_type": "garden hose",
+   "page": "https://www.eleyhosereels.com/collections/garden-hoses",
+   "shop": "Eley",
+   "sources": [
+    "https://www.eleyhosereels.com/collections/garden-hoses",
+    "https://www.eleyhosereels.com/sitemap.xml",
+    "https://eleyhosereels.com/",
+    "https://www.eleyhosereels.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap. Maker store is USD/US, no UK store; search for UK shops found none stocking Eley. Home page used as range page. | Orchestrator, 6 Dec: the checker's correction: the maker's Garden Hoses collection, a row of its sitemap (store shows USD/US); picture left out (a collection banner)."
+  },
+  {
+   "product": "Room and Board sofa line",
+   "category": "general",
+   "product_type": "sofa",
+   "page": "https://www.roomandboard.com/catalog/living/sofas-and-loveseats",
+   "shop": "Room & Board",
+   "sources": [
+    "https://www.roomandboard.com/catalog/living/sofas-and-loveseats",
+    "https://www.roomandboard.com/"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "US furniture maker; range page shows dollar prices, no UK store or UK shipping seen; no UK shop found. Maker range page, no price."
+  },
+  {
+   "product": "Timeless serum line",
+   "category": "skincare",
+   "product_type": "serum",
+   "page": "https://www.timelessha.com/collections/anti-wrinkle-serums",
+   "shop": "Timeless",
+   "sources": [
+    "https://www.timelessha.com/collections/anti-wrinkle-serums",
+    "https://www.timelessha.com/",
+    "https://www.timelessha.com/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap; maker's store shows USD, country US; no big UK shop page found (only small resellers in search)."
+  },
+  {
+   "product": "Vornado fan line",
+   "category": "general",
+   "product_type": "fan",
+   "page": "https://vornado.com/collections/circulators-fans",
+   "shop": "Vornado",
+   "sources": [
+    "https://vornado.com/collections/circulators-fans",
+    "https://vornado.com/",
+    "https://vornado.com/sitemap.xml"
+   ],
+   "checked_on": "2026-12-06",
+   "note": "sitemap; maker's shop is USD/US only, no UK site. Search showed only third-party resellers (Rapid Online, ManoMano), US-voltage warnings; not read."
   }
  ]
 }
