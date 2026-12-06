@@ -4297,6 +4297,95 @@
    "from_price_url": "https://www.peakdesign.com/en-gb/products/packing-cube",
    "from_price_checked_on": "2026-11-30",
    "note": "From the research findings of 2026-11-30: from price: small cube on sale 23.99 (was 29.99)"
+  },
+  {
+   "brand": "Flexispot",
+   "category": "general",
+   "product_type": "standing desk",
+   "sells": true,
+   "sources": ["https://flexispot.co.uk/category/height-adjustable-desks", "https://www.flexispot.co.uk/"],
+   "checked_on": "2026-12-05",
+   "range_page": "https://flexispot.co.uk/category/height-adjustable-desks",
+   "note": "From the research findings of 2026-12-05: UK site (+44, free UK delivery); page renders without listings so no price or image read."
+  },
+  {
+   "brand": "Bosch",
+   "category": "general",
+   "product_type": "laser level",
+   "sells": true,
+   "sources": ["https://www.bosch-professional.com/gb/en/laser-levels-150139-ocs-c/", "https://www.bosch-professional.com/gb/en/line-lasers-150139-ocs-c/"],
+   "checked_on": "2026-12-05",
+   "range_page": "https://www.bosch-professional.com/gb/en/laser-levels-150139-ocs-c/",
+   "from_price": 129.6,
+   "from_price_shop": "Bosch Professional",
+   "from_price_url": "https://www.bosch-professional.com/gb/en/laser-levels-150139-ocs-c/",
+   "from_price_checked_on": "2026-12-05",
+   "note": "From the research findings of 2026-12-05: from price; Bosch UK laser levels range page, 13 products, lowest PRO GLL 2-10 £129.60 inc VAT. Image not found. (address updated to where it redirects, 5 Dec)"
+  },
+  {
+   "brand": "L'Oréal Telescopic",
+   "category": "general",
+   "product_type": "mascara",
+   "sells": true,
+   "sources": ["https://www.loreal-paris.co.uk/eye-makeup/telescopic", "https://www.lookfantastic.com/p/l-oreal-paris-telescopic-mascara-black-8ml/10823305/"],
+   "checked_on": "2026-12-05",
+   "range_page": "https://www.loreal-paris.co.uk/eye-makeup/telescopic",
+   "range_shop": "L'Oréal Paris",
+   "note": "From the research findings of 2026-12-05: Maker's UK Telescopic range page (no price shown, no image). UK sale confirmed on a Lookfantastic page for Telescopic 8ml in stock in GBP."
+  },
+  {
+   "brand": "Kuranda",
+   "category": "general",
+   "product_type": "dog bed",
+   "sells": true,
+   "sources": ["https://www.kurandadogbeds.co.uk/", "https://kuranda.com/faq/what-countries-does-kuranda-ship-to", "https://www.kurandadogbeds.co.uk/poly-resin-frame-dog-beds", "https://www.kurandadogbeds.co.uk/aluminium-frame-dog-beds"],
+   "checked_on": "2026-12-05",
+   "range_page": "https://www.kurandadogbeds.co.uk/",
+   "from_price": 90.0,
+   "from_price_shop": "Kuranda Dog Beds UK",
+   "from_price_url": "https://www.kurandadogbeds.co.uk/",
+   "from_price_checked_on": "2026-12-05",
+   "note": "From the research findings of 2026-12-05: from price. Kuranda.com lists kurandadogbeds.co.uk as its UK distributor; it is a UK shop of the whole range, lowest bed £90 (poly resin). Maker's US site (kuranda.com) is USD only. No og:image so no image."
+  },
+  {
+   "brand": "Avene",
+   "category": "skincare",
+   "product_type": "sunscreen",
+   "sells": true,
+   "sources": ["https://www.avene.co.uk/range/solaire"],
+   "checked_on": "2026-12-05",
+   "range_page": "https://www.avene.co.uk/range/solaire",
+   "note": "From the research findings of 2026-12-05: Maker's UK sun care range page; it sends shoppers to online stockists (Buy online), no price on it. Image is only a logo, so none."
+  },
+  {
+   "brand": "Bosch",
+   "category": "general",
+   "product_type": "sander",
+   "sells": true,
+   "sources": ["https://www.bosch-diy.com/gb/en/power-tools/sanders"],
+   "checked_on": "2026-12-05",
+   "range_page": "https://www.bosch-diy.com/gb/en/power-tools/sanders",
+   "note": "From the research findings of 2026-12-05: Maker's UK DIY sanders range page read; lists sanders. No from price shown, og:image missing. Bosch Professional range not checked."
+  },
+  {
+   "brand": "DeWalt",
+   "category": "general",
+   "product_type": "circular saw",
+   "sells": true,
+   "sources": ["https://www.dewalt.co.uk/en-gb/products/power-tools/saws/circular-saws", "https://www.dewalt.co.uk/en-gb/product/dwe560-gb/1350-w-184-mm-circular-saw"],
+   "checked_on": "2026-12-05",
+   "range_page": "https://www.dewalt.co.uk/en-gb/products/power-tools/saws/circular-saws",
+   "note": "From the research findings of 2026-12-05: Maker's UK circular saws range page; it shows no prices."
+  },
+  {
+   "brand": "Festool",
+   "category": "general",
+   "product_type": "sander",
+   "sells": true,
+   "sources": ["https://www.festool.co.uk/products/sanders-and-grinders", "https://www.festool.co.uk/products/surface-preparation"],
+   "checked_on": "2026-12-05",
+   "range_page": "https://www.festool.co.uk/products/sanders-and-grinders",
+   "note": "From the research findings of 2026-12-05: Maker's UK range page for sanders and grinders; no price on page; no og:image."
   }
  ]
 }

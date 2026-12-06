@@ -20548,6 +20548,526 @@
     "https://www.dior.com/en_gb/beauty/sitemap.xml"
    ],
    "note": "Found by engine.maker_pages in the sitemap https://www.dior.com/en_gb/beauty/sitemap.xml; the page names it \"Diorshow Brow Styler\"; GBP 33 on the page."
+  },
+  {
+   "product": "AprilAire dehumidifier",
+   "category": "general",
+   "product_type": "dehumidifier",
+   "price": null,
+   "currency": "GBP",
+   "shop": "AprilAire",
+   "url": "https://www.aprilaire.com/dehumidifiers",
+   "checked_on": "2026-12-05",
+   "available": false,
+   "not_in_uk": true,
+   "note": "not sold to UK shoppers: US maker page (ZIP lookup, Madison WI); no UK seller found; page doesn't state region outright. (address updated to where it redirects, 5 Dec)"
+  },
+  {
+   "product": "GE dehumidifier",
+   "category": "general",
+   "product_type": "dehumidifier",
+   "price": null,
+   "currency": "GBP",
+   "shop": "GE Appliances",
+   "url": "https://www.geappliances.com/ge-appliances/laundry-home/home-products/dehumidifiers-air-purifiers/",
+   "checked_on": "2026-12-05",
+   "available": false,
+   "not_in_uk": true,
+   "note": "not sold to UK shoppers: US maker page (ZIP code for delivery); no UK seller seen; region not stated outright. (address updated to where it redirects, 5 Dec)"
+  },
+  {
+   "product": "Flexispot standing desk",
+   "category": "general",
+   "product_type": "standing desk",
+   "price": null,
+   "currency": "GBP",
+   "shop": "FlexiSpot",
+   "url": "https://flexispot.co.uk/category/height-adjustable-desks",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "sources": [
+    "https://flexispot.co.uk/category/height-adjustable-desks",
+    "https://www.flexispot.co.uk/"
+   ],
+   "note": "UK site (+44, free UK delivery); page renders without listings so no price or image read."
+  },
+  {
+   "product": "Bosch laser level",
+   "category": "general",
+   "product_type": "laser level",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Bosch Professional",
+   "url": "https://www.bosch-professional.com/gb/en/laser-levels-150139-ocs-c/",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "sources": [
+    "https://www.bosch-professional.com/gb/en/laser-levels-150139-ocs-c/",
+    "https://www.bosch-professional.com/gb/en/line-lasers-150139-ocs-c/"
+   ],
+   "note": "from price; Bosch UK laser levels range page, 13 products, lowest PRO GLL 2-10 £129.60 inc VAT. Image not found. (address updated to where it redirects, 5 Dec)"
+  },
+  {
+   "product": "Litter Robot 3",
+   "category": "general",
+   "product_type": "litter box",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Litter-Robot",
+   "url": "https://www.litter-robot.com/uk/litter-robot-3.html",
+   "checked_on": "2026-12-05",
+   "available": false,
+   "note": "discontinued: maker UK page says LR3 Connect discontinued, points to LR4; leftover retailer stock only (address updated to where it redirects, 5 Dec)"
+  },
+  {
+   "product": "Whisker Litter Robot 4",
+   "category": "general",
+   "product_type": "litter box",
+   "price": 699.0,
+   "currency": "GBP",
+   "shop": "Litter-Robot",
+   "url": "https://www.litter-robot.com/uk/litter-robot-4.html",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "sources": [
+    "https://www.litter-robot.com/uk/litter-robot-4.html",
+    "https://www.litter-robot.com/uk"
+   ],
+   "note": "UK maker page; price shown as 'As low as 699'. og:image not read."
+  },
+  {
+   "product": "TEMPUR cloud pillow",
+   "category": "general",
+   "product_type": "pillow",
+   "price": 165.0,
+   "currency": "GBP",
+   "shop": "TEMPUR",
+   "url": "https://uk.tempur.com/pillows/browse-by-collection/classic-pillows-UKI83400136.html",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "sources": [
+    "https://uk.tempur.com/pillows/browse-by-collection/classic-pillows-UKI83400136.html",
+    "https://uk.tempur.com/pillows/tempur-classic-pillows-UKI83400136.html",
+    "https://uk.tempur.com/pillows/tempur-classic-pillows-UKI83400146.html",
+    "https://uk.tempur.com/pillows-and-cushions/classic-traditional/cloud-pillow-UKCOMPILCM.html"
+   ],
+   "note": "Cloud SmartCool pillow, Soft feel (page JSON-LD price 165; Medium page also 165). Stock flag not read. (address updated to where it redirects, 5 Dec)"
+  },
+  {
+   "product": "L'Oréal EverPure Sulfate Free Bond Repair Shampoo",
+   "category": "haircare",
+   "product_type": "shampoo",
+   "price": null,
+   "currency": "GBP",
+   "shop": "L'Oréal Paris USA",
+   "url": "https://www.lorealparisusa.com/hair-care/shampoo/sulfate-free-bond-strengthening-color-care-shampoo",
+   "checked_on": "2026-12-05",
+   "available": false,
+   "not_in_uk": true,
+   "note": "not sold to UK shoppers: US page names it EverPure Sulfate Free Bond Repair+; UK search found only Elvive Bond Repair (different product). Image is the page's main product image, not og:image. (address updated to where it redirects, 5 Dec)"
+  },
+  {
+   "product": "Danby dehumidifier",
+   "category": "general",
+   "product_type": "dehumidifier",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Danby",
+   "url": "https://www.danby.com/",
+   "checked_on": "2026-12-05",
+   "available": false,
+   "not_in_uk": true,
+   "sources": [
+    "https://www.danby.com/",
+    "https://www.danby.com/en-us/product-categories/dehumidifiers-en-us/"
+   ],
+   "note": "not sold to UK shoppers: Maker's site lists only US and Canada stores, no UK site; one search found no UK shop page. Range page banner image is generic, not used."
+  },
+  {
+   "product": "Klean Kanteen TKWide",
+   "category": "general",
+   "product_type": "water bottle",
+   "price": 42.0,
+   "currency": "GBP",
+   "shop": "Mountain Warehouse",
+   "url": "https://www.mountainwarehouse.com/p/m0094e/klean-kanteen/vacuum-insulated-946ml-water-bottle-twist-cap/",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "sources": [
+    "https://www.mountainwarehouse.com/p/m0094e/klean-kanteen/vacuum-insulated-946ml-water-bottle-twist-cap/",
+    "https://kleankanteen.com/robots.txt"
+   ],
+   "note": "946 ml (32 oz) TKWide with twist cap, £42.00, Add to Basket shown. Maker's site gave 429, left alone, so no maker page or image."
+  },
+  {
+   "product": "Hanks belt",
+   "category": "general",
+   "product_type": "belt",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Hanks Belts",
+   "url": "https://www.hanksbelts.com/",
+   "checked_on": "2026-12-05",
+   "available": false,
+   "not_in_uk": true,
+   "note": "not sold to UK shoppers: US maker; its Shopify store shows USD only, no UK store or UK site (UK is only a ship-to country in a list). No UK shop found by search. Collection pages answered 429 so the home page is the link."
+  },
+  {
+   "product": "L'Oréal Telescopic mascara",
+   "category": "general",
+   "product_type": "mascara",
+   "price": null,
+   "currency": "GBP",
+   "shop": "L'Oréal Paris",
+   "url": "https://www.loreal-paris.co.uk/eye-makeup/telescopic",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "sources": [
+    "https://www.loreal-paris.co.uk/eye-makeup/telescopic",
+    "https://www.lookfantastic.com/p/l-oreal-paris-telescopic-mascara-black-8ml/10823305/"
+   ],
+   "note": "Maker's UK Telescopic range page (no price shown, no image). UK sale confirmed on a Lookfantastic page for Telescopic 8ml in stock in GBP."
+  },
+  {
+   "product": "North Star Leather Copper R&T belt",
+   "category": "general",
+   "product_type": "belt",
+   "price": null,
+   "currency": "GBP",
+   "shop": "North Star Leather",
+   "url": "https://www.nstarleather.com/optimizer/category/Belts.html",
+   "checked_on": "2026-12-05",
+   "available": false,
+   "not_in_uk": true,
+   "sources": [
+    "https://www.nstarleather.com/optimizer/category/Belts.html",
+    "https://www.nstarleather.com/optimizer/product/CRT-Belt.html"
+   ],
+   "note": "not sold to UK shoppers: Maker's own page, Copper Rough & Tough belt, USD only ($ prices, currency=USD), no UK store or UK shipping seen; searches found no UK shop."
+  },
+  {
+   "product": "Purple mattress",
+   "category": "general",
+   "product_type": "mattress",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Purple",
+   "url": "https://purple.com/",
+   "checked_on": "2026-12-05",
+   "available": false,
+   "not_in_uk": true,
+   "sources": [
+    "https://purple.com/",
+    "https://purple.com/mattresses"
+   ],
+   "note": "not sold to UK shoppers: Maker site sells in dollars ($500 offers), no UK store or UK shipping seen; search found no UK seller of the brand. og image is a logo."
+  },
+  {
+   "product": "Sleep Number bed",
+   "category": "general",
+   "product_type": "mattress",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Sleep Number",
+   "url": "https://www.sleepnumber.com/",
+   "checked_on": "2026-12-05",
+   "available": false,
+   "not_in_uk": true,
+   "sources": [
+    "https://www.sleepnumber.com/",
+    "https://www.sleepnumber.com/categories/mattresses"
+   ],
+   "note": "not sold to UK shoppers: US-only maker site in dollars, no UK store; search found no UK seller. Page's image is a banner, not used."
+  },
+  {
+   "product": "Costway cat tower",
+   "category": "general",
+   "product_type": "cat tree",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Costway",
+   "url": "https://www.costway.co.uk/pets/cat-trees.html",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "note": "Name is no single model, so its UK range page of cat trees; sold new in pounds. No price or image taken (many models; page has no og:image)."
+  },
+  {
+   "product": "Evenflo extend 360",
+   "category": "general",
+   "product_type": "car seat",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Evenflo",
+   "url": "https://www.evenflo.com/pages/revolve-360-extend",
+   "checked_on": "2026-12-05",
+   "available": false,
+   "not_in_uk": true,
+   "sources": [
+    "https://www.evenflo.com/pages/revolve-360-extend",
+    "https://www.evenflo.com/policies/shipping-policy"
+   ],
+   "note": "not sold to UK shoppers: Sold as Revolve360 Extend. Maker's site ships only within the contiguous US, prices in dollars, no UK store; a search found no UK shop page. Page's og:image is a logo, so no image."
+  },
+  {
+   "product": "Infant Optics baby monitor",
+   "category": "general",
+   "product_type": "baby monitor",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Infant Optics",
+   "url": "https://www.infantoptics.com/",
+   "checked_on": "2026-12-05",
+   "available": false,
+   "not_in_uk": true,
+   "sources": [
+    "https://www.infantoptics.com/",
+    "https://www.infantoptics.com/shipping-returns"
+   ],
+   "note": "not sold to UK shoppers: Maker's shipping policy says it ships only within the United States, no UK store or pound prices; search found no UK shop page. Read via WebFetch (Framer site)."
+  },
+  {
+   "product": "Kuranda dog bed",
+   "category": "general",
+   "product_type": "dog bed",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Kuranda Dog Beds UK",
+   "url": "https://www.kurandadogbeds.co.uk/",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "sources": [
+    "https://www.kurandadogbeds.co.uk/",
+    "https://kuranda.com/faq/what-countries-does-kuranda-ship-to",
+    "https://www.kurandadogbeds.co.uk/poly-resin-frame-dog-beds",
+    "https://www.kurandadogbeds.co.uk/aluminium-frame-dog-beds"
+   ],
+   "note": "from price. Kuranda.com lists kurandadogbeds.co.uk as its UK distributor; it is a UK shop of the whole range, lowest bed £90 (poly resin). Maker's US site (kuranda.com) is USD only. No og:image so no image."
+  },
+  {
+   "product": "Sage Sous Chef 16",
+   "category": "kitchen",
+   "product_type": "food processor",
+   "price": 409.95,
+   "currency": "GBP",
+   "shop": "Sage",
+   "url": "https://www.sageappliances.com/en-gb/product/bfp810",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "note": "Sous Chef 16 is the Breville US name; UK equivalent the Kitchen Wizz 16 (BFP810) per TechRadar via search, not read by me. Batch said line:true although the name is a model; I gave the model page. In stock, JSON-LD GBP 409.95."
+  },
+  {
+   "product": "Riccar upright vacuum",
+   "category": "general",
+   "product_type": "vacuum cleaner",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Riccar",
+   "url": "https://www.riccar.com",
+   "checked_on": "2026-12-05",
+   "available": false,
+   "not_in_uk": true,
+   "sources": [
+    "https://www.riccar.com",
+    "https://www.riccar.com/vacuum-cleaners/upright-vacuums"
+   ],
+   "note": "not sold to UK shoppers: US maker range page, prices in dollars only, no UK store or UK shipping seen; search found no UK shop page"
+  },
+  {
+   "product": "ABUS folding lock",
+   "category": "general",
+   "product_type": "bike lock",
+   "price": 71.82,
+   "currency": "GBP",
+   "shop": "Halfords",
+   "url": "https://www.halfords.com/cycling/bike-accessories/bike-locks/abus-bordo-6000k%2F90-sh-key-394515.html",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "note": "Name is generic; page is ABUS Bordo 6000K/90, in stock at Halfords. abus.com refused (403), so no maker page or image."
+  },
+  {
+   "product": "Avene sunscreen",
+   "category": "skincare",
+   "product_type": "sunscreen",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Avene",
+   "url": "https://www.avene.co.uk/range/solaire",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "note": "Maker's UK sun care range page; it sends shoppers to online stockists (Buy online), no price on it. Image is only a logo, so none."
+  },
+  {
+   "product": "Bosch sander",
+   "category": "general",
+   "product_type": "sander",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Bosch DIY",
+   "url": "https://www.bosch-diy.com/gb/en/power-tools/sanders",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "note": "Maker's UK DIY sanders range page read; lists sanders. No from price shown, og:image missing. Bosch Professional range not checked."
+  },
+  {
+   "product": "Croc slides",
+   "category": "general",
+   "product_type": "slippers",
+   "price": 29.99,
+   "currency": "GBP",
+   "shop": "Crocs UK",
+   "url": "https://www.crocs.co.uk/p/classic-crocs-slide/206121.html",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "sources": [
+    "https://www.crocs.co.uk/p/classic-crocs-slide/206121.html",
+    "https://www.crocs.co.uk/p/classic-slide/206121.html"
+   ],
+   "note": "Classic Crocs Slide read as the model meant; first colour shown at 29.99."
+  },
+  {
+   "product": "DeWalt StealthSonic shop vac",
+   "category": "general",
+   "product_type": "shop vac",
+   "price": 170.44,
+   "currency": "GBP",
+   "shop": "ITS",
+   "url": "https://its.co.uk/pd/dewalt-dxv34p-qta-34l-stealthsonic-electric-wet-dry-vacuum-_dewdwv34pqta.htm",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "sources": [
+    "https://its.co.uk/pd/dewalt-dxv34p-qta-34l-stealthsonic-electric-wet-dry-vacuum-_dewdwv34pqta.htm",
+    "https://www.wickes.co.uk/Dewalt-DXV34P-QTA-Stealthsonic-Wet+Dry-Vacuum-Cleaner-34L---960W/p/350938"
+   ],
+   "note": "DXV34P-QTA 34L at ITS, in stock, 170.44 inc VAT. No dewalt.co.uk page found; the Wickes page is 404."
+  },
+  {
+   "product": "DeWalt circular saw",
+   "category": "general",
+   "product_type": "circular saw",
+   "price": null,
+   "currency": "GBP",
+   "shop": "DeWalt",
+   "url": "https://www.dewalt.co.uk/en-gb/products/power-tools/saws/circular-saws",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "sources": [
+    "https://www.dewalt.co.uk/en-gb/products/power-tools/saws/circular-saws",
+    "https://www.dewalt.co.uk/en-gb/product/dwe560-gb/1350-w-184-mm-circular-saw"
+   ],
+   "note": "Maker's UK circular saws range page; it shows no prices."
+  },
+  {
+   "product": "Dr Elsey’s cat litter",
+   "category": "general",
+   "product_type": "cat litter",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Dr. Elsey's",
+   "url": "https://www.elseys.com/",
+   "checked_on": "2026-12-05",
+   "available": false,
+   "not_in_uk": true,
+   "sources": [
+    "https://www.elseys.com/",
+    "https://www.drelseys.com/"
+   ],
+   "note": "not sold to UK shoppers: Maker's site is US only (USD, no UK store). Search found only import resellers (Desertcart, Ubuy) and one small UK shop, no big UK shop. Not read beyond maker site."
+  },
+  {
+   "product": "Duluth Trading t-shirt",
+   "category": "general",
+   "product_type": "t-shirt",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Duluth Trading",
+   "url": "https://www.duluthtrading.com/men/shirts/t-shirts",
+   "checked_on": "2026-12-05",
+   "available": false,
+   "not_in_uk": true,
+   "note": "not sold to UK shoppers: Maker's site prices in USD only, no UK store or UK shipping seen; no UK shop page found by search. Page is its t-shirt range page."
+  },
+  {
+   "product": "Dyson airwrap",
+   "category": "general",
+   "product_type": "hot air brush",
+   "price": 379.99,
+   "currency": "GBP",
+   "shop": "John Lewis",
+   "url": "https://www.johnlewis.com/dyson-airwrap-i-d-straight-and-wavy-multi-styler-and-dryer-plum/p115858114",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "sources": [
+    "https://www.johnlewis.com/dyson-airwrap-i-d-straight-and-wavy-multi-styler-and-dryer-plum/p115858114",
+    "https://www.johnlewis.com/dyson-airwrap-complete-long-multi-hair-styler/copper-nickel/p6171986"
+   ],
+   "note": "Dyson UK site refused us (bot wall). John Lewis page is the i.d. Straight+Wavy Airwrap, in stock, 379.99 (sale; was 399.99 until 1 Dec per page). Several Airwrap models exist; no image from maker."
+  },
+  {
+   "product": "Exped Ultra 6.5r",
+   "category": "general",
+   "product_type": "sleeping pad",
+   "price": 174.99,
+   "currency": "GBP",
+   "shop": "Ultralight Outdoor Gear",
+   "url": "https://ultralightoutdoorgear.co.uk/ultra-6-5r-mw-sleeping-mat/",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "sources": [
+    "https://ultralightoutdoorgear.co.uk/ultra-6-5r-mw-sleeping-mat/",
+    "https://www.exped.com/en/products/sleeping-mats/ultra-65r",
+    "https://www.gooutdoors.co.uk/products/exped-ultra-6-5r-sleeping-mat-lichen-820506"
+   ],
+   "note": "MW (medium wide) size, in stock, 174.99 (RRP 189.99). Maker's page is Swiss (CHF) and shows no og:image, so no image; GO Outdoors refused us."
+  },
+  {
+   "product": "Festool sander",
+   "category": "general",
+   "product_type": "sander",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Festool",
+   "url": "https://www.festool.co.uk/products/sanders-and-grinders",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "sources": [
+    "https://www.festool.co.uk/products/sanders-and-grinders",
+    "https://www.festool.co.uk/products/surface-preparation"
+   ],
+   "note": "Maker's UK range page for sanders and grinders; no price on page; no og:image."
+  },
+  {
+   "product": "Instant Pot Duo Crisp",
+   "category": "kitchen",
+   "product_type": "pressure cooker",
+   "price": null,
+   "currency": "GBP",
+   "shop": "John Lewis",
+   "url": "https://www.johnlewis.com/instant-duo-crisp-8-11-in-1-multi-cooker-air-fryer-7-6l-stainless-steel/p5101905",
+   "checked_on": "2026-12-05",
+   "available": false,
+   "sources": [
+    "https://www.johnlewis.com/instant-duo-crisp-8-11-in-1-multi-cooker-air-fryer-7-6l-stainless-steel/p5101905",
+    "https://instantpot.co.uk/",
+    "https://instantpot.co.uk/shop-by-brand/instant-pots/",
+    "https://www.costco.co.uk/Appliances/Small-Kitchen-Appliances/Cooking-Specialty/Instant-Pot-Duo-Crisp-Ultimate-13-in-1-Multicooker-Air-Fryer-62L/p/399446"
+   ],
+   "note": "discontinued: John Lewis Duo Crisp 8 page: No longer available online, schema Discontinued. Costco UK Duo Crisp Ultimate: out of stock. Not in the maker's UK range (instantpot.co.uk)."
+  },
+  {
+   "product": "Jolyn",
+   "category": "general",
+   "product_type": "swimwear",
+   "price": null,
+   "currency": "GBP",
+   "shop": "Jolyn UK",
+   "url": "https://jolyn.com/",
+   "checked_on": "2026-12-05",
+   "available": true,
+   "sources": [
+    "https://jolyn.com/",
+    "https://jolynclothing.co.uk/"
+   ],
+   "note": "Maker has a UK store (jolynclothing.co.uk, GBP, redirected from eu.jolynclothing.com); homepage only as it is a brand, no price or image taken (og:image is a logo). US site jolyn.com ships US/CA/AU."
   }
  ]
 }
